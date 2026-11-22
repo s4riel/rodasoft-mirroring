@@ -1,0 +1,250 @@
+<rs-page-header
+  [title]="detail()?.name ?? 'Proveedor'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (detail(); as d) {
+    <div rsActions class="header-actions">
+      <button *rsCan="'purchasing.suppliers.manage'" rsButton variant="secondary" type="button" data-testid="supplier-edit" (click)="edit()">
+        <rs-icon name="edit" [size]="16" /> Editar
+      </button>
+      @if (d.status === 'ACTIVE') {
+        <button *rsCan="'purchasing.orders.create'" rsButton variant="primary" type="button" data-testid="supplier-new-order" (click)="newOrder()">
+          <rs-icon name="plus" [size]="16" /> Nueva orden
+        </button>
+      }
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el proveedor">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver este proveedor"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el proveedor" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as d) {
+      <section class="card head" aria-label="Datos generales del proveedor">
+        <div class="head-line">
+          @if (statusPill(); as pill) {
+            <rs-status-pill [status]="pill.status" data-testid="supplier-status">{{ pill.label }}</rs-status-pill>
+          }
+          @if (nitPill(); as pill) {
+            <rs-status-pill [status]="pill.status" [icon]="pill.icon ?? null">{{ pill.label }}</rs-status-pill>
+          }
+        </div>
+        <dl class="facts">
+          <div><dt>Código</dt><dd class="mono" data-testid="supplier-code">{{ d.code }}</dd></div>
+          <div><dt>Origen y moneda</dt><dd>{{ originLabel() }}</dd></div>
+          <div><dt>Proveedor desde</dt><dd>{{ formatInstantDay(d.createdAt) }}</dd></div>
+          <div><dt>Condición</dt><dd>{{ d.termLabel }}</dd></div>
+        </dl>
+      </section>
+
+      @if (d.nitStatus === 'OBSERVED') {
+        <rs-note type="warning" title="NIT observado">
+          El SIAT no reconoce este NIT: sus facturas se registran como observadas y no dan crédito fiscal hasta que se corrija.
+          <button *rsCan="'purchasing.suppliers.manage'" rsButton variant="secondary" size="sm" type="button" data-testid="supplier-verify-nit" [loading]="busy()" (click)="verifyNit()">
+            Verificar de nuevo
+          </button>
+        </rs-note>
+      }
+      @if (d.status === 'INACTIVE') {
+        <rs-note type="info" title="Proveedor inactivo">No aparece al crear órdenes nuevas. Conserva su historial y su libro de compras.</rs-note>
+      }
+
+      <section class="kpis" aria-label="Indicadores del proveedor">
+        <rs-kpi-card [label]="'Compras de ' + d.kpis.year" [value]="purchasesYear()" data-testid="kpi-purchases" />
+        <rs-kpi-card
+          label="Saldo por pagar"
+          [value]="balanceText()"
+          [note]="d.kpis.nextDueDate ? 'Próximo vencimiento ' + formatDay(d.kpis.nextDueDate) : 'Sin vencimientos'"
+        />
+        <rs-kpi-card
+          label="Última compra"
+          [value]="lastPurchaseText()"
+          [note]="d.kpis.lastPurchase ? formatInstantDay(d.kpis.lastPurchase.date) : ''"
+        />
+      </section>
+
+      <rs-tabs label="Secciones del proveedor" [selected]="tab()" (selectedChange)="setTab($event)">
+        <rs-tab value="data" label="Datos">
+          <div class="grid">
+            <section class="card" aria-labelledby="tax-title">
+              <h2 id="tax-title" class="card-title">Datos tributarios</h2>
+              <p class="muted">Los usa el libro de compras IVA.</p>
+              <div class="fields">
+                <rs-data-field label="NIT" [type]="d.nit ? 'mono' : 'text'" [showIcon]="false">{{ d.nit ?? 'Sin NIT (exterior)' }}</rs-data-field>
+                <rs-data-field label="Verificación del NIT" [showIcon]="false">
+                  @if (d.nitVerifiedAt) {
+                    {{ formatInstantDay(d.nitVerifiedAt) }}@if (d.nitVerifiedBy) { · {{ d.nitVerifiedBy }} }
+                  } @else if (d.nit) {
+                    Sin verificar
+                  } @else {
+                    No aplica
+                  }
+                </rs-data-field>
+                @if (d.country) {
+                  <rs-data-field label="País de origen" [showIcon]="false">{{ d.country.name }}</rs-data-field>
+                }
+                <rs-data-field label="Dirección" [type]="d.address ? 'text' : 'empty'" [showIcon]="false">{{ d.address }}</rs-data-field>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="terms-title">
+              <h2 id="terms-title" class="card-title">Condiciones de compra</h2>
+              <div class="fields">
+                <rs-data-field label="Moneda" [showIcon]="false">{{ d.currency === 'BOB' ? 'Bolivianos (Bs)' : 'Dólares (USD)' }}</rs-data-field>
+                <rs-data-field label="Condición de pago" [showIcon]="false">{{ d.termLabel }}</rs-data-field>
+                <rs-data-field label="Contacto" [type]="d.contactName ? 'text' : 'empty'" [showIcon]="false">{{ d.contactName }}</rs-data-field>
+                <rs-data-field label="Teléfono" [type]="d.phone ? 'text' : 'empty'" [showIcon]="false">{{ d.phone }}</rs-data-field>
+                <rs-data-field label="Correo" [type]="d.email ? 'text' : 'empty'" [showIcon]="false">{{ d.email }}</rs-data-field>
+                <rs-data-field label="Categorías" [type]="d.categories.length ? 'text' : 'empty'" [showIcon]="false">{{ d.categories.join(', ') }}</rs-data-field>
+              </div>
+              @if (d.notes) {
+                <p class="notes">{{ d.notes }}</p>
+              }
+            </section>
+
+            <section class="card" aria-labelledby="balance-title">
+              <h2 id="balance-title" class="card-title">Saldo por pagar</h2>
+              <dl class="totals">
+                <div><dt>Facturas</dt><dd>{{ formatMoney(d.balanceSplit.invoices, d.currency) }}</dd></div>
+                <div><dt>Notas de crédito</dt><dd>{{ formatMoney(d.balanceSplit.creditNotes, d.currency) }}</dd></div>
+                <div><dt>Anticipos</dt><dd>{{ formatMoney(d.balanceSplit.advances, d.currency) }}</dd></div>
+                <div class="grand"><dt>Saldo</dt><dd>{{ balanceText() }}</dd></div>
+              </dl>
+            </section>
+
+            <section class="card" aria-labelledby="docs-title">
+              <h2 id="docs-title" class="card-title">Documentos</h2>
+              @if (d.documents.length === 0) {
+                <p class="muted" data-testid="supplier-no-documents">Todavía no hay documentos adjuntos.</p>
+              } @else {
+                <ul class="documents" aria-label="Documentos del proveedor">
+                  @for (document of d.documents; track document.id) {
+                    <li>
+                      <rs-file-item
+                        [name]="document.name"
+                        [detail]="formatFileSize(document.sizeBytes) + ' · ' + formatInstantDay(document.uploadedAt)"
+                        [removeLabel]="'Quitar ' + document.name"
+                        (removed)="removeDocument(document)"
+                      >
+                        <rs-icon name="document" [size]="20" />
+                      </rs-file-item>
+                      <button rsButton variant="ghost" size="sm" type="button" (click)="download(document)">Descargar</button>
+                    </li>
+                  }
+                </ul>
+              }
+              <rs-file-dropzone
+                *rsCan="'purchasing.suppliers.manage'"
+                title="Arrastra un contrato o documento aquí"
+                formatsLabel="Formatos:"
+                formats="PDF, JPG o PNG"
+                limit="Hasta 10 MB"
+                buttonLabel="Elegir archivo"
+                accept=".pdf,.jpg,.jpeg,.png"
+                [disabled]="uploading()"
+                (filesSelected)="upload($event)"
+              >
+                <rs-icon name="import" [size]="24" />
+              </rs-file-dropzone>
+            </section>
+
+            <section class="card" aria-labelledby="trace-title">
+              <h2 id="trace-title" class="card-title">Registro</h2>
+              <div class="fields">
+                <rs-data-field label="Creado" [showIcon]="false">{{ formatInstantDay(d.createdAt) }}@if (d.createdBy) { · {{ d.createdBy }} }</rs-data-field>
+                <rs-data-field label="Última edición" [type]="d.updatedAt ? 'text' : 'empty'" [showIcon]="false">
+                  @if (d.updatedAt) {
+                    {{ formatInstantDay(d.updatedAt) }}@if (d.updatedBy) { · {{ d.updatedBy }} }
+                  }
+                </rs-data-field>
+              </div>
+              <div *rsCan="'purchasing.suppliers.manage'" class="danger-zone">
+                <button rsButton variant="secondary" type="button" data-testid="supplier-toggle-status" [loading]="busy()" (click)="toggleStatus()">
+                  {{ d.status === 'ACTIVE' ? 'Desactivar proveedor' : 'Reactivar proveedor' }}
+                </button>
+                @if (!d.hasPurchases) {
+                  <button rsButton variant="ghost" type="button" data-testid="supplier-delete" (click)="deleteOpen.set(true)">Eliminar proveedor</button>
+                } @else {
+                  <p class="muted">Tiene compras: no se elimina, solo se desactiva.</p>
+                }
+              </div>
+            </section>
+          </div>
+        </rs-tab>
+
+        <rs-tab value="orders" label="Órdenes y facturas">
+          @if (orderRows().length === 0) {
+            <section class="state">
+              <rs-empty-state-illustrated
+                illustration="no-invoices"
+                heading="Aún no hay órdenes de compra"
+                description="Las órdenes y facturas de este proveedor aparecerán aquí."
+              >
+                @if (d.status === 'ACTIVE') {
+                  <button *rsCan="'purchasing.orders.create'" rsButton variant="primary" type="button" (click)="newOrder()">Nueva orden</button>
+                }
+              </rs-empty-state-illustrated>
+            </section>
+          } @else {
+            <rs-doc-table size="md" tableLabel="Órdenes del proveedor" [columns]="orderColumns" [rows]="orderRows()">
+              <ng-template rsDocCell="number" let-row>
+                <a class="link" [routerLink]="['/purchasing/orders', row.id]">{{ row.cells['number'] }}</a>
+              </ng-template>
+            </rs-doc-table>
+          }
+        </rs-tab>
+
+        <rs-tab value="payments" label="Pagos">
+          <section class="state">
+            <rs-empty-state-illustrated
+              illustration="all-clear"
+              heading="Aún no hay pagos"
+              description="Los pagos a este proveedor aparecerán aquí cuando existan facturas por pagar."
+              [showAction]="false"
+            />
+          </section>
+        </rs-tab>
+      </rs-tabs>
+
+      <rs-modal
+        variant="confirmation"
+        heading="¿Eliminar este proveedor?"
+        closeLabel="Cerrar"
+        [open]="deleteOpen()"
+        (openChange)="deleteOpen.set($event)"
+      >
+        <p>Se borra el proveedor {{ d.code }} y sus documentos. Esta acción no se puede deshacer.</p>
+        <div class="modal-actions">
+          <button rsButton variant="secondary" type="button" (click)="deleteOpen.set(false)">Cancelar</button>
+          <button rsButton variant="primary" type="button" data-testid="supplier-delete-confirm" [loading]="busy()" (click)="confirmDelete()">Eliminar</button>
+        </div>
+      </rs-modal>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

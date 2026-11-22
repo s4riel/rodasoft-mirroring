@@ -1,7 +1,7 @@
 /** Rules of the product uploads (HU-INV-06): photos and datasheets, checked by their content, not their declared type. */
 
 /** `cash-receipt`: the optional receipt of a cash movement (HU-VEN-22), a photo or a PDF. */
-export type UploadKind = 'photo' | 'datasheet' | 'cash-receipt';
+export type UploadKind = 'photo' | 'datasheet' | 'cash-receipt' | 'supplier-document';
 
 export type UploadType = 'jpeg' | 'png' | 'webp' | 'pdf';
 
@@ -9,6 +9,8 @@ export const UPLOAD_LIMITS: Readonly<Record<UploadKind, { maxBytes: number; type
   photo: { maxBytes: 5 * 1024 * 1024, types: ['jpeg', 'png', 'webp'] },
   datasheet: { maxBytes: 10 * 1024 * 1024, types: ['pdf'] },
   'cash-receipt': { maxBytes: 5 * 1024 * 1024, types: ['jpeg', 'png', 'webp', 'pdf'] },
+  /** A contract or any file of a supplier (HU-COM-08): a PDF or a scanned image. */
+  'supplier-document': { maxBytes: 10 * 1024 * 1024, types: ['jpeg', 'png', 'pdf'] },
 };
 
 export const UPLOAD_CONTENT_TYPE: Readonly<Record<UploadType, string>> = {

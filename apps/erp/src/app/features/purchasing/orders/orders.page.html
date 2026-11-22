@@ -1,0 +1,115 @@
+<rs-page-header
+  title="Órdenes de compra"
+  description="Sigue cada orden desde el borrador hasta la recepción."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'purchasing.orders.create'" rsButton variant="primary" type="button" data-testid="orders-new" (click)="openNewOrder()">
+      <rs-icon name="plus" [size]="16" /> Nueva orden de compra
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated
+      illustration="no-access"
+      heading="No tienes permiso para ver las órdenes de compra"
+      description="Pide acceso al administrador de tu empresa."
+      [showAction]="false"
+    />
+  </section>
+} @else {
+  <rs-filter-bar-products
+    inline
+    searchPlaceholder="Buscar por N.º o proveedor"
+    searchLabel="Buscar órdenes de compra"
+    clearLabel="Limpiar"
+    [clearDisabled]="!hasFilters()"
+    [search]="searchText()"
+    (searchChange)="onSearch($event)"
+    (cleared)="clearAll()"
+  >
+    <div rsFilters class="filters">
+      <rs-select placeholder="Proveedor" ariaLabel="Proveedor" [options]="supplierOptions()" [value]="filters().values['supplierId']" (valueChange)="setFilter('supplierId', $event)" />
+      <rs-select placeholder="Moneda" ariaLabel="Moneda" [options]="currencyOptions" [value]="filters().values['currency']" (valueChange)="setFilter('currency', $event)" />
+      <rs-select placeholder="Estado" ariaLabel="Estado" [options]="statusOptions" [value]="filters().values['status']" (valueChange)="setFilter('status', $event)" />
+    </div>
+  </rs-filter-bar-products>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando órdenes de compra">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las órdenes de compra" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="retry()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (showEmpty()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="no-invoices"
+            heading="Aún no hay órdenes de compra"
+            description="Crea la primera para reponer el stock de tus sucursales."
+          >
+            <button *rsCan="'purchasing.orders.create'" rsButton variant="primary" type="button" data-testid="orders-empty-new" (click)="openNewOrder()">
+              Nueva orden de compra
+            </button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else if (showNoResults()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="no-results"
+            heading="No encontramos órdenes"
+            description="Prueba con otros filtros o con otro número."
+          >
+            <button rsButton variant="secondary" type="button" (click)="clearAll()">Limpiar filtros</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else {
+        <rs-doc-table size="lg" tableLabel="Órdenes de compra" [columns]="columns" [rows]="rows()" [totals]="totals()">
+          <ng-template rsDocCell="number" let-row>
+            @if (itemOf(row.id); as item) {
+              <a class="number" [routerLink]="['/purchasing/orders', item.id]">{{ item.number }}</a>
+            }
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            @if (itemOf(row.id); as item) {
+              <rs-row-action [label]="menuLabel(item)" [items]="menuFor(item)" (selected)="onAction(item, $event)" />
+            }
+          </ng-template>
+          <div slot="footer" class="footer">
+            <span class="range">{{ rangeText() }}</span>
+            <rs-pagination
+              label="Paginación"
+              previousLabel="Anterior"
+              nextLabel="Siguiente"
+              [showLabels]="true"
+              [page]="filters().page"
+              [pageCount]="pageCount()"
+              (pageChange)="goToPage($event)"
+            />
+          </div>
+        </rs-doc-table>
+      }
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

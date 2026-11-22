@@ -123,7 +123,7 @@ export class ApprovalsInboxService {
     if (types.length === 0) return { types, pending: [] as RequestRow[], decided: [] as RequestRow[], subjects: new Map<string, Subject>() };
 
     const dayStart = new Date(`${laPazToday(new Date())}T00:00:00-04:00`);
-    const [pending, decided] = await Promise.all([
+    const [pendingRows, decidedRows] = await Promise.all([
       this.prisma.tenant.approvalRequest.findMany({
         where: { status: 'PENDING', type: { in: types } },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -140,6 +140,9 @@ export class ApprovalsInboxService {
           })
         : Promise.resolve([]),
     ]);
+    // the inbox only knows its own types; a purchase order request (HU-COM-02) waits for HU-COM-11 and is never listed here
+    const pending = onlyInboxTypes(pendingRows);
+    const decided = onlyInboxTypes(decidedRows);
     const subjects = await this.subjectsOf([...pending, ...decided]);
     return { types, pending, decided, subjects };
   }
@@ -302,6 +305,11 @@ export class ApprovalsInboxService {
     const users = await this.prisma.user.findMany({ where: { id: { in: unique } }, select: { id: true, name: true } });
     return new Map(users.map((user) => [user.id, user.name]));
   }
+}
+
+/** The requests of a type the inbox lists; the narrowing keeps the rest of the service typed with the domain's `ApprovalType`. */
+function onlyInboxTypes<T extends { type: string }>(rows: T[]): (T & { type: ApprovalType })[] {
+  return rows.filter((row): row is T & { type: ApprovalType } => isApprovalType(row.type));
 }
 
 function key(row: { type: ApprovalType; subjectId: string }): string {

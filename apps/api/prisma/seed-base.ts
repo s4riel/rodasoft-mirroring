@@ -123,6 +123,7 @@ export async function seedCompany(prisma: PrismaClient, c: SeedCompany): Promise
     'sales.bulkPriceRequiresApproval',
     'sales.creditTermDays',
     'sales.cashDifferenceTolerance',
+    'purchasing.usdExchangeRate',
   ] as const) {
     await prisma.companySetting.upsert({
       where: { companyId_key: { companyId: company.id, key } },

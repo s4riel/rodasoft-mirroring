@@ -268,3 +268,48 @@ export const saleReturnMachine = createMachine<SaleReturnStatus, SaleReturnEvent
   APPROVED: {},
   REJECTED: {},
 });
+
+// ── Purchasing (HU-COM, docs/purchasing/design-notes.md) ──
+
+export type PurchaseOrderStatus =
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'SENT'
+  | 'PARTIALLY_RECEIVED'
+  | 'RECEIVED'
+  | 'INVOICED'
+  | 'IN_IMPORT'
+  | 'REJECTED'
+  | 'CANCELLED';
+export type PurchaseOrderEvent =
+  | 'submit'
+  | 'approve'
+  | 'query'
+  | 'reject'
+  | 'send'
+  | 'startImport'
+  | 'receivePartial'
+  | 'receiveAll'
+  | 'closeImport'
+  | 'invoice'
+  | 'cancel';
+
+/**
+ * A purchase order goes `DRAFT → PENDING_APPROVAL → APPROVED → SENT → … → RECEIVED → INVOICED`. Management can send it back to
+ * the draft (`query`) or reject it; only a draft or an approved order can be cancelled (a sent one has a supplier waiting).
+ * An order to a foreign supplier goes through `IN_IMPORT` after it is sent and is received when the import closes.
+ * HU-COM-02 uses `submit`, `cancel` and (under the approval threshold) `approve`; the other events belong to later stories.
+ */
+export const purchaseOrderMachine = createMachine<PurchaseOrderStatus, PurchaseOrderEvent>({
+  DRAFT: { submit: 'PENDING_APPROVAL', cancel: 'CANCELLED' },
+  PENDING_APPROVAL: { approve: 'APPROVED', query: 'DRAFT', reject: 'REJECTED' },
+  APPROVED: { send: 'SENT', cancel: 'CANCELLED' },
+  SENT: { receivePartial: 'PARTIALLY_RECEIVED', receiveAll: 'RECEIVED', startImport: 'IN_IMPORT' },
+  PARTIALLY_RECEIVED: { receivePartial: 'PARTIALLY_RECEIVED', receiveAll: 'RECEIVED' },
+  IN_IMPORT: { closeImport: 'RECEIVED' },
+  RECEIVED: { invoice: 'INVOICED' },
+  INVOICED: {},
+  REJECTED: {},
+  CANCELLED: {},
+});

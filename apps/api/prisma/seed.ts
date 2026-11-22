@@ -14,6 +14,7 @@ import { hash } from 'argon2';
 import { seedAdminMembership, seedCompany, seedPermissions, type SeedCompany } from './seed-base';
 import { seedCatalog } from './seed-catalog';
 import { seedPurchaseBook } from './seed-purchase-book';
+import { seedPurchasing } from './seed-purchasing';
 import { seedSiatFiscal } from './seed-siat-fiscal';
 import { seedStaging } from './seed-staging';
 
@@ -63,6 +64,8 @@ async function main() {
     if (c.slug === 'rodalaser') await seedPurchaseBook(prisma, company.id);
     // demo fiscal configuration: synced catalogues, SIN codes on the products and one closed VAT period (HU-FAC-21…27)
     if (c.slug === 'rodalaser') await seedSiatFiscal(prisma, company.id);
+    // demo suppliers and purchase orders (HU-COM-01, 02)
+    if (c.slug === 'rodalaser') await seedPurchasing(prisma, company.id, admin.id);
     await seedAdminMembership(prisma, company, admin);
   }
 

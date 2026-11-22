@@ -121,6 +121,10 @@ model Company {
   vatPeriods            VatPeriod[]
   siatCatalogEntries    SiatCatalogEntry[]
   siatCatalogSyncs      SiatCatalogSync[]
+  suppliers             Supplier[]
+  supplierDocuments     SupplierDocument[]
+  purchaseOrders        PurchaseOrder[]
+  purchaseOrderItems    PurchaseOrderItem[]
 
   @@map("companies")
 }
@@ -139,15 +143,16 @@ model Branch {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company       Company            @relation(fields: [companyId], references: [id])
-  warehouses    Warehouse[]
-  pointsOfSale  SiatPointOfSale[]
-  invoices      Invoice[]
-  creditNotes   CreditNote[]
-  memberships   MembershipBranch[]
-  cashRegisters CashRegister[]
-  sales         Sale[]
-  salesOrders   SalesOrder[]
+  company        Company            @relation(fields: [companyId], references: [id])
+  warehouses     Warehouse[]
+  pointsOfSale   SiatPointOfSale[]
+  invoices       Invoice[]
+  creditNotes    CreditNote[]
+  memberships    MembershipBranch[]
+  cashRegisters  CashRegister[]
+  sales          Sale[]
+  salesOrders    SalesOrder[]
+  purchaseOrders PurchaseOrder[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -181,6 +186,7 @@ model Warehouse {
   cashRegisters    CashRegister[]
   sales            Sale[]
   salesOrders      SalesOrder[]
+  purchaseOrders   PurchaseOrder[]
 
   @@unique([companyId, code])
   @@index([companyId, branchId])
@@ -366,25 +372,25 @@ model SiatSettings {
 }
 
 model SiatPointOfSale {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  companyId       String    @map("company_id") @db.Uuid
-  branchId        String    @map("branch_id") @db.Uuid
+  id              String       @id @default(uuid(7)) @db.Uuid
+  companyId       String       @map("company_id") @db.Uuid
+  branchId        String       @map("branch_id") @db.Uuid
   code            Int // SIN point-of-sale code
   name            String
   cuis            String?
-  cuisExpiresAt   DateTime? @map("cuis_expires_at") @db.Timestamptz(3)
+  cuisExpiresAt   DateTime?    @map("cuis_expires_at") @db.Timestamptz(3)
   cufd            String?
-  cufdControlCode String?   @map("cufd_control_code")
-  cufdAddress     String?   @map("cufd_address")
-  cufdExpiresAt   DateTime? @map("cufd_expires_at") @db.Timestamptz(3)
-  lastSyncedAt    DateTime? @map("last_synced_at") @db.Timestamptz(3)
+  cufdControlCode String?      @map("cufd_control_code")
+  cufdAddress     String?      @map("cufd_address")
+  cufdExpiresAt   DateTime?    @map("cufd_expires_at") @db.Timestamptz(3)
+  lastSyncedAt    DateTime?    @map("last_synced_at") @db.Timestamptz(3)
   /// a deactivated point of sale keeps its history but issues nothing (HU-FAC-24)
   status          RecordStatus @default(ACTIVE)
   /// SIN point-of-sale type (catalogue POINT_OF_SALE_TYPE)
-  typeCode        Int?      @map("type_code")
-  deactivatedAt   DateTime? @map("deactivated_at") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  typeCode        Int?         @map("type_code")
+  deactivatedAt   DateTime?    @map("deactivated_at") @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company      Company       @relation(fields: [companyId], references: [id])
   branch       Branch        @relation(fields: [branchId], references: [id])
@@ -414,9 +420,10 @@ model Country {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company  Company   @relation(fields: [companyId], references: [id])
-  brands   Brand[]
-  products Product[]
+  company   Company    @relation(fields: [companyId], references: [id])
+  brands    Brand[]
+  products  Product[]
+  suppliers Supplier[]
 
   @@unique([companyId, code])
   @@map("countries")
@@ -540,6 +547,7 @@ model Product {
   posCheckoutItems     PosCheckoutItem[]
   saleItems            SaleItem[]
   quoteItems           QuoteItem[]
+  purchaseOrderItems   PurchaseOrderItem[]
   salesOrderItems      SalesOrderItem[]
   priceChanges         PriceChange[]
   createdBy            User?                 @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
@@ -1000,6 +1008,8 @@ enum ApprovalType {
   RETURN
   CASH_EXPENSE
   NIT_EXCEPTION
+  /// a purchase order that waits for Management (HU-COM-02; decided by HU-COM-11)
+  PURCHASE_ORDER
 }
 
 enum ApprovalStatus {
@@ -1971,4 +1981,159 @@ model OutboxEvent {
 
   @@index([processedAt, availableAt])
   @@map("outbox_events")
+}
+
+// ── Purchasing (HU-COM) ─────────────────────────────────────────────────────
+
+enum Currency {
+  BOB
+  USD
+}
+
+enum SupplierOrigin {
+  DOMESTIC
+  FOREIGN
+}
+
+/// A foreign supplier has no NIT; a domestic one is `VERIFIED` when the SIN knows it and `OBSERVED` when it does not (or the SIAT was down).
+enum SupplierNitStatus {
+  VERIFIED
+  OBSERVED
+  NOT_APPLICABLE
+}
+
+enum SupplierDocumentKind {
+  CONTRACT
+  OTHER
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SENT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  INVOICED
+  IN_IMPORT
+  REJECTED
+  CANCELLED
+}
+
+model Supplier {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  companyId       String            @map("company_id") @db.Uuid
+  /// `PR-001`
+  code            String
+  name            String
+  origin          SupplierOrigin
+  /// null for a foreign supplier ("Sin NIT (exterior)"); Postgres allows several nulls in the unique index
+  nit             String?
+  nitStatus       SupplierNitStatus @map("nit_status")
+  nitVerifiedAt   DateTime?         @map("nit_verified_at") @db.Timestamptz(3)
+  nitVerifiedById String?           @map("nit_verified_by_id") @db.Uuid
+  countryId       String?           @map("country_id") @db.Uuid
+  currency        Currency
+  paymentTermDays Int               @map("payment_term_days")
+  /// "50 % anticipo" of a foreign supplier
+  advancePercent  Decimal?          @map("advance_percent") @db.Decimal(5, 2)
+  address         String?
+  phone           String?
+  email           String?
+  contactName     String?           @map("contact_name")
+  categories      String[]
+  notes           String?
+  status          RecordStatus      @default(ACTIVE)
+  createdById     String            @map("created_by_id") @db.Uuid
+  updatedById     String?           @map("updated_by_id") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company   Company            @relation(fields: [companyId], references: [id])
+  country   Country?           @relation(fields: [countryId], references: [id])
+  documents SupplierDocument[]
+  orders    PurchaseOrder[]
+
+  @@unique([companyId, code])
+  @@unique([companyId, nit])
+  @@index([companyId, status])
+  @@map("suppliers")
+}
+
+model SupplierDocument {
+  id           String               @id @default(uuid(7)) @db.Uuid
+  companyId    String               @map("company_id") @db.Uuid
+  supplierId   String               @map("supplier_id") @db.Uuid
+  kind         SupplierDocumentKind
+  name         String
+  /// storage key of the file (`<company>/supplier-document/<code>_v1.pdf`)
+  fileKey      String               @map("file_key")
+  sizeBytes    Int                  @map("size_bytes")
+  uploadedById String               @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, supplierId])
+  @@map("supplier_documents")
+}
+
+model PurchaseOrder {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  companyId       String              @map("company_id") @db.Uuid
+  /// `OC-0034`, assigned when the draft is saved
+  number          String
+  supplierId      String              @map("supplier_id") @db.Uuid
+  /// receiving branch and its main warehouse
+  branchId        String              @map("branch_id") @db.Uuid
+  warehouseId     String              @map("warehouse_id") @db.Uuid
+  currency        Currency
+  /// the day's rate when the order was saved; `1` for Bs
+  exchangeRate    Decimal             @map("exchange_rate") @db.Decimal(14, 4)
+  paymentTermDays Int                 @map("payment_term_days")
+  advancePercent  Decimal?            @map("advance_percent") @db.Decimal(5, 2)
+  expectedAt      DateTime            @map("expected_at") @db.Date
+  notes           String?
+  status          PurchaseOrderStatus @default(DRAFT)
+  total           Decimal             @db.Decimal(14, 2)
+  submittedAt     DateTime?           @map("submitted_at") @db.Timestamptz(3)
+  approvedAt      DateTime?           @map("approved_at") @db.Timestamptz(3)
+  sentAt          DateTime?           @map("sent_at") @db.Timestamptz(3)
+  receivedAt      DateTime?           @map("received_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  createdById     String              @map("created_by_id") @db.Uuid
+  updatedById     String?             @map("updated_by_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company   Company             @relation(fields: [companyId], references: [id])
+  supplier  Supplier            @relation(fields: [supplierId], references: [id])
+  branch    Branch              @relation(fields: [branchId], references: [id])
+  warehouse Warehouse           @relation(fields: [warehouseId], references: [id])
+  items     PurchaseOrderItem[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  companyId        String  @map("company_id") @db.Uuid
+  purchaseOrderId  String  @map("purchase_order_id") @db.Uuid
+  productId        String  @map("product_id") @db.Uuid
+  position         Int
+  quantity         Int
+  unitCost         Decimal @map("unit_cost") @db.Decimal(14, 4)
+  subtotal         Decimal @db.Decimal(14, 2)
+  receivedQuantity Int     @default(0) @map("received_quantity")
+
+  company       Company       @relation(fields: [companyId], references: [id])
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
+
+  @@index([companyId, purchaseOrderId])
+  @@map("purchase_order_items")
 }

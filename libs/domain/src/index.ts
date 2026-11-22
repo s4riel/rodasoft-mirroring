@@ -41,3 +41,4 @@ export * from './lib/approvals';
 export * from './lib/invoicing';
 export * from './lib/vat-period';
 export * from './lib/fiscal-settings';
+export * from './lib/purchasing';
