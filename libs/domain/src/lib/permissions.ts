@@ -61,7 +61,9 @@ export const PERMISSIONS = {
   'invoicing.production.enable': 'Pasar a producción',
 
   // Purchasing
+  'purchasing.suppliers.view': 'Ver proveedores',
   'purchasing.suppliers.manage': 'Gestionar proveedores',
+  'purchasing.orders.view': 'Ver órdenes de compra',
   'purchasing.orders.create': 'Crear órdenes de compra',
   'purchasing.orders.approve': 'Aprobar órdenes de compra',
   'purchasing.receipts.record': 'Registrar recepciones',
@@ -117,7 +119,14 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
   },
   warehouse: {
     name: 'Almacén',
-    permissions: ([...byPrefix('inventory.'), 'purchasing.receipts.record'] as Permission[]).filter(
+    // the story role "Almacén / Compras" also prepares purchase orders; approving them is Management's
+    permissions: ([
+      ...byPrefix('inventory.'),
+      'purchasing.receipts.record',
+      'purchasing.suppliers.view',
+      'purchasing.orders.view',
+      'purchasing.orders.create',
+    ] as Permission[]).filter(
       (p) => !['inventory.costs.view', 'inventory.adjustments.approve', 'inventory.transfers.approve', 'inventory.equivalences.approve', 'inventory.warehouses.manage'].includes(p),
     ),
   },
@@ -125,6 +134,8 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
     name: 'Contador',
     permissions: [
       ...byPrefix('accounting.', 'invoicing.').filter((p) => p !== 'invoicing.production.enable'),
+      'purchasing.suppliers.view',
+      'purchasing.orders.view',
       'purchasing.invoices.record',
       'purchasing.payments.manage',
       'sales.cash-register.review',

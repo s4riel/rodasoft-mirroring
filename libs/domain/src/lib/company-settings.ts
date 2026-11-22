@@ -100,6 +100,10 @@ export interface CompanySettings {
   'invoicing.requireHomologation': boolean;
   /** SIN document sectors the company invoices (decision #31): 1 = purchase-sale, 24 = credit and debit note. */
   'invoicing.documentSectors': number[];
+  /** A purchase order whose total in Bs is below this skips approval (decision #56, HU-COM-02). Null = every order needs approval. */
+  'purchasing.approvalThreshold': string | null;
+  /** Bs per USD that a USD purchase order stores when it is saved (decision #58, HU-COM-02); scale 4. */
+  'purchasing.usdExchangeRate': string;
 }
 
 export type CompanySettingKey = keyof CompanySettings;
@@ -140,6 +144,8 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'invoicing.signatureWarnDays': 30,
   'invoicing.requireHomologation': false,
   'invoicing.documentSectors': [1, 24],
+  'purchasing.approvalThreshold': null,
+  'purchasing.usdExchangeRate': '6.96',
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */
@@ -148,6 +154,8 @@ const MONEY_SETTING_KEYS: ReadonlySet<CompanySettingKey> = new Set<CompanySettin
   'sales.cashExpenseApprovalLimit',
   'sales.cashDifferenceTolerance',
   'sales.returnApprovalLimit',
+  'purchasing.approvalThreshold',
+  'purchasing.usdExchangeRate',
 ]);
 
 /** Settings whose value is one of a closed list. */

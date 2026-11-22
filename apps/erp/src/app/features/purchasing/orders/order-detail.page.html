@@ -1,0 +1,107 @@
+<rs-page-header
+  [title]="detail() ? 'Orden ' + detail()!.number : 'Orden de compra'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (detail(); as d) {
+    <div rsActions class="header-actions">
+      <button rsButton variant="ghost" type="button" data-testid="order-print" (click)="print()">Imprimir</button>
+      @if (d.canCancel) {
+        <button *rsCan="'purchasing.orders.create'" rsButton variant="ghost" type="button" data-testid="order-cancel" (click)="cancelOpen.set(true)">Anular</button>
+      }
+      @if (d.canEdit) {
+        <button *rsCan="'purchasing.orders.create'" rsButton variant="secondary" type="button" data-testid="order-edit" (click)="edit()">Editar</button>
+      }
+      @if (d.canSubmit) {
+        <button *rsCan="'purchasing.orders.create'" rsButton variant="primary" type="button" data-testid="order-send-approval" [loading]="busy()" (click)="submit()">
+          Enviar a aprobación
+        </button>
+      }
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la orden">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver esta orden"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la orden" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as d) {
+      @if (d.status === 'PENDING_APPROVAL') {
+        <rs-note type="info" title="Esperando a Gerencia">La orden se envió a aprobación el {{ formatInstantDay(d.approval?.requestedAt ?? d.updatedAt) }}. Mientras tanto no se puede editar.</rs-note>
+      }
+      @if (d.status === 'REJECTED' && d.approval?.comment) {
+        <rs-note type="danger" title="Orden rechazada">{{ d.approval!.comment }}</rs-note>
+      }
+      @if (d.autoApproved) {
+        <rs-note type="success" title="Aprobada automáticamente">El total está bajo el límite de aprobación de la empresa.</rs-note>
+      }
+
+      <section class="kpis" aria-label="Resumen de la orden">
+        <rs-kpi-card label="Total" [value]="totalText()" [note]="d.currency === 'USD' ? '≈ ' + formatMoney(d.totalInBob, 'BOB') : ''" data-testid="order-kpi-total" />
+        <rs-kpi-card label="Proveedor" [value]="d.supplier.name" [note]="d.supplier.code + ' · ' + currencyText()" />
+        <rs-kpi-card label="Condición de pago" [value]="d.termLabel" [note]="'Entrega ' + formatDay(d.expectedAt)" />
+        <rs-kpi-card label="Aprobación" [value]="approvalText()" />
+      </section>
+
+      <section class="card">
+        <rs-status-timeline [steps]="timeline()" label="Estados de la orden de compra" />
+        <div class="head">
+          @if (pill(); as p) {
+            <rs-status-pill [status]="p.status" [icon]="p.icon ?? null" data-testid="order-status">{{ p.label }}</rs-status-pill>
+          }
+          <dl class="facts">
+            <div><dt>Proveedor</dt><dd><a class="link" [routerLink]="['/purchasing/suppliers', d.supplier.id]">{{ d.supplier.name }}</a></dd></div>
+            <div><dt>Sucursal que recibe</dt><dd>{{ d.branch.name }} · {{ d.warehouse.name }}</dd></div>
+            <div><dt>Tipo de cambio</dt><dd>{{ d.currency === 'USD' ? 'Bs ' + d.exchangeRate.replace('.', ',') + ' por USD' : 'No aplica en bolivianos' }}</dd></div>
+            <div><dt>Creada</dt><dd>{{ formatInstantDay(d.createdAt) }}@if (d.createdBy) { · {{ d.createdBy }} }</dd></div>
+          </dl>
+        </div>
+        <rs-doc-table size="md" tableLabel="Productos de la orden" [columns]="columns" [rows]="rows()" />
+        <dl class="totals">
+          <div class="grand"><dt>Total</dt><dd>{{ totalText() }}</dd></div>
+        </dl>
+        @if (d.notes) {
+          <p class="notes"><strong>Notas:</strong> {{ d.notes }}</p>
+        }
+      </section>
+
+      <rs-modal
+        variant="confirmation"
+        heading="¿Anular esta orden?"
+        closeLabel="Cerrar"
+        [open]="cancelOpen()"
+        (openChange)="cancelOpen.set($event)"
+      >
+        <p>La orden {{ d.number }} quedará anulada y no se podrá enviar al proveedor.</p>
+        <div class="modal-actions">
+          <button rsButton variant="secondary" type="button" (click)="cancelOpen.set(false)">Volver</button>
+          <button rsButton variant="primary" type="button" data-testid="order-cancel-confirm" [loading]="busy()" (click)="confirmCancel()">Anular orden</button>
+        </div>
+      </rs-modal>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

@@ -176,3 +176,22 @@ function numberToPlain(n: number): string {
   // avoids scientific notation (1e-7) and long floating-point artifacts
   return n.toFixed(10).replace(/\.?0+$/, '');
 }
+
+/** Amounts of a list of documents, one total per currency: the two currencies are never converted into each other. */
+export type CurrencyTotals = Record<Currency, string>;
+
+/** Sums `amount` (a decimal string) of each item into the total of its own currency. */
+export function sumByCurrency(items: readonly { currency: Currency; amount: string }[]): CurrencyTotals {
+  const totals: Record<Currency, Decimal> = { BOB: Decimal.zero(), USD: Decimal.zero() };
+  for (const item of items) totals[item.currency] = totals[item.currency].add(Decimal.of(item.amount));
+  return { BOB: totals.BOB.toString(), USD: totals.USD.toString() };
+}
+
+/**
+ * "Bs 6.000,00 · USD 3.100,00": only the currencies with an amount, Bs first; "Bs 0,00" when both are zero. Used by the list
+ * footers of suppliers and purchase orders.
+ */
+export function formatCurrencyTotals(totals: CurrencyTotals): string {
+  const parts = (['BOB', 'USD'] as const).filter((currency) => !Decimal.of(totals[currency]).isZero()).map((currency) => Decimal.of(totals[currency]).format(currency));
+  return parts.length > 0 ? parts.join(' · ') : Decimal.zero().format('BOB');
+}

@@ -1,0 +1,100 @@
+:host {
+  display: grid;
+  gap: var(--space-6);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: var(--space-6);
+  align-items: start;
+}
+@media (max-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.main,
+.side {
+  display: grid;
+  gap: var(--space-6);
+}
+.card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.card-title {
+  margin: 0;
+  font-size: var(--heading-sm-size);
+  color: var(--text-primary);
+}
+.optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.origins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+}
+.nit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* VISTA PREVIA (CO-03, CO-03b): the card that follows what is typed */
+.preview {
+  position: sticky;
+  top: var(--space-6);
+}
+.kicker {
+  margin: 0;
+  font-size: var(--label-sm-size);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.preview-name {
+  margin: 0;
+  font-size: var(--heading-sm-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  dt {
+    color: var(--text-muted);
+  }
+  dd {
+    margin: 0;
+    text-align: right;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+}

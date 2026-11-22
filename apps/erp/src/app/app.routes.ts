@@ -2,6 +2,8 @@ import { isDevMode } from '@angular/core';
 import { Route } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { requiresSalesTab } from './features/sales/sales-permission.guard';
+import { ORDERS_TAB as PURCHASE_ORDERS_TAB } from './features/purchasing/purchasing-tabs';
+import { requiresPurchasingTab } from './features/purchasing/purchasing-permission.guard';
 import { ORDERS_TAB, POS_TAB, QUOTES_TAB } from './features/sales/sales-tabs';
 import { ShellComponent } from './layout/shell.component';
 
@@ -58,6 +60,13 @@ export const routes: Route[] = [
     loadComponent: () => import('./features/sales/orders/order-print.page').then((m) => m.OrderPrintPage),
   },
   {
+    // HU-COM-10 · the printed purchase order opens in its own tab, outside the shell
+    path: 'purchasing/orders/:id/print',
+    title: t('Orden de compra'),
+    canActivate: [authGuard, requiresPurchasingTab(PURCHASE_ORDERS_TAB)],
+    loadComponent: () => import('./features/purchasing/orders/order-print.page').then((m) => m.PurchaseOrderPrintPage),
+  },
+  {
     // HU-VEN-11 · the printable receipt of a sale opens in its own tab, outside the shell: only the receipt is on the page
     path: 'sales/receipts/:saleId/print',
     title: t('Comprobante'),
@@ -82,7 +91,10 @@ export const routes: Route[] = [
         path: 'inventory',
         loadChildren: () => import('./features/inventory/inventory.routes').then((m) => m.INVENTORY_ROUTES),
       },
-      modulePlaceholder('purchasing', 'Compras', 'S4 (5–18 ene)'),
+      {
+        path: 'purchasing',
+        loadChildren: () => import('./features/purchasing/purchasing.routes').then((m) => m.PURCHASING_ROUTES),
+      },
       modulePlaceholder('crm', 'CRM', 'S4 (5–18 ene)'),
       modulePlaceholder('accounting', 'Contabilidad', 'S5 (19 ene–1 feb)'),
       modulePlaceholder('store', 'Tienda en línea', 'S3 (30 nov–13 dic)'),

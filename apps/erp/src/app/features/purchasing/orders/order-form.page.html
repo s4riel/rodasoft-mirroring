@@ -1,0 +1,230 @@
+<rs-page-header
+  [title]="title()"
+  [subtitle]="existing() ? '' : 'El número OC se asigna al guardar el borrador.'"
+  type="form"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@if (forbidden()) {
+  <section class="card" role="alert">
+    <rs-empty-state-illustrated
+      illustration="no-access"
+      heading="No tienes permiso para crear órdenes de compra"
+      description="Pide acceso al administrador de tu empresa."
+      [showAction]="false"
+    />
+  </section>
+} @else if (loadFailed()) {
+  <rs-note type="danger" title="No pudimos preparar la orden">
+    {{ loadFailed() }}
+    <button rsButton variant="secondary" size="sm" type="button" (click)="load()">Reintentar</button>
+  </rs-note>
+} @else if (!context()) {
+  <section class="card" role="status" aria-busy="true" aria-label="Preparando la orden">
+    <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+  </section>
+} @else {
+  @if (existing() && existing()!.status !== 'DRAFT') {
+    <rs-note type="warning" title="Esta orden ya no es un borrador">Solo se puede editar una orden en borrador.</rs-note>
+  }
+  <div class="layout">
+    <div class="main">
+      <section class="card">
+        <h2 class="card-title">Datos de la orden</h2>
+        <div class="row">
+          <rs-field label="Proveedor" forId="order-supplier" required [error]="errors()['supplier'] ?? ''">
+            <rs-select
+              inputId="order-supplier"
+              placeholder="Elige un proveedor"
+              [options]="supplierOptions()"
+              [value]="supplierId()"
+              [invalid]="!!errors()['supplier']"
+              (valueChange)="pickSupplier($event)"
+            />
+          </rs-field>
+          <rs-field label="Condición de pago" forId="order-term" hint="La toma del proveedor.">
+            <input rsInput id="order-term" [value]="termText()" readonly />
+          </rs-field>
+        </div>
+
+        <div class="row">
+          <rs-field label="Moneda" forId="order-currency">
+            <rs-radio-card-group class="currencies" aria-label="Moneda de la orden" [value]="currency()" (valueChange)="setCurrency($event)">
+              <rs-radio-card value="BOB" label="Bolivianos (Bs)" />
+              <rs-radio-card value="USD" label="Dólares (USD)" />
+            </rs-radio-card-group>
+          </rs-field>
+          <rs-field label="Tipo de cambio" forId="order-rate">
+            <input rsInput id="order-rate" data-testid="order-rate" [value]="rateText()" readonly />
+          </rs-field>
+        </div>
+
+        <div class="row">
+          <rs-field label="Entrega estimada" forId="order-expected" required [error]="errors()['expectedAt'] ?? ''">
+            <input
+              rsInput
+              id="order-expected"
+              type="date"
+              [attr.min]="today"
+              [value]="expectedAt()"
+              [invalid]="!!errors()['expectedAt']"
+              (input)="expectedAt.set($any($event.target).value)"
+            />
+          </rs-field>
+          <rs-field label="Sucursal que recibe" forId="order-branch" required [error]="errors()['branch'] ?? ''" [hint]="warehouseName() ? 'Almacén: ' + warehouseName() : ''">
+            <rs-select
+              inputId="order-branch"
+              placeholder="Elige una sucursal"
+              [options]="branchOptions()"
+              [value]="branchId()"
+              [invalid]="!!errors()['branch']"
+              (valueChange)="setBranch($event)"
+            />
+          </rs-field>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Buscar productos</h2>
+        <rs-field label="Buscar producto" forId="order-product" [hint]="warehouseId() ? '' : 'Elige primero la sucursal que recibe.'">
+          <input
+            rsInput
+            id="order-product"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="order-product-results"
+            [attr.aria-expanded]="productResults().length > 0"
+            autocomplete="off"
+            placeholder="Código, nombre o marca"
+            [disabled]="!warehouseId()"
+            [value]="productText()"
+            (input)="onProductText($any($event.target).value)"
+            (keydown.enter)="addActive()"
+            (keydown.arrowdown)="moveActive(1, $event)"
+            (keydown.arrowup)="moveActive(-1, $event)"
+            [attr.aria-activedescendant]="productResults().length > 0 ? 'order-product-option-' + activeIndex() : null"
+            (keydown.escape)="productResults.set([])"
+          />
+        </rs-field>
+        @if (productResults().length > 0) {
+          <ul class="results" id="order-product-results" role="listbox" aria-label="Productos">
+            @for (product of productResults(); track product.id; let i = $index) {
+              <li role="presentation">
+                <button type="button" class="result" role="option" tabindex="-1" [id]="'order-product-option-' + i" [class.active]="i === activeIndex()" [attr.aria-selected]="i === activeIndex()" (click)="addProduct(product)">
+                  <span class="mono">{{ product.code }}</span>
+                  <span class="grow">{{ product.name }} · {{ product.brandName }}</span>
+                  <span class="muted">Stock {{ product.stock }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (searching()) {
+          <p class="muted" role="status">Buscando…</p>
+        }
+        <p class="sr-only" role="status">{{ productResults().length > 0 ? productResults().length + ' resultados' : '' }}</p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title" data-testid="order-lines-title">Productos de la orden ({{ lines().length }})</h2>
+        @if (linesError()) {
+          <p class="error" role="alert">Agrega al menos un producto para enviarla a aprobación.</p>
+        }
+        @if (lineErrors()) {
+          <p class="error" role="alert">Revisa las cantidades (enteros desde 1) y los costos (mayores que cero, hasta 4 decimales).</p>
+        }
+        @if (lines().length === 0) {
+          <rs-empty-state heading="Aún no hay productos" description="Busca un producto arriba y agrégalo con Enter o con un clic.">
+            <rs-icon slot="icon" name="cart" [size]="24" />
+          </rs-empty-state>
+        } @else {
+          <div class="table-wrap">
+            <table class="lines" data-testid="order-lines">
+              <thead>
+                <tr>
+                  <th scope="col">Producto</th>
+                  <th scope="col" class="num">Stock actual</th>
+                  <th scope="col" class="num">Cantidad</th>
+                  <th scope="col" class="num">Costo unitario ({{ currency() === 'USD' ? 'USD' : 'Bs' }})</th>
+                  <th scope="col" class="num">Subtotal</th>
+                  <th scope="col"><span class="sr-only">Quitar</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of lines(); track line.productId; let i = $index) {
+                  <tr>
+                    <td>
+                      <span class="mono">{{ line.code }}</span>
+                      <span class="line-name">{{ line.name }}</span>
+                    </td>
+                    <td class="num">{{ line.stock }}</td>
+                    <td class="num">
+                      <input
+                        rsInput
+                        class="qty"
+                        inputmode="numeric"
+                        [attr.aria-label]="'Cantidad de ' + line.code"
+                        [value]="line.quantity"
+                        [invalid]="lineInvalid(line, 'quantity')"
+                        (input)="setLine(line.productId, 'quantity', $any($event.target).value)"
+                      />
+                    </td>
+                    <td class="num">
+                      <input
+                        rsInput
+                        class="cost"
+                        inputmode="decimal"
+                        [attr.aria-label]="'Costo unitario de ' + line.code"
+                        [value]="line.unitCost"
+                        [invalid]="lineInvalid(line, 'unitCost')"
+                        (input)="setLine(line.productId, 'unitCost', $any($event.target).value)"
+                      />
+                    </td>
+                    <td class="num">{{ subtotalOf(i) }}</td>
+                    <td class="num">
+                      <button rsButton variant="ghost" size="sm" type="button" [attr.aria-label]="'Quitar ' + line.code" (click)="remove(line.productId)">
+                        <rs-icon name="trash" [size]="16" />
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <rs-field label="Notas" forId="order-notes" hint="Opcional. Las ve quien aprueba.">
+          <textarea rsTextarea id="order-notes" rows="3" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea>
+        </rs-field>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="card">
+        <h2 class="card-title">Resumen</h2>
+        <dl class="totals">
+          <div><dt>Productos</dt><dd>{{ lines().length }}</dd></div>
+          @if (isUsd()) {
+            <div><dt>Total en Bs</dt><dd>{{ formatMoney(totalInBob(), 'BOB') }}</dd></div>
+          }
+          <div class="grand"><dt>Total</dt><dd data-testid="order-total">{{ totalText() }}</dd></div>
+        </dl>
+        @if (autoApproves()) {
+          <rs-note type="info">Esta orden está bajo el límite de aprobación de la empresa: se aprobará sola al enviarla.</rs-note>
+        } @else {
+          <rs-note type="info">Al enviarla a aprobación, Gerencia la revisa antes de que se envíe al proveedor.</rs-note>
+        }
+        <div class="actions">
+          <button rsButton variant="secondary" type="button" (click)="cancel()">Cancelar</button>
+          <button rsButton variant="secondary" type="button" data-testid="order-save-draft" [disabled]="saving()" (click)="saveDraft()">Guardar borrador</button>
+          <button rsButton variant="primary" type="button" data-testid="order-submit" [loading]="saving()" (click)="sendForApproval()">Enviar a aprobación</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

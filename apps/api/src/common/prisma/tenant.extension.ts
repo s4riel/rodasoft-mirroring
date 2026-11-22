@@ -62,6 +62,10 @@ export const TENANT_MODELS = new Set<Prisma.ModelName>([
   'PriceChange',
   'ApprovalRequest',
   'DocumentSequence',
+  'Supplier',
+  'SupplierDocument',
+  'PurchaseOrder',
+  'PurchaseOrderItem',
 ]);
 
 /** Models with company_id that are intentionally queried WITHOUT a filter (system / authentication). */

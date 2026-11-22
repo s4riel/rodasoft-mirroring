@@ -83,3 +83,14 @@ Same rule: parameterize in the per-company settings table with the default below
 | 58 | Exchange-rate source (fixed 6,96, daily BCB or manual) and who updates it | COM-02, COM-04, COM-20 | `purchasing.exchangeRateSource` = `MANUAL` with `purchasing.defaultExchangeRate` = `6.96`; each document stores its own rate |
 | 59 | Partial payments and several documents in one payment | COM-06 | Both allowed (`purchasing.allowPartialPayments` = `true`), through payment allocations |
 | 60 | Days before the due date that make a document "Por vencer" | COM-20 | `purchasing.dueSoonDays` = `7` |
+
+## Purchasing (HU-COM)
+
+Same rule: parameterize in the per-company settings table with the default below. Only the decisions the built stories use are listed here; #55, #57, #59 and #60 are named by the stories that need them (`docs/backlog/purchasing.md`) and get their row when those stories are planned.
+
+| No. | Question | Stories | Default value meanwhile |
+| --- | -------- | ------- | ----------------------- |
+| 56 | From what amount does a purchase order need Management approval | COM-02, COM-11 | Setting `purchasing.approvalThreshold` (money, Bs), default `null` = every order needs approval. With a value, an order whose total in Bs (total × its rate) is below it goes `DRAFT → APPROVED` when it is submitted, with no approval request and the audit entry `autoApproved: true`. An order at or above the threshold waits for Management |
+| 58 | Which exchange rate USD orders use | COM-02, COM-04, COM-20 | Setting `purchasing.usdExchangeRate`, default `'6.96'` (scale 4). Each USD order stores the rate when it is saved (and again each time its draft is edited); a Bs order stores `1`. Later documents keep the rate of their own date |
+
+Sending a purchase order to approval creates a generic `ApprovalRequest` of type `PURCHASE_ORDER`; deciding it is HU-COM-11. Until then the approvals inbox of the sales never lists it.

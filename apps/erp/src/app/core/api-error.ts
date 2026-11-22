@@ -231,6 +231,25 @@ const MESSAGES: Record<string, string> = {
   CLOSING_COMMENT_TOO_LONG: 'La justificación es demasiado larga.',
   CASH_SHIFT_HAS_PENDING_EXPENSES: 'Tienes egresos esperando aprobación. Retíralos o espera la decisión antes de cerrar.',
   CASH_SHIFT_HAS_PENDING_PAYMENTS: 'Hay un pago por QR o tarjeta esperando respuesta. Termínalo o cancélalo en el punto de venta antes de cerrar.',
+  // purchasing (HU-COM-01, 02, 07…10)
+  SUPPLIER_NOT_FOUND: 'El proveedor ya no existe. Actualiza la lista.',
+  SUPPLIER_NIT_REQUIRED: 'Un proveedor nacional necesita su NIT.',
+  SUPPLIER_NIT_INVALID: 'El NIT no tiene un formato válido.',
+  SUPPLIER_NIT_DUPLICATE: 'Ya existe otro proveedor con este NIT.',
+  SUPPLIER_NIT_NOT_APPLICABLE: 'Un proveedor del exterior no tiene NIT que verificar.',
+  SUPPLIER_HAS_PURCHASES: 'Este proveedor tiene compras: no se puede eliminar ni cambiar su origen. Desactívalo en su lugar.',
+  SUPPLIER_INACTIVE: 'El proveedor está inactivo y no puede usarse en una orden nueva.',
+  SUPPLIER_DOCUMENT_NOT_FOUND: 'El documento ya no existe. Actualiza la ficha.',
+  PURCHASE_ORDER_NOT_FOUND: 'La orden de compra ya no existe. Actualiza la lista.',
+  PURCHASE_ORDER_EMPTY: 'Agrega al menos un producto a la orden antes de enviarla a aprobación.',
+  PURCHASE_ORDER_NOT_EDITABLE: 'Solo se puede editar una orden en borrador.',
+  PURCHASE_ORDER_MODIFIED: 'Otro usuario modificó esta orden. Recarga para ver los cambios.',
+  PURCHASE_ORDER_DUPLICATE_PRODUCT: 'Un producto aparece dos veces en la orden. Junta las cantidades en una sola línea.',
+  PURCHASE_ORDER_TOTAL_TOO_LARGE: 'El total de la orden es demasiado grande. Revisa las cantidades y los costos.',
+  PURCHASE_ORDER_DATE_INVALID: 'La fecha de entrega no es válida.',
+  PURCHASE_ORDER_DATE_IN_PAST: 'La entrega estimada no puede ser una fecha pasada.',
+  PURCHASE_WAREHOUSE_NOT_FOUND: 'La sucursal no tiene un almacén principal activo para recibir la orden.',
+  FILE_NOT_FOUND: 'El archivo ya no está disponible.',
 };
 
 export function problemOf(err: unknown): ApiProblem {
