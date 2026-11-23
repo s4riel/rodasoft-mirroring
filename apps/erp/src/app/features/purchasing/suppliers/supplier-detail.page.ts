@@ -24,15 +24,18 @@ import {
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
-import { saveBlob } from '../../invoicing/file-download';
+import { saveBlob } from '../../../core/file-download';
 import {
   CURRENCY_LABELS,
   formatDay,
   formatFileSize,
   formatInstantDay,
   formatMoney,
+  formatSupplierBalance,
   NIT_STATUS_PILLS,
   ORDER_STATUS_PILLS,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_PILLS,
   ORIGIN_LABELS,
   purchasingMessage,
   SUPPLIER_STATUS_PILLS,
@@ -41,6 +44,14 @@ import { SuppliersApi } from './suppliers-api.service';
 
 type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
 type DetailTab = 'data' | 'orders' | 'payments';
+
+const PAYMENT_COLUMNS: DocTableColumn[] = [
+  { key: 'number', label: 'N.º', type: 'custom', width: '9rem' },
+  { key: 'date', label: 'Fecha', type: 'number', width: '10rem' },
+  { key: 'method', label: 'Método', type: 'text' },
+  { key: 'total', label: 'Monto', type: 'number', width: '12rem' },
+  { key: 'status', label: 'Estado', type: 'status', width: '14rem' },
+];
 
 const ORDER_COLUMNS: DocTableColumn[] = [
   { key: 'number', label: 'N.º', type: 'custom', width: '9rem' },
@@ -52,7 +63,7 @@ const ORDER_COLUMNS: DocTableColumn[] = [
 /**
  * CO-02 · Supplier file: header with its status, code, origin and currency; the indicators of the year; tax data and terms; the
  * payable balance; the documents; and who created and edited it. The tabs follow the design: "Datos", "Órdenes y facturas"
- * (the orders until the purchase invoices exist) and "Pagos" (empty until the payments exist).
+ * (the orders until the purchase invoices exist) and "Pagos" (the last payments made or scheduled).
  */
 @Component({
   selector: 'rs-supplier-detail-page',
@@ -112,11 +123,19 @@ export class SupplierDetailPage {
   protected readonly nitPill = computed(() => (this.detail() ? NIT_STATUS_PILLS[this.detail()!.nitStatus] : null));
   protected readonly originLabel = computed(() => (this.detail() ? `${ORIGIN_LABELS[this.detail()!.origin]} · ${CURRENCY_LABELS[this.detail()!.currency]}` : ''));
   protected readonly purchasesYear = computed(() => (this.detail() ? formatCurrencyTotals(this.detail()!.kpis.purchasesYear) : ''));
-  protected readonly balanceText = computed(() => (this.detail() ? formatMoney(this.detail()!.kpis.balance, this.detail()!.currency) : ''));
+  protected readonly balanceText = computed(() => (this.detail() ? formatSupplierBalance(this.detail()!.kpis.balance, this.detail()!.currency, this.detail()!.kpis.otherBalance) : ''));
   protected readonly lastPurchaseText = computed(() => {
     const last = this.detail()?.kpis.lastPurchase;
     return last ? `${last.number} · ${formatMoney(last.total, last.currency)}` : 'Sin compras';
   });
+  protected readonly paymentColumns = PAYMENT_COLUMNS;
+  protected readonly paymentRows = computed(() =>
+    (this.detail()?.recentPayments ?? []).map((payment) => ({
+      id: payment.id,
+      label: payment.number,
+      cells: { number: payment.number, date: formatDay(payment.date), method: PAYMENT_METHOD_LABELS[payment.method], total: formatMoney(payment.total, payment.currency), status: PAYMENT_STATUS_PILLS[payment.status] },
+    })),
+  );
   protected readonly orderRows = computed(() =>
     (this.detail()?.recentOrders ?? []).map((order) => ({
       id: order.id,

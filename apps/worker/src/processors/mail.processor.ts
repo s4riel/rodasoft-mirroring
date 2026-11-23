@@ -67,6 +67,15 @@ export class MailProcessor extends WorkerHost {
           ],
         );
         break;
+      case 'purchase-order.email':
+        // HU-COM-12: the API renders the order PDF (base64 in the payload); the worker only delivers it
+        await this.send(
+          p['email'],
+          `Orden de compra ${p['number']} · ${p['company']}`,
+          `<p>Adjuntamos la orden de compra ${escapeHtml(p['number'])} de ${escapeHtml(p['company'])} para ${escapeHtml(p['supplier'])}.</p>`,
+          [{ filename: `orden-de-compra-${p['number']}.pdf`, content: Buffer.from(p['pdfBase64'], 'base64'), contentType: 'application/pdf' }],
+        );
+        break;
       default:
         this.logger.warn(`Unknown mail job: ${job.name}`);
     }

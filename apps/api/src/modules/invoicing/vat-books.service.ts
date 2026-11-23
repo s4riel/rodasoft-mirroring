@@ -5,6 +5,8 @@ import {
   isDraftPeriod,
   isNitFormatValid,
   normalizeNit,
+  purchaseInvoiceMachine,
+  purchaseVatCredit,
   type PurchaseBookRow,
   type PurchaseBookStatus,
   purchaseBookTotals,
@@ -18,7 +20,7 @@ import { SiatUnavailableError } from '@rodasoft/siat';
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../common/audit/audit.service';
 import type { AppClsStore } from '../../common/cls';
-import { PrismaService } from '../../common/prisma/prisma.service';
+import { PrismaService, type TenantTransaction } from '../../common/prisma/prisma.service';
 import { SettingsService } from '../../common/settings/settings.service';
 import { SiatGatewayFactory } from '../../common/siat/siat-gateway.factory';
 import { VatPeriodGuard, vatPeriodErrors } from '../../common/siat/vat-period.guard';
@@ -161,6 +163,8 @@ export class VatBooksService {
           ? { observation: message ?? entry.observation }
           : {};
       const saved = await tx.purchaseBookEntry.update({ where: { id: entryId }, data, select: PURCHASE_SELECT });
+      // an entry written by a purchase invoice (HU-COM-05): once the NIT is valid the invoice follows it, with the credit it asked for
+      if (result.valid) await this.syncPurchaseInvoice(tx, entryId);
       await this.audit.log(
         {
           action: 'invoicing.purchase.verify-nit',
@@ -174,6 +178,26 @@ export class VatBooksService {
       return saved;
     });
     return { valid: result.valid, messages: result.messages, entry: toPurchaseRow(updated) };
+  }
+
+  /** The purchase invoice behind a book entry is fixed with it: `OBSERVED → REGISTERED`, and the credit counts when the invoice asked for it. */
+  private async syncPurchaseInvoice(tx: TenantTransaction, entryId: string): Promise<void> {
+    const entry = await tx.purchaseBookEntry.findFirstOrThrow({ where: { id: entryId }, select: { purchaseInvoiceId: true, total: true } });
+    if (!entry.purchaseInvoiceId) return;
+    // the same row lock as the fix from the invoice itself, so the two never fix it twice
+    await tx.$queryRaw`SELECT id FROM purchase_invoices WHERE id = ${entry.purchaseInvoiceId}::uuid FOR UPDATE`;
+    const invoice = await tx.purchaseInvoice.findFirst({ where: { id: entry.purchaseInvoiceId }, select: { status: true, withVatCredit: true, total: true, vatCredit: true } });
+    if (!invoice || invoice.status !== 'OBSERVED') return;
+    const to = purchaseInvoiceMachine.next('OBSERVED', 'fixNit');
+    await tx.purchaseInvoice.update({
+      where: { id: entry.purchaseInvoiceId },
+      data: { status: to as 'REGISTERED', vatCredit: invoice.withVatCredit ? purchaseVatCredit(invoice.total.toFixed(2)) : '0.00' },
+    });
+    await tx.purchaseBookEntry.update({ where: { id: entryId }, data: { vatCredit: invoice.withVatCredit ? purchaseVatCredit(entry.total.toFixed(2)) : '0.00' } });
+    await this.audit.log(
+      { action: 'purchasing.invoice.fix-nit', entity: 'PurchaseInvoice', entityId: entry.purchaseInvoiceId, before: { status: 'OBSERVED', vatCredit: invoice.vatCredit.toFixed(2) }, after: { status: to, source: 'VAT_BOOK' } },
+      tx as unknown as Prisma.TransactionClient,
+    );
   }
 
   /** The exclusive range of `issued_at` of a period; an invalid period is a validation error. */

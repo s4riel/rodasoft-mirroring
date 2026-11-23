@@ -313,13 +313,15 @@ describe('Purchase orders (integration, real Postgres)', () => {
       expect((await buyer().lifecycle.submit(exact.id)).status).toBe('PENDING_APPROVAL');
     });
 
-    it('does not list the request of an order in the approvals inbox of the sales, and does not break it', async () => {
+    it('lists the request of an order in the approvals inbox (HU-COM-11), with the order as its subject', async () => {
       const draft = await buyer().orders.create(await request());
       await buyer().lifecycle.submit(draft.id);
       const inbox = await buyer().approvals.list();
-      expect(inbox.groups.flatMap((group) => group.items)).toEqual([]);
-      expect(inbox.kpis.pending).toBe(0);
-      await expect(buyer().approvals.summary()).resolves.toEqual({ pending: 0 });
+      const items = inbox.groups.flatMap((group) => group.items);
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({ type: 'PURCHASE_ORDER', number: draft.number, subjectId: draft.id, currency: 'BOB' });
+      expect(inbox.kpis.pending).toBe(1);
+      await expect(buyer().approvals.summary()).resolves.toEqual({ pending: 1 });
     });
   });
 

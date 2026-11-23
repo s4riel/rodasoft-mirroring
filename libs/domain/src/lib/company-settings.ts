@@ -24,6 +24,14 @@ export type VatBookFormat = (typeof VAT_BOOK_FORMATS)[number];
 export const VAT_BOOK_EXPORT_FORMATS = ['XLSX', 'CSV'] as const;
 export type VatBookExportFormat = (typeof VAT_BOOK_EXPORT_FORMATS)[number];
 
+/** What the expenses of an import are split by (decision #55, HU-COM-04, 17): FOB value, weight or quantity. */
+export const APPORTIONMENT_BASES = ['FOB_VALUE', 'WEIGHT', 'QUANTITY'] as const;
+export type ApportionmentBasis = (typeof APPORTIONMENT_BASES)[number];
+
+/** To which products of an import file the expenses go: all of them, or only the ones already received. */
+export const APPORTIONMENT_SCOPES = ['ALL_PRODUCTS', 'RECEIVED_ONLY'] as const;
+export type ApportionmentScope = (typeof APPORTIONMENT_SCOPES)[number];
+
 /**
  * Per-company settings (HU-INV-06). Each key is typed here with its default, so code always has a value even when
  * the company has no `company_settings` row. Defaults follow the open client decisions (#32, #37): a missing
@@ -104,6 +112,16 @@ export interface CompanySettings {
   'purchasing.approvalThreshold': string | null;
   /** Bs per USD that a USD purchase order stores when it is saved (decision #58, HU-COM-02); scale 4. */
   'purchasing.usdExchangeRate': string;
+  /** A domestic receipt recomputes the weighted average `Product.cost` from the cost of the order (HU-COM-03). */
+  'purchasing.updateCostOnReceipt': boolean;
+  /** How the expenses of an import are split between its products (decision #55, HU-COM-04, 17); editable per file. */
+  'purchasing.apportionmentBasis': ApportionmentBasis;
+  /** To which products of the file the expenses are apportioned (decision #55); editable per file. */
+  'purchasing.apportionmentScope': ApportionmentScope;
+  /** Can a payment cover part of an invoice and several invoices at once? (decision #59, HU-COM-06). */
+  'purchasing.allowPartialPayments': boolean;
+  /** Days before the due date that make a document "Por vencer" (decision #60, HU-COM-20). */
+  'purchasing.dueSoonDays': number;
 }
 
 export type CompanySettingKey = keyof CompanySettings;
@@ -146,6 +164,11 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'invoicing.documentSectors': [1, 24],
   'purchasing.approvalThreshold': null,
   'purchasing.usdExchangeRate': '6.96',
+  'purchasing.updateCostOnReceipt': true,
+  'purchasing.apportionmentBasis': 'FOB_VALUE',
+  'purchasing.apportionmentScope': 'ALL_PRODUCTS',
+  'purchasing.allowPartialPayments': true,
+  'purchasing.dueSoonDays': 7,
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */
@@ -166,6 +189,8 @@ const ENUM_SETTING_VALUES: Partial<Record<CompanySettingKey, readonly string[]>>
   'invoicing.siatGateway': SIAT_GATEWAYS,
   'invoicing.simulatorMode': SIMULATOR_MODES,
   'invoicing.vatBookFormat': VAT_BOOK_FORMATS,
+  'purchasing.apportionmentBasis': APPORTIONMENT_BASES,
+  'purchasing.apportionmentScope': APPORTIONMENT_SCOPES,
 };
 
 /** Settings that are a list of values from a closed list: kept without repeats, in the order of the closed list. */

@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HOMOLOGATION_IMPORT_ERROR_LABELS, type HomologationImportPreview } from '@rodasoft/domain';
 import { ButtonComponent, FileDropzoneComponent, FileItemComponent, ModalComponent, NoteComponent, ToastService } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
-import { saveBlob } from './file-download';
+import { saveBlob } from '../../core/file-download';
 import { InvoicingApi } from './invoicing-api.service';
 
 /**

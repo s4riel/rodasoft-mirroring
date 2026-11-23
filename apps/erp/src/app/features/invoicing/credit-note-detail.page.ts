@@ -20,7 +20,7 @@ import { firstValueFrom } from 'rxjs';
 import { problemOf } from '../../core/api-error';
 import { formatBs, formatDateTime, formatTime } from '../sales/cash/cash-format';
 import { documentNumberLabel, noteHistoryLabel, noteOriginLabel, noteReasonLabel, NOTE_STATUS_PILLS } from './credit-note-format';
-import { saveBlob } from './file-download';
+import { saveBlob } from '../../core/file-download';
 import { INVOICE_STATUS_PILLS } from './invoice-format';
 import { InvoicingApi } from './invoicing-api.service';
 

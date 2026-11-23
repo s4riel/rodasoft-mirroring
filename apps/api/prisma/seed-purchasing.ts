@@ -5,7 +5,7 @@
  * 999 are the ones the simulated SIN does not know.
  */
 import type { PrismaClient, Prisma } from '@prisma/client';
-import { purchaseOrderTotals } from '@rodasoft/domain';
+import { Decimal, purchaseOrderTotals, purchaseVatCredit, receiptLineValue } from '@rodasoft/domain';
 
 interface DemoSupplier {
   code: string;
@@ -34,7 +34,7 @@ const SUPPLIERS: DemoSupplier[] = [
 interface DemoOrder {
   number: string;
   supplierCode: string;
-  status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'SENT' | 'RECEIVED';
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'SENT' | 'IN_IMPORT' | 'RECEIVED';
   daysAgo: number;
   deliveryInDays: number;
   /** quantity and unit cost of the first products of the catalogue */
@@ -43,7 +43,7 @@ interface DemoOrder {
 
 const ORDERS: DemoOrder[] = [
   { number: 'OC-0031', supplierCode: 'PR-001', status: 'RECEIVED', daysAgo: 40, deliveryInDays: -30, lines: [{ quantity: 20, unitCost: '85.0000' }, { quantity: 10, unitCost: '120.5000' }] },
-  { number: 'OC-0032', supplierCode: 'PR-004', status: 'SENT', daysAgo: 20, deliveryInDays: 25, lines: [{ quantity: 100, unitCost: '12.3000' }, { quantity: 60, unitCost: '18.7500' }] },
+  { number: 'OC-0032', supplierCode: 'PR-004', status: 'IN_IMPORT', daysAgo: 20, deliveryInDays: 25, lines: [{ quantity: 100, unitCost: '12.3000' }, { quantity: 60, unitCost: '18.7500' }] },
   { number: 'OC-0033', supplierCode: 'PR-001', status: 'PENDING_APPROVAL', daysAgo: 3, deliveryInDays: 10, lines: [{ quantity: 30, unitCost: '95.0000' }] },
   { number: 'OC-0034', supplierCode: 'PR-002', status: 'DRAFT', daysAgo: 1, deliveryInDays: 7, lines: [{ quantity: 5, unitCost: '240.0000' }] },
 ];
@@ -97,8 +97,8 @@ export async function seedPurchasing(prisma: PrismaClient, companyId: string, us
       const totals = purchaseOrderTotals(lines);
       const created = new Date(now.getTime() - demo.daysAgo * DAY);
       const submitted = demo.status === 'DRAFT' ? null : new Date(created.getTime() + DAY);
-      const approved = ['APPROVED', 'SENT', 'RECEIVED'].includes(demo.status) ? new Date(created.getTime() + 2 * DAY) : null;
-      const sent = ['SENT', 'RECEIVED'].includes(demo.status) ? new Date(created.getTime() + 3 * DAY) : null;
+      const approved = ['APPROVED', 'SENT', 'IN_IMPORT', 'RECEIVED'].includes(demo.status) ? new Date(created.getTime() + 2 * DAY) : null;
+      const sent = ['SENT', 'IN_IMPORT', 'RECEIVED'].includes(demo.status) ? new Date(created.getTime() + 3 * DAY) : null;
       const received = demo.status === 'RECEIVED' ? new Date(created.getTime() + 10 * DAY) : null;
       const data: Prisma.PurchaseOrderUncheckedCreateInput = {
         companyId,
@@ -138,10 +138,157 @@ export async function seedPurchasing(prisma: PrismaClient, companyId: string, us
     }
   }
 
-  // the numbers of the demo are taken: the next supplier is PR-006 and the next order OC-0035
-  for (const [key, last] of [['SUPPLIER', 5], ['PURCHASE_ORDER', 34]] as const) {
+  await seedPurchasingFlow(prisma, companyId, userId, now);
+
+  // the numbers of the demo are taken: the next supplier is PR-006, the next order OC-0035, receipt RC-0014, file IMP-008 and payment PG-0010
+  for (const [key, last] of [['SUPPLIER', 5], ['PURCHASE_ORDER', 34], ['GOODS_RECEIPT', 12], ['IMPORT_FILE', 7], ['SUPPLIER_PAYMENT', 9]] as const) {
     await prisma.$executeRaw`
       INSERT INTO document_sequences (id, company_id, key, last) VALUES (gen_random_uuid(), ${companyId}::uuid, ${key}, ${last})
       ON CONFLICT (company_id, key) DO UPDATE SET last = GREATEST(document_sequences.last, ${last})`;
+  }
+}
+
+/**
+ * The rest of the purchasing flow of the demo (HU-COM-03…06, 15…20): the payment accounts, the receipts RC-0012 (OC-0031, whole), the import file IMP-007 (OC-0032, still in customs, nothing received), one registered purchase invoice with its entry in the purchases book, and the
+ * payment PG-0009. The receipts are demo documents: they write no stock movement, the stock of the demo comes from its own seed.
+ * Idempotent: whatever already exists is left as it is.
+ */
+async function seedPurchasingFlow(prisma: PrismaClient, companyId: string, userId: string, now: Date): Promise<void> {
+  const accounts = [
+    { name: 'Cuenta principal Bs', bankName: 'Banco Unión', accountNumber: '10000045211234', currency: 'BOB' as const },
+    { name: 'Cuenta dólares', bankName: 'Banco Mercantil Santa Cruz', accountNumber: '20000099005678', currency: 'USD' as const },
+  ];
+  for (const account of accounts) {
+    if (!(await prisma.paymentAccount.findFirst({ where: { companyId, name: account.name }, select: { id: true } }))) {
+      await prisma.paymentAccount.create({ data: { companyId, ...account } });
+    }
+  }
+
+  const done = await prisma.purchaseOrder.findUnique({ where: { companyId_number: { companyId, number: 'OC-0031' } }, include: { items: { orderBy: { position: 'asc' } } } });
+  const imported = await prisma.purchaseOrder.findUnique({ where: { companyId_number: { companyId, number: 'OC-0032' } }, include: { items: { orderBy: { position: 'asc' } } } });
+  // a database seeded before the imports existed has OC-0032 as SENT: it belongs to its file, so it is in import
+  await prisma.purchaseOrder.updateMany({ where: { companyId, number: 'OC-0032', status: 'SENT' }, data: { status: 'IN_IMPORT' } });
+  const receiptDemos = [
+    { number: 'RC-0012', order: done, status: 'CONFIRMED' as const, received: (quantity: number) => quantity },
+  ];
+  for (const demo of receiptDemos) {
+    if (!demo.order || (await prisma.goodsReceipt.findUnique({ where: { companyId_number: { companyId, number: demo.number } }, select: { id: true } }))) continue;
+    const lines = demo.order.items.map((item, position) => ({ item, received: demo.received(item.quantity, position) })).filter((line) => line.received > 0);
+    const total = lines.reduce((sum, line) => sum.add(Decimal.of(receiptLineValue(line.received, line.item.unitCost.toFixed(4)))), Decimal.zero()).toString();
+    await prisma.goodsReceipt.create({
+      data: {
+        companyId,
+        number: demo.number,
+        purchaseOrderId: demo.order.id,
+        branchId: demo.order.branchId,
+        warehouseId: demo.order.warehouseId,
+        currency: demo.order.currency,
+        exchangeRate: demo.order.exchangeRate,
+        total,
+        status: demo.status,
+        confirmedAt: demo.order.receivedAt ?? new Date(now.getTime() - 5 * DAY),
+        confirmedById: userId,
+        items: {
+          create: lines.map((line, position) => ({
+            companyId,
+            orderItemId: line.item.id,
+            productId: line.item.productId,
+            position,
+            pending: line.item.quantity,
+            received: line.received,
+            difference: line.received - line.item.quantity,
+            unitCost: line.item.unitCost,
+            subtotal: receiptLineValue(line.received, line.item.unitCost.toFixed(4)),
+          })),
+        },
+      },
+    });
+  }
+
+  if (imported && !(await prisma.importFile.findUnique({ where: { purchaseOrderId: imported.id }, select: { id: true } }))) {
+    const file = await prisma.importFile.create({
+      data: {
+        companyId,
+        number: 'IMP-007',
+        purchaseOrderId: imported.id,
+        supplierId: imported.supplierId,
+        currency: imported.currency,
+        exchangeRate: imported.exchangeRate,
+        status: 'IN_CUSTOMS',
+        shippedAt: new Date(now.getTime() - 12 * DAY),
+        arrivedAt: new Date(now.getTime() - 6 * DAY),
+        createdById: userId,
+        createdAt: imported.createdAt,
+        items: { create: imported.items.map((item) => ({ companyId, orderItemId: item.id, productId: item.productId, position: item.position, quantity: item.quantity, fobUnit: item.unitCost })) },
+      },
+    });
+  }
+
+  const supplier = await prisma.supplier.findUnique({ where: { companyId_code: { companyId, code: 'PR-001' } } });
+  const receipt = await prisma.goodsReceipt.findUnique({ where: { companyId_number: { companyId, number: 'RC-0012' } } });
+  if (supplier && done && receipt && !(await prisma.purchaseInvoice.findFirst({ where: { companyId, supplierId: supplier.id, invoiceNumber: '12345' }, select: { id: true } }))) {
+    const date = new Date(`${new Date(now.getTime() - 15 * DAY).toISOString().slice(0, 10)}T00:00:00Z`);
+    const dueDate = new Date(date.getTime() + supplier.paymentTermDays * DAY);
+    const total = done.total.toFixed(2);
+    const credit = purchaseVatCredit(total);
+    const invoice = await prisma.purchaseInvoice.create({
+      data: {
+        companyId,
+        supplierId: supplier.id,
+        invoiceNumber: '12345',
+        authorizationCode: '3004005001',
+        date,
+        purchaseOrderId: done.id,
+        goodsReceiptId: receipt.id,
+        currency: 'BOB',
+        exchangeRate: '1.0000',
+        total,
+        withVatCredit: true,
+        vatCredit: credit,
+        status: 'REGISTERED',
+        dueDate,
+        paymentTermDays: supplier.paymentTermDays,
+        registeredAt: date,
+        createdById: userId,
+      },
+    });
+    await prisma.purchaseBookEntry.create({
+      data: {
+        companyId,
+        period: date.toISOString().slice(0, 7),
+        date,
+        supplierNit: supplier.nit ?? '',
+        supplierName: supplier.name,
+        authorizationCode: '3004005001',
+        invoiceNumber: '12345',
+        total,
+        vatCredit: credit,
+        status: 'VALID',
+        nitVerifiedAt: supplier.nitVerifiedAt,
+        source: 'PURCHASE_INVOICE',
+        purchaseInvoiceId: invoice.id,
+      },
+    });
+    await prisma.purchaseOrder.update({ where: { id: done.id }, data: { status: 'INVOICED' } });
+    const account = await prisma.paymentAccount.findFirstOrThrow({ where: { companyId, currency: 'BOB' } });
+    await prisma.supplierPayment.create({
+      data: {
+        companyId,
+        number: 'PG-0009',
+        supplierId: supplier.id,
+        date: new Date(`${new Date(now.getTime() - 5 * DAY).toISOString().slice(0, 10)}T00:00:00Z`),
+        currency: 'BOB',
+        exchangeRate: '1.0000',
+        paymentAccountId: account.id,
+        method: 'TRANSFER',
+        reference: 'TRF-0042',
+        total: '1000.00',
+        status: 'PAID',
+        paidAt: new Date(now.getTime() - 5 * DAY),
+        paidById: userId,
+        createdById: userId,
+        allocations: { create: [{ companyId, invoiceId: invoice.id, amount: '1000.00' }] },
+      },
+    });
   }
 }

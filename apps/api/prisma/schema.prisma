@@ -63,68 +63,77 @@ model Company {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  branches              Branch[]
-  warehouses            Warehouse[]
-  memberships           Membership[]
-  roles                 Role[]
-  siatSettings          SiatSettings?
-  pointsOfSale          SiatPointOfSale[]
-  auditLogs             AuditLog[]
-  outboxEvents          OutboxEvent[]
-  countries             Country[]
-  brands                Brand[]
-  categories            Category[]
-  attributeDefinitions  AttributeDefinition[]
-  products              Product[]
-  productDimensions     ProductDimension[]
-  stockLevels           StockLevel[]
-  stockThresholds       StockThreshold[]
-  stockMovements        StockMovement[]
-  equivalences          Equivalence[]
-  transfers             Transfer[]
-  transferItems         TransferItem[]
-  transferReceipts      TransferReceipt[]
-  transferReceiptItems  TransferReceiptItem[]
-  stockAdjustments      StockAdjustment[]
-  stockAdjustmentItems  StockAdjustmentItem[]
-  companySettings       CompanySetting[]
-  customers             Customer[]
-  cashRegisters         CashRegister[]
-  cashShifts            CashShift[]
-  cashMovements         CashMovement[]
-  cashCounts            CashCount[]
-  cashShiftMethodTotals CashShiftMethodTotal[]
-  posCheckouts          PosCheckout[]
-  posCheckoutItems      PosCheckoutItem[]
-  posCheckoutPayments   PosCheckoutPayment[]
-  sales                 Sale[]
-  saleItems             SaleItem[]
-  salePayments          SalePayment[]
-  invoices              Invoice[]
-  invoiceDocuments      InvoiceDocument[]
-  quotes                Quote[]
-  quoteItems            QuoteItem[]
-  salesOrders           SalesOrder[]
-  salesOrderItems       SalesOrderItem[]
-  dispatches            Dispatch[]
-  dispatchItems         DispatchItem[]
-  saleReturns           SaleReturn[]
-  saleReturnItems       SaleReturnItem[]
-  creditNotes           CreditNote[]
-  creditNoteItems       CreditNoteItem[]
-  creditNoteDocuments   CreditNoteDocument[]
-  purchaseBookEntries   PurchaseBookEntry[]
-  priceChanges          PriceChange[]
-  approvalRequests      ApprovalRequest[]
-  documentSequences     DocumentSequence[]
-  simulatedSiatRecords  SimulatedSiatRecord[]
-  vatPeriods            VatPeriod[]
-  siatCatalogEntries    SiatCatalogEntry[]
-  siatCatalogSyncs      SiatCatalogSync[]
-  suppliers             Supplier[]
-  supplierDocuments     SupplierDocument[]
-  purchaseOrders        PurchaseOrder[]
-  purchaseOrderItems    PurchaseOrderItem[]
+  branches                   Branch[]
+  warehouses                 Warehouse[]
+  memberships                Membership[]
+  roles                      Role[]
+  siatSettings               SiatSettings?
+  pointsOfSale               SiatPointOfSale[]
+  auditLogs                  AuditLog[]
+  outboxEvents               OutboxEvent[]
+  countries                  Country[]
+  brands                     Brand[]
+  categories                 Category[]
+  attributeDefinitions       AttributeDefinition[]
+  products                   Product[]
+  productDimensions          ProductDimension[]
+  stockLevels                StockLevel[]
+  stockThresholds            StockThreshold[]
+  stockMovements             StockMovement[]
+  equivalences               Equivalence[]
+  transfers                  Transfer[]
+  transferItems              TransferItem[]
+  transferReceipts           TransferReceipt[]
+  transferReceiptItems       TransferReceiptItem[]
+  stockAdjustments           StockAdjustment[]
+  stockAdjustmentItems       StockAdjustmentItem[]
+  companySettings            CompanySetting[]
+  customers                  Customer[]
+  cashRegisters              CashRegister[]
+  cashShifts                 CashShift[]
+  cashMovements              CashMovement[]
+  cashCounts                 CashCount[]
+  cashShiftMethodTotals      CashShiftMethodTotal[]
+  posCheckouts               PosCheckout[]
+  posCheckoutItems           PosCheckoutItem[]
+  posCheckoutPayments        PosCheckoutPayment[]
+  sales                      Sale[]
+  saleItems                  SaleItem[]
+  salePayments               SalePayment[]
+  invoices                   Invoice[]
+  invoiceDocuments           InvoiceDocument[]
+  quotes                     Quote[]
+  quoteItems                 QuoteItem[]
+  salesOrders                SalesOrder[]
+  salesOrderItems            SalesOrderItem[]
+  dispatches                 Dispatch[]
+  dispatchItems              DispatchItem[]
+  saleReturns                SaleReturn[]
+  saleReturnItems            SaleReturnItem[]
+  creditNotes                CreditNote[]
+  creditNoteItems            CreditNoteItem[]
+  creditNoteDocuments        CreditNoteDocument[]
+  purchaseBookEntries        PurchaseBookEntry[]
+  priceChanges               PriceChange[]
+  approvalRequests           ApprovalRequest[]
+  documentSequences          DocumentSequence[]
+  simulatedSiatRecords       SimulatedSiatRecord[]
+  vatPeriods                 VatPeriod[]
+  siatCatalogEntries         SiatCatalogEntry[]
+  siatCatalogSyncs           SiatCatalogSync[]
+  suppliers                  Supplier[]
+  supplierDocuments          SupplierDocument[]
+  purchaseOrders             PurchaseOrder[]
+  purchaseOrderItems         PurchaseOrderItem[]
+  goodsReceipts              GoodsReceipt[]
+  goodsReceiptItems          GoodsReceiptItem[]
+  purchaseInvoices           PurchaseInvoice[]
+  paymentAccounts            PaymentAccount[]
+  supplierPayments           SupplierPayment[]
+  supplierPaymentAllocations SupplierPaymentAllocation[]
+  importFiles                ImportFile[]
+  importFileItems            ImportFileItem[]
+  importCosts                ImportCost[]
 
   @@map("companies")
 }
@@ -153,6 +162,8 @@ model Branch {
   sales          Sale[]
   salesOrders    SalesOrder[]
   purchaseOrders PurchaseOrder[]
+  goodsReceipts  GoodsReceipt[]
+  importFiles    ImportFile[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -187,6 +198,7 @@ model Warehouse {
   sales            Sale[]
   salesOrders      SalesOrder[]
   purchaseOrders   PurchaseOrder[]
+  goodsReceipts    GoodsReceipt[]
 
   @@unique([companyId, code])
   @@index([companyId, branchId])
@@ -553,6 +565,8 @@ model Product {
   createdBy            User?                 @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy            User?                 @relation("ProductUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   deactivatedBy        User?                 @relation("ProductDeactivatedBy", fields: [deactivatedById], references: [id], onDelete: Restrict)
+  goodsReceiptItems    GoodsReceiptItem[]
+  importFileItems      ImportFileItem[]
 
   @@unique([companyId, sku])
   @@unique([companyId, brandId, manufacturerCode])
@@ -818,6 +832,8 @@ enum StockAdjustmentStatus {
 enum StockAdjustmentSource {
   MANUAL
   TRANSFER
+  /// the shortfall of a goods receipt (HU-COM-14)
+  PURCHASE_RECEIPT
 }
 
 /// SHORTAGE and SURPLUS come from a transfer receipt; IN, OUT and COUNT are the lines of a manual adjustment (HU-INV-22).
@@ -836,32 +852,35 @@ enum StockAdjustmentItemKind {
 /// writes the loss off, because those pieces never entered any warehouse. `number` shares the `AJ-` series with the quick
 /// adjustments of HU-INV-16 (see `nextAdjustmentNumber`).
 model StockAdjustment {
-  id           String                @id @default(uuid(7)) @db.Uuid
-  companyId    String                @map("company_id") @db.Uuid
+  id             String                @id @default(uuid(7)) @db.Uuid
+  companyId      String                @map("company_id") @db.Uuid
   /// `AJ-000123`
-  number       String
-  status       StockAdjustmentStatus @default(PENDING_APPROVAL)
-  source       StockAdjustmentSource
-  transferId   String?               @unique @map("transfer_id") @db.Uuid
-  warehouseId  String                @map("warehouse_id") @db.Uuid
+  number         String
+  status         StockAdjustmentStatus @default(PENDING_APPROVAL)
+  source         StockAdjustmentSource
+  transferId     String?               @unique @map("transfer_id") @db.Uuid
+  /// the receipt whose shortfall opened this adjustment (HU-COM-14)
+  goodsReceiptId String?               @unique @map("goods_receipt_id") @db.Uuid
+  warehouseId    String                @map("warehouse_id") @db.Uuid
   /// a manual adjustment stores the reason code (`SHRINKAGE`); a transfer difference stores its own text
-  reason       String
+  reason         String
   /// free text of a manual adjustment; required when the reason is `OTHER`
-  note         String?
+  note           String?
   /// sum of the absolute values of the lines
-  totalValue   Decimal               @default(0) @map("total_value") @db.Decimal(14, 2)
-  createdById  String?               @map("created_by_id") @db.Uuid
-  approvedById String?               @map("approved_by_id") @db.Uuid
-  approvedAt   DateTime?             @map("approved_at") @db.Timestamptz(3)
-  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  totalValue     Decimal               @default(0) @map("total_value") @db.Decimal(14, 2)
+  createdById    String?               @map("created_by_id") @db.Uuid
+  approvedById   String?               @map("approved_by_id") @db.Uuid
+  approvedAt     DateTime?             @map("approved_at") @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company    Company               @relation(fields: [companyId], references: [id])
-  transfer   Transfer?             @relation(fields: [transferId], references: [id], onDelete: SetNull)
-  warehouse  Warehouse             @relation(fields: [warehouseId], references: [id])
-  createdBy  User?                 @relation("StockAdjustmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  approvedBy User?                 @relation("StockAdjustmentApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
-  items      StockAdjustmentItem[]
+  company      Company               @relation(fields: [companyId], references: [id])
+  transfer     Transfer?             @relation(fields: [transferId], references: [id], onDelete: SetNull)
+  goodsReceipt GoodsReceipt?         @relation(fields: [goodsReceiptId], references: [id], onDelete: SetNull)
+  warehouse    Warehouse             @relation(fields: [warehouseId], references: [id])
+  createdBy    User?                 @relation("StockAdjustmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy   User?                 @relation("StockAdjustmentApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  items        StockAdjustmentItem[]
 
   @@unique([companyId, number])
   @@index([companyId, status, createdAt])
@@ -1776,12 +1795,15 @@ model PurchaseBookEntry {
   status            PurchaseBookStatus @default(VALID)
   observation       String?
   nitVerifiedAt     DateTime?          @map("nit_verified_at") @db.Timestamptz(3)
-  /// where the entry came from (`SEED` until purchasing exists)
+  /// where the entry came from: `SEED` for the demo rows, `PURCHASE_INVOICE` when a purchase invoice wrote it (HU-COM-05)
   source            String
+  /// the purchase invoice that wrote this entry; null for a seed row
+  purchaseInvoiceId String?            @unique @map("purchase_invoice_id") @db.Uuid
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company Company @relation(fields: [companyId], references: [id])
+  company         Company          @relation(fields: [companyId], references: [id])
+  purchaseInvoice PurchaseInvoice? @relation(fields: [purchaseInvoiceId], references: [id], onDelete: SetNull)
 
   @@index([companyId, period])
   @@map("purchase_book_entries")
@@ -2020,6 +2042,12 @@ enum PurchaseOrderStatus {
   CANCELLED
 }
 
+enum PurchaseOrderSendVia {
+  EMAIL
+  PRINT
+  BOTH
+}
+
 model Supplier {
   id              String            @id @default(uuid(7)) @db.Uuid
   companyId       String            @map("company_id") @db.Uuid
@@ -2049,10 +2077,13 @@ model Supplier {
   createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company   Company            @relation(fields: [companyId], references: [id])
-  country   Country?           @relation(fields: [countryId], references: [id])
-  documents SupplierDocument[]
-  orders    PurchaseOrder[]
+  company          Company            @relation(fields: [companyId], references: [id])
+  country          Country?           @relation(fields: [countryId], references: [id])
+  documents        SupplierDocument[]
+  orders           PurchaseOrder[]
+  purchaseInvoices PurchaseInvoice[]
+  supplierPayments SupplierPayment[]
+  importFiles      ImportFile[]
 
   @@unique([companyId, code])
   @@unique([companyId, nit])
@@ -2080,38 +2111,45 @@ model SupplierDocument {
 }
 
 model PurchaseOrder {
-  id              String              @id @default(uuid(7)) @db.Uuid
-  companyId       String              @map("company_id") @db.Uuid
+  id              String                @id @default(uuid(7)) @db.Uuid
+  companyId       String                @map("company_id") @db.Uuid
   /// `OC-0034`, assigned when the draft is saved
   number          String
-  supplierId      String              @map("supplier_id") @db.Uuid
+  supplierId      String                @map("supplier_id") @db.Uuid
   /// receiving branch and its main warehouse
-  branchId        String              @map("branch_id") @db.Uuid
-  warehouseId     String              @map("warehouse_id") @db.Uuid
+  branchId        String                @map("branch_id") @db.Uuid
+  warehouseId     String                @map("warehouse_id") @db.Uuid
   currency        Currency
   /// the day's rate when the order was saved; `1` for Bs
-  exchangeRate    Decimal             @map("exchange_rate") @db.Decimal(14, 4)
-  paymentTermDays Int                 @map("payment_term_days")
-  advancePercent  Decimal?            @map("advance_percent") @db.Decimal(5, 2)
-  expectedAt      DateTime            @map("expected_at") @db.Date
+  exchangeRate    Decimal               @map("exchange_rate") @db.Decimal(14, 4)
+  paymentTermDays Int                   @map("payment_term_days")
+  advancePercent  Decimal?              @map("advance_percent") @db.Decimal(5, 2)
+  expectedAt      DateTime              @map("expected_at") @db.Date
   notes           String?
-  status          PurchaseOrderStatus @default(DRAFT)
-  total           Decimal             @db.Decimal(14, 2)
-  submittedAt     DateTime?           @map("submitted_at") @db.Timestamptz(3)
-  approvedAt      DateTime?           @map("approved_at") @db.Timestamptz(3)
-  sentAt          DateTime?           @map("sent_at") @db.Timestamptz(3)
-  receivedAt      DateTime?           @map("received_at") @db.Timestamptz(3)
-  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(3)
-  createdById     String              @map("created_by_id") @db.Uuid
-  updatedById     String?             @map("updated_by_id") @db.Uuid
-  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  status          PurchaseOrderStatus   @default(DRAFT)
+  total           Decimal               @db.Decimal(14, 2)
+  submittedAt     DateTime?             @map("submitted_at") @db.Timestamptz(3)
+  approvedAt      DateTime?             @map("approved_at") @db.Timestamptz(3)
+  rejectedAt      DateTime?             @map("rejected_at") @db.Timestamptz(3)
+  sentAt          DateTime?             @map("sent_at") @db.Timestamptz(3)
+  /// how it was sent to the supplier (CO-08) and the e-mail it went to
+  sendVia         PurchaseOrderSendVia? @map("send_via")
+  sentToEmail     String?               @map("sent_to_email")
+  receivedAt      DateTime?             @map("received_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?             @map("cancelled_at") @db.Timestamptz(3)
+  createdById     String                @map("created_by_id") @db.Uuid
+  updatedById     String?               @map("updated_by_id") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company   Company             @relation(fields: [companyId], references: [id])
-  supplier  Supplier            @relation(fields: [supplierId], references: [id])
-  branch    Branch              @relation(fields: [branchId], references: [id])
-  warehouse Warehouse           @relation(fields: [warehouseId], references: [id])
-  items     PurchaseOrderItem[]
+  company          Company             @relation(fields: [companyId], references: [id])
+  supplier         Supplier            @relation(fields: [supplierId], references: [id])
+  branch           Branch              @relation(fields: [branchId], references: [id])
+  warehouse        Warehouse           @relation(fields: [warehouseId], references: [id])
+  items            PurchaseOrderItem[]
+  goodsReceipts    GoodsReceipt[]
+  purchaseInvoices PurchaseInvoice[]
+  importFile       ImportFile?
 
   @@unique([companyId, number])
   @@index([companyId, status])
@@ -2130,10 +2168,345 @@ model PurchaseOrderItem {
   subtotal         Decimal @db.Decimal(14, 2)
   receivedQuantity Int     @default(0) @map("received_quantity")
 
-  company       Company       @relation(fields: [companyId], references: [id])
-  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  product       Product       @relation(fields: [productId], references: [id])
+  company         Company            @relation(fields: [companyId], references: [id])
+  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product         Product            @relation(fields: [productId], references: [id])
+  receiptItems    GoodsReceiptItem[]
+  importFileItems ImportFileItem[]
 
   @@index([companyId, purchaseOrderId])
   @@map("purchase_order_items")
+}
+
+enum GoodsReceiptStatus {
+  PARTIAL
+  CONFIRMED
+}
+
+/// What arrived against a sent purchase order (HU-COM-03, 13, 14). Confirmed in one shot: it is created already `PARTIAL` or `CONFIRMED`.
+model GoodsReceipt {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  companyId       String             @map("company_id") @db.Uuid
+  /// `RC-0012`
+  number          String
+  purchaseOrderId String             @map("purchase_order_id") @db.Uuid
+  /// the import file this receipt belongs to (an order to a foreign supplier)
+  importFileId    String?            @map("import_file_id") @db.Uuid
+  /// the branch and warehouse of the order: the client cannot choose them
+  branchId        String             @map("branch_id") @db.Uuid
+  warehouseId     String             @map("warehouse_id") @db.Uuid
+  currency        Currency
+  exchangeRate    Decimal            @map("exchange_rate") @db.Decimal(14, 4)
+  /// value received, in the currency of the order
+  total           Decimal            @db.Decimal(14, 2)
+  status          GoodsReceiptStatus
+  notes           String?
+  confirmedAt     DateTime           @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById   String             @map("confirmed_by_id") @db.Uuid
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company          Company            @relation(fields: [companyId], references: [id])
+  purchaseOrder    PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  importFile       ImportFile?        @relation(fields: [importFileId], references: [id])
+  branch           Branch             @relation(fields: [branchId], references: [id])
+  warehouse        Warehouse          @relation(fields: [warehouseId], references: [id])
+  items            GoodsReceiptItem[]
+  adjustment       StockAdjustment?
+  purchaseInvoices PurchaseInvoice[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, purchaseOrderId])
+  @@map("goods_receipts")
+}
+
+enum PurchaseInvoiceStatus {
+  DRAFT
+  REGISTERED
+  /// the NIT of the supplier is observed: the invoice is kept but its tax credit is 0 until the NIT is fixed (HU-COM-19)
+  OBSERVED
+  VOIDED
+}
+
+/// The invoice a supplier issued for what was bought (HU-COM-05, 18, 19). A registered one writes the purchases VAT book (`PurchaseBookEntry`) and opens
+/// a payable that is due `paymentTermDays` after `date`. The migration adds CHECK (total > 0).
+model PurchaseInvoice {
+  id                String                @id @default(uuid(7)) @db.Uuid
+  companyId         String                @map("company_id") @db.Uuid
+  supplierId        String                @map("supplier_id") @db.Uuid
+  invoiceNumber     String                @map("invoice_number")
+  /// empty for a foreign supplier
+  authorizationCode String                @default("") @map("authorization_code")
+  /// La Paz calendar day of the invoice
+  date              DateTime              @db.Date
+  purchaseOrderId   String?               @map("purchase_order_id") @db.Uuid
+  goodsReceiptId    String?               @map("goods_receipt_id") @db.Uuid
+  currency          Currency
+  /// Bs per unit of the currency when it was registered; 1 for Bs
+  exchangeRate      Decimal               @map("exchange_rate") @db.Decimal(14, 4)
+  total             Decimal               @db.Decimal(14, 2)
+  /// "con crédito fiscal" as the user asked for it
+  withVatCredit     Boolean               @map("with_vat_credit")
+  /// the credit that counts now, in the currency of the invoice: 0 without credit and while the NIT is observed
+  vatCredit         Decimal               @map("vat_credit") @db.Decimal(14, 2)
+  status            PurchaseInvoiceStatus @default(DRAFT)
+  dueDate           DateTime              @map("due_date") @db.Date
+  paymentTermDays   Int                   @map("payment_term_days")
+  notes             String?
+  registeredAt      DateTime?             @map("registered_at") @db.Timestamptz(3)
+  createdById       String                @map("created_by_id") @db.Uuid
+  updatedById       String?               @map("updated_by_id") @db.Uuid
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company                    Company                     @relation(fields: [companyId], references: [id])
+  supplier                   Supplier                    @relation(fields: [supplierId], references: [id])
+  purchaseOrder              PurchaseOrder?              @relation(fields: [purchaseOrderId], references: [id])
+  goodsReceipt               GoodsReceipt?               @relation(fields: [goodsReceiptId], references: [id])
+  bookEntry                  PurchaseBookEntry?
+  supplierPaymentAllocations SupplierPaymentAllocation[]
+
+  @@unique([companyId, supplierId, invoiceNumber, authorizationCode])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@index([companyId, date])
+  @@map("purchase_invoices")
+}
+
+enum SupplierPaymentStatus {
+  /// agreed but not paid: it lowers no balance until it is paid
+  SCHEDULED
+  PAID
+  CANCELLED
+}
+
+enum SupplierPaymentMethod {
+  TRANSFER
+  CHEQUE
+}
+
+/// A bank account the company pays suppliers from (HU-COM-06). Managed in Settings later; seeded for the demo.
+model PaymentAccount {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  companyId     String       @map("company_id") @db.Uuid
+  name          String
+  bankName      String       @map("bank_name")
+  accountNumber String       @map("account_number")
+  currency      Currency
+  status        RecordStatus @default(ACTIVE)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company  Company           @relation(fields: [companyId], references: [id])
+  payments SupplierPayment[]
+
+  @@index([companyId, status])
+  @@map("payment_accounts")
+}
+
+/// A payment to a supplier (HU-COM-06): `PG-0009`, in the currency of the documents it pays, applied to one or several invoices.
+/// The migration adds CHECK (total > 0).
+model SupplierPayment {
+  id               String                @id @default(uuid(7)) @db.Uuid
+  companyId        String                @map("company_id") @db.Uuid
+  number           String
+  supplierId       String                @map("supplier_id") @db.Uuid
+  /// La Paz calendar day of the payment
+  date             DateTime              @db.Date
+  currency         Currency
+  exchangeRate     Decimal               @map("exchange_rate") @db.Decimal(14, 4)
+  paymentAccountId String                @map("payment_account_id") @db.Uuid
+  method           SupplierPaymentMethod
+  reference        String?
+  total            Decimal               @db.Decimal(14, 2)
+  status           SupplierPaymentStatus
+  paidAt           DateTime?             @map("paid_at") @db.Timestamptz(3)
+  paidById         String?               @map("paid_by_id") @db.Uuid
+  cancelledAt      DateTime?             @map("cancelled_at") @db.Timestamptz(3)
+  createdById      String                @map("created_by_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company        Company                     @relation(fields: [companyId], references: [id])
+  supplier       Supplier                    @relation(fields: [supplierId], references: [id])
+  paymentAccount PaymentAccount              @relation(fields: [paymentAccountId], references: [id])
+  allocations    SupplierPaymentAllocation[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@map("supplier_payments")
+}
+
+/// How much of a payment goes to each invoice (decision #59). The migration adds CHECK (amount > 0).
+model SupplierPaymentAllocation {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
+  paymentId String  @map("payment_id") @db.Uuid
+  invoiceId String  @map("invoice_id") @db.Uuid
+  amount    Decimal @db.Decimal(14, 2)
+
+  company Company         @relation(fields: [companyId], references: [id])
+  payment SupplierPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice PurchaseInvoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([companyId, invoiceId])
+  @@index([paymentId])
+  @@map("supplier_payment_allocations")
+}
+
+enum ImportFileStatus {
+  ORDERED
+  SHIPPED
+  IN_CUSTOMS
+  RECEIVED
+  CLOSED
+  CANCELLED
+}
+
+enum ImportCostType {
+  FOB
+  FREIGHT
+  INSURANCE
+  DUTY
+  CUSTOMS_AGENT
+  LOCAL
+}
+
+enum ApportionmentBasis {
+  FOB_VALUE
+  WEIGHT
+  QUANTITY
+}
+
+enum ApportionmentScope {
+  ALL_PRODUCTS
+  RECEIVED_ONLY
+}
+
+enum CostDecision {
+  /// revalue the weighted average cost of the products
+  UPDATE
+  /// keep the current cost
+  KEEP
+}
+
+/// The file of an order to a foreign supplier (HU-COM-15 to 17): `IMP-007`. Opened when the order is sent. Stock enters through the goods
+/// receipts of the order; confirming the file only revalues cost and closes it for good.
+model ImportFile {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  companyId       String              @map("company_id") @db.Uuid
+  number          String
+  purchaseOrderId String              @unique @map("purchase_order_id") @db.Uuid
+  supplierId      String              @map("supplier_id") @db.Uuid
+  currency        Currency
+  /// Bs per unit of the currency of the order; starts as the rate of the order and is set again when the costs are saved
+  exchangeRate    Decimal             @map("exchange_rate") @db.Decimal(14, 4)
+  /// customs declaration; required before the costs are final
+  dui             String?
+  /// free text: there is no customs agents model
+  customsAgent    String?             @map("customs_agent")
+  status          ImportFileStatus    @default(ORDERED)
+  /// the branch CO-16 shows the stock of; set when confirmed
+  branchId        String?             @map("branch_id") @db.Uuid
+  basis           ApportionmentBasis?
+  scope           ApportionmentScope?
+  /// expenses over FOB at the confirmation (`0.239788` is 23,98 %)
+  factor          Decimal?            @db.Decimal(10, 6)
+  costDecision    CostDecision?       @map("cost_decision")
+  comment         String?
+  shippedAt       DateTime?           @map("shipped_at") @db.Timestamptz(3)
+  arrivedAt       DateTime?           @map("arrived_at") @db.Timestamptz(3)
+  receivedAt      DateTime?           @map("received_at") @db.Timestamptz(3)
+  confirmedAt     DateTime?           @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById   String?             @map("confirmed_by_id") @db.Uuid
+  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  createdById     String              @map("created_by_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company       Company          @relation(fields: [companyId], references: [id])
+  purchaseOrder PurchaseOrder    @relation(fields: [purchaseOrderId], references: [id])
+  supplier      Supplier         @relation(fields: [supplierId], references: [id])
+  branch        Branch?          @relation(fields: [branchId], references: [id])
+  items         ImportFileItem[]
+  costs         ImportCost[]
+  receipts      GoodsReceipt[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@map("import_files")
+}
+
+/// A line of the file: a snapshot of the order line when the file opens (quantity, FOB unit, weight of the product). `expensesBob` and
+/// `finalUnitCost` are filled when the file is confirmed.
+model ImportFileItem {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  importFileId  String   @map("import_file_id") @db.Uuid
+  orderItemId   String   @map("order_item_id") @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  position      Int
+  quantity      Int
+  /// unit FOB in the currency of the order
+  fobUnit       Decimal  @map("fob_unit") @db.Decimal(14, 4)
+  weightKg      Decimal? @map("weight_kg") @db.Decimal(10, 3)
+  expensesBob   Decimal? @map("expenses_bob") @db.Decimal(14, 2)
+  finalUnitCost Decimal? @map("final_unit_cost") @db.Decimal(14, 4)
+
+  company    Company           @relation(fields: [companyId], references: [id])
+  importFile ImportFile        @relation(fields: [importFileId], references: [id], onDelete: Cascade)
+  orderItem  PurchaseOrderItem @relation(fields: [orderItemId], references: [id])
+  product    Product           @relation(fields: [productId], references: [id])
+
+  @@index([companyId, importFileId])
+  @@map("import_file_items")
+}
+
+/// An expense of the file (CO-15); the FOB line is derived from the items, not stored. The migration adds CHECK (amount > 0).
+model ImportCost {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  companyId    String         @map("company_id") @db.Uuid
+  importFileId String         @map("import_file_id") @db.Uuid
+  position     Int
+  type         ImportCostType
+  concept      String
+  currency     Currency
+  amount       Decimal        @db.Decimal(14, 2)
+  /// Bs per unit of the currency; `1` for Bs
+  exchangeRate Decimal        @map("exchange_rate") @db.Decimal(14, 4)
+  amountBob    Decimal        @map("amount_bob") @db.Decimal(14, 2)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  importFile ImportFile @relation(fields: [importFileId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, importFileId])
+  @@map("import_costs")
+}
+
+model GoodsReceiptItem {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  companyId      String  @map("company_id") @db.Uuid
+  goodsReceiptId String  @map("goods_receipt_id") @db.Uuid
+  orderItemId    String  @map("order_item_id") @db.Uuid
+  productId      String  @map("product_id") @db.Uuid
+  position       Int
+  /// pieces still pending on the order line before this receipt
+  pending        Int
+  received       Int
+  /// `received − pending`
+  difference     Int
+  /// unit cost of the order, in its currency
+  unitCost       Decimal @map("unit_cost") @db.Decimal(14, 4)
+  subtotal       Decimal @db.Decimal(14, 2)
+
+  company      Company           @relation(fields: [companyId], references: [id])
+  goodsReceipt GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  orderItem    PurchaseOrderItem @relation(fields: [orderItemId], references: [id])
+  product      Product           @relation(fields: [productId], references: [id])
+
+  @@index([companyId, goodsReceiptId])
+  @@map("goods_receipt_items")
 }

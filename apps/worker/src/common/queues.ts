@@ -54,6 +54,13 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'inventory.transfer.received_partial': QUEUE.inventory,
   'inventory.transfer.received': QUEUE.inventory,
   'inventory.adjustment.pending': QUEUE.inventory,
+  // HU-COM-12: the order PDF travels in the payload; the worker only delivers it
+  'purchase-order.email': QUEUE.mail,
+  // HU-COM: no consumer yet; accounting just logs them until the HU-CON epic generates the entries
+  'goods-receipt.confirmed': QUEUE.accounting,
+  'purchase-invoice.registered': QUEUE.accounting,
+  'supplier-payment.paid': QUEUE.accounting,
+  'import-file.confirmed': QUEUE.accounting,
 };
 
 export const DEFAULT_JOB_OPTS = {

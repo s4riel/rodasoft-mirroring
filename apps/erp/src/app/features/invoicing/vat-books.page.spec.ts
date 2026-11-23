@@ -6,7 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { currentVatBookPeriod, type PurchaseBookRow, type PurchasesBookResponse, type SalesBookResponse } from '@rodasoft/domain';
 import { RS_PERMISSIONS } from '@rodasoft/ui';
-import * as fileDownload from './file-download';
+import * as fileDownload from '../../core/file-download';
 import { VatBooksPage } from './vat-books.page';
 
 const SALES = '/api/v1/invoicing/vat-books/sales';

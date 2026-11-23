@@ -219,14 +219,23 @@
         </rs-tab>
 
         <rs-tab value="payments" label="Pagos">
-          <section class="state">
-            <rs-empty-state-illustrated
-              illustration="all-clear"
-              heading="Aún no hay pagos"
-              description="Los pagos a este proveedor aparecerán aquí cuando existan facturas por pagar."
-              [showAction]="false"
-            />
-          </section>
+          @if (paymentRows().length === 0) {
+            <section class="state">
+              <rs-empty-state-illustrated
+                illustration="all-clear"
+                heading="Aún no hay pagos"
+                description="Los pagos a este proveedor aparecerán aquí cuando existan facturas por pagar."
+                [showAction]="false"
+              />
+            </section>
+          } @else {
+            <rs-doc-table size="md" tableLabel="Pagos al proveedor" [columns]="paymentColumns" [rows]="paymentRows()" data-testid="supplier-payments">
+              <ng-template rsDocCell="number" let-row>
+                <a class="link" [routerLink]="['/purchasing/payables/payments', row.id]">{{ row.cells['number'] }}</a>
+              </ng-template>
+            </rs-doc-table>
+          }
+          <p class="statement-link"><a class="link" [routerLink]="['/purchasing/payables/suppliers', d.id]" data-testid="supplier-statement-link">Ver estado de cuenta</a></p>
         </rs-tab>
       </rs-tabs>
 

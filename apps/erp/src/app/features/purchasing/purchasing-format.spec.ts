@@ -81,6 +81,11 @@ describe('purchasing format', () => {
     expect(toSupplierRow({ ...supplier, origin: 'FOREIGN', currency: 'USD', balance: '10.00' }).cells['origin']).toBe('Exterior · USD');
   });
 
+  it('shows what is owed in the other currency next to the balance, never added', () => {
+    expect(toSupplierRow({ ...supplier, otherBalance: '300.00' }).cells['balance']).toBe('Bs 2.500,00 · USD 300,00');
+    expect(toSupplierRow({ ...supplier, otherBalance: '0.00' }).cells['balance']).toBe('Bs 2.500,00');
+  });
+
   it('shows the total of each currency apart in the footers', () => {
     expect(toSupplierTotals(2, { BOB: '6000.00', USD: '3100.00' })).toMatchObject({ supplier: '2 proveedores', balance: 'Bs 6.000,00 · USD 3.100,00' });
     expect(toSupplierTotals(1, { BOB: '0.00', USD: '0.00' })).toMatchObject({ supplier: '1 proveedor', balance: 'Bs 0,00' });

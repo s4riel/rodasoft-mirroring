@@ -1,0 +1,134 @@
+<rs-page-header
+  title="Costos de importación"
+  [subtitle]="file() ? 'Expediente ' + file()!.number + ' · orden ' + file()!.order.number : ''"
+  type="form"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="card" role="status" aria-busy="true" aria-label="Cargando los costos">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para registrar costos de importación"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <rs-note type="danger" title="No pudimos cargar el expediente" role="alert" data-testid="costs-load-error">
+      {{ errorMessage() }}
+      <button rsButton variant="secondary" size="sm" type="button" (click)="load()">Reintentar</button>
+    </rs-note>
+  }
+  @default {
+    @if (file(); as f) {
+      @if (!f.canEditCosts) {
+        <rs-note type="warning" title="Este expediente ya no se puede cambiar" data-testid="costs-not-editable">Un expediente cerrado o cancelado conserva sus costos.</rs-note>
+      }
+      <div class="layout">
+        <div class="main">
+          <section class="card">
+            <h2 class="card-title">Aduana</h2>
+            <div class="row">
+              <rs-field label="DUI" forId="import-dui" required [error]="errors()['dui'] ?? ''">
+                <input #duiBox rsInput id="import-dui" autocomplete="off" data-testid="import-dui" [attr.maxlength]="duiMax" [invalid]="!!errors()['dui']" [value]="dui()" (input)="dui.set(duiBox.value)" />
+              </rs-field>
+              <rs-field label="Agente aduanero" forId="import-agent" required [error]="errors()['customsAgent'] ?? ''">
+                <input #agentBox rsInput id="import-agent" autocomplete="off" data-testid="import-agent" [attr.maxlength]="agentMax" [invalid]="!!errors()['customsAgent']" [value]="customsAgent()" (input)="customsAgent.set(agentBox.value)" />
+              </rs-field>
+              <rs-field label="Tipo de cambio (Bs por USD)" forId="import-rate" required [error]="errors()['exchangeRate'] ?? ''">
+                <input #rateBox rsInput rsNumeric="decimal" [decimals]="4" id="import-rate" inputmode="decimal" data-testid="import-rate" [invalid]="!!errors()['exchangeRate']" [value]="exchangeRate()" (input)="exchangeRate.set(rateBox.value)" />
+              </rs-field>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title">Gastos</h2>
+            <div class="table-wrap">
+              <table class="lines" data-testid="import-cost-lines">
+                <thead>
+                  <tr>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Concepto</th>
+                    <th scope="col">Moneda</th>
+                    <th scope="col" class="num">Monto</th>
+                    <th scope="col" class="num">T. cambio</th>
+                    <th scope="col" class="num">Bs</th>
+                    <th scope="col"><span class="sr-only">Quitar</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="fob">
+                    <td>FOB</td>
+                    <td>Mercadería (las líneas de la orden)</td>
+                    <td>{{ f.currency === 'USD' ? 'USD' : 'Bs' }}</td>
+                    <td class="num">{{ f.fobTotal }}</td>
+                    <td class="num">{{ f.exchangeRate }}</td>
+                    <td class="num" data-testid="cost-fob-bob">{{ fobText() }}</td>
+                    <td></td>
+                  </tr>
+                  @for (cost of costs(); track cost.key; let i = $index) {
+                    <tr>
+                      <td><rs-select ariaLabel="Tipo de costo" [options]="typeOptions" [value]="cost.type" (valueChange)="setType(cost.key, $event)" /></td>
+                      <td>
+                        <input rsInput class="concept" autocomplete="off" aria-label="Concepto" [attr.data-testid]="'cost-concept-' + i" [attr.maxlength]="conceptMax" [value]="cost.concept" (input)="setCost(cost.key, 'concept', $any($event.target).value)" />
+                      </td>
+                      <td><rs-select ariaLabel="Moneda" [options]="currencyOptions" [value]="cost.currency" (valueChange)="setCurrency(cost.key, $event)" /></td>
+                      <td class="num">
+                        <input rsInput rsNumeric="decimal" class="amount" inputmode="decimal" aria-label="Monto" [attr.data-testid]="'cost-amount-' + i" [value]="cost.amount" (input)="setCost(cost.key, 'amount', $any($event.target).value)" />
+                      </td>
+                      <td class="num">
+                        <input rsInput rsNumeric="decimal" [decimals]="4" class="rate" inputmode="decimal" aria-label="Tipo de cambio" [attr.data-testid]="'cost-rate-' + i" [readonly]="cost.currency === 'BOB'" [value]="cost.exchangeRate" (input)="setCost(cost.key, 'exchangeRate', $any($event.target).value)" />
+                      </td>
+                      <td class="num" [attr.data-testid]="'cost-bob-' + i">{{ bobOf(cost) }}</td>
+                      <td class="num">
+                        <button rsButton variant="ghost" size="sm" type="button" [attr.aria-label]="'Quitar el costo ' + (i + 1)" (click)="remove(cost.key)"><rs-icon name="trash" [size]="16" /></button>
+                      </td>
+                    </tr>
+                    @if (errors()['cost-' + i]) {
+                      <tr><td colspan="7" class="error" role="alert">{{ errors()['cost-' + i] }}</td></tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div><button rsButton variant="secondary" size="sm" type="button" data-testid="cost-add" (click)="add()"><rs-icon name="plus" [size]="16" /> Agregar costo</button></div>
+          </section>
+        </div>
+
+        <aside class="side">
+          <section class="card" aria-label="Totales">
+            <h2 class="card-title">Totales en bolivianos</h2>
+            <dl class="summary">
+              <div><dt>FOB</dt><dd>{{ fobText() }}</dd></div>
+              <div><dt>Gastos</dt><dd data-testid="cost-expenses">{{ expensesText() }}</dd></div>
+              <div><dt>Gastos sobre FOB</dt><dd data-testid="cost-percent">{{ percent() }}</dd></div>
+              <div class="grand"><dt>Total</dt><dd data-testid="cost-total">{{ totalText() }}</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </div>
+
+      @if (submitError(); as message) {
+        <rs-note type="danger" title="No se pudieron guardar los costos" role="alert" data-testid="costs-error">{{ message }}</rs-note>
+      }
+
+      <div class="actions">
+        <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+        <button rsButton variant="secondary" type="button" data-testid="costs-save" [disabled]="saving() || !f.canEditCosts" (click)="save(false)">Guardar costos</button>
+        <button rsButton variant="primary" type="button" data-testid="costs-apportion" [loading]="saving()" [disabled]="saving() || !f.canEditCosts" (click)="save(true)">Calcular prorrateo</button>
+      </div>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

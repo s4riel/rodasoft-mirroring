@@ -21,7 +21,7 @@ All business tables carry `company_id` and go into `TENANT_MODELS`. Money is `De
 | `Supplier` (`suppliers`) | `code` (`PR-001`), `name`, `origin` (`DOMESTIC`/`FOREIGN`), `nit?`, `nitStatus` (`VERIFIED`/`OBSERVED`/`NOT_APPLICABLE`), `countryId?`, `currency`, `paymentTermDays`, `advancePercent?`, `address`, `phone`, `email`, `contactName`, `categories[]`, `status` (`RecordStatus`) | Never deleted once it has documents (CO-03 banner). Foreign → `nit` null, `nitStatus = NOT_APPLICABLE`, no VAT credit |
 | `SupplierDocument` (`supplier_documents`) | `supplierId`, `kind`, `fileUrl`, `sizeBytes` | CO-02 "Documentos" (contract PDF); Cloudinary like product photos |
 | `PurchaseOrder` (`purchase_orders`) | `number` (`OC-0034`), `supplierId`, `branchId` (receiving), `warehouseId`, `currency`, `exchangeRate`, `paymentTermDays`, `expectedAt`, `sendVia` (`EMAIL`/`PRINT`/`BOTH`), `status`, `total` | Number assigned at draft (CO-05 subtitle) |
-| `PurchaseOrderItem` | `productId`, `quantity`, `unitCost`, `subtotal`, `receivedQuantity` | `receivedQuantity` drives partial receipt |
+| `PurchaseOrderItem` | `productId`, `quantity`, `unitCost`, `subtotal`, `receivedQuantity` | `receivedQuantity` is the whole quantity once the one receipt of the order is confirmed |
 | `GoodsReceipt` (`goods_receipts`) | `number` (`RC-0012`), `purchaseOrderId`, `importFileId?`, `warehouseId`, `status`, `confirmedAt` | Destination comes from the order |
 | `GoodsReceiptItem` | `orderItemId`, `ordered`, `received`, `difference` | Shortfall → `StockAdjustment` |
 | `ImportFile` (`import_files`) | `number` (`IMP-007`), `purchaseOrderId`, `supplierId`, `status`, `exchangeRate`, `dui?`, `customsAgentId?`, `apportionmentBasis`, `apportionmentScope`, `factor`, `confirmedAt` | Opened when an order to a foreign supplier is sent |
@@ -110,3 +110,27 @@ Blocks 0, A and the first half of B: the foundations, the suppliers and the purc
 - Design gaps resolved by proposal (questions 4, 5, 7 and 8 above): phone, e-mail, contact and categories are optional in CO-03; "NIT observado" is a pill under the name; CO-05 has add and remove controls; the timeline follows the story and shows `Aprobada`.
 
 **Not built:** the supplier "Pagos" tab (empty state until HU-COM-06), invoices in "Órdenes y facturas" (HU-COM-05), a stored copy of the company name on the printed order, and removing a supplier document file from the storage (the row goes, the stored file stays: the storage port has no delete).
+
+
+## As built · HU-COM-03, 04, 05, 06, 11…20 (branch `feat/hu-com-03-06-11-20`)
+
+The rest of the purchasing flow, built in five phases on one branch, each with its migration: **B** deciding and sending an order, **C** goods receipts, **D** purchase invoices, **E** payments and payables, **F** import files.
+
+**Model** (migrations `…_purchasing_order_decisions`, `…_goods_receipts`, `…_invoices`, `…_payments`, `…_imports`): `purchase_orders` gets `rejected_at`, `send_via`, `sent_to_email`; new tables `goods_receipts`, `goods_receipt_items`, `purchase_invoices`, `payment_accounts`, `supplier_payments`, `supplier_payment_allocations`, `import_files`, `import_file_items`, `import_costs`; `purchase_book_entries.purchase_invoice_id`; `stock_adjustments.goods_receipt_id` and the source `PURCHASE_RECEIPT`. All are in `TENANT_MODELS`. Sequences `GOODS_RECEIPT` (`RC-0012`), `IMPORT_FILE` (`IMP-007`), `SUPPLIER_PAYMENT` (`PG-0009`).
+
+**Domain**: `purchasing-receipts.ts`, `purchasing-invoices.ts`, `purchasing-payables.ts`, `purchasing-imports.ts` (instead of growing `purchasing.ts`) and the machines `goodsReceiptMachine`, `purchaseInvoiceMachine`, `supplierPaymentMachine`, `importFileMachine`. `purchaseOrderMachine` gets `cancelImport` (`IN_IMPORT → CANCELLED`).
+
+**Decisions of the build**
+- **Stock of imported goods** enters only through receipts against the order while it is `IN_IMPORT`, at the provisional cost FOB × rate; the average is not touched. Confirming the file revalues the average with the received pieces counted once at the final cost (`importAverageCost`) and moves no stock.
+- **Domestic receipts** update `Product.cost` with the weighted average (`purchasing.updateCostOnReceipt`).
+- **Balances are derived**: invoice total less the PAID allocations. A scheduled payment lowers nothing. The supplier list and file read the same figure.
+- **Aging** counts the age of the document (today − invoice date) in four buckets, in Bs with each document's rate. The status (Vigente / Por vencer / Vencida / Pagada) follows the due date. To confirm with the client whether CO-21 meant days overdue.
+- **Observed NIT**: the invoice is `OBSERVED`, its credit and its book entry credit are 0 until the NIT is fixed; fixing it (from the invoice or from the VAT book) registers it and gives the credit that was asked for. A foreign supplier writes no book entry.
+- **"Solo los recibidos"** with a file that is not fully received closes the file and the order; the pieces still pending can no longer be received.
+- **Lock order**: advisory numbering lock → import file row → order row → products by id. Payments lock their invoices `FOR UPDATE` sorted by id.
+- **All or nothing (decision #57):** there are no partial receipts. One receipt brings every piece of the order or is refused, so `PARTIALLY_RECEIVED`, the receipt status `PARTIAL`, the shortfall adjustment (`StockAdjustment.goodsReceiptId`, `createFromGoodsReceipt`) and the `RECEIVED_ONLY` scope of an import confirmation stay in the model but nothing reaches them; they can be removed in a later cleanup.
+- Payment accounts are seeded; the Settings screen to manage them comes later.
+
+**Where it differs from the plan**: `features/invoicing/file-download.ts` was not moved to `core/` (it is another module's file); purchasing imports it from there, as the suppliers page already did.
+
+**Not built**: voiding an invoice, credit notes and advances of suppliers, the accounting entries that consume the `goods-receipt.confirmed`, `purchase-invoice.registered`, `supplier-payment.paid` and `import-file.confirmed` events.

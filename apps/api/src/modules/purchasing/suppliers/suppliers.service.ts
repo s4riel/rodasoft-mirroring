@@ -2,6 +2,7 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   laPazToday,
+  type Currency,
   PURCHASING_PAGE_SIZE_DEFAULT,
   supplierCurrencyFor,
   supplierStoredNit,
@@ -26,9 +27,10 @@ import { PrismaService, type TenantTransaction } from '../../../common/prisma/pr
 import { SiatGatewayFactory } from '../../../common/siat/siat-gateway.factory';
 import { MembershipService } from '../../access/membership.service';
 import { nextPurchasingNumber } from '../purchasing-numbering';
+import { supplierBalances } from '../payables/payable-balances';
 import { purchasingErrors } from '../purchasing.errors';
+import { asClient } from '../purchasing-transaction';
 
-const asClient = (tx: TenantTransaction): Prisma.TransactionClient => tx as unknown as Prisma.TransactionClient;
 /** The orders that count as a purchase: a cancelled or rejected one never happened. */
 const COUNTED_ORDERS: Prisma.PurchaseOrderWhereInput = { status: { notIn: ['CANCELLED', 'REJECTED'] } };
 
@@ -56,7 +58,8 @@ export function supplierWhere(query: SupplierListQuery): Prisma.SupplierWhereInp
   return and.length > 0 ? { AND: and } : {};
 }
 
-/** The payable balance of a supplier. Zero until the purchase invoices and payments exist (HU-COM-05, HU-COM-06). */
+/** Credit notes and advances of a supplier are not designed yet: the file shows them at zero. */
+const otherCurrency = (currency: Currency): Currency => (currency === 'BOB' ? 'USD' : 'BOB');
 const NO_BALANCE = '0.00';
 
 /**
@@ -96,6 +99,7 @@ export class SuppliersService {
       }),
       this.prisma.tenant.supplier.count({ where }),
     ]);
+    const balances = await supplierBalances(this.prisma.tenant, rows.map((row) => row.id));
     const items = rows.map(
       (row): SupplierListItem => ({
         id: row.id,
@@ -107,13 +111,16 @@ export class SuppliersService {
         nitStatus: row.nitStatus,
         status: row.status,
         purchasesCount: row._count.orders,
-        balance: NO_BALANCE,
+        // what is owed in the currency of the supplier, from its registered invoices less its paid payments
+        balance: balances.get(row.id)?.[row.currency] ?? NO_BALANCE,
+        otherBalance: balances.get(row.id)?.[otherCurrency(row.currency)] ?? NO_BALANCE,
         termLabel: supplierTermLabel({ days: row.paymentTermDays, advancePercent: row.advancePercent?.toFixed(2) ?? null }),
       }),
     );
     // the balance of every supplier that matches (not only this page); each currency apart
-    const matching = await this.prisma.tenant.supplier.findMany({ where, select: { currency: true } });
-    const totals = sumByCurrency(matching.map((row) => ({ currency: row.currency, amount: NO_BALANCE })));
+    const matching = await this.prisma.tenant.supplier.findMany({ where, select: { id: true, currency: true } });
+    const owed = await supplierBalances(this.prisma.tenant, matching.map((row) => row.id));
+    const totals = sumByCurrency(matching.flatMap((row) => (['BOB', 'USD'] as const).map((currency) => ({ currency, amount: owed.get(row.id)?.[currency] ?? NO_BALANCE }))));
     return { items, total, page, pageSize, totals };
   }
 
@@ -133,6 +140,16 @@ export class SuppliersService {
     if (!supplier) throw purchasingErrors.supplierNotFound();
 
     const year = Number(laPazToday(new Date()).slice(0, 4));
+    const owed = (await supplierBalances(this.prisma.tenant, [supplier.id])).get(supplier.id);
+    const owedByCurrency = owed?.[supplier.currency] ?? NO_BALANCE;
+    const owedOther = owed?.[otherCurrency(supplier.currency)] ?? NO_BALANCE;
+    // the "Pagos" tab: the last payments made or scheduled
+    const payments = await this.prisma.tenant.supplierPayment.findMany({
+      where: { supplierId: supplier.id, status: { in: ['PAID', 'SCHEDULED'] } },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      take: 10,
+      select: { id: true, number: true, date: true, currency: true, total: true, method: true, status: true },
+    });
     const yearStart = new Date(`${year}-01-01T00:00:00-04:00`);
     const nextYearStart = new Date(`${year + 1}-01-01T00:00:00-04:00`);
     const visible = await this.visibleOrders();
@@ -186,11 +203,13 @@ export class SuppliersService {
       kpis: {
         year,
         purchasesYear: sumByCurrency(yearTotals.map((row) => ({ currency: row.currency, amount: row._sum.total?.toFixed(2) ?? '0.00' }))),
-        balance: NO_BALANCE,
-        nextDueDate: null,
+        balance: owedByCurrency,
+        otherBalance: owedOther,
+        nextDueDate: owed?.nextDueDate ?? null,
         lastPurchase: last ? { number: last.number, date: last.createdAt.toISOString(), currency: last.currency, total: last.total.toFixed(2) } : null,
       },
-      balanceSplit: { invoices: NO_BALANCE, creditNotes: NO_BALANCE, advances: NO_BALANCE },
+      balanceSplit: { invoices: owedByCurrency, creditNotes: NO_BALANCE, advances: NO_BALANCE },
+      recentPayments: payments.map((payment) => ({ id: payment.id, number: payment.number, date: payment.date.toISOString().slice(0, 10), currency: payment.currency, total: payment.total.toFixed(2), method: payment.method, status: payment.status })),
       recentOrders: recent.map((order) => ({
         id: order.id,
         number: order.number,

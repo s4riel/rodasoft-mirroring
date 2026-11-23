@@ -46,6 +46,11 @@ const order = (over: Partial<PurchaseOrderDetail> = {}): PurchaseOrderDetail => 
   canEdit: true,
   canSubmit: true,
   canCancel: true,
+  sendVia: null,
+  sentToEmail: null,
+  supplierEmail: 'ventas@andina.test',
+  canDecide: false,
+  canSend: false,
   ...over,
 });
 
@@ -144,6 +149,25 @@ describe('PurchaseOrderDetailPage', () => {
     const sent = await open(order({ status: 'SENT', canEdit: false, canSubmit: false, canCancel: false }));
     expect(has(sent, 'order-cancel')).toBe(false);
     expect(text(sent)).toContain('Enviada al proveedor');
+  });
+
+  it('offers "Decidir" to who may approve a pending order and "Enviar al proveedor" on an approved one', async () => {
+    const pending = await open(order({ status: 'PENDING_APPROVAL', canEdit: false, canSubmit: false, canCancel: false, canDecide: true }));
+    expect(has(pending, 'order-decide')).toBe(true);
+    expect(has(pending, 'order-send')).toBe(false);
+    TestBed.resetTestingModule();
+    const approved = await open(order({ status: 'APPROVED', canEdit: false, canSubmit: false, canCancel: true, canSend: true }));
+    expect(has(approved, 'order-send')).toBe(true);
+    expect(has(approved, 'order-decide')).toBe(false);
+  });
+
+  it('shows how a sent order went to the supplier, and the note of Management on a queried draft', async () => {
+    const sent = await open(order({ status: 'SENT', canEdit: false, canSubmit: false, canCancel: false, sendVia: 'EMAIL', sentToEmail: 'ventas@andina.test' }));
+    expect(text(sent)).toContain('Se envió por correo a ventas@andina.test.');
+    TestBed.resetTestingModule();
+    const queried = await open(order({ approval: { status: 'REJECTED', requestedAt: '2026-11-15T12:00:00.000Z', decidedAt: '2026-11-16T12:00:00.000Z', comment: 'Falta el flete' } }));
+    expect(text(queried)).toContain('Gerencia observó la orden');
+    expect(text(queried)).toContain('Falta el flete');
   });
 
   it('does not offer to send an empty draft to approval', async () => {

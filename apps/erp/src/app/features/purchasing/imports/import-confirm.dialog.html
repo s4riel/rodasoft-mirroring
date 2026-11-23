@@ -1,0 +1,43 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Confirmar el prorrateo" [(open)]="open">
+  <form id="import-confirm-form" class="body" (submit)="$event.preventDefault(); confirm()" novalidate>
+    <div class="summary">
+      <p class="title" data-testid="confirm-title">{{ file().number }} · {{ file().supplier.name }}</p>
+      <p class="detail" data-testid="confirm-summary">
+        {{ basisLabels[basis()] }} · {{ scopeLabels[scope()] }} · gastos {{ formatMoney(preview().expensesBob, 'BOB') }} ({{ percentText(preview().factor) }} sobre FOB) ·
+        {{ preview().items.length }} {{ preview().items.length === 1 ? 'producto' : 'productos' }}
+      </p>
+    </div>
+
+    <rs-radio-card-group class="decisions" aria-label="Qué hacer con el costo promedio" [value]="decision()" (valueChange)="setDecision($event)">
+      <rs-radio-card value="UPDATE" label="Actualizar costo promedio" description="Cada producto que llegó toma su costo final en el promedio." />
+      <rs-radio-card value="KEEP" label="Mantener costo actual" description="El prorrateo queda en el expediente y el costo no cambia." />
+    </rs-radio-card-group>
+
+    <rs-field label="Comentario (opcional)" forId="import-confirm-comment">
+      <textarea
+        #commentBox
+        rsTextarea
+        id="import-confirm-comment"
+        rows="3"
+        data-testid="confirm-comment"
+        [attr.maxlength]="commentMax"
+        [value]="comment()"
+        (input)="comment.set(commentBox.value)"
+      ></textarea>
+    </rs-field>
+
+    <rs-note type="warning" title="No se puede deshacer" data-testid="confirm-warning">
+      Al confirmar, el expediente y la orden se cierran. Una corrección posterior se hace con un ajuste.
+    </rs-note>
+
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo confirmar el prorrateo" role="alert" data-testid="confirm-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="import-confirm-form" data-testid="confirm-submit" [disabled]="saving()" [loading]="saving()" (click)="$event.preventDefault(); confirm()">
+      Confirmar
+    </button>
+  </div>
+</rs-modal>

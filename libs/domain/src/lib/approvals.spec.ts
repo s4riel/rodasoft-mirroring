@@ -12,6 +12,7 @@ describe('approvals', () => {
     expect(approvalTypesFor(['sales.cash-register.review'])).toEqual(['CASH_DIFFERENCE']);
     expect(approvalTypesFor(new Set(['sales.cash-expenses.approve', 'sales.cancellations.approve']))).toEqual(['CANCELLATION', 'CASH_EXPENSE']);
     expect(approvalTypesFor(Object.values(APPROVAL_TYPE_PERMISSION))).toEqual([...APPROVAL_TYPES]);
+    expect(approvalTypesFor(['purchasing.orders.approve'])).toEqual(['PURCHASE_ORDER']);
   });
 
   it('decides only returns and cash expenses inline', () => {

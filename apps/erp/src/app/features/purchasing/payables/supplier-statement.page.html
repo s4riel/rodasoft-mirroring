@@ -1,0 +1,79 @@
+<rs-page-header
+  [title]="statement() ? 'Estado de cuenta · ' + statement()!.supplier.name : 'Estado de cuenta'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (statement()) {
+    <div rsActions class="header-actions">
+      <button rsButton variant="secondary" type="button" data-testid="statement-export" [loading]="exporting()" (click)="export()">
+        <rs-icon name="export" [size]="16" /> Exportar
+      </button>
+      <button *rsCan="'purchasing.payments.manage'" rsButton variant="primary" type="button" data-testid="statement-pay" (click)="newPayment()">Registrar pago</button>
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el estado de cuenta">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver este estado de cuenta"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el estado de cuenta" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (statement(); as s) {
+      <section class="kpis" aria-label="Resumen del proveedor">
+        <rs-kpi-card label="Saldo por pagar" [value]="balanceText()" [note]="'Proveedor ' + s.supplier.code" data-testid="statement-balance" />
+        <rs-kpi-card label="Próximo vencimiento" [value]="nextDueText()" data-testid="statement-next-due" />
+        <rs-kpi-card label="Facturas" [value]="'' + s.invoices.length" />
+        <rs-kpi-card label="Pagos" [value]="'' + s.payments.length" />
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Facturas</h2>
+        @if (invoiceRows().length === 0) {
+          <p class="muted" data-testid="statement-no-invoices">Este proveedor no tiene facturas registradas.</p>
+        } @else {
+          <rs-doc-table size="md" tableLabel="Facturas del proveedor" [columns]="invoiceColumns" [rows]="invoiceRows()">
+            <ng-template rsDocCell="number" let-row>
+              <a class="link" [routerLink]="['/purchasing/invoices', row.id]">{{ row.cells['number'] }}</a>
+            </ng-template>
+          </rs-doc-table>
+        }
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Pagos</h2>
+        @if (paymentRows().length === 0) {
+          <p class="muted" data-testid="statement-no-payments">Todavía no hay pagos a este proveedor.</p>
+        } @else {
+          <rs-doc-table size="md" tableLabel="Pagos al proveedor" [columns]="paymentColumns" [rows]="paymentRows()">
+            <ng-template rsDocCell="number" let-row>
+              <a class="link" [routerLink]="['/purchasing/payables/payments', row.id]">{{ row.cells['number'] }}</a>
+            </ng-template>
+          </rs-doc-table>
+        }
+      </section>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

@@ -66,9 +66,13 @@ export const PERMISSIONS = {
   'purchasing.orders.view': 'Ver órdenes de compra',
   'purchasing.orders.create': 'Crear órdenes de compra',
   'purchasing.orders.approve': 'Aprobar órdenes de compra',
+  'purchasing.receipts.view': 'Ver recepciones',
   'purchasing.receipts.record': 'Registrar recepciones',
+  'purchasing.imports.view': 'Ver expedientes de importación',
   'purchasing.imports.manage': 'Gestionar importaciones y prorrateo',
+  'purchasing.invoices.view': 'Ver facturas de compra',
   'purchasing.invoices.record': 'Registrar facturas de compra',
+  'purchasing.payables.view': 'Ver cuentas por pagar',
   'purchasing.payments.manage': 'Programar y registrar pagos',
 
   // CRM
@@ -122,7 +126,9 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
     // the story role "Almacén / Compras" also prepares purchase orders; approving them is Management's
     permissions: ([
       ...byPrefix('inventory.'),
+      'purchasing.receipts.view',
       'purchasing.receipts.record',
+      'purchasing.imports.view',
       'purchasing.suppliers.view',
       'purchasing.orders.view',
       'purchasing.orders.create',
@@ -136,7 +142,12 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
       ...byPrefix('accounting.', 'invoicing.').filter((p) => p !== 'invoicing.production.enable'),
       'purchasing.suppliers.view',
       'purchasing.orders.view',
+      'purchasing.receipts.view',
+      'purchasing.imports.view',
+      'purchasing.imports.manage',
+      'purchasing.invoices.view',
       'purchasing.invoices.record',
+      'purchasing.payables.view',
       'purchasing.payments.manage',
       'sales.cash-register.review',
       'inventory.products.view',

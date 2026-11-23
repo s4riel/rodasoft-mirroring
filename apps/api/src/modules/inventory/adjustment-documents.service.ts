@@ -84,4 +84,57 @@ export class AdjustmentDocumentsService {
     );
     return { id: adjustment.id, number, totalValue };
   }
+
+  /**
+   * The pending adjustment for the shortfall of a goods receipt (HU-COM-14): one document per receipt, one `SHORTAGE` line per product
+   * that arrived short, at the warehouse of the order. Like the transfer one it writes no stock: the pieces never entered. Run it inside
+   * the transaction of the receipt.
+   */
+  async createFromGoodsReceipt(
+    tx: TenantTransaction,
+    input: {
+      companyId: string;
+      userId: string | null;
+      receipt: { id: string; number: string; warehouseId: string };
+      reason: string;
+      differences: readonly TransferDifference[];
+    },
+  ): Promise<{ id: string; number: string; totalValue: string }> {
+    const { companyId, userId, receipt, reason, differences } = input;
+    const number = await nextAdjustmentNumber(tx, companyId);
+    const totalValue = totalDifferenceValue(differences);
+
+    const adjustment = await tx.stockAdjustment.create({
+      select: { id: true },
+      data: { companyId, number, source: 'PURCHASE_RECEIPT', goodsReceiptId: receipt.id, warehouseId: receipt.warehouseId, reason, totalValue, createdById: userId },
+    });
+    await tx.stockAdjustmentItem.createMany({
+      data: differences.map((d) => ({ companyId, adjustmentId: adjustment.id, productId: d.productId, kind: d.kind, quantity: d.quantity, unitCost: d.unitCost })),
+    });
+
+    await this.audit.log(
+      {
+        action: 'inventory.adjustment.create',
+        entity: 'StockAdjustment',
+        entityId: adjustment.id,
+        after: {
+          number,
+          status: 'PENDING_APPROVAL',
+          source: 'PURCHASE_RECEIPT',
+          goodsReceiptId: receipt.id,
+          goodsReceiptNumber: receipt.number,
+          warehouseId: receipt.warehouseId,
+          lines: differences.length,
+          totalValue,
+        },
+      },
+      tx as unknown as Prisma.TransactionClient,
+    );
+    await this.outbox.publish(
+      'inventory.adjustment.pending',
+      { adjustmentId: adjustment.id, number, source: 'PURCHASE_RECEIPT', goodsReceiptId: receipt.id, warehouseId: receipt.warehouseId, totalValue, userId },
+      { tx, companyId, idempotencyKey: `inventory.adjustment.pending:${adjustment.id}` },
+    );
+    return { id: adjustment.id, number, totalValue };
+  }
 }

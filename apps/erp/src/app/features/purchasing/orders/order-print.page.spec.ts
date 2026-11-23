@@ -33,6 +33,11 @@ const order: PurchaseOrderDetail = {
   canEdit: false,
   canSubmit: false,
   canCancel: true,
+  sendVia: null,
+  sentToEmail: null,
+  supplierEmail: null,
+  canDecide: false,
+  canSend: false,
 };
 
 describe('orderDocument', () => {

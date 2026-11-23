@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VAT_BOOKS, type VatBook, type VatBookExportFormat, vatBookFileName } from '@rodasoft/domain';
 import { ButtonComponent, FieldComponent, ModalComponent, NoteComponent, SelectComponent, type SelectOption, ToastService } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
-import { saveBlob } from './file-download';
+import { saveBlob } from '../../core/file-download';
 import { InvoicingApi } from './invoicing-api.service';
 
 const BOOK_OPTIONS: SelectOption[] = [

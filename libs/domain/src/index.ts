@@ -42,3 +42,7 @@ export * from './lib/invoicing';
 export * from './lib/vat-period';
 export * from './lib/fiscal-settings';
 export * from './lib/purchasing';
+export * from './lib/purchasing-receipts';
+export * from './lib/purchasing-invoices';
+export * from './lib/purchasing-payables';
+export * from './lib/purchasing-imports';
