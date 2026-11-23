@@ -1,0 +1,130 @@
+<rs-page-header
+  title="Registrar pago"
+  subtitle="El número PG se asigna al registrar o programar."
+  type="form"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="card" role="status" aria-busy="true" aria-label="Preparando el pago">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para registrar pagos"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <rs-note type="danger" title="No pudimos preparar el pago" role="alert" data-testid="payment-load-error">
+      {{ errorMessage() }}
+      <button rsButton variant="secondary" size="sm" type="button" (click)="load()">Reintentar</button>
+    </rs-note>
+  }
+  @default {
+    <section class="card">
+      <h2 class="card-title">Proveedor y documentos</h2>
+      <rs-field label="Proveedor" forId="payment-supplier" required [error]="errors()['supplier'] ?? ''">
+        <rs-select id="payment-supplier" placeholder="Elige el proveedor" ariaLabel="Proveedor" [options]="supplierOptions()" [value]="supplierId()" (valueChange)="setSupplier($event)" />
+      </rs-field>
+
+      @if (!supplierId()) {
+        <p class="muted">Elige un proveedor para ver sus documentos por pagar.</p>
+      } @else if (loadingInvoices()) {
+        <div role="status" aria-busy="true" aria-label="Cargando documentos"><rs-skeleton shape="rect" width="100%" height="var(--space-12)" /></div>
+      } @else if (invoices().length === 0) {
+        <rs-note type="info" title="Este proveedor no tiene documentos por pagar" data-testid="payment-no-invoices">Las facturas registradas con saldo aparecen aquí.</rs-note>
+      } @else {
+        <div class="table-wrap">
+          <table class="lines" data-testid="payment-invoices">
+            <thead>
+              <tr>
+                <th scope="col">Documento</th>
+                <th scope="col">Vence</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="num">Saldo</th>
+                <th scope="col" class="num">Pagar</th>
+                <th scope="col"><span class="sr-only">Pagar todo</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (invoice of invoices(); track invoice.invoiceId) {
+                <tr>
+                  <td class="mono">{{ invoice.invoiceNumber }}</td>
+                  <td>{{ formatDay(invoice.dueDate) }}</td>
+                  <td>{{ pills[invoice.status].label }}</td>
+                  <td class="num">{{ invoice.currency === 'USD' ? 'USD' : 'Bs' }} {{ invoice.balance }}</td>
+                  <td class="num">
+                    <input
+                      rsInput
+                      rsNumeric="decimal"
+                      class="amount"
+                      inputmode="decimal"
+                      [attr.aria-label]="'Monto a pagar de la factura ' + invoice.invoiceNumber"
+                      [attr.data-testid]="'amount-' + invoice.invoiceId"
+                      [readonly]="!context()!.allowPartialPayments"
+                      [value]="amountOf(invoice.invoiceId)"
+                      (input)="setAmount(invoice.invoiceId, $any($event.target).value)"
+                    />
+                  </td>
+                  <td class="num">
+                    <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'all-' + invoice.invoiceId" (click)="toggleAll(invoice.invoiceId, invoice.balance)">
+                      {{ amountOf(invoice.invoiceId) === invoice.balance ? 'Quitar' : 'Todo' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (errors()['documents']) {
+          <p class="error" role="alert">{{ errors()['documents'] }}</p>
+        }
+        <dl class="totals">
+          <div class="grand"><dt>Total del pago</dt><dd data-testid="payment-total">{{ totalText() }}</dd></div>
+        </dl>
+      }
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Datos del pago</h2>
+      <div class="row">
+        <rs-field label="Fecha de pago" forId="payment-date" required [error]="errors()['date'] ?? ''">
+          <input #dateBox rsInput id="payment-date" type="date" data-testid="payment-date" [invalid]="!!errors()['date']" [value]="date()" (input)="date.set(dateBox.value)" />
+        </rs-field>
+        <rs-field label="Cuenta de pago" forId="payment-account" required [error]="errors()['account'] ?? ''" [hint]="currency() ? 'Cuentas en ' + (currency() === 'USD' ? 'dólares' : 'bolivianos') : ''">
+          <rs-select id="payment-account" placeholder="Elige la cuenta" ariaLabel="Cuenta de pago" [options]="accountOptions()" [value]="accountId()" (valueChange)="setAccount($event)" />
+        </rs-field>
+      </div>
+      <rs-field label="Método" forId="payment-method">
+        <rs-radio-card-group class="methods" aria-label="Método de pago" [value]="method()" (valueChange)="setMethod($event)">
+          <rs-radio-card value="TRANSFER" label="Transferencia" />
+          <rs-radio-card value="CHEQUE" label="Cheque" />
+        </rs-radio-card-group>
+      </rs-field>
+      <rs-field label="Referencia" forId="payment-reference" hint="Opcional. Número de transferencia o de cheque.">
+        <input #referenceBox rsInput id="payment-reference" autocomplete="off" data-testid="payment-reference" [attr.maxlength]="referenceMax" [value]="reference()" (input)="reference.set(referenceBox.value)" />
+      </rs-field>
+    </section>
+
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar el pago" role="alert" data-testid="payment-error">{{ message }}</rs-note>
+    }
+
+    <div class="actions">
+      <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+      <button rsButton variant="secondary" type="button" data-testid="payment-schedule" [disabled]="saving()" (click)="save(true)">Programar pago</button>
+      <button rsButton variant="primary" type="button" data-testid="payment-pay" [loading]="saving()" [disabled]="saving()" (click)="save(false)">Registrar pago</button>
+    </div>
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { InvoiceListItem, InvoiceListResponse } from '@rodasoft/domain';
 import { RS_PERMISSIONS } from '@rodasoft/ui';
-import * as fileDownload from './file-download';
+import * as fileDownload from '../../core/file-download';
 import { InvoicesPage } from './invoices.page';
 
 const LIST_URL = '/api/v1/invoicing/invoices';

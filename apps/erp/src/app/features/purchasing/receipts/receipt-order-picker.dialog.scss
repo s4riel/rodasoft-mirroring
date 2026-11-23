@@ -1,0 +1,74 @@
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--body-md-size);
+}
+
+.orders {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-surface-2);
+  }
+
+  &:active {
+    background: var(--bg-canvas);
+  }
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+.number {
+  font-family: var(--font-mono);
+  font-size: var(--mono-md-size);
+}
+
+.supplier {
+  font-size: var(--body-md-strong-size);
+  font-weight: var(--body-md-strong-weight);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  grid-column: 2;
+  color: var(--text-muted);
+  font-size: var(--body-md-size);
+}
+
+.order rs-status-pill {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

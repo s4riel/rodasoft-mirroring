@@ -12,12 +12,11 @@ Story text is translated to English; UI strings quoted in "…" stay in Spanish.
 - Money is always in its own currency (Bs or USD). Lists and totals sum each currency separately ("Bs 6.000 · USD 3.100") and never convert. Only the aging of payables (HU-COM-20) and import costs (HU-COM-04) convert to Bs, with the document's exchange rate.
 - Data in the design is DEMO: suppliers PR-001…005, orders OC-0031…0034, receipts RC-0012/13, import IMP-007, payment PG-0009, exchange rate 6,96.
 
-## Status summary (19 Nov 2026)
+## Status summary (22 Nov 2026)
 
 | Status | Stories |
 | ------ | ------- |
-| Designed, ready to plan (14) | 03, 04, 05, 06, 11…20 |
-| Developed (6) | 01, 02, 07, 08, 09, 10 (branch `feat/hu-com-01-02-07-08-09-10`; see "As built" in `docs/purchasing/design-notes.md`) |
+| Developed (20) | 01…20: 01, 02, 07, 08, 09, 10 (branch `feat/hu-com-01-02-07-08-09-10`) and 03, 04, 05, 06, 11…20 (branch `feat/hu-com-03-06-11-20`); see "As built" in `docs/purchasing/design-notes.md` |
 
 ## Build order
 
@@ -135,7 +134,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-11 · Purchase orders
 
-- **Status:** Pending · **Block:** B
+- **Status:** Developed · **Block:** B
 - **Role:** Management · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-07
 - **Open client decisions:** #56
@@ -152,7 +151,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-12 · Purchase orders
 
-- **Status:** Pending · **Block:** B
+- **Status:** Developed · **Block:** B
 - **Role:** Purchasing · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-08
 
@@ -167,7 +166,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-03 · Receipts
 
-- **Status:** Pending · **Block:** C
+- **Status:** Developed · **Block:** C
 - **Role:** Warehouse · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-10, CO-12
 - **Open client decisions:** #57
@@ -184,7 +183,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-13 · Receipts
 
-- **Status:** Pending · **Block:** C
+- **Status:** Developed · **Block:** C
 - **Role:** Warehouse · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-09
 
@@ -199,7 +198,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-14 · Receipts
 
-- **Status:** Pending · **Block:** C
+- **Status:** Developed · **Block:** C
 - **Role:** Warehouse / Management · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-11
 - **Open client decisions:** #57
@@ -215,7 +214,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-15 · Imports
 
-- **Status:** Pending · **Block:** F
+- **Status:** Developed · **Block:** F
 - **Role:** Purchasing / Accounting · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-13
 
@@ -230,7 +229,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-16 · Imports
 
-- **Status:** Pending · **Block:** F
+- **Status:** Developed · **Block:** F
 - **Role:** Purchasing · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-14
 
@@ -245,7 +244,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-04 · Imports
 
-- **Status:** Pending · **Block:** F
+- **Status:** Developed · **Block:** F
 - **Role:** Accounting · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-15
 - **Open client decisions:** #55, #58
@@ -261,7 +260,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-17 · Imports
 
-- **Status:** Pending · **Block:** F
+- **Status:** Developed · **Block:** F
 - **Role:** Accounting · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-16, CO-17
 - **Open client decisions:** #55
@@ -278,7 +277,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-05 · Purchase invoices
 
-- **Status:** Pending · **Block:** D
+- **Status:** Developed · **Block:** D
 - **Role:** Accounting · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-19
 
@@ -294,7 +293,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-18 · Purchase invoices
 
-- **Status:** Pending · **Block:** D
+- **Status:** Developed · **Block:** D
 - **Role:** Accounting · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-18
 
@@ -309,7 +308,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-19 · Purchase invoices
 
-- **Status:** Pending · **Block:** D
+- **Status:** Developed · **Block:** D
 - **Role:** Accounting · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-20
 
@@ -324,7 +323,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-06 · Payables
 
-- **Status:** Pending · **Block:** E
+- **Status:** Developed · **Block:** E
 - **Role:** Accounting · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-22, CO-23
 - **Open client decisions:** #59
@@ -340,7 +339,7 @@ Related stories in other epics: HU-FAC-19 (purchases VAT book) already reads `pu
 
 ### HU-COM-20 · Payables
 
-- **Status:** Pending · **Block:** E
+- **Status:** Developed · **Block:** E
 - **Role:** Accounting / Management · **Priority:** Must · **Delivery:** Wave 2
 - **Screens:** CO-21, CO-24
 - **Open client decisions:** #58, #60

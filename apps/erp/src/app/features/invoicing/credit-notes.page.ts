@@ -35,7 +35,7 @@ import {
   toNoteQuery,
   toNoteRow,
 } from './credit-note-format';
-import { saveBlob } from './file-download';
+import { saveBlob } from '../../core/file-download';
 import { InvoicingApi } from './invoicing-api.service';
 
 type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';

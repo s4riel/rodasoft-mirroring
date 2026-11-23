@@ -74,14 +74,6 @@ describe('purchasing section', () => {
     expect(router.url).toBe('/');
   });
 
-  it('keeps a tab without a story behind a placeholder', async () => {
-    setup(EVERYTHING);
-    const h = await RouterTestingHarness.create();
-    await h.navigateByUrl('/purchasing/receipts');
-    h.detectChanges();
-    expect((h.routeNativeElement as HTMLElement).textContent).toContain('Este módulo se construye');
-  });
-
   describe('guards', () => {
     const run = (guard: ReturnType<typeof requiresPurchasingTab>) => TestBed.runInInjectionContext(() => guard({} as never, {} as never));
 

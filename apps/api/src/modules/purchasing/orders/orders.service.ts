@@ -29,13 +29,12 @@ import { MembershipService } from '../../access/membership.service';
 import { codeRank, productSearchWhere } from '../../inventory/product-search-where';
 import { nextPurchasingNumber } from '../purchasing-numbering';
 import { purchasingErrors } from '../purchasing.errors';
+import { asClient } from '../purchasing-transaction';
 
 const SEARCH_LIMIT = 20;
 /** Largest amount of a Decimal(14,2) column. */
 const MAX_ORDER_TOTAL = '999999999999.99';
 const day = (date: Date): string => date.toISOString().slice(0, 10);
-const asClient = (tx: TenantTransaction): Prisma.TransactionClient => tx as unknown as Prisma.TransactionClient;
-
 /** The locked row of an order: what the commands need to decide before they change it. */
 export interface LockedOrder {
   status: Parameters<typeof purchaseOrderMachine.next>[0];
@@ -178,13 +177,16 @@ export class PurchaseOrdersService {
     const order = await this.prisma.tenant.purchaseOrder.findFirst({
       where: { id, ...(branchIds ? { branchId: { in: branchIds } } : {}) },
       include: {
-        supplier: { select: { id: true, code: true, name: true, origin: true, nit: true } },
+        supplier: { select: { id: true, code: true, name: true, origin: true, nit: true, email: true } },
         branch: { select: { id: true, name: true } },
         warehouse: { select: { id: true, name: true } },
         items: { orderBy: { position: 'asc' }, include: { product: { select: { sku: true, manufacturerCode: true, name: true } } } },
       },
     });
     if (!order) throw purchasingErrors.orderNotFound();
+    const membershipId = this.cls.get('membershipId');
+    const granted = membershipId ? await this.membership.permissions(membershipId) : new Set<string>();
+    const { email: supplierEmail, ...supplier } = order.supplier;
     const productIds = order.items.map((item) => item.productId);
     const [levels, thresholds, approval, creator] = await Promise.all([
       this.prisma.tenant.stockLevel.findMany({ where: { warehouseId: order.warehouseId, productId: { in: productIds } }, select: { productId: true, quantity: true } }),
@@ -204,7 +206,7 @@ export class PurchaseOrdersService {
       id: order.id,
       number: order.number,
       status: order.status,
-      supplier: order.supplier,
+      supplier,
       branch: order.branch,
       warehouse: order.warehouse,
       currency: order.currency,
@@ -245,9 +247,15 @@ export class PurchaseOrdersService {
       approval: approval ? { status: approval.status, requestedAt: approval.createdAt.toISOString(), decidedAt: approval.decidedAt?.toISOString() ?? null, comment: approval.comment } : null,
       // approved without a request: the total was under the approval threshold
       autoApproved: order.approvedAt !== null && order.status !== 'DRAFT' && approval === null,
+      sendVia: order.sendVia,
+      sentToEmail: order.sentToEmail,
+      // only who can send the order needs the address to prefill the sending
+      supplierEmail: purchaseOrderMachine.can(order.status, 'send') && granted.has('purchasing.orders.create') ? supplierEmail : null,
       canEdit: order.status === 'DRAFT',
       canSubmit: purchaseOrderMachine.can(order.status, 'submit') && order.items.length > 0,
       canCancel: purchaseOrderMachine.can(order.status, 'cancel'),
+      canDecide: purchaseOrderMachine.can(order.status, 'approve') && order.status === 'PENDING_APPROVAL' && granted.has('purchasing.orders.approve'),
+      canSend: purchaseOrderMachine.can(order.status, 'send') && granted.has('purchasing.orders.create'),
     };
   }
 
@@ -406,6 +414,12 @@ export class PurchaseOrdersService {
     if (query.currency) and.push({ currency: query.currency });
     if (query.status) and.push({ status: query.status });
     return and.length > 0 ? { AND: and } : {};
+  }
+
+  /** An order of a branch the user does not operate is, for them, an order that does not exist. */
+  async assertBranchVisible(branchId: string): Promise<void> {
+    const branchIds = await this.operableBranchIds();
+    if (branchIds && !branchIds.includes(branchId)) throw purchasingErrors.orderNotFound();
   }
 
   private async operableBranchIds(): Promise<string[] | null> {

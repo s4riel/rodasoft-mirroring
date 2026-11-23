@@ -1,4 +1,4 @@
-import { isInlineApprovalType, type ApprovalInboxItem, type ApprovalType } from '@rodasoft/domain';
+import { Decimal, isInlineApprovalType, type ApprovalInboxItem, type ApprovalType } from '@rodasoft/domain';
 import { CONCEPT_LABELS, formatBs } from '../cash/cash-format';
 import { cancellationReasonLabel, elapsedText } from '../history/sale-format';
 import { returnReasonLabel } from '../returns/returns-format';
@@ -10,6 +10,7 @@ export const APPROVAL_TYPE_LABELS: Record<ApprovalType, string> = {
   RETURN: 'Devolución',
   CASH_EXPENSE: 'Gasto de caja',
   NIT_EXCEPTION: 'Excepción de NIT',
+  PURCHASE_ORDER: 'Orden de compra',
 };
 
 /** The heading of each section and the label of each chip. */
@@ -19,15 +20,17 @@ export const APPROVAL_GROUP_LABELS: Record<ApprovalType, string> = {
   RETURN: 'Devoluciones',
   CASH_EXPENSE: 'Gastos de caja',
   NIT_EXCEPTION: 'Excepciones de NIT',
+  PURCHASE_ORDER: 'Órdenes de compra',
 };
 
 /** Who decides each type, for the note at the end of the screen (decisions #11, #15, #16, #17). */
 export const APPROVAL_WHO_TEXT =
-  'Hoy: anulaciones → Gerencia; diferencias de caja → Contabilidad; devoluciones sobre el límite → Gerencia; gastos de caja sobre el límite → quien tenga el permiso. Solo ves las que puedes decidir.';
+  'Hoy: anulaciones → Gerencia; diferencias de caja → Contabilidad; devoluciones sobre el límite → Gerencia; gastos de caja sobre el límite → quien tenga el permiso; órdenes de compra → Gerencia. Solo ves las que puedes decidir.';
 
 /** The reason the requester gave, in Spanish. */
 export function approvalReasonLabel(item: Pick<ApprovalInboxItem, 'type' | 'reason'>): string {
   if (item.type === 'CASH_DIFFERENCE') return 'Diferencia al cerrar la caja';
+  if (item.type === 'PURCHASE_ORDER') return 'Espera la decisión de Gerencia';
   if (!item.reason) return '';
   switch (item.type) {
     case 'CANCELLATION':
@@ -56,6 +59,8 @@ export function approvalTitle(item: ApprovalInboxItem): string {
       const invoice = item.saleNumber ? `Factura ${item.number} · venta ${item.saleNumber}` : `Factura ${item.number}`;
       return item.customerName ? `${invoice} · ${item.customerName}` : invoice;
     }
+    case 'PURCHASE_ORDER':
+      return item.supplierName ? `${item.number} · ${item.supplierName}` : item.number;
     default:
       return item.registerName ? `Egreso de ${item.registerName} · turno ${item.number}` : `Egreso del turno ${item.number}`;
   }
@@ -64,7 +69,7 @@ export function approvalTitle(item: ApprovalInboxItem): string {
 /** Who asked, why and how long ago: `Ana Cajera · Falla de fábrica · hace 3 horas`. */
 export function approvalDescription(item: ApprovalInboxItem, now: Date = new Date()): string {
   const parts = [item.requestedBy, approvalReasonLabel(item)];
-  if (item.type === 'RETURN' && item.pieces !== null) parts.push(`${item.pieces} ${item.pieces === 1 ? 'pieza' : 'piezas'}`);
+  if ((item.type === 'RETURN' || item.type === 'PURCHASE_ORDER') && item.pieces !== null) parts.push(`${item.pieces} ${item.pieces === 1 ? 'pieza' : 'piezas'}`);
   parts.push(`hace ${elapsedText(item.requestedAt, now)}`);
   return parts.filter(Boolean).join(' · ');
 }
@@ -76,8 +81,10 @@ export function approvalDetail(item: Pick<ApprovalInboxItem, 'comment'>): string
 }
 
 /** The amount as the card shows it (`−Bs 200,00`); empty when the request has none. */
-export function approvalAmount(item: Pick<ApprovalInboxItem, 'amount'>): string {
-  return item.amount === null ? '' : formatBs(item.amount);
+export function approvalAmount(item: Pick<ApprovalInboxItem, 'amount'> & Partial<Pick<ApprovalInboxItem, 'currency'>>): string {
+  if (item.amount === null) return '';
+  // a purchase order keeps its own currency; everything else is in bolivianos
+  return item.currency ? Decimal.of(item.amount).format(item.currency) : formatBs(item.amount);
 }
 
 /** Money that leaves the company (or a shortage) is drawn in the danger tone. */
@@ -96,6 +103,8 @@ export function approvalDetailLink(item: Pick<ApprovalInboxItem, 'type' | 'subje
       return `/sales/returns/${item.subjectId}`;
     case 'NIT_EXCEPTION':
       return `/invoicing/invoices/${item.subjectId}`;
+    case 'PURCHASE_ORDER':
+      return `/purchasing/orders/${item.subjectId}`;
     default:
       return `/sales/cash-register/movements/${item.subjectId}`;
   }

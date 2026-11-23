@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import {
   approvalRequestMachine,
   InvalidTransitionError,
@@ -11,12 +10,11 @@ import {
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
-import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
+import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import { purchasingErrors } from '../purchasing.errors';
 import { assertFresh, lockOrder, PurchaseOrdersService } from './orders.service';
-
-const asClient = (tx: TenantTransaction): Prisma.TransactionClient => tx as unknown as Prisma.TransactionClient;
+import { asClient } from '../purchasing-transaction';
 
 /**
  * What happens to a purchase order after it is drafted (HU-COM-02): it is sent to approval, or cancelled. Every command locks the

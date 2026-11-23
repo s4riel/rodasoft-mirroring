@@ -18,6 +18,12 @@
           Enviar a aprobación
         </button>
       }
+      @if (d.canDecide) {
+        <button rsButton variant="primary" type="button" data-testid="order-decide" (click)="decideOpen.set(true)">Decidir</button>
+      }
+      @if (d.canSend) {
+        <button rsButton variant="primary" type="button" data-testid="order-send" (click)="sendOpen.set(true)">Enviar al proveedor</button>
+      }
     </div>
   }
 </rs-page-header>
@@ -54,6 +60,12 @@
       @if (d.status === 'REJECTED' && d.approval?.comment) {
         <rs-note type="danger" title="Orden rechazada">{{ d.approval!.comment }}</rs-note>
       }
+      @if (d.status === 'DRAFT' && d.approval?.status === 'REJECTED' && d.approval?.comment) {
+        <rs-note type="warning" title="Gerencia observó la orden" data-testid="order-queried">{{ d.approval!.comment }}</rs-note>
+      }
+      @if (d.sendVia) {
+        <rs-note type="success" title="Enviada al proveedor" data-testid="order-sent-note">{{ sentText() }}</rs-note>
+      }
       @if (d.autoApproved) {
         <rs-note type="success" title="Aprobada automáticamente">El total está bajo el límite de aprobación de la empresa.</rs-note>
       }
@@ -86,6 +98,9 @@
           <p class="notes"><strong>Notas:</strong> {{ d.notes }}</p>
         }
       </section>
+
+      <rs-order-decision-dialog [order]="d" [(open)]="decideOpen" (decided)="onDecided($event)" />
+      <rs-order-send-dialog [order]="d" [(open)]="sendOpen" (sent)="onSent($event)" />
 
       <rs-modal
         variant="confirmation"

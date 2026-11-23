@@ -1,0 +1,143 @@
+<rs-page-header
+  [title]="detail() ? 'Factura ' + detail()!.invoiceNumber : 'Factura de compra'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (detail(); as d) {
+    <div rsActions class="header-actions">
+      @if (d.canFixNit) {
+        <button *rsCan="'purchasing.invoices.record'" rsButton variant="primary" type="button" data-testid="invoice-fix-nit" (click)="openNit()">Corregir NIT</button>
+      }
+      @if (d.canEdit) {
+        <button *rsCan="'purchasing.invoices.record'" rsButton variant="secondary" type="button" data-testid="invoice-edit" (click)="edit()">Editar</button>
+      }
+      @if (d.canRegister) {
+        <button *rsCan="'purchasing.invoices.record'" rsButton variant="primary" type="button" data-testid="invoice-register-draft" [loading]="busy()" (click)="register()">Registrar factura</button>
+      }
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la factura">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver esta factura"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la factura" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as d) {
+      @if (d.status === 'OBSERVED') {
+        <rs-note type="warning" title="NIT observado: sin crédito fiscal" data-testid="invoice-observed-note">
+          El SIN no reconoce el NIT de {{ d.supplier.name }}. La factura queda registrada y se puede pagar, pero su crédito fiscal es {{ creditText() }} hasta que corrijas el NIT.
+        </rs-note>
+      }
+      @if (d.status === 'DRAFT') {
+        <rs-note type="info" title="Borrador" data-testid="invoice-draft-note">Todavía no entra al libro de compras ni a las cuentas por pagar.</rs-note>
+      }
+
+      <section class="kpis" aria-label="Resumen de la factura">
+        <rs-kpi-card label="Total" [value]="totalText()" [note]="d.currency === 'USD' ? 'Tipo de cambio Bs ' + d.exchangeRate.replace('.', ',') : ''" data-testid="invoice-kpi-total" />
+        <rs-kpi-card label="Crédito fiscal" [value]="creditText()" [note]="d.withVatCredit ? 'Con crédito fiscal' : 'Sin crédito fiscal'" data-testid="invoice-kpi-credit" />
+        <rs-kpi-card label="Vence" [value]="formatDay(d.dueDate)" [note]="d.paymentTermDays === 0 ? 'Contado' : d.paymentTermDays + ' días'" />
+        <rs-kpi-card label="Saldo por pagar" [value]="balanceText()" />
+      </section>
+
+      <section class="card">
+        <div class="head">
+          @if (pill(); as p) {
+            <rs-status-pill [status]="p.status" [icon]="p.icon ?? null" data-testid="invoice-status">{{ p.label }}</rs-status-pill>
+          }
+          <dl class="facts">
+            <div><dt>Proveedor</dt><dd><a class="link" [routerLink]="['/purchasing/suppliers', d.supplier.id]">{{ d.supplier.name }}</a></dd></div>
+            <div>
+              <dt>NIT</dt>
+              <dd>
+                {{ d.supplier.nit ?? 'Sin NIT (exterior)' }}
+                <rs-status-pill [status]="nitPills[d.supplier.nitStatus].status" [icon]="nitPills[d.supplier.nitStatus].icon ?? null">{{ nitPills[d.supplier.nitStatus].label }}</rs-status-pill>
+              </dd>
+            </div>
+            <div><dt>N.º de factura</dt><dd>{{ d.invoiceNumber }}</dd></div>
+            <div><dt>Autorización</dt><dd>{{ d.authorizationCode || '—' }}</dd></div>
+            <div><dt>Fecha</dt><dd>{{ formatDay(d.date) }}</dd></div>
+            @if (d.order) {
+              <div><dt>Orden</dt><dd><a class="link" [routerLink]="['/purchasing/orders', d.order.id]">{{ d.order.number }}</a></dd></div>
+            }
+            @if (d.receipt) {
+              <div><dt>Recepción</dt><dd><a class="link" [routerLink]="['/purchasing/receipts', d.receipt.id]">{{ d.receipt.number }}</a></dd></div>
+            }
+            <div><dt>Registrada</dt><dd>{{ d.registeredAt ? formatInstantDay(d.registeredAt) : '—' }}@if (d.createdBy) { · {{ d.createdBy }} }</dd></div>
+          </dl>
+        </div>
+
+        <div class="book" data-testid="invoice-book">
+          <h2 class="card-title">Libro de compras</h2>
+          @if (d.book; as book) {
+            <p>
+              {{ bookPeriod() }} · Bs {{ book.total }} · crédito Bs {{ book.vatCredit }} ·
+              {{ book.status === 'VALID' ? 'Válida' : 'Observada' }}
+            </p>
+          } @else if (d.status === 'DRAFT') {
+            <p class="muted">Un borrador no escribe el libro de compras.</p>
+          } @else {
+            <p class="muted">Un proveedor del exterior no entra al libro de compras.</p>
+          }
+        </div>
+        @if (d.notes) {
+          <p class="notes"><strong>Notas:</strong> {{ d.notes }}</p>
+        }
+      </section>
+
+      <rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Corregir NIT" [open]="nitOpen()" (openChange)="nitOpen.set($event)">
+        <div class="body">
+          @if (nitResult() === 'verified') {
+            <rs-note type="success" title="NIT verificado" data-testid="nit-verified">El SIN reconoce el NIT. La factura quedó registrada y su crédito fiscal cuenta en el libro de compras.</rs-note>
+          } @else {
+            <p class="muted">Si el NIT del proveedor está mal escrito, escríbelo bien; si no, se vuelve a preguntar al SIN con el que tiene.</p>
+            <rs-field label="NIT corregido" forId="invoice-nit" hint="Déjalo vacío para consultar el NIT actual." [error]="nitError()">
+              <input
+                #nitBox
+                rsInput
+                id="invoice-nit"
+                autocomplete="off"
+                data-testid="invoice-nit"
+                [invalid]="!!nitError()"
+                [value]="nitText()"
+                (input)="nitText.set(nitBox.value)"
+              />
+            </rs-field>
+            @if (nitResult() === 'observed') {
+              <rs-note type="warning" title="El SIN sigue sin reconocer el NIT" data-testid="nit-observed">La factura sigue observada. Revisa el NIT con el proveedor.</rs-note>
+            }
+          }
+        </div>
+        <div slot="footer" class="modal-actions">
+          <button rsButton variant="ghost" type="button" (click)="nitOpen.set(false)">{{ nitResult() === 'verified' ? 'Cerrar' : 'Cancelar' }}</button>
+          @if (nitResult() !== 'verified') {
+            <button rsButton variant="primary" type="button" data-testid="invoice-nit-confirm" [loading]="busy()" [disabled]="busy()" (click)="verifyNit()">Verificar NIT</button>
+          }
+        </div>
+      </rs-modal>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

@@ -292,6 +292,7 @@ export type PurchaseOrderEvent =
   | 'receivePartial'
   | 'receiveAll'
   | 'closeImport'
+  | 'cancelImport'
   | 'invoice'
   | 'cancel';
 
@@ -307,9 +308,74 @@ export const purchaseOrderMachine = createMachine<PurchaseOrderStatus, PurchaseO
   APPROVED: { send: 'SENT', cancel: 'CANCELLED' },
   SENT: { receivePartial: 'PARTIALLY_RECEIVED', receiveAll: 'RECEIVED', startImport: 'IN_IMPORT' },
   PARTIALLY_RECEIVED: { receivePartial: 'PARTIALLY_RECEIVED', receiveAll: 'RECEIVED' },
-  IN_IMPORT: { closeImport: 'RECEIVED' },
+  // cancelling the file of an order nothing arrived for cancels the order too
+  IN_IMPORT: { closeImport: 'RECEIVED', cancelImport: 'CANCELLED' },
   RECEIVED: { invoice: 'INVOICED' },
   INVOICED: {},
   REJECTED: {},
+  CANCELLED: {},
+});
+
+/** A goods receipt (HU-COM-03, 14). */
+export type GoodsReceiptMachineStatus = 'DRAFT' | 'PARTIAL' | 'CONFIRMED';
+export type GoodsReceiptEvent = 'confirm' | 'confirmPartial';
+
+/**
+ * A receipt is confirmed in one shot, so it is only ever created from `DRAFT`: `confirm` when every pending piece arrived and
+ * `confirmPartial` when some did not. Further pieces of a partial receipt arrive in a new receipt, not by editing this one.
+ */
+export const goodsReceiptMachine = createMachine<GoodsReceiptMachineStatus, GoodsReceiptEvent>({
+  DRAFT: { confirm: 'CONFIRMED', confirmPartial: 'PARTIAL' },
+  PARTIAL: {},
+  CONFIRMED: {},
+});
+
+// ── Purchase invoice (HU-COM-05, 18, 19) ──
+
+export type PurchaseInvoiceMachineStatus = 'DRAFT' | 'REGISTERED' | 'OBSERVED' | 'VOIDED';
+export type PurchaseInvoiceEvent = 'register' | 'registerObserved' | 'fixNit' | 'void';
+
+/**
+ * A draft is registered, or registered observed when the NIT of the supplier is observed (CO-20); fixing the NIT makes an observed invoice
+ * a registered one. Only a registered or observed invoice can be voided (not exposed yet).
+ */
+export const purchaseInvoiceMachine = createMachine<PurchaseInvoiceMachineStatus, PurchaseInvoiceEvent>({
+  DRAFT: { register: 'REGISTERED', registerObserved: 'OBSERVED' },
+  REGISTERED: { void: 'VOIDED' },
+  OBSERVED: { fixNit: 'REGISTERED', void: 'VOIDED' },
+  VOIDED: {},
+});
+
+// ── Supplier payment (HU-COM-06) ──
+
+export type SupplierPaymentMachineStatus = 'SCHEDULED' | 'PAID' | 'CANCELLED';
+export type SupplierPaymentEvent = 'pay' | 'cancel';
+
+/**
+ * A scheduled payment is paid or cancelled; a payment registered directly is created already `PAID` (it never was scheduled), so the
+ * machine only drives what waits. Once paid it is final: giving the money back is another document.
+ */
+export const supplierPaymentMachine = createMachine<SupplierPaymentMachineStatus, SupplierPaymentEvent>({
+  SCHEDULED: { pay: 'PAID', cancel: 'CANCELLED' },
+  PAID: {},
+  CANCELLED: {},
+});
+
+// ── Import file (HU-COM-15, 16, 17) ──
+
+export type ImportFileMachineStatus = 'ORDERED' | 'SHIPPED' | 'IN_CUSTOMS' | 'RECEIVED' | 'CLOSED' | 'CANCELLED';
+export type ImportFileEvent = 'ship' | 'arrive' | 'receive' | 'confirmCosts' | 'cancel';
+
+/**
+ * A file opens `ORDERED` when the order to a foreign supplier is sent, goes `SHIPPED` and `IN_CUSTOMS`, and becomes `RECEIVED` when the
+ * receipts cover every line (it can be received from any open step: goods may arrive before anyone marks the shipping). Confirming the
+ * costs closes it for good. A file can be cancelled only while it is open and nothing was received (the service checks the receipts).
+ */
+export const importFileMachine = createMachine<ImportFileMachineStatus, ImportFileEvent>({
+  ORDERED: { ship: 'SHIPPED', receive: 'RECEIVED', cancel: 'CANCELLED' },
+  SHIPPED: { arrive: 'IN_CUSTOMS', receive: 'RECEIVED', cancel: 'CANCELLED' },
+  IN_CUSTOMS: { receive: 'RECEIVED', cancel: 'CANCELLED' },
+  RECEIVED: { confirmCosts: 'CLOSED' },
+  CLOSED: {},
   CANCELLED: {},
 });

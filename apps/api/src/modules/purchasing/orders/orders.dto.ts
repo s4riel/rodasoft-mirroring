@@ -1,11 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ORDER_DECISION_COMMENT_MAX,
+  ORDER_DECISIONS,
+  PURCHASE_ORDER_EMAIL_MAX,
   PURCHASE_ORDER_MAX_LINES,
   PURCHASE_ORDER_MAX_QUANTITY,
   PURCHASE_ORDER_NOTES_MAX,
+  PURCHASE_ORDER_SEND_VIAS,
   PURCHASE_ORDER_STATUSES,
   PURCHASING_PAGE_SIZE_MAX,
   type Currency,
+  type OrderDecision,
+  type PurchaseOrderSendVia,
   type PurchaseOrderStatus,
 } from '@rodasoft/domain';
 import { Transform, Type } from 'class-transformer';
@@ -134,6 +140,44 @@ export class OrderWriteDto {
 /** The edit of a draft must say which version it read, so it can never overwrite somebody else's save. */
 export class OrderUpdateDto extends OrderWriteDto {
   @ApiProperty({ description: 'The `updatedAt` the editor read' })
+  @IsISO8601()
+  expectedUpdatedAt!: string;
+}
+
+/** CO-07: approve, query or reject. The comment is required for the last two; the domain rule `validateOrderDecision` checks it. */
+export class OrderDecideDto {
+  @ApiProperty({ enum: ORDER_DECISIONS })
+  @IsIn([...ORDER_DECISIONS])
+  decision!: OrderDecision;
+
+  @ApiPropertyOptional({ maxLength: ORDER_DECISION_COMMENT_MAX })
+  @IsOptional()
+  @Transform(blankToNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(ORDER_DECISION_COMMENT_MAX)
+  comment?: string | null;
+
+  @ApiProperty({ description: 'The `updatedAt` the screen read' })
+  @IsISO8601()
+  expectedUpdatedAt!: string;
+}
+
+/** CO-08: how the order is sent. The e-mail defaults to the supplier's and may be changed. */
+export class OrderSendDto {
+  @ApiProperty({ enum: PURCHASE_ORDER_SEND_VIAS })
+  @IsIn([...PURCHASE_ORDER_SEND_VIAS])
+  via!: PurchaseOrderSendVia;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(blankToNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(PURCHASE_ORDER_EMAIL_MAX)
+  email?: string | null;
+
+  @ApiProperty({ description: 'The `updatedAt` the screen read' })
   @IsISO8601()
   expectedUpdatedAt!: string;
 }

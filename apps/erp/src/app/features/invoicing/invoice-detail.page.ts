@@ -22,7 +22,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { problemOf } from '../../core/api-error';
 import { formatBs, formatDateTime } from '../sales/cash/cash-format';
-import { invoiceFileName, saveBlob } from './file-download';
+import { invoiceFileName, saveBlob } from '../../core/file-download';
 import { InvoiceCustomerFixComponent } from './invoice-customer-fix.component';
 import { InvoiceCancellationDialog } from './invoice-cancellation.dialog';
 import { InvoicePreviewDialog } from './invoice-preview.dialog';

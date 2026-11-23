@@ -1,11 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
+  PurchaseOrderDecideRequest,
   PurchaseOrderDetail,
   PurchaseOrderEditorContext,
   PurchaseOrderListQuery,
   PurchaseOrderListResponse,
   PurchaseOrderProductResult,
+  PurchaseOrderSendRequest,
   PurchaseOrderWriteRequest,
 } from '@rodasoft/domain';
 import type { Observable } from 'rxjs';
@@ -52,5 +54,15 @@ export class PurchaseOrdersApi {
 
   cancel(id: string, expectedUpdatedAt: string): Observable<PurchaseOrderDetail> {
     return this.http.post<PurchaseOrderDetail>(`${BASE}/${id}/cancel`, { expectedUpdatedAt });
+  }
+
+  /** CO-07 · approve, query or reject an order that waits for Management. */
+  decide(id: string, body: PurchaseOrderDecideRequest): Observable<PurchaseOrderDetail> {
+    return this.http.post<PurchaseOrderDetail>(`${BASE}/${id}/decide`, body);
+  }
+
+  /** CO-08 · send an approved order to the supplier. */
+  send(id: string, body: PurchaseOrderSendRequest): Observable<PurchaseOrderDetail> {
+    return this.http.post<PurchaseOrderDetail>(`${BASE}/${id}/send`, body);
   }
 }

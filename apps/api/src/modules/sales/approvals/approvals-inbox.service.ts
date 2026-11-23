@@ -12,6 +12,7 @@ import {
   type ApprovalInboxResponse,
   type ApprovalInboxSummary,
   type ApprovalType,
+  type Currency,
 } from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import type { AppClsStore } from '../../../common/cls';
@@ -33,6 +34,9 @@ interface Subject {
   amount: string | null;
   /** The shift's cashier, who may not review their own closing. */
   ownerId: string | null;
+  /** A purchase order: its supplier and the currency of its total (`amount`). */
+  supplierName?: string | null;
+  currency?: Currency | null;
 }
 
 interface RequestRow {
@@ -90,6 +94,8 @@ export class ApprovalsInboxService {
         reason: row.reason,
         comment: row.requesterComment,
         amount: subject.amount,
+        supplierName: subject.supplierName ?? null,
+        currency: subject.currency ?? null,
         // nobody reviews their own closing (decision #17)
         canDecide: !(row.type === 'CASH_DIFFERENCE' && subject.ownerId === userId),
       };
@@ -140,7 +146,7 @@ export class ApprovalsInboxService {
           })
         : Promise.resolve([]),
     ]);
-    // the inbox only knows its own types; a purchase order request (HU-COM-02) waits for HU-COM-11 and is never listed here
+    // a request of a type this build does not know is ignored
     const pending = onlyInboxTypes(pendingRows);
     const decided = onlyInboxTypes(decidedRows);
     const subjects = await this.subjectsOf([...pending, ...decided]);
@@ -154,13 +160,15 @@ export class ApprovalsInboxService {
     const branchIds = membershipId ? await this.membership.operableBranchIds(membershipId) : [];
     const subjects = new Map<string, Subject>();
 
-    const [cancellations, shifts, returns, expenses, exceptions] = await Promise.all([
+    const [cancellations, shifts, returns, expenses, exceptions, orders] = await Promise.all([
       this.cancellationSubjects(idsOf('CANCELLATION'), branchIds),
       this.shiftSubjects(idsOf('CASH_DIFFERENCE'), branchIds),
       this.returnSubjects(idsOf('RETURN'), branchIds),
       this.expenseSubjects(idsOf('CASH_EXPENSE'), branchIds),
       this.nitExceptionSubjects(idsOf('NIT_EXCEPTION'), branchIds),
+      this.purchaseOrderSubjects(idsOf('PURCHASE_ORDER'), branchIds),
     ]);
+    for (const [id, subject] of orders) subjects.set(`PURCHASE_ORDER:${id}`, subject);
     for (const [id, subject] of exceptions) subjects.set(`NIT_EXCEPTION:${id}`, subject);
     for (const [id, subject] of cancellations) subjects.set(`CANCELLATION:${id}`, subject);
     for (const [id, subject] of shifts) subjects.set(`CASH_DIFFERENCE:${id}`, subject);
@@ -220,6 +228,31 @@ export class ApprovalsInboxService {
           // no money leaves the company: the invoice is just issued with an unverified NIT
           amount: null,
           ownerId: null,
+        },
+      ]),
+    );
+  }
+
+  /** A purchase order waiting for Management (HU-COM-11): its number, supplier, total in its own currency and pieces. */
+  private async purchaseOrderSubjects(ids: string[], branchIds: string[] | null): Promise<Map<string, Subject>> {
+    if (ids.length === 0) return new Map();
+    const orders = await this.prisma.tenant.purchaseOrder.findMany({
+      where: { id: { in: ids }, ...(branchIds ? { branchId: { in: branchIds } } : {}) },
+      select: { id: true, number: true, total: true, currency: true, supplier: { select: { name: true } }, items: { select: { quantity: true } } },
+    });
+    return new Map(
+      orders.map((order) => [
+        order.id,
+        {
+          number: order.number,
+          saleNumber: null,
+          customerName: null,
+          registerName: null,
+          pieces: order.items.reduce((sum, item) => sum + item.quantity, 0),
+          amount: order.total.toFixed(2),
+          ownerId: null,
+          supplierName: order.supplier.name,
+          currency: order.currency,
         },
       ]),
     );

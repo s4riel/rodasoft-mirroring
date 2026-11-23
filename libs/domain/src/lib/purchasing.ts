@@ -5,6 +5,7 @@
  */
 import { Decimal, COST_SCALE, MONEY_SCALE, type Currency, type CurrencyTotals } from './money';
 import { isNitFormatValid, normalizeNit } from './nit';
+import type { SupplierPaymentMethod, SupplierPaymentStatus } from './purchasing-payables';
 import type { PurchaseOrderStatus } from './state-machine';
 
 // ── Numbering ──
@@ -15,6 +16,12 @@ export const PURCHASING_DOCUMENT_SERIES = {
   supplier: { key: 'SUPPLIER', prefix: 'PR-', digits: 3 },
   /** `OC-0034` */
   purchaseOrder: { key: 'PURCHASE_ORDER', prefix: 'OC-', digits: 4 },
+  /** `RC-0012` */
+  goodsReceipt: { key: 'GOODS_RECEIPT', prefix: 'RC-', digits: 4 },
+  /** `IMP-007` */
+  importFile: { key: 'IMPORT_FILE', prefix: 'IMP-', digits: 3 },
+  /** `PG-0009` */
+  supplierPayment: { key: 'SUPPLIER_PAYMENT', prefix: 'PG-', digits: 4 },
 } as const;
 
 export type PurchasingDocumentSeries = keyof typeof PURCHASING_DOCUMENT_SERIES;
@@ -177,6 +184,41 @@ export function purchaseStockFlag(stock: number, minStock: number | null): Purch
   return minStock !== null && stock <= minStock ? 'BELOW_MINIMUM' : 'NORMAL';
 }
 
+// ── Deciding and sending an order (HU-COM-11, 12) ──
+
+/** What Management does with an order waiting for approval (CO-07): "Aprobar", "Observar" (back to the draft) or "Rechazar". */
+export const ORDER_DECISIONS = ['APPROVE', 'QUERY', 'REJECT'] as const;
+export type OrderDecision = (typeof ORDER_DECISIONS)[number];
+
+export const ORDER_DECISION_COMMENT_MAX = 500;
+
+export type OrderDecisionFieldError = { field: 'decision'; error: 'INVALID' } | { field: 'comment'; error: 'REQUIRED' | 'TOO_LONG' };
+
+/** The comment is required to query or reject an order and optional to approve it. */
+export function validateOrderDecision(input: { decision: string; comment?: string | null }): OrderDecisionFieldError[] {
+  if (!(ORDER_DECISIONS as readonly string[]).includes(input.decision)) return [{ field: 'decision', error: 'INVALID' }];
+  const comment = input.comment?.trim() ?? '';
+  if (comment.length > ORDER_DECISION_COMMENT_MAX) return [{ field: 'comment', error: 'TOO_LONG' }];
+  if (input.decision !== 'APPROVE' && comment === '') return [{ field: 'comment', error: 'REQUIRED' }];
+  return [];
+}
+
+/** How the order reaches the supplier (CO-08): by e-mail, printed, or both. */
+export const PURCHASE_ORDER_SEND_VIAS = ['EMAIL', 'PRINT', 'BOTH'] as const;
+export type PurchaseOrderSendVia = (typeof PURCHASE_ORDER_SEND_VIAS)[number];
+
+/** A send that includes the e-mail needs an address. */
+export function sendNeedsEmail(via: PurchaseOrderSendVia): boolean {
+  return via === 'EMAIL' || via === 'BOTH';
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const PURCHASE_ORDER_EMAIL_MAX = 254;
+
+export function isEmailValid(value: string): boolean {
+  return value.length <= PURCHASE_ORDER_EMAIL_MAX && EMAIL_PATTERN.test(value);
+}
+
 // ── Timeline (CO-06) ──
 
 export type PurchaseOrderTimelineKey = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'SENT' | 'RECEIVED';
@@ -276,7 +318,9 @@ export interface SupplierListItem {
   status: SupplierStatus;
   /** Orders that are not cancelled or rejected (invoices count too once HU-COM-05 exists). */
   purchasesCount: number;
-  /** Payable balance in the supplier's currency; zero until the purchase invoices exist. */
+  /** What is owed to the supplier, in its currency: its registered invoices less what the paid payments applied. */
+  /** What is also owed in the other currency (Bs or USD), when the supplier has invoices in it; never added to `balance`. */
+  otherBalance?: string;
   balance: string;
   termLabel: string;
 }
@@ -305,6 +349,17 @@ export interface SupplierOrderRow {
   currency: Currency;
   total: string;
   status: PurchaseOrderStatus;
+}
+
+/** A payment of the supplier, for the "Pagos" tab of its file (CO-02). */
+export interface SupplierPaymentRow {
+  id: string;
+  number: string;
+  date: string;
+  currency: Currency;
+  total: string;
+  method: SupplierPaymentMethod;
+  status: SupplierPaymentStatus;
 }
 
 export interface SupplierDetail {
@@ -340,12 +395,16 @@ export interface SupplierDetail {
     /** Orders of the year that are not cancelled or rejected, one total per currency. */
     purchasesYear: CurrencyTotals;
     balance: string;
+    /** Owed in the other currency, when there is something. */
+    otherBalance?: string;
     nextDueDate: string | null;
     lastPurchase: { number: string; date: string; currency: Currency; total: string } | null;
   };
   /** The payable balance split (CO-02); all zero until HU-COM-05 and HU-COM-06 exist. */
   balanceSplit: { invoices: string; creditNotes: string; advances: string };
   recentOrders: SupplierOrderRow[];
+  /** The last payments made or scheduled to the supplier. */
+  recentPayments: SupplierPaymentRow[];
   documents: SupplierDocumentItem[];
 }
 
@@ -452,9 +511,44 @@ export interface PurchaseOrderDetail {
   approval: { status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN'; requestedAt: string; decidedAt: string | null; comment: string | null } | null;
   /** True when the order was approved by itself because it was under the threshold. */
   autoApproved: boolean;
+  /** How it was sent and to which e-mail, once it is `SENT` (CO-08). */
+  sendVia: PurchaseOrderSendVia | null;
+  sentToEmail: string | null;
+  /** The e-mail the send dialog offers: the supplier's. */
+  supplierEmail: string | null;
   canEdit: boolean;
   canSubmit: boolean;
   canCancel: boolean;
+  /** Management can approve, query or reject it: it waits for a decision and the caller has `purchasing.orders.approve`. */
+  canDecide: boolean;
+  /** Approved and the caller has `purchasing.orders.create`. */
+  canSend: boolean;
+}
+
+export interface PurchaseOrderDecideRequest {
+  decision: OrderDecision;
+  comment?: string | null;
+  expectedUpdatedAt: string;
+}
+
+export interface PurchaseOrderSendRequest {
+  via: PurchaseOrderSendVia;
+  email?: string | null;
+  expectedUpdatedAt: string;
+}
+
+/** What the printed order (CO-08 "Impresión") shows. */
+export interface PurchaseOrderPrintData {
+  number: string;
+  company: string;
+  supplier: { name: string; nit: string | null };
+  branch: string;
+  currency: Currency;
+  expectedAt: string;
+  termLabel: string;
+  notes: string | null;
+  lines: { code: string; name: string; quantity: number; unitCost: string; subtotal: string }[];
+  total: string;
 }
 
 export interface PurchaseOrderLineRequest {

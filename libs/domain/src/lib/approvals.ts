@@ -3,10 +3,11 @@
  * the `approval_requests` table; each request is still decided through the endpoint of its own type, so the audit entry, the
  * state machine and the side effects (stock, cash, credit note) stay in one place. Pure rules plus the contracts of the API.
  */
+import type { Currency } from './money';
 import type { Permission } from './permissions';
 
 /** The kinds of request that wait for a decision. Discounts have none: they are per customer (decision #5). */
-export const APPROVAL_TYPES = ['CANCELLATION', 'CASH_DIFFERENCE', 'RETURN', 'CASH_EXPENSE', 'NIT_EXCEPTION'] as const;
+export const APPROVAL_TYPES = ['CANCELLATION', 'CASH_DIFFERENCE', 'RETURN', 'CASH_EXPENSE', 'NIT_EXCEPTION', 'PURCHASE_ORDER'] as const;
 export type ApprovalType = (typeof APPROVAL_TYPES)[number];
 
 /** The permission that lets a user decide each type (decisions #11, #15, #16, #17, #21). */
@@ -16,9 +17,10 @@ export const APPROVAL_TYPE_PERMISSION: Readonly<Record<ApprovalType, Permission>
   RETURN: 'sales.returns.approve',
   CASH_EXPENSE: 'sales.cash-expenses.approve',
   NIT_EXCEPTION: 'invoicing.nit-exception.approve',
+  PURCHASE_ORDER: 'purchasing.orders.approve',
 };
 
-/** The types decided from the inbox itself; the others open their own review page. */
+/** The types decided from the inbox itself; the others open their own review page (a purchase order opens its detail, HU-COM-11). */
 export const APPROVAL_INLINE_TYPES: readonly ApprovalType[] = ['RETURN', 'CASH_EXPENSE', 'NIT_EXCEPTION'];
 
 /** Most requests the inbox lists at once, oldest first. */
@@ -65,6 +67,9 @@ export interface ApprovalInboxItem {
   comment: string | null;
   /** Signed: negative when the money leaves the company (a cancellation, a return, an expense), the signed difference of a shift. */
   amount: string | null;
+  /** A purchase order: its supplier, and the currency of its `amount` (positive: the money has not left yet). */
+  supplierName: string | null;
+  currency: Currency | null;
   /** False on the caller's own shift: nobody reviews their own closing. */
   canDecide: boolean;
 }

@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { ButtonComponent, ModalComponent, NoteComponent, SkeletonComponent } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
-import { invoiceFileName, saveBlob } from './file-download';
+import { invoiceFileName, saveBlob } from '../../core/file-download';
 import { invoiceNumberLabel } from './invoice-format';
 import { InvoicingApi } from './invoicing-api.service';
 

@@ -22,7 +22,7 @@ import {
 } from '@rodasoft/ui';
 import type { RowMenuItem } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
-import { saveBlob } from '../../invoicing/file-download';
+import { saveBlob } from '../../../core/file-download';
 import {
   CONDITION_OPTIONS,
   CURRENCY_OPTIONS,

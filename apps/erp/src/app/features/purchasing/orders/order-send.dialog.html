@@ -1,0 +1,46 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Enviar al proveedor" [(open)]="open">
+  <form id="order-send-form" class="body" (submit)="$event.preventDefault(); submit()" novalidate>
+    <p class="summary" data-testid="send-summary">{{ order().number }} · {{ order().supplier.name }}</p>
+
+    <rs-radio-group ariaLabel="Cómo enviar la orden" [value]="via()" (valueChange)="setVia($event)">
+      <rs-radio value="EMAIL">Correo</rs-radio>
+      <rs-radio value="PRINT">Impresión</rs-radio>
+      <rs-radio value="BOTH">Correo e impresión</rs-radio>
+    </rs-radio-group>
+
+    @if (needsEmail()) {
+      <rs-field label="Correo del proveedor" forId="order-send-email" [required]="true" [error]="emailError()">
+        <input
+          #emailBox
+          rsInput
+          id="order-send-email"
+          type="email"
+          autocomplete="off"
+          data-testid="send-email"
+          [attr.aria-invalid]="emailError() ? 'true' : null"
+          [value]="email()"
+          (input)="email.set(emailBox.value)"
+        />
+      </rs-field>
+    }
+
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo enviar la orden" role="alert" data-testid="send-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+    <button
+      rsButton
+      variant="primary"
+      type="submit"
+      form="order-send-form"
+      data-testid="send-confirm"
+      [disabled]="saving()"
+      [loading]="saving()"
+      (click)="$event.preventDefault(); submit()"
+    >
+      Enviar orden
+    </button>
+  </div>
+</rs-modal>

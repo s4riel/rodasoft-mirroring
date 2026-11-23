@@ -12,12 +12,12 @@ import {
   decisionHeading,
   oldestText,
 } from './approval-format';
-import { approvalItem, CANCELLATION_ITEM, DIFFERENCE_ITEM, EXPENSE_ITEM, NIT_EXCEPTION_ITEM, RETURN_ITEM } from './approvals.testing';
+import { approvalItem, CANCELLATION_ITEM, DIFFERENCE_ITEM, EXPENSE_ITEM, NIT_EXCEPTION_ITEM, PURCHASE_ORDER_ITEM, RETURN_ITEM } from './approvals.testing';
 
 describe('approval formats (HU-VEN-29)', () => {
   it('names each type once for the card and once for the section', () => {
-    expect(Object.values(APPROVAL_TYPE_LABELS)).toEqual(['Anulación', 'Diferencia de caja', 'Devolución', 'Gasto de caja', 'Excepción de NIT']);
-    expect(Object.values(APPROVAL_GROUP_LABELS)).toEqual(['Anulaciones', 'Diferencias de caja', 'Devoluciones', 'Gastos de caja', 'Excepciones de NIT']);
+    expect(Object.values(APPROVAL_TYPE_LABELS)).toEqual(['Anulación', 'Diferencia de caja', 'Devolución', 'Gasto de caja', 'Excepción de NIT', 'Orden de compra']);
+    expect(Object.values(APPROVAL_GROUP_LABELS)).toEqual(['Anulaciones', 'Diferencias de caja', 'Devoluciones', 'Gastos de caja', 'Excepciones de NIT', 'Órdenes de compra']);
   });
 
   it('translates the reason of each type', () => {
@@ -99,5 +99,19 @@ describe('approval formats (HU-VEN-29)', () => {
     expect(decisionHeading('NIT_EXCEPTION', 'approve')).toBe('Aprobar excepción de NIT');
     expect(decisionHeading('NIT_EXCEPTION', 'reject')).toBe('Rechazar excepción de NIT');
     expect(canDecideInline(NIT_EXCEPTION_ITEM)).toBe(true);
+  });
+});
+
+describe('approval format · purchase order (HU-COM-11)', () => {
+  it('names the order and its supplier, in its own currency, and links to the order', () => {
+    expect(APPROVAL_TYPE_LABELS.PURCHASE_ORDER).toBe('Orden de compra');
+    expect(APPROVAL_GROUP_LABELS.PURCHASE_ORDER).toBe('Órdenes de compra');
+    expect(approvalTitle(PURCHASE_ORDER_ITEM)).toBe('OC-0034 · SKF Bolivia S.A.');
+    expect(approvalAmount(PURCHASE_ORDER_ITEM)).toBe('USD 3.100,00');
+    expect(approvalTone(PURCHASE_ORDER_ITEM)).toBe('neutral');
+    expect(approvalDescription(PURCHASE_ORDER_ITEM)).toContain('120 piezas');
+    expect(approvalReasonLabel(PURCHASE_ORDER_ITEM)).toBe('Espera la decisión de Gerencia');
+    expect(approvalDetailLink(PURCHASE_ORDER_ITEM)).toBe('/purchasing/orders/po1');
+    expect(canDecideInline(PURCHASE_ORDER_ITEM)).toBe(false);
   });
 });

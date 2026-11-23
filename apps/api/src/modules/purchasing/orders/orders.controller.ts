@@ -3,8 +3,10 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { PurchaseOrderDetail, PurchaseOrderEditorContext, PurchaseOrderListResponse, PurchaseOrderProductResult } from '@rodasoft/domain';
 import { RequirePermissions } from '../../access/require-permissions.decorator';
 import { orderIdPipe, purchasingValidationPipe } from '../purchasing-validation.pipe';
+import { PurchaseOrderDecisionService } from './order-decision.service';
 import { PurchaseOrderLifecycleService } from './order-lifecycle.service';
-import { ListOrdersQueryDto, OrderCommandDto, OrderProductSearchQueryDto, OrderUpdateDto, OrderWriteDto } from './orders.dto';
+import { PurchaseOrderSendService } from './order-send.service';
+import { ListOrdersQueryDto, OrderCommandDto, OrderDecideDto, OrderProductSearchQueryDto, OrderSendDto, OrderUpdateDto, OrderWriteDto } from './orders.dto';
 import { PurchaseOrdersService } from './orders.service';
 
 /** CO-04 · the purchase orders, CO-05 · a new order and CO-06 · an order (HU-COM-02, 09, 10). */
@@ -15,6 +17,8 @@ export class PurchaseOrdersController {
   constructor(
     private readonly orders: PurchaseOrdersService,
     private readonly lifecycle: PurchaseOrderLifecycleService,
+    private readonly decision: PurchaseOrderDecisionService,
+    private readonly sending: PurchaseOrderSendService,
   ) {}
 
   @Get()
@@ -60,6 +64,22 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchasing.orders.create')
   submit(@Param('id', orderIdPipe) id: string, @Body(purchasingValidationPipe) body: OrderCommandDto): Promise<PurchaseOrderDetail> {
     return this.lifecycle.submit(id, body.expectedUpdatedAt);
+  }
+
+  /** CO-07 · Management approves, queries or rejects an order that waits for a decision. */
+  @Post(':id/decide')
+  @HttpCode(200)
+  @RequirePermissions('purchasing.orders.approve')
+  decide(@Param('id', orderIdPipe) id: string, @Body(purchasingValidationPipe) body: OrderDecideDto): Promise<PurchaseOrderDetail> {
+    return this.decision.decide(id, body);
+  }
+
+  /** CO-08 · sends an approved order to the supplier by e-mail, printed or both. */
+  @Post(':id/send')
+  @HttpCode(200)
+  @RequirePermissions('purchasing.orders.create')
+  send(@Param('id', orderIdPipe) id: string, @Body(purchasingValidationPipe) body: OrderSendDto): Promise<PurchaseOrderDetail> {
+    return this.sending.send(id, body);
   }
 
   @Post(':id/cancel')

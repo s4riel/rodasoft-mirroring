@@ -44,3 +44,21 @@ describe('MailProcessor · invoice.email (HU-FAC-06)', () => {
     expect(sent.attachments[1].content.toString()).toBe('<x/>');
   });
 });
+
+describe('MailProcessor · purchase-order.email (HU-COM-12)', () => {
+  const sendMail = jest.fn().mockResolvedValue({});
+
+  it('delivers the order to the supplier with its PDF attached', async () => {
+    (nodemailer.createTransport as jest.Mock).mockReturnValue({ sendMail });
+    const config = { get: (key: string) => (key === 'MAIL_FROM' ? 'compras@rodalaser.test' : 'smtp://localhost') } as unknown as ConfigService<never, true>;
+    const payload = { email: 'ventas@andina.test', number: 'OC-0034', company: 'RODALASER', supplier: 'Distribuidora <Andina>', pdfBase64: Buffer.from('%PDF-1.4').toString('base64') };
+    await new MailProcessor(config).process({ name: 'purchase-order.email', data: { outboxId: '1', companyId: 'c', payload } } as unknown as Job);
+
+    const sent = sendMail.mock.calls.at(-1)?.[0];
+    expect(sent).toMatchObject({ from: 'compras@rodalaser.test', to: 'ventas@andina.test', subject: 'Orden de compra OC-0034 · RODALASER' });
+    expect(sent.html).toContain('Distribuidora &lt;Andina&gt;');
+    expect(sent.attachments).toHaveLength(1);
+    expect(sent.attachments[0]).toMatchObject({ filename: 'orden-de-compra-OC-0034.pdf', contentType: 'application/pdf' });
+    expect(sent.attachments[0].content.toString()).toBe('%PDF-1.4');
+  });
+});

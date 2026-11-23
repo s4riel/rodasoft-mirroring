@@ -308,7 +308,7 @@ export interface AdjustmentResolveResponse {
 }
 
 export type StockAdjustmentDocumentStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
-export type StockAdjustmentDocumentSource = 'MANUAL' | 'TRANSFER';
+export type StockAdjustmentDocumentSource = 'MANUAL' | 'TRANSFER' | 'PURCHASE_RECEIPT';
 
 export interface AdjustmentListItem {
   id: string;

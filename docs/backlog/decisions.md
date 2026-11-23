@@ -73,24 +73,16 @@ Cancellation never moves stock or cash without the SIAT: if it is offline or ref
 
 ## Purchasing (HU-COM)
 
-Same rule: parameterize in the per-company settings table with the default below. Questions added to the Sheet on 19 Nov 2026 from the "PENDIENTE (cliente)" note of CO-00 and the gaps of the design.
+Same rule: parameterize in the per-company settings table with the default below. Questions added to the Sheet on 19 Nov 2026 from the "PENDIENTE (cliente)" note of CO-00 and the gaps of the design. The keys are the ones the code reads (`libs/domain/src/lib/company-settings.ts`).
 
 | No. | Question | Stories | Default value meanwhile |
 | --- | -------- | ------- | ----------------------- |
-| 55 | How import expenses are apportioned (FOB value, weight or quantity) and to which products (all or only received) | COM-04, COM-17 | `purchasing.apportionmentBasis` = `FOB_VALUE` and `purchasing.apportionmentScope` = `ALL_PRODUCTS`, both editable per file as in CO-16 |
-| 56 | From what amount a purchase order needs Management approval | COM-02, COM-11 | `purchasing.approvalThreshold` = `0.00` Bs: every order is approved, with `purchasing.orders.approve` |
-| 57 | Is partial receipt allowed; how are excess and damaged goods recorded | COM-03, COM-14 | Partial receipt allowed (`purchasing.allowPartialReceipt` = `true`); a shortfall becomes a pending `SHORTAGE` adjustment; excess is refused (received ≤ ordered) until designed |
-| 58 | Exchange-rate source (fixed 6,96, daily BCB or manual) and who updates it | COM-02, COM-04, COM-20 | `purchasing.exchangeRateSource` = `MANUAL` with `purchasing.defaultExchangeRate` = `6.96`; each document stores its own rate |
+| 55 | How import expenses are apportioned (FOB value, weight or quantity) and to which products (all or only received) | COM-04, COM-17 | `purchasing.apportionmentBasis` = `FOB_VALUE` and `purchasing.apportionmentScope` = `ALL_PRODUCTS`, both editable per file in CO-16 |
+| 56 | From what amount a purchase order needs Management approval | COM-02, COM-11 | `purchasing.approvalThreshold` (money, Bs), default `null` = every order needs approval. With a value, an order whose total in Bs (total × its rate) is below it goes `DRAFT → APPROVED` when it is submitted, with no approval request and the audit entry `autoApproved: true`. An order at or above the threshold waits for Management (`purchasing.orders.approve`) |
+| 57 | Is partial receipt allowed; how are excess and damaged goods recorded | COM-03, COM-14 | **No partial receipts: all or nothing** (client, 2026-11-23). One receipt brings the whole order; a short or excess receipt is refused (received = pending on every line). There is no setting and no shortfall adjustment |
+| 58 | Which exchange rate USD documents use | COM-02, COM-04, COM-20 | `purchasing.usdExchangeRate`, default `'6.96'` (scale 4). Each USD order, invoice, payment and import file stores the rate when it is saved; a Bs document stores `1`. Later documents keep the rate of their own date |
 | 59 | Partial payments and several documents in one payment | COM-06 | Both allowed (`purchasing.allowPartialPayments` = `true`), through payment allocations |
 | 60 | Days before the due date that make a document "Por vencer" | COM-20 | `purchasing.dueSoonDays` = `7` |
+| — | Does a domestic receipt update the average cost | COM-03 | `purchasing.updateCostOnReceipt` = `true`: the weighted average uses the cost of the order times its rate. An import receipt never updates it; the confirmation of the file does (HU-COM-17) |
 
-## Purchasing (HU-COM)
-
-Same rule: parameterize in the per-company settings table with the default below. Only the decisions the built stories use are listed here; #55, #57, #59 and #60 are named by the stories that need them (`docs/backlog/purchasing.md`) and get their row when those stories are planned.
-
-| No. | Question | Stories | Default value meanwhile |
-| --- | -------- | ------- | ----------------------- |
-| 56 | From what amount does a purchase order need Management approval | COM-02, COM-11 | Setting `purchasing.approvalThreshold` (money, Bs), default `null` = every order needs approval. With a value, an order whose total in Bs (total × its rate) is below it goes `DRAFT → APPROVED` when it is submitted, with no approval request and the audit entry `autoApproved: true`. An order at or above the threshold waits for Management |
-| 58 | Which exchange rate USD orders use | COM-02, COM-04, COM-20 | Setting `purchasing.usdExchangeRate`, default `'6.96'` (scale 4). Each USD order stores the rate when it is saved (and again each time its draft is edited); a Bs order stores `1`. Later documents keep the rate of their own date |
-
-Sending a purchase order to approval creates a generic `ApprovalRequest` of type `PURCHASE_ORDER`; deciding it is HU-COM-11. Until then the approvals inbox of the sales never lists it.
+Sending a purchase order to approval creates a generic `ApprovalRequest` of type `PURCHASE_ORDER`. "Observar" stores the request as `REJECTED` and the audit entry says `query`, to avoid a new status; the order goes back to the draft and a new submission opens a new request.

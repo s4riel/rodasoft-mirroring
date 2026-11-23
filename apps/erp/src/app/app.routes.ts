@@ -2,7 +2,7 @@ import { isDevMode } from '@angular/core';
 import { Route } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { requiresSalesTab } from './features/sales/sales-permission.guard';
-import { ORDERS_TAB as PURCHASE_ORDERS_TAB } from './features/purchasing/purchasing-tabs';
+import { IMPORTS_TAB, ORDERS_TAB as PURCHASE_ORDERS_TAB } from './features/purchasing/purchasing-tabs';
 import { requiresPurchasingTab } from './features/purchasing/purchasing-permission.guard';
 import { ORDERS_TAB, POS_TAB, QUOTES_TAB } from './features/sales/sales-tabs';
 import { ShellComponent } from './layout/shell.component';
@@ -65,6 +65,13 @@ export const routes: Route[] = [
     title: t('Orden de compra'),
     canActivate: [authGuard, requiresPurchasingTab(PURCHASE_ORDERS_TAB)],
     loadComponent: () => import('./features/purchasing/orders/order-print.page').then((m) => m.PurchaseOrderPrintPage),
+  },
+  {
+    // HU-COM-16 · the printed import file opens in its own tab, outside the shell
+    path: 'purchasing/imports/:id/print',
+    title: t('Expediente de importación'),
+    canActivate: [authGuard, requiresPurchasingTab(IMPORTS_TAB)],
+    loadComponent: () => import('./features/purchasing/imports/import-print.page').then((m) => m.ImportPrintPage),
   },
   {
     // HU-VEN-11 · the printable receipt of a sale opens in its own tab, outside the shell: only the receipt is on the page

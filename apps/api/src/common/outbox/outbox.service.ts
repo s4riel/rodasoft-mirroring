@@ -46,9 +46,17 @@ export type OutboxType =
   | 'inventory.transfer.cancelled'
   | 'inventory.transfer.received_partial'
   | 'inventory.transfer.received'
-  | 'inventory.adjustment.pending';
+  | 'inventory.adjustment.pending'
+  | 'purchase-order.email'
+  | 'goods-receipt.confirmed'
+  | 'purchase-invoice.registered'
+  | 'supplier-payment.paid'
+  | 'import-file.confirmed';
 
 type Tx = Prisma.TransactionClient | PrismaService | TenantTransaction;
+
+/** `a ?? b` typed as `unknown`: the compiler never has to compare the tenant-extended client types (their union overflows its stack). */
+const firstDefined = (a: unknown, b: unknown): unknown => a ?? b;
 
 @Injectable()
 export class OutboxService {
@@ -68,7 +76,7 @@ export class OutboxService {
   ) {
     // `outbox_events` is not a tenant model, so every client variant exposes the same delegate; the cast keeps the compiler
     // from comparing the tenant-extended types, which grow with every tenant model
-    const tx = (opts.tx ?? this.prisma) as Prisma.TransactionClient;
+    const tx = firstDefined(opts.tx, this.prisma) as Prisma.TransactionClient;
     return tx.outboxEvent.create({
       data: {
         type,

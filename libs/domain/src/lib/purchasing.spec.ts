@@ -1,14 +1,17 @@
 import { formatCurrencyTotals, sumByCurrency } from './money';
 import {
   formatPurchasingNumber,
+  isEmailValid,
   orderTotalInBob,
   purchaseOrderTimeline,
   purchaseOrderTotals,
   purchaseStockFlag,
   requiresApproval,
+  sendNeedsEmail,
   supplierCurrencyFor,
   supplierStoredNit,
   supplierTermLabel,
+  validateOrderDecision,
   validateSupplierInput,
   type PurchaseOrderTimelineInput,
 } from './purchasing';
@@ -211,5 +214,40 @@ describe('currency totals', () => {
     expect(formatCurrencyTotals({ BOB: '6000.00', USD: '3100.00' })).toBe('Bs 6.000,00 · USD 3.100,00');
     expect(formatCurrencyTotals({ BOB: '0.00', USD: '3100.00' })).toBe('USD 3.100,00');
     expect(formatCurrencyTotals({ BOB: '0.00', USD: '0.00' })).toBe('Bs 0,00');
+  });
+});
+
+describe('validateOrderDecision (HU-COM-11)', () => {
+  it('approves with or without a comment', () => {
+    expect(validateOrderDecision({ decision: 'APPROVE' })).toEqual([]);
+    expect(validateOrderDecision({ decision: 'APPROVE', comment: 'Va' })).toEqual([]);
+  });
+
+  it('needs a comment to query or reject', () => {
+    for (const decision of ['QUERY', 'REJECT']) {
+      expect(validateOrderDecision({ decision })).toEqual([{ field: 'comment', error: 'REQUIRED' }]);
+      expect(validateOrderDecision({ decision, comment: '   ' })).toEqual([{ field: 'comment', error: 'REQUIRED' }]);
+      expect(validateOrderDecision({ decision, comment: 'Falta el flete' })).toEqual([]);
+    }
+  });
+
+  it('refuses an unknown decision and a comment that is too long', () => {
+    expect(validateOrderDecision({ decision: 'MAYBE' })).toEqual([{ field: 'decision', error: 'INVALID' }]);
+    expect(validateOrderDecision({ decision: 'REJECT', comment: 'x'.repeat(501) })).toEqual([{ field: 'comment', error: 'TOO_LONG' }]);
+  });
+});
+
+describe('sending an order (HU-COM-12)', () => {
+  it('needs an e-mail by e-mail and by both, not by print', () => {
+    expect(sendNeedsEmail('EMAIL')).toBe(true);
+    expect(sendNeedsEmail('BOTH')).toBe(true);
+    expect(sendNeedsEmail('PRINT')).toBe(false);
+  });
+
+  it('checks the shape of an e-mail', () => {
+    expect(isEmailValid('ventas@proveedor.com')).toBe(true);
+    expect(isEmailValid('ventas@proveedor')).toBe(false);
+    expect(isEmailValid('ventas proveedor@x.com')).toBe(false);
+    expect(isEmailValid(`${'a'.repeat(250)}@x.com`)).toBe(false);
   });
 });

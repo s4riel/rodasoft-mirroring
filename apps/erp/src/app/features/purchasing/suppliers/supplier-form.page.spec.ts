@@ -44,6 +44,7 @@ const detail = (over: Partial<SupplierDetail> = {}): SupplierDetail => ({
   kpis: { year: 2026, purchasesYear: { BOB: '0.00', USD: '0.00' }, balance: '0.00', nextDueDate: null, lastPurchase: null },
   balanceSplit: { invoices: '0.00', creditNotes: '0.00', advances: '0.00' },
   recentOrders: [],
+  recentPayments: [],
   documents: [],
   ...over,
 });

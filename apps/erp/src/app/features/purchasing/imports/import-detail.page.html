@@ -1,0 +1,115 @@
+<rs-page-header
+  [title]="detail() ? 'Expediente ' + detail()!.number : 'Expediente de importación'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (detail(); as d) {
+    <div rsActions class="header-actions">
+      <button rsButton variant="ghost" type="button" data-testid="import-print" (click)="print()">Imprimir</button>
+      @if (d.canCancel) {
+        <button *rsCan="'purchasing.imports.manage'" rsButton variant="ghost" type="button" data-testid="import-cancel" (click)="cancelOpen.set(true)">Cancelar expediente</button>
+      }
+      @if (d.canShip) {
+        <button *rsCan="'purchasing.imports.manage'" rsButton variant="secondary" type="button" data-testid="import-ship" [loading]="busy()" (click)="shipped()">Marcar embarcado</button>
+      }
+      @if (d.canArrive) {
+        <button *rsCan="'purchasing.imports.manage'" rsButton variant="secondary" type="button" data-testid="import-arrive" [loading]="busy()" (click)="arrived()">Marcar en aduana</button>
+      }
+      @if (d.canEditCosts) {
+        <button *rsCan="'purchasing.imports.manage'" rsButton variant="secondary" type="button" data-testid="import-costs" (click)="openCosts()">Registrar costos</button>
+      }
+      @if (d.canConfirm) {
+        <button *rsCan="'purchasing.imports.manage'" rsButton variant="primary" type="button" data-testid="import-apportion" (click)="openApportionment()">Prorratear y confirmar</button>
+      }
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el expediente">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver este expediente"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el expediente" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as d) {
+      @if (d.status === 'CANCELLED') {
+        <rs-note type="warning" title="Expediente cancelado" data-testid="import-cancelled-note">La orden {{ d.order.number }} se canceló con él.</rs-note>
+      }
+      @if (d.status === 'CLOSED') {
+        <rs-note type="success" title="Expediente cerrado" data-testid="import-closed-note">
+          Prorrateado por {{ d.basis === 'WEIGHT' ? 'peso' : d.basis === 'QUANTITY' ? 'cantidad' : 'valor FOB' }}, con un factor de {{ overFobText() }}.
+          {{ d.costDecision === 'UPDATE' ? 'Se actualizó el costo promedio.' : 'Se mantuvo el costo actual.' }}
+        </rs-note>
+      }
+
+      <section class="kpis" aria-label="Resumen del expediente">
+        <rs-kpi-card label="FOB" [value]="fobText()" [note]="'Orden ' + d.order.number" data-testid="import-kpi-fob" />
+        <rs-kpi-card label="Proveedor" [value]="d.supplier.name" [note]="d.currency === 'USD' ? 'Dólares (USD)' : 'Bolivianos (Bs)'" />
+        <rs-kpi-card label="Tipo de cambio" [value]="'Bs ' + d.exchangeRate.replace('.', ',')" [note]="d.dui ? 'DUI ' + d.dui : 'DUI pendiente'" />
+        <rs-kpi-card label="Costos" [value]="costStatusText()" [note]="'Gastos ' + expensesText() + ' · ' + overFobText() + ' sobre FOB'" data-testid="import-kpi-costs" />
+      </section>
+
+      <section class="card">
+        <rs-status-timeline [steps]="timeline()" label="Estados del expediente de importación" />
+        <div class="head">
+          @if (pill(); as p) {
+            <rs-status-pill [status]="p.status" [icon]="p.icon ?? null" data-testid="import-status">{{ p.label }}</rs-status-pill>
+          }
+          <dl class="facts">
+            <div><dt>Orden</dt><dd><a class="link" [routerLink]="['/purchasing/orders', d.order.id]">{{ d.order.number }}</a></dd></div>
+            <div><dt>Agente aduanero</dt><dd>{{ d.customsAgent ?? 'Pendiente' }}</dd></div>
+            <div>
+              <dt>Recepciones</dt>
+              <dd>
+                @for (receipt of d.receipts; track receipt.id; let last = $last) {
+                  <a class="link" [routerLink]="['/purchasing/receipts', receipt.id]">{{ receipt.number }}</a>@if (!last) {, }
+                } @empty {
+                  Ninguna todavía
+                }
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <rs-doc-table size="md" tableLabel="Productos del expediente" [columns]="columns" [rows]="rows()" />
+        @if (d.costs.length > 0) {
+          <h2 class="card-title">Costos registrados</h2>
+          <ul class="costs" data-testid="import-cost-list">
+            @for (cost of d.costs; track cost.id) {
+              <li><span>{{ costTypes[cost.type] }} · {{ cost.concept }}</span><span>{{ cost.currency === 'USD' ? 'USD' : 'Bs' }} {{ cost.amount }} → Bs {{ cost.amountBob }}</span></li>
+            }
+          </ul>
+        }
+      </section>
+
+      <rs-modal variant="confirmation" heading="¿Cancelar este expediente?" closeLabel="Cerrar" [open]="cancelOpen()" (openChange)="cancelOpen.set($event)">
+        <p>El expediente {{ d.number }} y la orden {{ d.order.number }} quedarán cancelados. Solo se puede mientras no haya llegado nada.</p>
+        <div class="modal-actions">
+          <button rsButton variant="secondary" type="button" (click)="cancelOpen.set(false)">Volver</button>
+          <button rsButton variant="primary" type="button" data-testid="import-cancel-confirm" [loading]="busy()" (click)="confirmCancel()">Cancelar expediente</button>
+        </div>
+      </rs-modal>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

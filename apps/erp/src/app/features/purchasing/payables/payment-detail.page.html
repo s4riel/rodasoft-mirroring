@@ -1,0 +1,86 @@
+<rs-page-header
+  [title]="detail() ? 'Pago ' + detail()!.number : 'Pago a proveedor'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (detail(); as d) {
+    <div rsActions class="header-actions">
+      <a rsButton variant="ghost" [routerLink]="['/purchasing/payables/suppliers', d.supplier.id]" data-testid="payment-statement">Estado de cuenta</a>
+      @if (d.canCancel) {
+        <button *rsCan="'purchasing.payments.manage'" rsButton variant="ghost" type="button" data-testid="payment-cancel" (click)="cancelOpen.set(true)">Anular</button>
+      }
+      @if (d.canPay) {
+        <button *rsCan="'purchasing.payments.manage'" rsButton variant="primary" type="button" data-testid="payment-pay-now" [loading]="busy()" (click)="pay()">Pagar ahora</button>
+      }
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el pago">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver este pago"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el pago" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as d) {
+      @if (d.status === 'SCHEDULED') {
+        <rs-note type="info" title="Pago programado" data-testid="payment-scheduled-note">Todavía no baja el saldo del proveedor: se aplica cuando lo pagues.</rs-note>
+      }
+      @if (d.status === 'CANCELLED') {
+        <rs-note type="warning" title="Pago anulado" data-testid="payment-cancelled-note">No se aplicó a ninguna factura.</rs-note>
+      }
+
+      <section class="kpis" aria-label="Resumen del pago">
+        <rs-kpi-card label="Total" [value]="totalText()" [note]="d.currency === 'USD' ? 'Tipo de cambio Bs ' + d.exchangeRate.replace('.', ',') : ''" data-testid="payment-kpi-total" />
+        <rs-kpi-card label="Proveedor" [value]="d.supplier.name" [note]="d.supplier.code" />
+        <rs-kpi-card label="Fecha" [value]="formatDay(d.date)" [note]="methods[d.method]" />
+        <rs-kpi-card label="Cuenta" [value]="d.account.name" [note]="d.account.bankName + ' ' + d.account.accountLabel" />
+      </section>
+
+      <section class="card">
+        <div class="head">
+          @if (pill(); as p) {
+            <rs-status-pill [status]="p.status" [icon]="p.icon ?? null" data-testid="payment-status">{{ p.label }}</rs-status-pill>
+          }
+          <dl class="facts">
+            <div><dt>Referencia</dt><dd>{{ d.reference ?? '—' }}</dd></div>
+            <div><dt>Método</dt><dd>{{ methods[d.method] }}</dd></div>
+            <div><dt>Pagado</dt><dd>{{ d.paidAt ? formatInstantDay(d.paidAt) : '—' }}@if (d.paidBy) { · {{ d.paidBy }} }</dd></div>
+            <div><dt>Creado</dt><dd>{{ formatInstantDay(d.createdAt) }}@if (d.createdBy) { · {{ d.createdBy }} }</dd></div>
+          </dl>
+        </div>
+        <rs-doc-table size="md" tableLabel="Facturas que paga" [columns]="columns" [rows]="rows()" />
+      </section>
+
+      <rs-modal variant="confirmation" heading="¿Anular este pago?" closeLabel="Cerrar" [open]="cancelOpen()" (openChange)="cancelOpen.set($event)">
+        <p>El pago {{ d.number }} quedará anulado. No había bajado ningún saldo.</p>
+        <div class="modal-actions">
+          <button rsButton variant="secondary" type="button" (click)="cancelOpen.set(false)">Volver</button>
+          <button rsButton variant="primary" type="button" data-testid="payment-cancel-confirm" [loading]="busy()" (click)="confirmCancel()">Anular pago</button>
+        </div>
+      </rs-modal>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

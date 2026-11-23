@@ -18,6 +18,8 @@ export function approvalItem(over: Partial<ApprovalInboxItem> = {}): ApprovalInb
     reason: 'FACTORY_DEFECT',
     comment: 'El cliente trajo el rodamiento roto',
     amount: '-200.00',
+    supplierName: null,
+    currency: null,
     canDecide: true,
     ...over,
   };
@@ -94,3 +96,20 @@ export function approvalInbox(over: Partial<ApprovalInboxResponse> = {}, items: 
     ...over,
   };
 }
+
+/** A purchase order waiting for Management (HU-COM-11): its total is positive and in the currency of the order. */
+export const PURCHASE_ORDER_ITEM = approvalItem({
+  id: 'r-order',
+  type: 'PURCHASE_ORDER',
+  subjectId: 'po1',
+  number: 'OC-0034',
+  saleNumber: null,
+  customerName: null,
+  supplierName: 'SKF Bolivia S.A.',
+  currency: 'USD',
+  pieces: 120,
+  reason: null,
+  comment: null,
+  amount: '3100.00',
+  requestedAt: HOURS_AGO(4),
+});

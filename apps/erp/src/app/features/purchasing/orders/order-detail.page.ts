@@ -26,8 +26,11 @@ import {
   formatMoney,
   ORDER_STATUS_PILLS,
   purchasingMessage,
+  sendSummary,
   toTimelineSteps,
 } from '../purchasing-format';
+import { OrderDecisionDialog, type OrderDecisionResult } from './order-decision.dialog';
+import { OrderSendDialog, type OrderSendResult } from './order-send.dialog';
 import { PurchaseOrdersApi } from './orders-api.service';
 
 type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
@@ -57,6 +60,8 @@ const COLUMNS: DocTableColumn[] = [
     KpiCardComponent,
     ModalComponent,
     NoteComponent,
+    OrderDecisionDialog,
+    OrderSendDialog,
     PageHeaderComponent,
     RouterLink,
     SkeletonComponent,
@@ -82,6 +87,8 @@ export class PurchaseOrderDetailPage {
   protected readonly detail = signal<PurchaseOrderDetail | null>(null);
   protected readonly busy = signal(false);
   protected readonly cancelOpen = signal(false);
+  protected readonly decideOpen = signal(false);
+  protected readonly sendOpen = signal(false);
 
   protected readonly formatDay = formatDay;
   protected readonly formatInstantDay = formatInstantDay;
@@ -95,6 +102,10 @@ export class PurchaseOrderDetailPage {
   ]);
   protected readonly pill = computed(() => (this.detail() ? ORDER_STATUS_PILLS[this.detail()!.status] : null));
   protected readonly timeline = computed(() => (this.detail() ? toTimelineSteps(this.detail()!.timeline) : []));
+  protected readonly sentText = computed(() => {
+    const d = this.detail();
+    return d?.sendVia ? sendSummary(d.sendVia, d.sentToEmail) : '';
+  });
   protected readonly approvalText = computed(() => (this.detail() ? approvalLabel(this.detail()!) : ''));
   protected readonly totalText = computed(() => (this.detail() ? formatMoney(this.detail()!.total, this.detail()!.currency) : ''));
   protected readonly currencyText = computed(() => (this.detail() ? CURRENCY_LABELS[this.detail()!.currency] : ''));
@@ -146,6 +157,23 @@ export class PurchaseOrderDetailPage {
     const current = this.detail();
     if (!current || this.busy()) return;
     this.run(this.api.submit(this.id, current.updatedAt), (order) => (order.status === 'APPROVED' ? `Orden ${order.number} aprobada` : `Orden ${order.number} enviada a aprobación`));
+  }
+
+  protected onDecided(result: OrderDecisionResult) {
+    this.detail.set(result.order);
+    const messages = {
+      APPROVE: `Orden ${result.order.number} aprobada`,
+      QUERY: `Orden ${result.order.number} observada: volvió a borrador`,
+      REJECT: `Orden ${result.order.number} rechazada`,
+    } as const;
+    this.toast.success(messages[result.decision]);
+  }
+
+  protected onSent(result: OrderSendResult) {
+    this.detail.set(result.order);
+    this.toast.success(`Orden ${result.order.number} enviada al proveedor`);
+    // printing opens the printed copy in its own tab
+    if (result.via === 'PRINT' || result.via === 'BOTH') this.print();
   }
 
   protected confirmCancel() {

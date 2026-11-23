@@ -45,6 +45,7 @@ const detail = (over: Partial<SupplierDetail> = {}): SupplierDetail => ({
     lastPurchase: { number: 'OC-0033', date: '2026-11-10T12:00:00.000Z', currency: 'BOB', total: '4800.00' },
   },
   balanceSplit: { invoices: '0.00', creditNotes: '0.00', advances: '0.00' },
+  recentPayments: [],
   recentOrders: [{ id: 'o1', number: 'OC-0033', createdAt: '2026-11-10T12:00:00.000Z', currency: 'BOB', total: '4800.00', status: 'PENDING_APPROVAL' }],
   documents: [{ id: 'd1', kind: 'CONTRACT', name: 'contrato.pdf', sizeBytes: 345_000, uploadedAt: '2026-03-01T12:00:00.000Z' }],
   ...over,

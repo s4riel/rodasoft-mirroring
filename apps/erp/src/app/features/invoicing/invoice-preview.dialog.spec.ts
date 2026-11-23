@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import * as fileDownload from './file-download';
+import * as fileDownload from '../../core/file-download';
 import { InvoicePreviewDialog } from './invoice-preview.dialog';
 
 const PDF_URL = '/api/v1/invoicing/invoices/i1/pdf';

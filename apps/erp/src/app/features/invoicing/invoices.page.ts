@@ -23,7 +23,7 @@ import {
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
-import { invoiceFileName, saveBlob } from './file-download';
+import { invoiceFileName, saveBlob } from '../../core/file-download';
 import { InvoiceCancellationDialog } from './invoice-cancellation.dialog';
 import { InvoicePreviewDialog } from './invoice-preview.dialog';
 import { InvoiceSendDialog } from './invoice-send.dialog';

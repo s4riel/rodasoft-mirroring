@@ -59,6 +59,11 @@ const order = (over: Partial<PurchaseOrderDetail> = {}): PurchaseOrderDetail => 
   canEdit: true,
   canSubmit: true,
   canCancel: true,
+  sendVia: null,
+  sentToEmail: null,
+  supplierEmail: null,
+  canDecide: false,
+  canSend: false,
   ...over,
 });
 
