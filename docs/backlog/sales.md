@@ -42,7 +42,7 @@ The first goal is a **walking skeleton** for the Wave 1 review (9–13 Nov): ope
 
 `a + b` means the stories are planned and built together on one branch (`/story-plan HU-VEN-22 HU-VEN-23`). Stock-heavy stories (11, 19, 20, 21) stay alone. After the skeleton, blocks E and G touch mostly separate files and can run in parallel; A, B, C and F all touch the checkout and sale services and stay sequential.
 
-Related stories in other epics: HU-REP-07 (sales reports, designed) after block D. HU-CRM-05 is replaced for now by the credit flag on `Customer` (decision #53); the CRM epic extends the customer discount of HU-VEN-37 rather than redoing it.
+Related stories in other epics: HU-REP-07 (sales reports, designed) after block D. HU-CRM-05 is now "credit conditions" on top of the credit flag on `Customer` (decision #53, see `docs/backlog/crm.md`); the CRM epic extends the customer discount of HU-VEN-37 rather than redoing it.
 
 ## Stories
 

@@ -86,3 +86,17 @@ Same rule: parameterize in the per-company settings table with the default below
 | — | Does a domestic receipt update the average cost | COM-03 | `purchasing.updateCostOnReceipt` = `true`: the weighted average uses the cost of the order times its rate. An import receipt never updates it; the confirmation of the file does (HU-COM-17) |
 
 Sending a purchase order to approval creates a generic `ApprovalRequest` of type `PURCHASE_ORDER`. "Observar" stores the request as `REJECTED` and the audit entry says `query`, to avoid a new status; the order goes back to the draft and a new submission opens a new request.
+
+## CRM (HU-CRM)
+
+Same rule: parameterize in the per-company settings with the default below. Questions added to the Sheet on 24 Nov 2026 while detailing the CRM stories (no Figma design yet).
+
+| No. | Question | Stories | Default value meanwhile |
+| --- | -------- | ------- | ----------------------- |
+| 61 | Sales pipeline stages | CRM-02, CRM-09 | `crm.opportunityStages` = `NEW`, `QUALIFIED`, `QUOTED`, `NEGOTIATION`, `WON`, `LOST` ("Nuevo", "Calificado", "Cotizado", "Negociación", "Ganado", "Perdido"); the last two are terminal states of `opportunityMachine` |
+| 62 | Does each seller see only their own customers and opportunities, or all | CRM-01, CRM-02, CRM-08 | `crm.visibility` = `ALL`; with `OWN`, users without `crm.customers.viewAll` only see records where they are the assigned seller |
+| 63 | Fields used to segment; the list of sectors | CRM-04, CRM-06 | Rules on sector, city, brand bought, purchase frequency and days since last purchase. Sectors are a per-company catalog seeded with "Minería", "Transporte / flotas", "Industria", "Agro", "Construcción", "Taller", "Otro" |
+| 64 | Are campaigns sent from the system or only exported | CRM-11 | Export only (Excel); no sending in v1 |
+| 65 | Activity reminders only in the ERP or also by e-mail | CRM-10 | `crm.reminderChannels` = `['IN_APP']`; e-mail goes through the outbox when enabled |
+
+Decision #53 still holds: credit is a yes/no flag with no amount limit, so HU-CRM-05 is "credit conditions" (flag + default term), not credit limits.
