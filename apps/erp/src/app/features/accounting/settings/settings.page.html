@@ -1,0 +1,19 @@
+<rs-page-header
+  title="Configuración contable"
+  description="Qué cuenta usa cada operación, tus centros de costo y el tipo de cambio."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+<rs-tabs label="Configuración contable" [(selected)]="tab">
+  <rs-tab value="mappings" label="Cuentas por operación">
+    <rs-mappings-section />
+  </rs-tab>
+  <rs-tab value="cost-centers" label="Centros de costo">
+    <rs-cost-centers-section />
+  </rs-tab>
+  <rs-tab value="rates" label="Tipo de cambio">
+    <rs-exchange-rates-section />
+  </rs-tab>
+</rs-tabs>

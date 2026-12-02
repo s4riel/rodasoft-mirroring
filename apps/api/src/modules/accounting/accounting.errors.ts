@@ -1,0 +1,48 @@
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+
+/** Errors of the accounting module (HU-CON-01, 07, 08, 09). The ERP translates each `code` into Spanish. */
+export const accountingErrors = {
+  // accounts
+  accountNotFound: () => new NotFoundException({ code: 'ACCOUNT_NOT_FOUND', message: 'Account not found' }),
+  accountParentNotFound: () => new NotFoundException({ code: 'ACCOUNT_PARENT_NOT_FOUND', message: 'The parent account does not exist' }),
+  accountCodeInvalid: (mask: string) =>
+    new BadRequestException({ code: 'ACCOUNT_CODE_INVALID', message: 'The code does not follow the mask of the chart or the code of its parent', details: { mask } }),
+  accountLevelExceeded: (max: number) =>
+    new BadRequestException({ code: 'ACCOUNT_LEVEL_EXCEEDED', message: 'The chart does not have that many levels', details: { max } }),
+  accountTypeMismatch: () => new BadRequestException({ code: 'ACCOUNT_TYPE_MISMATCH', message: 'The type must be the one of its parent account' }),
+  accountCodeTaken: (code: string) => new ConflictException({ code: 'ACCOUNT_CODE_TAKEN', message: 'Another account already uses this code', details: { code } }),
+  accountHasMovements: () => new ConflictException({ code: 'ACCOUNT_HAS_MOVEMENTS', message: 'The account has entries: it can only be deactivated' }),
+  accountHasChildren: () => new ConflictException({ code: 'ACCOUNT_HAS_CHILDREN', message: 'The account has sub-accounts' }),
+  accountHasActiveChildren: () => new ConflictException({ code: 'ACCOUNT_HAS_ACTIVE_CHILDREN', message: 'Deactivate its sub-accounts first' }),
+  accountParentInactive: () => new ConflictException({ code: 'ACCOUNT_PARENT_INACTIVE', message: 'The parent account is inactive' }),
+  accountInUseByMapping: (roles: string[]) =>
+    new ConflictException({ code: 'ACCOUNT_IN_USE_BY_MAPPING', message: 'The account is used in the accounting setup', details: { roles } }),
+  staleUpdate: () => new ConflictException({ code: 'STALE_UPDATE', message: 'The record changed since it was read' }),
+  expectedVersionRequired: () =>
+    new BadRequestException({ code: 'EXPECTED_UPDATED_AT_REQUIRED', message: 'Send the updatedAt of the record you read: an edit without it could overwrite someone else' }),
+  // import / export
+  chartImportLocked: () =>
+    new ConflictException({ code: 'CHART_IMPORT_LOCKED', message: 'The chart cannot be replaced once the company has posted entries' }),
+  fileRequired: () => new BadRequestException({ code: 'FILE_REQUIRED', message: 'Attach a file' }),
+  importTooManyRows: (max: number) => new BadRequestException({ code: 'IMPORT_TOO_MANY_ROWS', message: 'The file has too many rows', details: { max } }),
+  importEmpty: () => new BadRequestException({ code: 'IMPORT_EMPTY', message: 'The file has no accounts' }),
+  // fiscal years
+  fiscalYearExists: (year: number) => new ConflictException({ code: 'FISCAL_YEAR_EXISTS', message: 'The fiscal year already exists', details: { year } }),
+  fiscalYearNotConsecutive: (expected: number) =>
+    new ConflictException({ code: 'FISCAL_YEAR_NOT_CONSECUTIVE', message: 'Fiscal years must be consecutive', details: { expected } }),
+  fiscalYearNotFound: () => new NotFoundException({ code: 'FISCAL_YEAR_NOT_FOUND', message: 'Fiscal year not found' }),
+  fiscalYearInvalid: () => new BadRequestException({ code: 'FISCAL_YEAR_INVALID', message: 'The year is not valid' }),
+  // setup
+  mappingRoleUnknown: (role: string) => new BadRequestException({ code: 'MAPPING_ROLE_UNKNOWN', message: 'Unknown posting role', details: { role } }),
+  mappingAccountNotPostable: () =>
+    new BadRequestException({ code: 'MAPPING_ACCOUNT_NOT_POSTABLE', message: 'The account must be an active account that accepts entries' }),
+  costCenterNotFound: () => new NotFoundException({ code: 'COST_CENTER_NOT_FOUND', message: 'Cost center not found' }),
+  costCenterCodeTaken: () => new ConflictException({ code: 'COST_CENTER_CODE_TAKEN', message: 'Another cost center already uses this code' }),
+  costCenterBranchTaken: () => new ConflictException({ code: 'COST_CENTER_BRANCH_TAKEN', message: 'The branch already has a cost center' }),
+  costCenterLinkedToBranch: () =>
+    new ConflictException({ code: 'COST_CENTER_LINKED_TO_BRANCH', message: 'The cost center of a branch cannot be deleted, only deactivated' }),
+  costCenterInUse: () => new ConflictException({ code: 'COST_CENTER_IN_USE', message: 'The cost center has entries: it can only be deactivated' }),
+  branchNotFound: () => new NotFoundException({ code: 'BRANCH_NOT_FOUND', message: 'Branch not found' }),
+  exchangeRateInvalid: () => new BadRequestException({ code: 'EXCHANGE_RATE_INVALID', message: 'The rate must be greater than zero' }),
+  exchangeRateDateInvalid: () => new BadRequestException({ code: 'EXCHANGE_RATE_DATE_INVALID', message: 'The date is not a valid day' }),
+};

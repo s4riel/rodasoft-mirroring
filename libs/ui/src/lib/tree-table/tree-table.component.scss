@@ -1,0 +1,120 @@
+:host {
+  --_row: var(--size-control-lg); /* same 52 px row as the md DocTable */
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-line-height);
+  letter-spacing: var(--body-md-tracking);
+}
+th,
+td {
+  padding: 0 var(--space-4);
+  text-align: start;
+  vertical-align: middle;
+}
+thead th {
+  height: var(--size-control-lg);
+  background: var(--bg-surface-2);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+  font-size: var(--body-md-strong-size);
+  line-height: var(--body-md-strong-line-height);
+  letter-spacing: var(--body-md-strong-tracking);
+  font-weight: var(--body-md-strong-weight);
+}
+tbody td {
+  height: var(--_row);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+}
+tbody tr:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-control);
+  outline-offset: calc(var(--stroke-focus) * -1);
+}
+tbody tr:hover td {
+  background: var(--bg-surface-2);
+}
+tbody tr.parent td {
+  font-weight: var(--body-md-strong-weight);
+}
+tbody tr.dimmed td {
+  color: var(--text-muted);
+}
+.num {
+  text-align: end;
+}
+.code,
+td.num {
+  font-family: var(--font-family-mono);
+  font-size: var(--mono-md-size);
+  line-height: var(--mono-md-line-height);
+  letter-spacing: var(--mono-md-tracking);
+}
+thead th.num {
+  font-family: var(--font-family-ui);
+}
+/* Each level moves the content one toggle (24 px) to the right. */
+.indent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline-start: calc(var(--_depth, 0) * var(--space-6));
+}
+.content {
+  min-width: 0;
+}
+.toggle,
+.spacer {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.toggle:hover {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+.toggle:active {
+  background: var(--action-primary-soft);
+}
+.toggle:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-control);
+  outline-offset: var(--focus-offset);
+}
+td.empty {
+  height: var(--_row);
+  color: var(--text-muted);
+  font-family: var(--font-family-ui);
+  text-align: center;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  color: var(--text-muted);
+}
+.footer:empty {
+  display: none;
+}

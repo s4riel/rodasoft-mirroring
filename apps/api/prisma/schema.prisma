@@ -140,6 +140,14 @@ model Company {
   opportunities              Opportunity[]
   crmActivities              CrmActivity[]
   customerSegments           CustomerSegment[]
+  accounts                   Account[]
+  fiscalYears                FiscalYear[]
+  accountingPeriods          AccountingPeriod[]
+  costCenters                CostCenter[]
+  accountMappings            AccountMapping[]
+  exchangeRates              ExchangeRate[]
+  journalEntries             JournalEntry[]
+  journalLines               JournalLine[]
 
   @@map("companies")
 }
@@ -170,6 +178,7 @@ model Branch {
   purchaseOrders PurchaseOrder[]
   goodsReceipts  GoodsReceipt[]
   importFiles    ImportFile[]
+  costCenters    CostCenter[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -2716,4 +2725,257 @@ model CustomerSegment {
 
   @@unique([companyId, code])
   @@map("customer_segments")
+}
+
+// ── Accounting foundations (HU-CON-01, 07, 08, 09; docs/accounting/design-notes.md) ──
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum AccountNature {
+  DEBIT
+  CREDIT
+}
+
+enum CashFlowClass {
+  OPERATING
+  INVESTING
+  FINANCING
+  CASH
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum FiscalYearStatus {
+  OPEN
+  CLOSED
+}
+
+enum AccountingPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum JournalEntryType {
+  INCOME
+  EXPENSE
+  TRANSFER
+  OPENING
+  ADJUSTMENT
+  CLOSING
+}
+
+enum JournalEntryStatus {
+  DRAFT
+  POSTED
+  REVERSED
+  VOID
+}
+
+enum JournalEntryOrigin {
+  MANUAL
+  AUTOMATIC
+}
+
+enum JournalPartyType {
+  CUSTOMER
+  SUPPLIER
+  EMPLOYEE
+}
+
+/// One account of the chart (hierarchical code, up to 5 levels). `is_postable` is true only for leaves.
+model Account {
+  id                 String         @id @default(uuid(7)) @db.Uuid
+  companyId          String         @map("company_id") @db.Uuid
+  code               String
+  name               String
+  level              Int
+  parentId           String?        @map("parent_id") @db.Uuid
+  type               AccountType
+  nature             AccountNature
+  isPostable         Boolean        @default(true) @map("is_postable")
+  currency           Currency       @default(BOB)
+  requiresParty      Boolean        @default(false) @map("requires_party")
+  requiresCostCenter Boolean        @default(false) @map("requires_cost_center")
+  cashFlowClass      CashFlowClass? @map("cash_flow_class")
+  status             AccountStatus  @default(ACTIVE)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company  Company          @relation(fields: [companyId], references: [id])
+  parent   Account?         @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Account[]        @relation("AccountTree")
+  mappings AccountMapping[]
+  lines    JournalLine[]
+
+  @@unique([companyId, code])
+  @@index([companyId, parentId])
+  @@map("accounts")
+}
+
+/// A fiscal year, named after the calendar year in which it ends. Its 12 periods are created with it.
+model FiscalYear {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  companyId  String           @map("company_id") @db.Uuid
+  year       Int
+  startDate  DateTime         @map("start_date") @db.Date
+  endDate    DateTime         @map("end_date") @db.Date
+  status     FiscalYearStatus @default(OPEN)
+  closedAt   DateTime?        @map("closed_at") @db.Timestamptz(3)
+  closedById String?          @map("closed_by_id") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company            @relation(fields: [companyId], references: [id])
+  periods AccountingPeriod[]
+
+  @@unique([companyId, year])
+  @@map("fiscal_years")
+}
+
+model AccountingPeriod {
+  id           String                 @id @default(uuid(7)) @db.Uuid
+  companyId    String                 @map("company_id") @db.Uuid
+  fiscalYearId String                 @map("fiscal_year_id") @db.Uuid
+  /// `YYYY-MM`
+  period       String                 @db.Char(7)
+  startDate    DateTime               @map("start_date") @db.Date
+  endDate      DateTime               @map("end_date") @db.Date
+  status       AccountingPeriodStatus @default(OPEN)
+  closedAt     DateTime?              @map("closed_at") @db.Timestamptz(3)
+  closedById   String?                @map("closed_by_id") @db.Uuid
+  reopenedAt   DateTime?              @map("reopened_at") @db.Timestamptz(3)
+  reopenedById String?                @map("reopened_by_id") @db.Uuid
+  reopenReason String?                @map("reopen_reason")
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id])
+
+  @@unique([companyId, period])
+  @@index([fiscalYearId])
+  @@map("accounting_periods")
+}
+
+/// A cost center; one per branch is created with the company (decision #68). The migration adds a partial unique index on (company_id, branch_id).
+model CostCenter {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  companyId String        @map("company_id") @db.Uuid
+  code      String
+  name      String
+  branchId  String?       @map("branch_id") @db.Uuid
+  status    AccountStatus @default(ACTIVE)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company       @relation(fields: [companyId], references: [id])
+  branch  Branch?       @relation(fields: [branchId], references: [id])
+  lines   JournalLine[]
+
+  @@unique([companyId, code])
+  @@map("cost_centers")
+}
+
+/// The account a posting role uses (`sales.revenue`, `cash.register:<id>`, `bank:<id>`...).
+model AccountMapping {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  role        String
+  accountId   String?  @map("account_id") @db.Uuid
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company  @relation(fields: [companyId], references: [id])
+  account Account? @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([companyId, role])
+  @@map("account_mappings")
+}
+
+/// Bs per unit of foreign currency on a day. The migration adds CHECK (rate > 0).
+model ExchangeRate {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  date        DateTime @db.Date
+  currency    Currency
+  rate        Decimal  @db.Decimal(14, 4)
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, currency, date])
+  @@map("exchange_rates")
+}
+
+/// Schema only until Block B (vouchers). The migration adds the unique index on the source key.
+model JournalEntry {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  companyId    String             @map("company_id") @db.Uuid
+  number       Int?
+  type         JournalEntryType
+  date         DateTime           @db.Date
+  /// `YYYY-MM`
+  period       String             @db.Char(7)
+  gloss        String
+  status       JournalEntryStatus @default(DRAFT)
+  origin       JournalEntryOrigin @default(MANUAL)
+  sourceType   String?            @map("source_type")
+  sourceId     String?            @map("source_id") @db.Uuid
+  sourceEvent  String?            @map("source_event")
+  outboxId     String?            @map("outbox_id") @db.Uuid
+  reversalOfId String?            @map("reversal_of_id") @db.Uuid
+  postedAt     DateTime?          @map("posted_at") @db.Timestamptz(3)
+  postedById   String?            @map("posted_by_id") @db.Uuid
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company        @relation(fields: [companyId], references: [id])
+  reversalOf JournalEntry?  @relation("EntryReversal", fields: [reversalOfId], references: [id])
+  reversals  JournalEntry[] @relation("EntryReversal")
+  lines      JournalLine[]
+
+  @@index([companyId, status])
+  @@index([companyId, period])
+  @@map("journal_entries")
+}
+
+/// The migration adds CHECK ((debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)).
+model JournalLine {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  companyId     String            @map("company_id") @db.Uuid
+  entryId       String            @map("entry_id") @db.Uuid
+  lineNo        Int               @map("line_no")
+  accountId     String            @map("account_id") @db.Uuid
+  debit         Decimal           @default(0) @db.Decimal(14, 2)
+  credit        Decimal           @default(0) @db.Decimal(14, 2)
+  currency      Currency          @default(BOB)
+  foreignAmount Decimal?          @map("foreign_amount") @db.Decimal(14, 2)
+  exchangeRate  Decimal?          @map("exchange_rate") @db.Decimal(14, 4)
+  partyType     JournalPartyType? @map("party_type")
+  partyId       String?           @map("party_id") @db.Uuid
+  costCenterId  String?           @map("cost_center_id") @db.Uuid
+  gloss         String?
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company      @relation(fields: [companyId], references: [id])
+  entry      JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account    Account      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  costCenter CostCenter?  @relation(fields: [costCenterId], references: [id])
+
+  @@unique([entryId, lineNo])
+  @@index([companyId, accountId])
+  @@map("journal_lines")
 }

@@ -1,0 +1,96 @@
+/**
+ * Shared setup of the accounting integration specs (HU-CON-01, 07, 08, 09) against the real Postgres. It reuses the two companies and the users of the
+ * POS fixture, provisions accounting for the first one and builds the accounting services for one caller at a time.
+ */
+import { randomUUID } from 'node:crypto';
+import { AuditService } from '../../common/audit/audit.service';
+import type { PrismaService } from '../../common/prisma/prisma.service';
+import { SettingsService } from '../../common/settings/settings.service';
+import { createPosFixture, type Caller } from '../sales/pos/pos.int-fixture';
+import { AccountsImportService } from './accounts/accounts-import.service';
+import { AccountsService } from './accounts/accounts.service';
+import { FiscalYearsService } from './fiscal-years/fiscal-years.service';
+import { provisionAccounting } from './provisioning/provision-accounting';
+import { CostCentersService } from './setup/cost-centers.service';
+import { ExchangeRatesService } from './setup/exchange-rates.service';
+import { MappingsService } from './setup/mappings.service';
+
+export function createAccountingFixture(prefix: string) {
+  const pos = createPosFixture(prefix);
+  const { state } = pos;
+  const prisma = state.base as unknown as PrismaService;
+  const settings = new SettingsService(prisma);
+
+  /** The accounting services as one caller sees them, in the given company. */
+  function accounting(caller: Caller = state.cashier, companyId: string = state.companyId) {
+    pos.useCompany(companyId);
+    const cls = { get: (k: string) => (k === 'companyId' ? companyId : k === 'membershipId' ? caller.membershipId : k === 'userId' ? caller.userId : null) } as never;
+    const audit = new AuditService(prisma, cls);
+    const accounts = new AccountsService(prisma, cls, audit, settings);
+    return {
+      accounts,
+      importer: new AccountsImportService(prisma, cls, audit, settings, accounts),
+      years: new FiscalYearsService(prisma, cls, audit, settings),
+      mappings: new MappingsService(prisma, cls, audit),
+      costCenters: new CostCentersService(prisma, cls, audit),
+      rates: new ExchangeRatesService(prisma, cls, audit, settings),
+    };
+  }
+
+  /** The standard chart, the current year, a cost center per branch and the default mappings. */
+  function provision(companyId: string = state.companyId) {
+    return provisionAccounting(state.base, companyId);
+  }
+
+  /** An account straight in the table, for the tests that need a chart of their own. */
+  async function account(code: string, data: { name?: string; parentId?: string | null; level?: number; isPostable?: boolean; type?: 'ASSET' | 'EXPENSE' } = {}, companyId: string = state.companyId) {
+    return state.base.account.create({
+      data: { companyId, code, name: data.name ?? `Cuenta ${code}`, level: data.level ?? code.split('.').length, parentId: data.parentId ?? null, type: data.type ?? 'ASSET', nature: 'DEBIT', isPostable: data.isPostable ?? true },
+    });
+  }
+
+  /** A posted entry with one line on the account, so the account "has movements" and the chart is locked. */
+  async function postEntry(accountId: string, companyId: string = state.companyId, status: 'POSTED' | 'DRAFT' = 'POSTED') {
+    const entry = await state.base.journalEntry.create({
+      data: { companyId, type: 'ADJUSTMENT', date: new Date('2026-01-15T00:00:00Z'), period: '2026-01', gloss: 'Test entry', status, postedAt: status === 'POSTED' ? new Date() : null },
+    });
+    await state.base.journalLine.create({ data: { companyId, entryId: entry.id, lineNo: 1, accountId, debit: '10.00', credit: '0.00' } });
+    return entry;
+  }
+
+  /** Removes everything accounting wrote for the two companies, so each test starts from nothing. */
+  async function clean() {
+    const companies = [state.companyId, state.otherCompanyId];
+    const where = { companyId: { in: companies } };
+    await state.base.journalLine.deleteMany({ where });
+    await state.base.journalEntry.deleteMany({ where });
+    await state.base.accountMapping.deleteMany({ where });
+    await state.base.costCenter.deleteMany({ where });
+    await state.base.accountingPeriod.deleteMany({ where });
+    await state.base.fiscalYear.deleteMany({ where });
+    await state.base.exchangeRate.deleteMany({ where });
+    for (let level = 5; level >= 1; level--) await state.base.account.deleteMany({ where: { ...where, level } });
+    await state.base.paymentAccount.deleteMany({ where });
+    await state.base.auditLog.deleteMany({ where });
+    await state.base.companySetting.deleteMany({ where: { ...where, key: { startsWith: 'accounting.' } } });
+  }
+
+  async function teardown() {
+    await clean();
+    await pos.teardown();
+  }
+
+  async function setSetting(key: string, value: unknown, companyId: string = state.companyId) {
+    await state.base.companySetting.upsert({
+      where: { companyId_key: { companyId, key } },
+      create: { companyId, key, value: value as never },
+      update: { value: value as never },
+    });
+  }
+
+  async function newPaymentAccount(currency: 'BOB' | 'USD' = 'BOB', companyId: string = state.companyId) {
+    return state.base.paymentAccount.create({ data: { companyId, name: `Cuenta ${randomUUID().slice(0, 4)}`, bankName: 'Banco Unión', accountNumber: randomUUID().slice(0, 10), currency } });
+  }
+
+  return { ...pos, state, prisma, accounting, provision, account, postEntry, clean, teardown, setSetting, newPaymentAccount };
+}

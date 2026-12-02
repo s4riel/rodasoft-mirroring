@@ -1,0 +1,69 @@
+<div class="stack">
+  <div class="section-actions">
+    <p class="subtitle">Cada sucursal tiene su centro de costo. Agrega los que necesites para repartir gastos.</p>
+    <button *rsCan="'accounting.settings.manage'" [disabled]="state() !== 'ready'" rsButton variant="primary" type="button" data-testid="cost-centers-new" (click)="openNew()">
+      <rs-icon name="plus" [size]="16" /> Nuevo centro de costo
+    </button>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los centros de costo">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+        }
+      </section>
+    }
+    @case ('forbidden') {
+      <section class="state">
+        <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los centros de costo" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los centros de costo" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      <rs-doc-table size="md" tableLabel="Centros de costo" emptyLabel="Aún no hay centros de costo." [columns]="columns" [rows]="rows()">
+        <ng-template rsDocCell="actions" let-row>
+          @if (itemOf(row.id); as item) {
+            <rs-row-action *rsCan="'accounting.settings.manage'" [label]="'Acciones del centro de costo ' + item.code" [items]="menuFor(item)" (selected)="onAction(item, $event)" />
+          }
+        </ng-template>
+      </rs-doc-table>
+    }
+  }
+</div>
+
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="editing() ? 'Editar centro de costo' : 'Nuevo centro de costo'" [(open)]="formOpen">
+  <form id="cost-center-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
+    <rs-field label="Código" forId="cost-center-code" required [error]="codeError()">
+      <input rsInput id="cost-center-code" data-testid="cost-center-code" autocomplete="off" maxlength="20" [value]="code()" [invalid]="!!codeError()" (input)="code.set($any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Nombre" forId="cost-center-name" required [error]="nameError()">
+      <input rsInput id="cost-center-name" data-testid="cost-center-name" autocomplete="off" maxlength="120" [value]="name()" [invalid]="!!nameError()" (input)="name.set($any($event.target).value)" />
+    </rs-field>
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar el centro de costo" role="alert" data-testid="cost-center-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="formOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="cost-center-form" data-testid="cost-center-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">Guardar</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="confirmation" size="default" closeLabel="Cerrar" heading="Eliminar centro de costo" [(open)]="deleteOpen">
+  <p>Se eliminará el centro de costo {{ deleteTarget()?.code }} · {{ deleteTarget()?.name }}. No se puede deshacer.</p>
+  @if (deleteError(); as message) {
+    <rs-note type="danger" role="alert">{{ message }}</rs-note>
+  }
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="working()" (click)="deleteOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="cost-center-delete-confirm" [loading]="working()" (click)="confirmDelete()">Eliminar</button>
+  </div>
+</rs-modal>
+

@@ -1,4 +1,10 @@
+import { DEFAULT_ACCOUNT_CODE_MASK, isValidCodeMask } from './accounting-chart';
+import { isValidFiscalYearEnd } from './fiscal-year';
 import { ROUNDING_MODES, type RoundingMode } from './sales-pricing';
+
+/** How the POS sales reach the books (decision #66): one entry per document or one summary per day and branch. */
+export const POS_POSTING_MODES = ['PER_DOCUMENT', 'DAILY_SUMMARY'] as const;
+export type PosPostingMode = (typeof POS_POSTING_MODES)[number];
 
 /** How the customer's NIT is checked before invoicing: its format only, or also online with the SIN (HU-FAC). */
 export const NIT_VERIFICATION_MODES = ['FORMAT', 'SIAT'] as const;
@@ -145,6 +151,18 @@ export interface CompanySettings {
   'purchasing.allowPartialPayments': boolean;
   /** Days before the due date that make a document "Por vencer" (decision #60, HU-COM-20). */
   'purchasing.dueSoonDays': number;
+  /** `MM-DD` on which the fiscal year ends (HU-CON-08). */
+  'accounting.fiscalYearEnd': string;
+  /** Digits per level of an account code, dot separated (HU-CON-01): `[1, 1, 1, 2, 3]` → `1.1.1.01.001`. */
+  'accounting.accountCodeMask': number[];
+  /** One entry per POS document or one summary per day and branch (decision #66, read by the posting worker). */
+  'accounting.posPostingMode': PosPostingMode;
+  /** Whether closing a month needs its VAT period closed (decision #69); off: only a warning. */
+  'accounting.closeRequiresVatPeriod': boolean;
+  /** A manual entry above this total (Bs) needs approval (decision #72). Null = no approval. */
+  'accounting.manualEntryApprovalThreshold': string | null;
+  /** Whether the year-end close restates non-monetary items by UFV (decision #75). Suspended by CTNAC 03/2020. */
+  'accounting.inflationAdjustment': boolean;
 }
 
 export type CompanySettingKey = keyof CompanySettings;
@@ -198,6 +216,12 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'purchasing.apportionmentScope': 'ALL_PRODUCTS',
   'purchasing.allowPartialPayments': true,
   'purchasing.dueSoonDays': 7,
+  'accounting.fiscalYearEnd': '12-31',
+  'accounting.accountCodeMask': [...DEFAULT_ACCOUNT_CODE_MASK],
+  'accounting.posPostingMode': 'PER_DOCUMENT',
+  'accounting.closeRequiresVatPeriod': false,
+  'accounting.manualEntryApprovalThreshold': null,
+  'accounting.inflationAdjustment': false,
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */
@@ -209,6 +233,7 @@ const MONEY_SETTING_KEYS: ReadonlySet<CompanySettingKey> = new Set<CompanySettin
   'purchasing.approvalThreshold',
   'purchasing.usdExchangeRate',
   'crm.opportunitySuggestThreshold',
+  'accounting.manualEntryApprovalThreshold',
 ]);
 
 /** Settings whose value is one of a closed list. */
@@ -222,6 +247,7 @@ const ENUM_SETTING_VALUES: Partial<Record<CompanySettingKey, readonly string[]>>
   'purchasing.apportionmentBasis': APPORTIONMENT_BASES,
   'purchasing.apportionmentScope': APPORTIONMENT_SCOPES,
   'crm.visibility': CRM_VISIBILITIES,
+  'accounting.posPostingMode': POS_POSTING_MODES,
 };
 
 /** Settings that are a list of values from a closed list: kept without repeats, in the order of the closed list. */
@@ -241,6 +267,8 @@ export function settingOrDefault<K extends CompanySettingKey>(key: K, stored: un
   const fallback = COMPANY_SETTING_DEFAULTS[key];
   if (stored === undefined || stored === null) return fallback;
   if (MONEY_SETTING_KEYS.has(key)) return (typeof stored === 'string' ? stored : fallback) as CompanySettings[K];
+  if (key === 'accounting.fiscalYearEnd') return (isValidFiscalYearEnd(stored) ? stored : fallback) as CompanySettings[K];
+  if (key === 'accounting.accountCodeMask') return (isValidCodeMask(stored) ? [...stored] : [...DEFAULT_ACCOUNT_CODE_MASK]) as CompanySettings[K];
   if (key === 'crm.stageProbabilities') return normalizeStageProbabilities(stored) as CompanySettings[K];
   const allowed = ENUM_SETTING_VALUES[key];
   if (allowed) return (typeof stored === 'string' && allowed.includes(stored) ? stored : fallback) as CompanySettings[K];
