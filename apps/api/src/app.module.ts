@@ -16,6 +16,7 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
 import { HealthModule } from './modules/health/health.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { InvoicingModule } from './modules/invoicing/invoicing.module';
+import { CrmModule } from './modules/crm/crm.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { resolveCompanySlug } from './modules/tenancy/tenant-resolver';
@@ -58,6 +59,7 @@ import { TenantGuard } from './modules/tenancy/tenant.guard';
     SalesModule,
     InvoicingModule,
     PurchasingModule,
+    CrmModule,
   ],
   providers: [
     // order: rate limit -> token -> company -> permissions

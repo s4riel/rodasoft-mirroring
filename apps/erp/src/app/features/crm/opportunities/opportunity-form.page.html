@@ -1,0 +1,91 @@
+<rs-page-header [title]="editing ? 'Editar oportunidad' : 'Nueva oportunidad'" type="form" [breadcrumbs]="breadcrumbs" breadcrumbLabel="Ruta de navegación" />
+
+@if (loadFailed()) {
+  <rs-note type="danger" title="No pudimos cargar la oportunidad">
+    {{ loadFailed() }}
+    <button rsButton variant="secondary" size="sm" type="button" (click)="load(opportunityId!)">Reintentar</button>
+  </rs-note>
+} @else if (loading()) {
+  <section class="card" role="status" aria-busy="true" aria-label="Cargando la oportunidad">
+    <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+  </section>
+} @else {
+  <div class="layout">
+    <form class="main" novalidate (submit)="$event.preventDefault(); save()">
+      <section class="card">
+        <h2 class="card-title">Datos de la oportunidad</h2>
+        <rs-note type="info" title="Nace de una cotización">Vincula la cotización del cliente: su total se usa como valor estimado y la oportunidad pasa a "Cotizado".</rs-note>
+
+        <rs-field label="Cliente" forId="opportunity-customer" required [error]="errors()['customer']">
+          <rs-select
+            inputId="opportunity-customer"
+            ariaLabel="Cliente"
+            placeholder="Elige un cliente"
+            [disabled]="editing"
+            [options]="customers()"
+            [value]="customer()"
+            [invalid]="!!errors()['customer']"
+            (valueChange)="setCustomer($event)"
+          />
+        </rs-field>
+
+        <rs-field label="Cotización vinculada" forId="opportunity-quote" hint="Opcional. Solo se listan las cotizaciones de este cliente.">
+          <rs-select inputId="opportunity-quote" ariaLabel="Cotización vinculada" placeholder="Sin cotización" [options]="quoteOptions()" [value]="quote()" (valueChange)="setQuote($event)" />
+        </rs-field>
+
+        <div class="row">
+          <rs-field label="Valor estimado (Bs)" forId="opportunity-amount" required [error]="errors()['amount']">
+            <input
+              rsInput
+              id="opportunity-amount"
+              inputmode="decimal"
+              data-testid="opportunity-amount"
+              [value]="amount()"
+              [invalid]="!!errors()['amount']"
+              (input)="amount.set($any($event.target).value); amountTouched.set(true)"
+            />
+          </rs-field>
+          <rs-field label="Cierre estimado" forId="opportunity-close" required [error]="errors()['closeDate']">
+            <input rsInput id="opportunity-close" type="date" data-testid="opportunity-close" [attr.min]="minDay" [value]="closeDate()" [invalid]="!!errors()['closeDate']" (input)="closeDate.set($any($event.target).value)" />
+          </rs-field>
+        </div>
+
+        <p class="kicker">Etapa</p>
+        <div class="chips" role="group" aria-label="Etapa">
+          @for (option of stages; track option) {
+            <rs-filter-chip [label]="stageLabel[option]" [showMedia]="false" [selected]="stage() === option" (selectedChange)="stage.set(option)" />
+          }
+        </div>
+
+        <rs-field label="Vendedor asignado" forId="opportunity-owner">
+          <rs-select inputId="opportunity-owner" ariaLabel="Vendedor asignado" placeholder="Yo" [options]="sellerOptions()" [value]="owner()" (valueChange)="owner.set($event ? '' + $event : null)" />
+        </rs-field>
+      </section>
+
+      @if (submitError(); as message) {
+        <rs-note type="danger" title="No se pudo guardar" role="alert" data-testid="opportunity-error">{{ message }}</rs-note>
+      }
+
+      <div class="actions">
+        <button rsButton variant="secondary" type="button" (click)="cancel()">Cancelar</button>
+        <button rsButton variant="primary" type="submit" data-testid="opportunity-save" [loading]="saving()">Guardar</button>
+      </div>
+    </form>
+
+    <aside class="side">
+      <section class="card preview" aria-labelledby="preview-title">
+        <h2 id="preview-title" class="kicker">Vista previa</h2>
+        <p class="preview-name" data-testid="preview-number">{{ preview().number }}</p>
+        <dl class="facts">
+          <div><dt>Cliente</dt><dd>{{ preview().customer }}</dd></div>
+          <div><dt>Valor</dt><dd data-testid="preview-amount">{{ preview().amount }}</dd></div>
+          <div><dt>Cierre</dt><dd>{{ preview().close }}</dd></div>
+          <div><dt>Etapa</dt><dd><rs-status-pill status="info">{{ preview().stage }}</rs-status-pill></dd></div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

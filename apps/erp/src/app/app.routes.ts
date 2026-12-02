@@ -102,7 +102,10 @@ export const routes: Route[] = [
         path: 'purchasing',
         loadChildren: () => import('./features/purchasing/purchasing.routes').then((m) => m.PURCHASING_ROUTES),
       },
-      modulePlaceholder('crm', 'CRM', 'S4 (5–18 ene)'),
+      {
+        path: 'crm',
+        loadChildren: () => import('./features/crm/crm.routes').then((m) => m.CRM_ROUTES),
+      },
       modulePlaceholder('accounting', 'Contabilidad', 'S5 (19 ene–1 feb)'),
       modulePlaceholder('store', 'Tienda en línea', 'S3 (30 nov–13 dic)'),
       modulePlaceholder('reports', 'Reportes', 'S5 (19 ene–1 feb)'),

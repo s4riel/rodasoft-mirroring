@@ -120,6 +120,13 @@
   --size-control-sm: 36px;
   --size-control-md: 44px;
   --size-control-lg: 52px;
+  /* widths of list screens (CRM, HU-CRM): a filter select (180 in the Figma filter bar), a card grid column and the side card of a form */
+  --size-filter: 180px;
+  --size-card-sm: 192px;
+  --size-card-md: 224px;
+  --size-card-lg: 320px;
+  --size-column: 256px;
+  --size-form-aside: 352px;
 
   // ── Radius ──
   --radius-none: 0;

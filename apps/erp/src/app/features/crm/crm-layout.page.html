@@ -1,0 +1,6 @@
+@if (noAccess()) {
+  <rs-note type="warning" title="Sin acceso al CRM">Tu rol no tiene permisos para ninguna sección del CRM. Pide acceso a un administrador.</rs-note>
+} @else {
+  <rs-sub-nav [items]="tabs()" label="Secciones del CRM" />
+  <router-outlet />
+}

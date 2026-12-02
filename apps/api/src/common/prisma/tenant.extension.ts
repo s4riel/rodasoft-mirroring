@@ -8,6 +8,12 @@ import { Prisma } from '@prisma/client';
  *   Prisma does not allow mixing both styles and the extension adds a flat `companyId`.
  */
 export const TENANT_MODELS = new Set<Prisma.ModelName>([
+  'CustomerSector',
+  'CustomerContact',
+  'CustomerDocument',
+  'Opportunity',
+  'CrmActivity',
+  'CustomerSegment',
   'Branch',
   'Warehouse',
   'Membership',

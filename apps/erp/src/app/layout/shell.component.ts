@@ -5,6 +5,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { ContextStore } from '../core/context.store';
 import { InvoicingStatusStore } from '../core/invoicing-status.store';
 import { TenantService } from '../core/tenant.service';
+import { CrmPendingBadgeService } from '../features/crm/activities/crm-pending-badge.service';
 import { ERP_NAV } from './navigation';
 
 /** Base template 1 · Shell: Sidebar 248 px + ContextBar + content (max 1440 px). */
@@ -51,9 +52,9 @@ import { ERP_NAV } from './navigation';
     </div>
   `,
   styles: `
-    :host { display: grid; grid-template-columns: var(--sidebar-width) 1fr; height: 100vh; }
-    .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; overflow: hidden; }
-    .content { overflow: auto; padding: var(--space-8); }
+    :host { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); height: 100vh; overflow: clip; }
+    .main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; overflow: clip; }
+    .content { position: relative; overflow: auto; padding: var(--space-8); }
     .content > * { max-width: var(--content-max); }
     .siat { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg-surface-2); }
     .actions { display: flex; align-items: center; gap: var(--space-2); }
@@ -75,14 +76,21 @@ export class ShellComponent {
   protected readonly ctx = inject(ContextStore);
   protected readonly tenant = inject(TenantService);
   private readonly invoicingStatus = inject(InvoicingStatusStore);
+  private readonly crmPending = inject(CrmPendingBadgeService);
 
   /** The "Facturación" item carries the count of invoices the SIAT has not accepted (not issued + rejected). */
   protected readonly navGroups = computed<NavGroup[]>(() => {
     const s = this.invoicingStatus.status();
     const pending = s ? s.notIssued + s.rejected : 0;
+    // the "CRM" item carries the activities that are due today or late (HU-CRM-10)
+    const due = this.crmPending.count()?.total ?? 0;
     return ERP_NAV.map((group) => ({
       ...group,
-      items: group.items.map((item) => (item.key === 'invoicing' && pending > 0 ? { ...item, badge: pending } : item)),
+      items: group.items.map((item) => {
+        if (item.key === 'invoicing' && pending > 0) return { ...item, badge: pending };
+        if (item.key === 'crm' && due > 0) return { ...item, badge: due };
+        return item;
+      }),
     }));
   });
 
@@ -100,8 +108,12 @@ export class ShellComponent {
 
   constructor() {
     this.invoicingStatus.start();
+    this.crmPending.start();
     // the shell goes away with the session (logout), and the polling with it
-    inject(DestroyRef).onDestroy(() => this.invoicingStatus.stop());
+    inject(DestroyRef).onDestroy(() => {
+      this.invoicingStatus.stop();
+      this.crmPending.stop();
+    });
   }
 
   protected readonly initials = computed(() =>

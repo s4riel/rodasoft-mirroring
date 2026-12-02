@@ -39,13 +39,13 @@
           <section class="card">
             <h2 class="card-title">Aduana</h2>
             <div class="row">
-              <rs-field label="DUI" forId="import-dui" required [error]="errors()['dui'] ?? ''">
+              <rs-field label="DUI" forId="import-dui" required [error]="errors()['dui']">
                 <input #duiBox rsInput id="import-dui" autocomplete="off" data-testid="import-dui" [attr.maxlength]="duiMax" [invalid]="!!errors()['dui']" [value]="dui()" (input)="dui.set(duiBox.value)" />
               </rs-field>
-              <rs-field label="Agente aduanero" forId="import-agent" required [error]="errors()['customsAgent'] ?? ''">
+              <rs-field label="Agente aduanero" forId="import-agent" required [error]="errors()['customsAgent']">
                 <input #agentBox rsInput id="import-agent" autocomplete="off" data-testid="import-agent" [attr.maxlength]="agentMax" [invalid]="!!errors()['customsAgent']" [value]="customsAgent()" (input)="customsAgent.set(agentBox.value)" />
               </rs-field>
-              <rs-field label="Tipo de cambio (Bs por USD)" forId="import-rate" required [error]="errors()['exchangeRate'] ?? ''">
+              <rs-field label="Tipo de cambio (Bs por USD)" forId="import-rate" required [error]="errors()['exchangeRate']">
                 <input #rateBox rsInput rsNumeric="decimal" [decimals]="4" id="import-rate" inputmode="decimal" data-testid="import-rate" [invalid]="!!errors()['exchangeRate']" [value]="exchangeRate()" (input)="exchangeRate.set(rateBox.value)" />
               </rs-field>
             </div>

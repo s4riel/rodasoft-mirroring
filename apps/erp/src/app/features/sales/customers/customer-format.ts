@@ -38,9 +38,24 @@ export function discountText(discount: CustomerSummary['discount']): string {
   return 'Sin descuento';
 }
 
-/** Second line of a customer in the POS: "NIT 1023456027 · compras@minerademo.bo · crédito". */
+/** "30 días" or "hasta 30/11/2026": the credit term of a customer as the POS shows it (HU-CRM-05). */
+export function creditTermText(c: Pick<CustomerSummary, 'creditTermDays' | 'creditUntil'>): string | null {
+  if (c.creditUntil) return `hasta ${c.creditUntil.slice(8, 10)}/${c.creditUntil.slice(5, 7)}/${c.creditUntil.slice(0, 4)}`;
+  return c.creditTermDays ? `${c.creditTermDays} días` : null;
+}
+
+/**
+ * Second line of a customer in the POS: "NIT 1023456027 · compras@minerademo.bo · 30 días · 10 % de descuento · crédito al día". A customer with
+ * an overdue balance reads "crédito VENCIDO": the POS offers no credit to it (HU-CRM-05).
+ */
 export function customerDetail(c: CustomerSummary): string {
-  return [documentText(c), c.email, c.creditEnabled ? 'crédito habilitado' : null, c.discount.type !== 'NONE' ? discountText(c.discount) : null]
+  return [
+    documentText(c),
+    c.email,
+    c.creditEnabled ? creditTermText(c) : null,
+    c.discount.type !== 'NONE' ? discountText(c.discount) : null,
+    c.creditEnabled ? (c.creditOverdue ? 'crédito VENCIDO' : 'crédito al día') : null,
+  ]
     .filter((part): part is string => !!part)
     .join(' · ');
 }

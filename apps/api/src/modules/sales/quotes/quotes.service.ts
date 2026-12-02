@@ -131,7 +131,10 @@ export class QuotesService {
     const today = laPazToday(new Date());
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? SALES_DOCUMENT_PAGE_SIZE_DEFAULT;
-    const where: Prisma.QuoteWhereInput = { AND: [numberOrCustomerFilter(query.q), statusFilter(query.status, today)] };
+    const where: Prisma.QuoteWhereInput = {
+      AND: [numberOrCustomerFilter(query.q), statusFilter(query.status, today)],
+      ...(query.customerId ? { customerId: query.customerId } : {}),
+    };
     const [rows, total] = await Promise.all([
       this.prisma.tenant.quote.findMany({
         where,
@@ -177,9 +180,11 @@ export class QuotesService {
         customer: { select: { id: true, name: true, documentNumber: true, email: true, phone: true } },
         items: { orderBy: { sortOrder: 'asc' }, include: { product: { select: { sku: true, manufacturerCode: true, name: true, ...LINE_SPEC_PRODUCT_SELECT } } } },
         salesOrders: { where: { status: { not: 'CANCELLED' } }, select: { id: true, number: true }, take: 1 },
+        opportunities: { select: { id: true, number: true }, orderBy: { createdAt: 'asc' }, take: 1 },
       },
     });
     if (!quote) throw quoteErrors.quoteNotFound();
+    const threshold = await this.settings.get('crm.opportunitySuggestThreshold');
     const [creator, company, available, specs] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: quote.createdById }, select: { name: true } }),
       this.prisma.company.findUniqueOrThrow({ where: { id: quote.companyId }, select: { tradeName: true } }),
@@ -240,6 +245,8 @@ export class QuotesService {
       })),
       order: quote.salesOrders[0] ?? null,
       convertible: isQuoteConvertible(quote.status, validUntil, today),
+      opportunity: quote.opportunities[0] ?? null,
+      suggestOpportunity: quote.opportunities.length === 0 && quote.total.cmp(threshold) > 0,
     };
   }
 

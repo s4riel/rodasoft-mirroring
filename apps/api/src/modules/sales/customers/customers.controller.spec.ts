@@ -81,3 +81,31 @@ describe('quick creation DTO (the cashier cannot set a discount or credit)', () 
     expect(errors).toEqual([]);
   });
 });
+
+describe('CustomersController credit guard (HU-CRM-05)', () => {
+  const current = { id: 'c1', creditEnabled: false, discount: { type: 'NONE', value: '0.00' } };
+  const build = (granted: string[]) => {
+    const service = { create: jest.fn(async (body) => body), update: jest.fn(async (_id, body) => body), get: jest.fn(async () => current) };
+    const membership = { permissions: async () => new Set(granted) } as unknown as MembershipService;
+    const cls = { get: (key: string) => (key === 'membershipId' ? 'm1' : null) };
+    return { service, controller: new CustomersController(service as never, membership, cls as never) };
+  };
+  const form = { name: 'A', documentType: 5, documentNumber: '1023456018', creditEnabled: false, discountType: 'NONE', discountValue: '0' };
+
+  it('refuses to turn credit on or set a discount without crm.credit.approve, and audits nothing', async () => {
+    const { controller, service } = build(['sales.customers.manage']);
+    await expect(controller.create({ ...form, creditEnabled: true } as never)).rejects.toMatchObject({ response: { code: 'CUSTOMER_CREDIT_FORBIDDEN' } });
+    await expect(controller.update('c1', { discountType: 'PERCENT', discountValue: '10' } as never)).rejects.toMatchObject({ response: { code: 'CUSTOMER_CREDIT_FORBIDDEN' } });
+    expect(service.create).not.toHaveBeenCalled();
+    expect(service.update).not.toHaveBeenCalled();
+  });
+
+  it('lets an edit through that sends the stored values back unchanged, and Management change them', async () => {
+    const seller = build(['sales.customers.manage']);
+    await seller.controller.update('c1', { name: 'B', creditEnabled: false, discountType: 'NONE', discountValue: '0' } as never);
+    expect(seller.service.update).toHaveBeenCalled();
+    const manager = build(['sales.customers.manage', 'crm.credit.approve']);
+    await manager.controller.create({ ...form, creditEnabled: true } as never);
+    expect(manager.service.create).toHaveBeenCalled();
+  });
+});

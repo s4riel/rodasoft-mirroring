@@ -4,6 +4,7 @@
  * `seed-staging.ts` (local staging).
  */
 import type { BrandMode, Company, PrismaClient, User } from '@prisma/client';
+import { seedCustomerSectors } from './seed-crm';
 import { COMPANY_SETTING_DEFAULTS, DEFAULT_ROLES, PERMISSIONS, type Permission } from '@rodasoft/domain';
 
 export interface SeedCompany {
@@ -124,6 +125,12 @@ export async function seedCompany(prisma: PrismaClient, c: SeedCompany): Promise
     'sales.creditTermDays',
     'sales.cashDifferenceTolerance',
     'purchasing.usdExchangeRate',
+    'sales.blockCreditWhenOverdue',
+    'crm.visibility',
+    'crm.opportunityStages',
+    'crm.stageProbabilities',
+    'crm.reminderChannels',
+    'crm.opportunitySuggestThreshold',
   ] as const) {
     await prisma.companySetting.upsert({
       where: { companyId_key: { companyId: company.id, key } },
@@ -131,6 +138,9 @@ export async function seedCompany(prisma: PrismaClient, c: SeedCompany): Promise
       create: { companyId: company.id, key, value: COMPANY_SETTING_DEFAULTS[key] },
     });
   }
+
+  // the customer sectors every company starts with (decision #63)
+  await seedCustomerSectors(prisma, company.id);
 
   return company;
 }

@@ -14,6 +14,7 @@ import {
   paymentMachine,
   paymentsCover,
   posCheckoutMachine,
+  proposedTermDays,
   SALE_REF_TYPE,
   suggestCashAmounts,
   validateCashTendered,
@@ -23,6 +24,7 @@ import {
   type CompletedSale,
   type CompletePosCheckoutResponse,
   type CreditEligibility,
+  type CreditEligibilityContext,
   type CurrentCashShift,
   type PosCheckoutResponse,
   type PosCreditInfo,
@@ -41,6 +43,7 @@ import { pointOfSaleOfSale, publishFirstIssueAttempt } from '../../../common/sia
 import { StockMovementService } from '../../inventory/stock-movement.service';
 import { cashErrors } from '../cash/cash.errors';
 import { CashShiftsService } from '../cash/cash-shifts.service';
+import { loadCreditBalances } from '../customers/customer-credit-balance';
 import { nextDocumentNumber } from '../document-sequence';
 import { PAYMENT_PROVIDERS, type PaymentProviderRegistry, type ProviderPaymentMethod } from '../payments/payment-provider';
 import type { CompletePosCheckoutDto } from './pos-payment.dto';
@@ -98,6 +101,14 @@ interface Settlement {
  * Any failure rolls everything back, so a sale is never half written. Totals are always recomputed here: the total the ERP
  * shows is only a preview.
  */
+/** What the credit checks read of the cart's customer. */
+type PosCreditCustomer = { id: string; creditEnabled: boolean; documentType: number; creditTermDays: number | null; creditUntil: string | null };
+
+/** The cart's customer as the credit rules read it: the limit date is a `YYYY-MM-DD` day. */
+function creditCustomerOf(row: { id: string; creditEnabled: boolean; documentType: number; creditTermDays: number | null; creditUntil: Date | null } | null): PosCreditCustomer | null {
+  return row ? { ...row, creditUntil: row.creditUntil ? row.creditUntil.toISOString().slice(0, 10) : null } : null;
+}
+
 @Injectable()
 export class PosPaymentService {
   constructor(
@@ -167,7 +178,7 @@ export class PosPaymentService {
         suggestedAmounts: suggestCashAmounts(totals.total).map((amount) => amount.toString()),
         allowMixed: await this.settings.get('sales.allowMixedPayment', tx),
         cardEnabled: await this.settings.get('sales.cardPaymentEnabled', tx),
-        credit: await this.creditInfo(tx, cart.customer),
+        credit: await this.creditInfo(tx, creditCustomerOf(cart.customer)),
       };
       return { kind: 'paying', response } as const;
     });
@@ -299,7 +310,7 @@ export class PosPaymentService {
       const qr = qrTender ? await this.loadProviderPayment(tx, cart.id, 'QR', qrTender.paymentId, dto.idempotencyKey) : null;
       const card = cardTender ? await this.loadProviderPayment(tx, cart.id, 'CARD', cardTender.paymentId, dto.idempotencyKey) : null;
       const settled = creditTender
-        ? this.settleCredit(totals.total, creditTender.termDays, cart.customer)
+        ? this.settleCredit(totals.total, creditTender.termDays, creditCustomerOf(cart.customer), await this.creditContext(tx, cart.customer))
         : card
           ? this.settleCard(totals.total, card)
           : await this.settle(tx, totals.total, cashTender?.received ?? null, qr);
@@ -613,9 +624,10 @@ export class PosPaymentService {
   private settleCredit(
     total: Decimal,
     termDays: number,
-    customer: { creditEnabled: boolean; documentType: number } | null,
+    customer: PosCreditCustomer | null,
+    context: CreditEligibilityContext,
   ): Settlement {
-    const eligibility = creditEligibility(customer);
+    const eligibility = creditEligibility(customer, context);
     if (!eligibility.ok) throw this.creditRefusal(eligibility);
     return {
       method: 'CREDIT',
@@ -631,17 +643,32 @@ export class PosPaymentService {
   private creditRefusal(eligibility: Extract<CreditEligibility, { ok: false }>) {
     if (eligibility.reason === 'CUSTOMER_REQUIRED') return posErrors.creditCustomerRequired();
     if (eligibility.reason === 'CREDIT_NOT_ENABLED') return posErrors.creditNotEnabled();
+    if (eligibility.reason === 'CREDIT_EXPIRED') return posErrors.creditExpired();
+    if (eligibility.reason === 'CREDIT_OVERDUE') return posErrors.creditOverdue();
     return posErrors.creditNitRequired();
   }
 
   /** What the payment screen needs to offer credit: whether the cart's customer qualifies, why not, and the terms to show. */
-  private async creditInfo(tx: TenantTransaction, customer: { creditEnabled: boolean; documentType: number } | null): Promise<PosCreditInfo> {
-    const eligibility = creditEligibility(customer);
+  private async creditInfo(tx: TenantTransaction, customer: PosCreditCustomer | null): Promise<PosCreditInfo> {
+    const context = await this.creditContext(tx, customer);
+    const eligibility = creditEligibility(customer, context);
+    const proposed = eligibility.ok && customer ? proposedTermDays(customer, context.today as string) : null;
     return {
       available: eligibility.ok,
       reason: eligibility.ok ? null : eligibility.reason,
       termOptions: await this.settings.get('sales.creditTermDays', tx),
+      defaultTermDays: proposed?.ok ? proposed.days : null,
     };
+  }
+
+  /** Today (La Paz), whether the customer owes an overdue balance and whether the company blocks credit for it (HU-CRM-05). */
+  private async creditContext(tx: TenantTransaction, customer: { id: string; creditEnabled: boolean } | null): Promise<CreditEligibilityContext> {
+    const today = laPazToday(new Date());
+    if (!customer?.creditEnabled) return { today };
+    const blockWhenOverdue = await this.settings.get('sales.blockCreditWhenOverdue', tx);
+    if (!blockWhenOverdue) return { today, blockWhenOverdue };
+    const balance = (await loadCreditBalances(tx, [customer.id], today)).get(customer.id);
+    return { today, blockWhenOverdue, hasOverdueBalance: balance ? !Decimal.of(balance.overdue).isZero() : false };
   }
 
   /** A credit takes the whole sale: a QR or card of this cart that is waiting or already paid blocks it (the customer may have paid). */

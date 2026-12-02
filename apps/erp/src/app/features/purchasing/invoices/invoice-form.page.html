@@ -43,7 +43,7 @@
 
         <section class="card">
           <h2 class="card-title">Datos de la factura</h2>
-          <rs-field label="Proveedor" forId="invoice-supplier" required [error]="errors()['supplier'] ?? ''">
+          <rs-field label="Proveedor" forId="invoice-supplier" required [error]="errors()['supplier']">
             <rs-select
               id="invoice-supplier"
               placeholder="Elige el proveedor"
@@ -55,7 +55,7 @@
             />
           </rs-field>
           <div class="row">
-            <rs-field label="N.º de factura" forId="invoice-number" required [error]="errors()['invoiceNumber'] ?? ''">
+            <rs-field label="N.º de factura" forId="invoice-number" required [error]="errors()['invoiceNumber']">
               <input
                 #numberBox
                 rsInput
@@ -69,7 +69,7 @@
               />
             </rs-field>
             @if (!foreign()) {
-              <rs-field label="Autorización" forId="invoice-authorization" required [error]="errors()['authorizationCode'] ?? ''">
+              <rs-field label="Autorización" forId="invoice-authorization" required [error]="errors()['authorizationCode']">
                 <input
                   #authorizationBox
                   rsInput
@@ -83,7 +83,7 @@
                 />
               </rs-field>
             }
-            <rs-field label="Fecha" forId="invoice-date" required [error]="errors()['date'] ?? ''">
+            <rs-field label="Fecha" forId="invoice-date" required [error]="errors()['date']">
               <input
                 #dateBox
                 rsInput
@@ -115,7 +115,7 @@
             </rs-radio-card-group>
           </rs-field>
           <div class="row">
-            <rs-field label="Total (IVA incluido)" forId="invoice-total" required [error]="errors()['total'] ?? ''">
+            <rs-field label="Total (IVA incluido)" forId="invoice-total" required [error]="errors()['total']">
               <input
                 #totalBox
                 rsInput

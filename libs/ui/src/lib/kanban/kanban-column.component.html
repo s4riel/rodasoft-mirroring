@@ -1,0 +1,7 @@
+<header class="header">
+  <h3 class="label">{{ label() }}</h3>
+  <span class="count" [attr.aria-label]="countLabel() || null">{{ count() }}</span>
+</header>
+<div class="cards">
+  <ng-content />
+</div>

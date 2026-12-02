@@ -1,5 +1,6 @@
 :host {
   display: block;
+  position: relative; /* contains the visually hidden native input so it cannot stretch the page scroll */
 }
 .zone {
   display: grid;

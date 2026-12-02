@@ -91,7 +91,7 @@ test('a quote becomes an order that reserves the stock, and cancelling the order
 
   // the detail of the draft: a quote reserves nothing
   await expect(page).toHaveURL(/\/sales\/quotes\/[0-9a-f-]{36}$/);
-  await expect(page.getByText('Borrador')).toBeVisible();
+  await expect(page.locator('rs-status-pill').filter({ hasText: 'Borrador' })).toBeVisible();
   expect(await reserved()).toBe(before);
 
   // convert it in the main warehouse

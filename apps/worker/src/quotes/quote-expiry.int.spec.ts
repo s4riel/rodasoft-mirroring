@@ -50,6 +50,8 @@ describe('QuoteExpiryService (integration, real Postgres)', () => {
     await prisma.auditLog.deleteMany({ where: { companyId: { in: companies } } });
     await prisma.quote.deleteMany({ where: { companyId: { in: companies } } });
     await prisma.customer.deleteMany({ where: { companyId: { in: companies } } });
+    // the customer code trigger keeps a counter per company
+    await prisma.documentSequence.deleteMany({ where: { companyId: { in: companies } } });
     await prisma.user.deleteMany({ where: { email: { endsWith: `-${run}@test.local` } } });
     await prisma.company.deleteMany({ where: { id: { in: companies } } });
     await prisma.$disconnect();

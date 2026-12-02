@@ -72,7 +72,7 @@ describe('POS payment and sale completion (integration, real Postgres)', () => {
     it('moves the cart to PAYING and answers the total with the quick amounts', async () => {
       const p = await product(10);
       const response = await pay([[p.id, 2]]);
-      expect(response).toEqual({ total: '490.00', suggestedAmounts: ['500.00'], allowMixed: true, cardEnabled: true, credit: { available: false, reason: 'CUSTOMER_REQUIRED', termOptions: [5, 15, 30] } });
+      expect(response).toEqual({ total: '490.00', suggestedAmounts: ['500.00'], allowMixed: true, cardEnabled: true, credit: { available: false, reason: 'CUSTOMER_REQUIRED', termOptions: [5, 15, 30], defaultTermDays: null } });
       const stored = await state.base.posCheckout.findFirstOrThrow({ where: { companyId: state.companyId } });
       expect(stored.status).toBe('PAYING');
       const audit = await state.base.auditLog.findFirstOrThrow({

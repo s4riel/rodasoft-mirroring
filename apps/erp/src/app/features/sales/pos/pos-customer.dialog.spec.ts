@@ -18,6 +18,9 @@ const customer = (over: Partial<CustomerSummary> = {}): CustomerSummary => ({
   creditEnabled: false,
   discount: { type: 'NONE', value: '0.00' },
   status: 'ACTIVE',
+  code: 'CL-001',
+  creditTermDays: null,
+  creditUntil: null,
   ...over,
 });
 

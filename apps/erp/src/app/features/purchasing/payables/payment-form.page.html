@@ -32,7 +32,7 @@
   @default {
     <section class="card">
       <h2 class="card-title">Proveedor y documentos</h2>
-      <rs-field label="Proveedor" forId="payment-supplier" required [error]="errors()['supplier'] ?? ''">
+      <rs-field label="Proveedor" forId="payment-supplier" required [error]="errors()['supplier']">
         <rs-select id="payment-supplier" placeholder="Elige el proveedor" ariaLabel="Proveedor" [options]="supplierOptions()" [value]="supplierId()" (valueChange)="setSupplier($event)" />
       </rs-field>
 
@@ -97,10 +97,10 @@
     <section class="card">
       <h2 class="card-title">Datos del pago</h2>
       <div class="row">
-        <rs-field label="Fecha de pago" forId="payment-date" required [error]="errors()['date'] ?? ''">
+        <rs-field label="Fecha de pago" forId="payment-date" required [error]="errors()['date']">
           <input #dateBox rsInput id="payment-date" type="date" data-testid="payment-date" [invalid]="!!errors()['date']" [value]="date()" (input)="date.set(dateBox.value)" />
         </rs-field>
-        <rs-field label="Cuenta de pago" forId="payment-account" required [error]="errors()['account'] ?? ''" [hint]="currency() ? 'Cuentas en ' + (currency() === 'USD' ? 'dólares' : 'bolivianos') : ''">
+        <rs-field label="Cuenta de pago" forId="payment-account" required [error]="errors()['account']" [hint]="currency() ? 'Cuentas en ' + (currency() === 'USD' ? 'dólares' : 'bolivianos') : ''">
           <rs-select id="payment-account" placeholder="Elige la cuenta" ariaLabel="Cuenta de pago" [options]="accountOptions()" [value]="accountId()" (valueChange)="setAccount($event)" />
         </rs-field>
       </div>

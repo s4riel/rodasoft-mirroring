@@ -1,0 +1,175 @@
+<rs-page-header [title]="editing ? 'Editar cliente' : 'Nuevo cliente'" type="form" [breadcrumbs]="breadcrumbs" breadcrumbLabel="Ruta de navegación" />
+
+@if (loadFailed()) {
+  <rs-note type="danger" title="No pudimos cargar el cliente">
+    {{ loadFailed() }}
+    <button rsButton variant="secondary" size="sm" type="button" (click)="load(customerId!)">Reintentar</button>
+  </rs-note>
+} @else if (loading()) {
+  <section class="card" role="status" aria-busy="true" aria-label="Cargando el cliente">
+    <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+  </section>
+} @else {
+  <div class="layout">
+    <form class="main" novalidate (submit)="$event.preventDefault(); save()">
+      <section class="card">
+        <h2 class="card-title">Datos del cliente</h2>
+        <rs-field label="Razón social" forId="customer-name" required [error]="errors()['name']">
+          <input rsInput id="customer-name" autocomplete="off" data-testid="customer-name" [value]="form().name" [invalid]="!!errors()['name']" (input)="set('name', $any($event.target).value)" />
+        </rs-field>
+
+        <div class="row">
+          <rs-field label="Tipo de documento" forId="customer-doc-type">
+            <rs-select inputId="customer-doc-type" ariaLabel="Tipo de documento" [options]="documentTypes" [value]="form().documentType" (valueChange)="set('documentType', +$any($event))" />
+          </rs-field>
+          <rs-field [label]="form().documentType === 5 ? 'NIT' : 'Número de documento'" forId="customer-nit" required [error]="errors()['documentNumber']" hint="Se valida como en facturación.">
+            <input
+              rsInput
+              id="customer-nit"
+              inputmode="numeric"
+              autocomplete="off"
+              data-testid="customer-nit"
+              [value]="form().documentNumber"
+              [invalid]="!!errors()['documentNumber']"
+              (input)="set('documentNumber', $any($event.target).value)"
+            />
+          </rs-field>
+          @if (form().documentType === 1) {
+            <rs-field label="Complemento" forId="customer-complement">
+              <input rsInput id="customer-complement" maxlength="2" [value]="form().complement" (input)="set('complement', $any($event.target).value)" />
+            </rs-field>
+          }
+        </div>
+
+        <div class="row">
+          <rs-field label="Sector" forId="customer-sector">
+            <rs-select inputId="customer-sector" ariaLabel="Sector" placeholder="Elige un sector" [options]="sectorOptions()" [value]="form().sectorId" (valueChange)="set('sectorId', $event ? '' + $event : null)" />
+          </rs-field>
+          <rs-field label="Vendedor asignado" forId="customer-seller">
+            <rs-select inputId="customer-seller" ariaLabel="Vendedor asignado" placeholder="Yo" [options]="sellerOptions()" [value]="form().assignedUserId" (valueChange)="set('assignedUserId', $event ? '' + $event : null)" />
+          </rs-field>
+        </div>
+
+        <div class="row">
+          <rs-field label="Ciudad" forId="customer-city">
+            <input rsInput id="customer-city" [value]="form().city" (input)="set('city', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Teléfono" forId="customer-phone">
+            <input rsInput id="customer-phone" inputmode="tel" [value]="form().phone" (input)="set('phone', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Correo" forId="customer-email" [error]="errors()['email']">
+            <input rsInput id="customer-email" type="email" [value]="form().email" [invalid]="!!errors()['email']" (input)="set('email', $any($event.target).value)" />
+          </rs-field>
+        </div>
+        <rs-field label="Dirección" forId="customer-address">
+          <textarea rsTextarea id="customer-address" rows="2" [value]="form().address" (input)="set('address', $any($event.target).value)"></textarea>
+        </rs-field>
+
+        @if (editing) {
+          <rs-field label="Estado" forId="customer-status" hint="Un cliente inactivo conserva su historial y no aparece en el punto de venta.">
+            <rs-select
+              inputId="customer-status"
+              ariaLabel="Estado"
+              [options]="[{ value: true, label: 'Activo' }, { value: false, label: 'Inactivo' }]"
+              [value]="form().active"
+              (valueChange)="set('active', $event === true || $event === 'true')"
+            />
+          </rs-field>
+        }
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Plazo y descuento</h2>
+        @if (!canEditCredit()) {
+          <rs-note type="info">Solo Gerencia define el plazo de crédito y el descuento de un cliente.</rs-note>
+        }
+        <div class="chips" role="group" aria-label="Plazo de crédito">
+          <rs-filter-chip label="Contado" [showMedia]="false" [disabled]="!canEditCredit()" [selected]="credit().mode === 'CASH'" (selectedChange)="setMode('CASH')" />
+          @for (days of termDays(); track days) {
+            <rs-filter-chip [label]="days + ' días'" [showMedia]="false" [disabled]="!canEditCredit()" [selected]="credit().mode === 'DAYS' && credit().termDays === days" (selectedChange)="setDays(days)" />
+          }
+          <rs-filter-chip label="Fecha personalizada" [showMedia]="false" [disabled]="!canEditCredit()" [selected]="credit().mode === 'UNTIL'" (selectedChange)="setMode('UNTIL')" />
+        </div>
+        @if (credit().mode === 'UNTIL') {
+          <rs-field label="Crédito hasta" forId="customer-until" required [error]="errors()['until']">
+            <input
+              rsInput
+              id="customer-until"
+              type="date"
+              [attr.min]="minUntil()"
+              [disabled]="!canEditCredit()"
+              [value]="credit().until"
+              [invalid]="!!errors()['until']"
+              (input)="setUntil($any($event.target).value)"
+            />
+          </rs-field>
+        }
+        <div class="row">
+          <rs-field label="Tipo de descuento" forId="customer-discount-type">
+            <rs-select
+              inputId="customer-discount-type"
+              ariaLabel="Tipo de descuento"
+              [disabled]="!canEditCredit()"
+              [options]="[{ value: 'NONE', label: 'Sin descuento' }, { value: 'PERCENT', label: 'Porcentaje' }, { value: 'AMOUNT', label: 'Monto fijo por venta' }]"
+              [value]="credit().discountType"
+              (valueChange)="setDiscountType($event)"
+            />
+          </rs-field>
+          @if (credit().discountType !== 'NONE') {
+            <rs-field [label]="credit().discountType === 'PERCENT' ? 'Descuento (%)' : 'Descuento (Bs)'" forId="customer-discount" [error]="errors()['discount']">
+              <input
+                rsInput
+                id="customer-discount"
+                inputmode="decimal"
+                [disabled]="!canEditCredit()"
+                [value]="credit().discountValue"
+                [invalid]="!!errors()['discount']"
+                (input)="setDiscountValue($any($event.target).value)"
+              />
+            </rs-field>
+          }
+        </div>
+        @if (needsReason()) {
+          <rs-field label="Motivo del cambio" forId="customer-reason" required [error]="errors()['reason']" hint="Queda en la auditoría junto con el valor anterior.">
+            <textarea rsTextarea id="customer-reason" rows="2" data-testid="customer-reason" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+          </rs-field>
+        }
+      </section>
+
+      @if (submitError(); as message) {
+        <rs-note type="danger" title="No se pudo guardar" role="alert" data-testid="customer-error">
+          {{ message }}
+          @if (duplicateId(); as id) {
+            <a [routerLink]="['/crm/customers', id]">Ver el cliente que ya lo tiene</a>
+          }
+        </rs-note>
+      }
+
+      <div class="actions">
+        <button rsButton variant="secondary" type="button" (click)="cancel()">Cancelar</button>
+        <button rsButton variant="primary" type="submit" data-testid="customer-save" [loading]="saving()">Guardar</button>
+      </div>
+    </form>
+
+    <aside class="side">
+      <section class="card preview" aria-labelledby="preview-title">
+        <h2 id="preview-title" class="kicker">Vista previa</h2>
+        <rs-avatar size="md" [initials]="preview().initials" [name]="preview().name" />
+        <p class="preview-name" data-testid="preview-name">{{ preview().name }}</p>
+        <dl class="facts">
+          <div><dt>Código</dt><dd data-testid="preview-code">{{ preview().code }}</dd></div>
+          <div><dt>NIT</dt><dd>{{ preview().nit }}</dd></div>
+          <div><dt>Sector</dt><dd>{{ preview().sector }}</dd></div>
+          <div><dt>Plazo</dt><dd data-testid="preview-term">{{ preview().term }}</dd></div>
+          <div><dt>Descuento</dt><dd>{{ preview().discount }}</dd></div>
+        </dl>
+        @if (!form().active) {
+          <rs-status-pill status="idle">Inactivo</rs-status-pill>
+        }
+      </section>
+    </aside>
+  </div>
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

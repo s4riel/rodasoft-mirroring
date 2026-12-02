@@ -53,7 +53,7 @@ describe('sales section', () => {
     const h = await RouterTestingHarness.create();
     await h.navigateByUrl('/sales/history', SalesLayoutPage);
     h.detectChanges();
-    for (const label of ['Punto de venta', 'Cotizaciones', 'Pedidos', 'Ventas realizadas', 'Devoluciones', 'Caja', 'Clientes', 'Precios y descuentos', 'Aprobaciones']) {
+    for (const label of ['Punto de venta', 'Cotizaciones', 'Pedidos', 'Ventas realizadas', 'Devoluciones', 'Caja', 'Precios y descuentos', 'Aprobaciones']) {
       expect(tabsText(h)).toContain(label);
     }
   });

@@ -1,0 +1,24 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Chats de WhatsApp" [(open)]="open">
+  <div class="body">
+    <rs-note type="info">Abre cada chat y escribe tu mensaje. El sistema no envía mensajes ni campañas.</rs-note>
+    @for (item of withChat(); track item.member.id) {
+      <div class="row" data-testid="whatsapp-row">
+        <div class="who">
+          <p class="name">{{ item.member.name }}</p>
+          <p class="muted">{{ item.member.contactName ?? 'Sin contacto principal' }} · {{ item.member.whatsapp }}</p>
+        </div>
+        <a rsButton variant="secondary" size="sm" [attr.href]="item.link" target="_blank" rel="noopener" [attr.aria-label]="'Abrir chat con ' + item.member.name">
+          <rs-icon name="whatsapp" [size]="16" /> Abrir chat
+        </a>
+      </div>
+    } @empty {
+      <p class="muted" data-testid="whatsapp-empty">Ningún cliente del segmento tiene un número de WhatsApp.</p>
+    }
+    @if (without() > 0) {
+      <p class="muted">{{ without() }} {{ without() === 1 ? 'cliente no tiene' : 'clientes no tienen' }} número de WhatsApp.</p>
+    }
+  </div>
+  <div slot="footer" class="actions">
+    <button rsButton variant="primary" type="button" (click)="open.set(false)">Listo</button>
+  </div>
+</rs-modal>

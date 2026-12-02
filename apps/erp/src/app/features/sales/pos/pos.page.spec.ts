@@ -1514,6 +1514,9 @@ describe('PosPage', () => {
       creditEnabled: false,
       discount: { type: 'PERCENT', value: '10.00' },
       status: 'ACTIVE',
+      code: 'CL-001',
+      creditTermDays: null,
+      creditUntil: null,
     };
 
     /** A cart of one line (2 × Bs 245) invoiced to Minera, with its 10 % discount. */

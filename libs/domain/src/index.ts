@@ -46,3 +46,6 @@ export * from './lib/purchasing-receipts';
 export * from './lib/purchasing-invoices';
 export * from './lib/purchasing-payables';
 export * from './lib/purchasing-imports';
+export * from './lib/crm';
+export * from './lib/customer-import';
+export * from './lib/crm-contracts';

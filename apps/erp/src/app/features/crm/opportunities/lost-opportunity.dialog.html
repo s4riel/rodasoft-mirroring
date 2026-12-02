@@ -1,0 +1,20 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Marcar como perdida" [(open)]="open">
+  <form id="lost-form" class="body" novalidate (submit)="$event.preventDefault(); confirm()">
+    <p class="summary" data-testid="lost-summary">{{ label() }}</p>
+    <div class="chips" role="group" aria-label="Motivo de la pérdida">
+      @for (option of reasons; track option) {
+        <rs-filter-chip [label]="labels[option]" [showMedia]="false" [selected]="reason() === option" (selectedChange)="reason.set(option)" />
+      }
+    </div>
+    @if (submitted() && !reason()) {
+      <rs-note type="danger" data-testid="lost-reason-error">Elige el motivo por el que se perdió.</rs-note>
+    }
+    <rs-field label="Comentario" forId="lost-comment" hint="Opcional. Ayuda a entender qué pasó.">
+      <textarea rsTextarea id="lost-comment" rows="3" data-testid="lost-comment" [attr.maxlength]="commentMax" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
+    </rs-field>
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="lost-form" data-testid="lost-confirm" [loading]="busy()" (click)="$event.preventDefault(); confirm()">Marcar como perdida</button>
+  </div>
+</rs-modal>

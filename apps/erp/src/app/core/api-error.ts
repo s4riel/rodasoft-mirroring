@@ -71,6 +71,9 @@ const MESSAGES: Record<string, string> = {
   CREDIT_NOT_ENABLED: 'Este cliente no tiene crédito habilitado en su ficha.',
   CREDIT_NIT_REQUIRED: 'Para vender a crédito el cliente debe estar identificado con NIT.',
   CREDIT_TERM_INVALID: 'El plazo debe ser un número entero de 1 a 365 días.',
+  // credit conditions of the CRM (HU-CRM-05)
+  CREDIT_EXPIRED: 'El crédito de este cliente venció en su fecha límite. Véndele al contado o pide a Gerencia que lo renueve.',
+  CREDIT_OVERDUE: 'El cliente tiene un saldo vencido: puedes venderle al contado o cobrarle primero.',
   CUSTOMER_NOT_FOUND: 'El cliente ya no existe. Actualiza la búsqueda.',
   CUSTOMER_INACTIVE: 'Este cliente está desactivado y no se puede usar en una venta.',
   CUSTOMER_DOCUMENT_DUPLICATED: 'Ya existe un cliente con este documento.',

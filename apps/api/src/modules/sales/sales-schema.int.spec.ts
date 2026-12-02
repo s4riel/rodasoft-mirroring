@@ -58,6 +58,8 @@ describe('sales schema (integration, real Postgres)', () => {
       await base.cashShift.deleteMany({ where });
       await base.cashRegister.deleteMany({ where });
       await base.customer.deleteMany({ where });
+      // the customer code trigger keeps a counter per company
+      await base.documentSequence.deleteMany({ where });
       await base.siatPointOfSale.deleteMany({ where });
       await base.warehouse.deleteMany({ where });
       await base.branch.deleteMany({ where });

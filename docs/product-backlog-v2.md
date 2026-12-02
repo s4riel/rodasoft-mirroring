@@ -32,6 +32,13 @@
 - Pantallas: 10 provisional rows CR-01…CR-10 with no prototype or design links; link them when the Figma frames are available. Decisiones: #61–65.
 - Summary after the change: 174 stories, 128 designed, 46 to be designed.
 
+## Changes (Contabilidad epic, 2 Dec 2026)
+
+- The 6 placeholder stories HU-CON-01…06 were detailed (same IDs and meaning) and HU-CON-07…35 were added right after them: 35 stories, all "Por diseñar". The product owner added taxes (IVA/IT/IUE), withholdings, fixed assets and payroll to the scope. Repo copy: [`backlog/accounting.md`](backlog/accounting.md); design notes with the Bolivian legal framework, data model and event → entry matrix: [`accounting/design-notes.md`](accounting/design-notes.md).
+- Pantallas: 39 provisional rows CN-01…CN-39 with no prototype or design links. Decisiones: #66–76.
+- Payroll (HU-CON-31…34) is P2 / "Por acordar": confirm with the client that it is in the contract (decision #76).
+- Summary after the change: 203 stories, 128 designed, 75 to be designed.
+
 ## Contents (v2)
 
 - 154 stories in 12 epics as of 3 Nov 2026 (Summary total), of which 7 are withdrawn (Inventory: HU-INV-14, 15, 19, 20, 23, 25, 26). 109 designed and 45 to be designed.

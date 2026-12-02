@@ -54,18 +54,16 @@ test.afterAll(async () => {
 test('Management sets a discount on a customer and the cashier invoices to them, to a final consumer and to a new customer', async ({ page }) => {
   await login(page);
 
-  // Management: a customer with the credit flag and a 10 % discount
-  await page.goto('/sales/customers');
-  await page.getByRole('button', { name: 'Nuevo cliente' }).first().click();
-  const form = page.getByRole('dialog');
-  await form.getByLabel('Número de documento').fill(MANAGED_NIT);
-  await form.getByLabel('Nombre o razón social').fill(`Minera E2E ${run}`);
-  await form.getByLabel('Descuento').click();
+  // Management: a customer with a 10 % discount, from the CRM form (the Ventas "Clientes" tab moved there, HU-CRM-06)
+  await page.goto('/crm/customers/new');
+  await page.locator('#customer-nit').fill(MANAGED_NIT);
+  await page.locator('#customer-name').fill(`Minera E2E ${run}`);
+  await page.locator('#customer-discount-type').click();
   await page.locator('li[role="option"]').filter({ hasText: 'Porcentaje' }).click();
-  await form.getByLabel('Porcentaje').fill('10');
-  await form.getByRole('button', { name: 'Crear cliente' }).click();
-  await expect(page.getByText(`Cliente creado: Minera E2E ${run}.`)).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Clientes' })).toContainText('10 % de descuento');
+  await page.locator('#customer-discount').fill('10');
+  await page.getByTestId('customer-save').click();
+  await expect(page).toHaveURL(/\/crm\/customers\/[0-9a-f-]{36}$/);
+  await expect(page.locator('main')).toContainText('10 %');
 
   // open the register (HU-VEN-01) and add a product (HU-VEN-02)
   await page.goto('/sales/cash-register/open');

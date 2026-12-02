@@ -62,6 +62,13 @@ export interface CustomerSummary {
   creditEnabled: boolean;
   discount: { type: CustomerDiscountType; value: string };
   status: 'ACTIVE' | 'INACTIVE';
+  /** `CL-001` (HU-CRM-06). */
+  code: string;
+  /** Credit conditions of the customer (HU-CRM-05); the POS shows them in the search rows. */
+  creditTermDays: number | null;
+  creditUntil: string | null;
+  /** The customer owes an overdue balance (HU-CRM-05). Only filled by the POS search. */
+  creditOverdue?: boolean;
 }
 
 /** The POS search: the best matches, a few of them. */

@@ -76,6 +76,14 @@ export class MailProcessor extends WorkerHost {
           [{ filename: `orden-de-compra-${p['number']}.pdf`, content: Buffer.from(p['pdfBase64'], 'base64'), contentType: 'application/pdf' }],
         );
         break;
+      case 'crm.activity.reminder':
+        // HU-CRM-10: the worker already wrote the day and the customer into the payload
+        await this.send(
+          p['email'],
+          `Actividad pendiente: ${p['type']} con ${p['customer']}`,
+          `<p>Hola ${escapeHtml(p['owner'])},</p><p>Tienes una actividad pendiente para el ${escapeHtml(p['day'])}: <strong>${escapeHtml(p['type'])}</strong> con ${escapeHtml(p['customer'])}.</p>${p['note'] ? `<p>${escapeHtml(p['note'])}</p>` : ''}`,
+        );
+        break;
       default:
         this.logger.warn(`Unknown mail job: ${job.name}`);
     }

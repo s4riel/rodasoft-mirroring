@@ -1,0 +1,106 @@
+<rs-page-header
+  title="Oportunidades"
+  description="Sigue cada venta posible por etapa. Arrastra una tarjeta para cambiarla de etapa."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button rsButton variant="secondary" type="button" data-testid="opportunities-export" [loading]="exporting()" (click)="export()">
+      <rs-icon name="export" [size]="16" /> Exportar
+    </button>
+    <button *rsCan="'crm.opportunities.manage'" rsButton variant="primary" type="button" data-testid="opportunities-new" (click)="newOpportunity()">
+      <rs-icon name="plus" [size]="16" /> Nueva oportunidad
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver las oportunidades" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <rs-filter-bar-products
+    inline
+    searchPlaceholder="Buscar por cliente o código"
+    searchLabel="Buscar oportunidades"
+    clearLabel="Limpiar"
+    [clearDisabled]="!hasFilters()"
+    [search]="search()"
+    (searchChange)="onSearch($event)"
+    (cleared)="clearAll()"
+  >
+    <div rsFilters class="filters">
+      <rs-select placeholder="Sector" ariaLabel="Sector" [options]="sectorOptions()" [value]="sectorId()" (valueChange)="setFilter('sector', $event)" />
+      <rs-select placeholder="Etapa" ariaLabel="Etapa" [options]="stageOptions" [value]="stage()" (valueChange)="setFilter('stage', $event)" />
+      <rs-select placeholder="Vendedor" ariaLabel="Vendedor" [options]="sellerOptions()" [value]="ownerId()" (valueChange)="setFilter('owner', $event)" />
+    </div>
+  </rs-filter-bar-products>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton-board" role="status" aria-busy="true" aria-label="Cargando oportunidades">
+        @for (i of skeletons; track i) {
+          <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las oportunidades" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (total() === 0 && !hasFilters()) {
+        <section class="state">
+          <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay oportunidades" description="Crea la primera desde una cotización o desde aquí.">
+            <button *rsCan="'crm.opportunities.manage'" rsButton variant="primary" type="button" (click)="newOpportunity()">Nueva oportunidad</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else {
+        @for (key of [renderKey()]; track key) {
+        <rs-kanban-board>
+          @for (column of columns(); track column.stage) {
+            <rs-kanban-column
+              [columnId]="column.stage"
+              [label]="stageLabel[column.stage]"
+              [count]="column.count"
+              [countLabel]="column.count + (column.count === 1 ? ' oportunidad' : ' oportunidades')"
+              [disabled]="!canManage()"
+              (moved)="onMoved($event)"
+            >
+              @for (card of column.items; track card.id) {
+                <rs-request-card
+                  cdkDrag
+                  [cdkDragData]="card.id"
+                  [cdkDragDisabled]="!canManage()"
+                  class="card"
+                  [kicker]="card.number"
+                  [title]="card.customerName"
+                  [description]="card.quoteNumber ? 'Cotización ' + card.quoteNumber : 'Sin cotización'"
+                  [detail]="'Cierre ' + formatDay(card.expectedCloseDate) + ' · ' + card.ownerName"
+                  [amount]="formatBs(card.amount)"
+                >
+                  <div slot="actions" class="card-actions">
+                    <rs-status-pill [status]="stagePill[card.stage]">{{ card.probability }} %</rs-status-pill>
+                    <span class="owner" [attr.title]="card.ownerName">{{ initials(card.ownerName) }}</span>
+                    <a class="open" [routerLink]="['/crm/opportunities', card.id]" [attr.aria-label]="'Abrir ' + card.number">{{ card.number }}</a>
+                    <rs-row-action [label]="'Acciones de ' + card.number" [items]="moveMenu(card)" (selected)="onCardAction(card, $event)" />
+                  </div>
+                </rs-request-card>
+              } @empty {
+                <p class="empty-column">Sin oportunidades</p>
+              }
+            </rs-kanban-column>
+          }
+        </rs-kanban-board>
+        }
+      }
+    }
+  }
+}
+
+<rs-lost-opportunity-dialog [open]="lostOpen()" (openChange)="lostOpenChange($event)" [label]="lostLabel()" [busy]="lostBusy()" (confirmed)="lost($event)" />
+<rs-toast-outlet closeLabel="Cerrar" />

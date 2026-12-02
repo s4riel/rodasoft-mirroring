@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   creditBalance,
   customerDiscountInputValid,
+  Decimal,
   laPazToday,
   normalizeNit,
   validateInvoiceDocument,
@@ -11,7 +12,6 @@ import {
   type CustomerListResponse,
   type CustomerSearchResponse,
   type CustomerSummary,
-  type SaleStatus,
   type SaveCustomerInput,
   type UpdateCustomerInput,
 } from '@rodasoft/domain';
@@ -20,6 +20,7 @@ import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import type { CreatePosCustomerDto } from './customers.dto';
+import { loadCreditBalances } from './customer-credit-balance';
 import { customerErrors } from './customers.errors';
 
 type CustomerRow = Prisma.CustomerGetPayload<object>;
@@ -40,8 +41,14 @@ export function toCustomerSummary(row: CustomerRow): CustomerSummary {
     creditEnabled: row.creditEnabled,
     discount: { type: row.discountType, value: row.discountValue.toFixed(2) },
     status: row.status,
+    code: row.code,
+    creditTermDays: row.creditTermDays,
+    creditUntil: row.creditUntil ? row.creditUntil.toISOString().slice(0, 10) : null,
   };
 }
+
+/** Term given to a customer that is enabled for credit through the old form, which has no term field (HU-CRM-05 sets the real one). */
+const DEFAULT_CREDIT_TERM_DAYS = 30;
 
 const isUniqueViolation = (err: unknown): boolean => err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
 
@@ -53,6 +60,8 @@ function auditSnapshot(row: CustomerRow) {
     documentNumber: row.documentNumber,
     complement: row.complement,
     creditEnabled: row.creditEnabled,
+    creditTermDays: row.creditTermDays,
+    creditUntil: row.creditUntil ? row.creditUntil.toISOString().slice(0, 10) : null,
     discountType: row.discountType,
     discountValue: row.discountValue.toFixed(2),
     status: row.status,
@@ -79,7 +88,14 @@ export class CustomersService {
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       take: SEARCH_LIMIT,
     });
-    return { items: rows.map(toCustomerSummary) };
+    const credit = rows.filter((row) => row.creditEnabled).map((row) => row.id);
+    const balances = credit.length ? await this.balancesFor(credit) : new Map<string, CustomerCreditBalance>();
+    return {
+      items: rows.map((row) => ({
+        ...toCustomerSummary(row),
+        creditOverdue: row.creditEnabled ? !Decimal.of(balances.get(row.id)?.overdue ?? '0').isZero() : false,
+      })),
+    };
   }
 
   /** Quick creation by a cashier: no discount and no credit (only Management sets those). */
@@ -110,28 +126,13 @@ export class CustomersService {
    */
   async creditBalance(id: string): Promise<CustomerCreditBalance> {
     await this.get(id);
-    const payments = await this.prisma.tenant.salePayment.findMany({
-      where: { method: 'CREDIT', sale: { customerId: id } },
-      select: { saleId: true, amount: true, dueDate: true, sale: { select: { status: true } } },
-    });
-    const returns = payments.length
-      ? await this.prisma.tenant.saleReturn.groupBy({
-          by: ['saleId'],
-          where: { saleId: { in: payments.map((payment) => payment.saleId) }, status: 'APPROVED' },
-          _sum: { total: true },
-        })
-      : [];
-    const returned = new Map(returns.map((row) => [row.saleId, (row._sum.total ?? new Prisma.Decimal(0)).toFixed(2)]));
-    return creditBalance(
-      id,
-      payments.map((payment) => ({
-        status: payment.sale.status as SaleStatus,
-        amount: payment.amount.toFixed(2),
-        dueDate: (payment.dueDate as Date).toISOString().slice(0, 10),
-        returned: returned.get(payment.saleId) ?? '0.00',
-      })),
-      laPazToday(new Date()),
-    );
+    const balances = await this.balancesFor([id]);
+    return balances.get(id) ?? creditBalance(id, [], laPazToday(new Date()));
+  }
+
+  /** The credit balance of several customers at once (the CRM list, the POS search); a customer without credit sales is not in the map. */
+  async balancesFor(customerIds: string[]): Promise<Map<string, CustomerCreditBalance>> {
+    return loadCreditBalances(this.prisma.tenant, customerIds, laPazToday(new Date()));
   }
 
   async get(id: string): Promise<CustomerSummary> {
@@ -145,7 +146,13 @@ export class CustomersService {
     try {
       return await this.prisma.tenant.$transaction(async (tx) => {
         const created = await tx.customer.create({
-          data: { ...data, companyId: this.companyId(), createdById: this.userId(), updatedById: this.userId() },
+          data: {
+            ...data,
+            ...this.creditTerms(data.creditEnabled, null),
+            companyId: this.companyId(),
+            createdById: this.userId(),
+            updatedById: this.userId(),
+          },
         });
         await this.audit.log(
           { action: 'sales.customer.create', entity: 'Customer', entityId: created.id, after: auditSnapshot(created) },
@@ -177,7 +184,10 @@ export class CustomersService {
           discountValue: input.discountValue ?? (input.discountType && input.discountType !== current.discountType ? '0' : current.discountValue.toFixed(2)),
           status: input.status ?? current.status,
         });
-        const updated = await tx.customer.update({ where: { id }, data: { ...data, updatedById: this.userId() } });
+        const updated = await tx.customer.update({
+          where: { id },
+          data: { ...data, ...this.creditTerms(data.creditEnabled, current), updatedById: this.userId() },
+        });
         await this.audit.log(
           {
             action: 'sales.customer.update',
@@ -224,6 +234,13 @@ export class CustomersService {
     };
   }
 
+  /** The old form only has the credit flag: keeps the term the customer already has, or gives the default one; no credit clears both. */
+  private creditTerms(creditEnabled: boolean, current: Pick<CustomerRow, 'creditEnabled' | 'creditTermDays' | 'creditUntil'> | null) {
+    if (!creditEnabled) return { creditTermDays: null, creditUntil: null };
+    if (current?.creditEnabled) return { creditTermDays: current.creditTermDays, creditUntil: current.creditUntil };
+    return { creditTermDays: DEFAULT_CREDIT_TERM_DAYS, creditUntil: null };
+  }
+
   private textFilter(q: string): Prisma.CustomerWhereInput {
     const text = q.trim();
     if (!text) return {};
@@ -234,6 +251,7 @@ export class CustomersService {
     return {
       OR: [
         { name: { contains: text, mode: 'insensitive' } },
+        { code: { contains: text, mode: 'insensitive' } },
         ...(looksLikeDocument ? [{ documentNumber: { startsWith: document } }] : []),
       ],
     };
