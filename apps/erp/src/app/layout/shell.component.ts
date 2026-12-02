@@ -52,9 +52,9 @@ import { ERP_NAV } from './navigation';
     </div>
   `,
   styles: `
-    :host { display: grid; grid-template-columns: var(--sidebar-width) 1fr; height: 100vh; }
-    .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; overflow: hidden; }
-    .content { overflow: auto; padding: var(--space-8); }
+    :host { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); height: 100vh; overflow: clip; }
+    .main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; overflow: clip; }
+    .content { position: relative; overflow: auto; padding: var(--space-8); }
     .content > * { max-width: var(--content-max); }
     .siat { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg-surface-2); }
     .actions { display: flex; align-items: center; gap: var(--space-2); }
