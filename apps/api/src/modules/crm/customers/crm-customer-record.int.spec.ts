@@ -56,8 +56,9 @@ describe('CRM customer record (integration, real Postgres)', () => {
 
     it('never leaves two primaries, whatever the order of parallel requests', async () => {
       const customer = await fx.newCustomer({ name: 'Minera' });
-      const created = await Promise.all(Array.from({ length: 5 }, (_, i) => manager().contacts.create(customer.id, contact({ name: `C${i}`, isPrimary: true }))));
-      expect(created).toHaveLength(5);
+      const created = await Promise.all(Array.from({ length: 3 }, (_, i) => manager().contacts.create(customer.id, contact({ name: `C${i}`, isPrimary: true }))));
+      // each waiting request holds a pool connection while it waits for the customer row lock: three is enough to race and fits the small pool of CI
+      expect(created).toHaveLength(3);
       expect(await state.base.customerContact.count({ where: { customerId: customer.id, isPrimary: true } })).toBe(1);
     });
 
