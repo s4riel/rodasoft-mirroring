@@ -1,0 +1,56 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="heading()" [(open)]="open">
+  <form id="account-form" class="body" novalidate (submit)="$event.preventDefault(); submit()">
+    @if (!editing()) {
+      <rs-field label="Cuenta superior" forId="account-parent">
+        <input rsInput id="account-parent" readonly [value]="parentText()" />
+      </rs-field>
+    }
+    <div class="row">
+      <rs-field label="Código" forId="account-code" required [hint]="maskHint() ? 'Formato ' + maskHint() : ''" [error]="codeError()">
+        <input
+          rsInput
+          id="account-code"
+          data-testid="account-code"
+          autocomplete="off"
+          inputmode="decimal"
+          [value]="form().code"
+          [disabled]="codeLocked()"
+          [invalid]="!!codeError()"
+          (input)="onCode($any($event.target).value)"
+        />
+      </rs-field>
+      <rs-field label="Tipo" forId="account-type">
+        <rs-select inputId="account-type" ariaLabel="Tipo" [options]="typeOptions" [value]="form().type" [disabled]="typeLocked()" (valueChange)="onType($event)" />
+      </rs-field>
+    </div>
+    <rs-field label="Nombre" forId="account-name" required [error]="nameError()">
+      <input rsInput id="account-name" data-testid="account-name" autocomplete="off" [attr.maxlength]="nameMax" [value]="form().name" [invalid]="!!nameError()" (input)="set('name', $any($event.target).value)" />
+    </rs-field>
+    <div class="row">
+      <rs-field label="Naturaleza" forId="account-nature">
+        <rs-select inputId="account-nature" ariaLabel="Naturaleza" [options]="natureOptions" [value]="form().nature" (valueChange)="$event && set('nature', $any($event))" />
+      </rs-field>
+      <rs-field label="Moneda" forId="account-currency">
+        <rs-select inputId="account-currency" ariaLabel="Moneda" [options]="currencyOptions" [value]="form().currency" (valueChange)="$event && set('currency', $any($event))" />
+      </rs-field>
+    </div>
+    <rs-field label="Flujo de efectivo" forId="account-flow">
+      <rs-select inputId="account-flow" ariaLabel="Flujo de efectivo" [options]="flowOptions" [value]="form().cashFlowClass" (valueChange)="$event && set('cashFlowClass', $any($event))" />
+    </rs-field>
+    <div class="switch">
+      <rs-switch inputId="account-party" [checked]="form().requiresParty" (checkedChange)="set('requiresParty', $event)" />
+      <label for="account-party">Exige tercero</label>
+    </div>
+    <div class="switch">
+      <rs-switch inputId="account-cost-center" [checked]="form().requiresCostCenter" (checkedChange)="set('requiresCostCenter', $event)" />
+      <label for="account-cost-center">Exige centro de costo</label>
+    </div>
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar la cuenta" role="alert" data-testid="account-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="open.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="account-form" data-testid="account-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">Guardar</button>
+  </div>
+</rs-modal>

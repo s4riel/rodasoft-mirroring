@@ -151,6 +151,36 @@ export const vatPeriodMachine = createMachine<VatPeriodStatus, VatPeriodEvent>({
   FILED: {},
 });
 
+// ── Accounting (HU-CON, docs/accounting/design-notes.md) ──
+
+export type AccountingPeriodStatus = 'OPEN' | 'CLOSED';
+export type AccountingPeriodEvent = 'close' | 'reopen';
+
+/** A month is open for postings until it is closed; reopening needs a reason and is audited (closing: HU-CON-06). */
+export const accountingPeriodMachine = createMachine<AccountingPeriodStatus, AccountingPeriodEvent>({
+  OPEN: { close: 'CLOSED' },
+  CLOSED: { reopen: 'OPEN' },
+});
+
+export type FiscalYearStatus = 'OPEN' | 'CLOSED';
+export type FiscalYearEvent = 'close' | 'reopen';
+
+export const fiscalYearMachine = createMachine<FiscalYearStatus, FiscalYearEvent>({
+  OPEN: { close: 'CLOSED' },
+  CLOSED: { reopen: 'OPEN' },
+});
+
+export type JournalEntryStatus = 'DRAFT' | 'POSTED' | 'REVERSED' | 'VOID';
+export type JournalEntryEvent = 'post' | 'void' | 'reverse';
+
+/** A posted entry is immutable: it can only be reversed by another entry. A draft is posted or voided. */
+export const journalEntryMachine = createMachine<JournalEntryStatus, JournalEntryEvent>({
+  DRAFT: { post: 'POSTED', void: 'VOID' },
+  POSTED: { reverse: 'REVERSED' },
+  REVERSED: {},
+  VOID: {},
+});
+
 // ── Sales and POS (HU-VEN-00, docs/sales/design-notes.md) ──
 
 /** A shift is closed by the cashier and then reviewed: approved, or observed when the count needs a follow-up. */

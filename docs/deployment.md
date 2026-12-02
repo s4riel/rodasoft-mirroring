@@ -110,6 +110,17 @@ Railway tiene 4 regiones: **US West (California), US East (Virginia), EU West (�
 
 El seed actual crea las empresas de ejemplo y al administrador con la contraseña por defecto `Rodalaser.2026`. **No uses eso en producción.** Define `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` fuertes, o crea un seed de producción aparte con los datos reales (NIT, sucursales, almacenes). Ejecútalo una vez, con `railway run` o desde una máquina con acceso a la base, y cambia la contraseña en el primer ingreso.
 
+### 3.5.1 Contabilidad: plan de cuentas inicial (HU-CON-01, 07, 08, 09)
+
+Las empresas nuevas reciben su plan de cuentas boliviano, la gestión vigente, un centro de costo por sucursal y las cuentas por operación al crearse con el seed. Las empresas que ya existen antes de este módulo necesitan correr **una vez** el relleno, que es idempotente (si ya tienen plan de cuentas o gestión no los toca, y solo crea lo que falta):
+
+```
+pnpm accounting:provision            # base de datos del entorno actual
+pnpm staging:accounting:provision    # base de staging
+```
+
+Después de la migración `20261202120000_accounting_foundations` hay que volver a correr el seed de roles (`pnpm db:seed` en desarrollo) para que los roles reciban los permisos `accounting.accounts.*` y `accounting.settings.manage`.
+
 ### 3.6 Respaldos
 
 Railway tiene funciones de respaldos y recuperación a un punto en el tiempo (páginas *Backups* y *Point-in-Time Recovery* de su documentación); **[VERIFICAR]** qué plan las incluye y su retención. Aparte, mantén un `pg_dump` diario hacia un almacenamiento externo (Cloudflare R2 o S3) y **prueba la restauración cada mes** (el contrato lo exige). Los scripts `infra/scripts/backup-offsite.sh` y `restore.sh` sirven de base.

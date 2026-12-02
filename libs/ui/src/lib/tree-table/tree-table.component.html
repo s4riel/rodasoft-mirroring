@@ -1,0 +1,80 @@
+<div class="scroll">
+  <table role="treegrid" [attr.aria-label]="tableLabel() || null">
+    <thead>
+      <tr>
+        @for (column of columns(); track column.key) {
+          <th scope="col" [class.num]="isRight(column)" [style.width]="column.width">{{ column.label }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (node of visible(); track node.id) {
+        <tr
+          [class.parent]="node.hasChildren"
+          [class.dimmed]="node.dimmed"
+          [attr.aria-level]="node.depth + 1"
+          [attr.aria-expanded]="node.hasChildren ? node.expanded : null"
+          [attr.aria-setsize]="node.setSize"
+          [attr.aria-posinset]="node.posInSet"
+          [attr.data-id]="node.id"
+          [attr.tabindex]="node.id === tabStopId() ? 0 : -1"
+          (focusin)="onFocusIn(node)"
+          (keydown)="onRowKey($event, node)"
+        >
+          @for (column of columns(); track column.key) {
+            <td [class.num]="isRight(column)" [class.code]="column.type === 'code'" [class.tree]="column.key === firstKey()">
+              @if (column.key === firstKey()) {
+                <span class="indent" [style.--_depth]="node.depth">
+                  @if (node.hasChildren) {
+                    <button
+                      type="button"
+                      class="toggle"
+                      tabindex="-1"
+                      [attr.aria-label]="(node.expanded ? collapseLabel() : expandLabel()) + ' ' + (node.label ?? node.id)"
+                      (click)="toggle(node)"
+                      (keydown)="onKey($event, node)"
+                    >
+                      <rs-icon [name]="node.expanded ? 'chevron-down' : 'chevron-right'" [size]="16" />
+                    </button>
+                  } @else {
+                    <span class="spacer"></span>
+                  }
+                  <span class="content">
+                    <ng-container *ngTemplateOutlet="cell; context: { $implicit: node, column: column }" />
+                  </span>
+                </span>
+              } @else {
+                <ng-container *ngTemplateOutlet="cell; context: { $implicit: node, column: column }" />
+              }
+            </td>
+          }
+        </tr>
+      } @empty {
+        @if (emptyLabel()) {
+          <tr>
+            <td class="empty" [attr.colspan]="columns().length">{{ emptyLabel() }}</td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+<div class="footer"><ng-content select="[slot=footer]" /></div>
+
+<ng-template #cell let-node let-column="column">
+  @switch (column.type ?? 'text') {
+    @case ('custom') {
+      @if (templateOf(column.key); as template) {
+        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: node }" />
+      }
+    }
+    @case ('status') {
+      @if (statusOf(node.cells[column.key]); as s) {
+        <rs-status-pill [status]="s.status" [icon]="s.icon ?? null" [tooltip]="s.tooltip">{{ s.label }}</rs-status-pill>
+      }
+    }
+    @default {
+      {{ textOf(node.cells[column.key]) }}
+    }
+  }
+</ng-template>

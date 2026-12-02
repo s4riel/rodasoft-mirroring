@@ -25,3 +25,6 @@ export * from './numpad/numpad.component';
 export * from './receipt/receipt.component';
 export * from './qr-code/qr-code.component';
 export * from './request-card/request-card.component';
+export * from './tree-table/tree-table.component';
+export * from './tree-table/tree-table-cell.directive';
+export * from './account-picker/account-picker.component';

@@ -1,0 +1,127 @@
+<rs-page-header
+  title="Plan de cuentas"
+  description="Las cuentas contables de tu empresa, ordenadas por nivel."
+  type="list-import"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'accounting.accounts.manage'" rsButton variant="secondary" type="button" data-testid="accounts-import" (click)="importOpen.set(true)">
+      <rs-icon name="import" [size]="16" /> Importar
+    </button>
+    <button *rsCan="'accounting.accounts.view'" rsButton variant="secondary" type="button" data-testid="accounts-export" [loading]="exporting()" (click)="export()">
+      <rs-icon name="export" [size]="16" /> Exportar
+    </button>
+    <button *rsCan="'accounting.accounts.manage'" rsButton variant="primary" type="button" data-testid="accounts-new" (click)="openNew()">
+      <rs-icon name="plus" [size]="16" /> Nueva cuenta
+    </button>
+  </div>
+</rs-page-header>
+
+@if (maskConflicts() > 0) {
+  <rs-note type="warning" data-testid="mask-conflicts">
+    {{ maskConflicts() === 1 ? '1 cuenta no cumple' : maskConflicts() + ' cuentas no cumplen' }} el formato de código configurado ({{ maskHint() }}).
+  </rs-note>
+}
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el plan de cuentas" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <rs-filter-bar-products
+    inline
+    searchPlaceholder="Buscar por código o nombre"
+    searchLabel="Buscar cuentas"
+    clearLabel="Limpiar"
+    [clearDisabled]="!hasFilters()"
+    [search]="searchText()"
+    (searchChange)="onSearch($event)"
+    (cleared)="clearAll()"
+  >
+    <div rsFilters class="filters">
+      <rs-select placeholder="Estado" ariaLabel="Estado" [options]="statusOptions" [value]="statusFilter()" (valueChange)="setStatus($event)" />
+      <rs-select placeholder="Imputables" ariaLabel="Imputables" [options]="postableOptions" [value]="postableFilter()" (valueChange)="setPostable($event)" />
+    </div>
+  </rs-filter-bar-products>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el plan de cuentas">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el plan de cuentas" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (empty() && !hasFilters()) {
+        <section class="state">
+          <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay cuentas" description="Crea tu primera cuenta o importa tu plan de cuentas desde Excel." [showAction]="false">
+            <button *rsCan="'accounting.accounts.manage'" rsButton variant="primary" type="button" (click)="openNew()">Nueva cuenta</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else if (empty()) {
+        <section class="state">
+          <rs-empty-state-illustrated illustration="no-results" heading="No encontramos cuentas" description="Prueba con otro código, nombre o filtro.">
+            <button rsButton variant="secondary" type="button" (click)="clearAll()">Limpiar filtros</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else {
+        <div class="tree-actions">
+          <button rsButton variant="ghost" type="button" data-testid="accounts-expand" (click)="expandAll()">Expandir todo</button>
+          <button rsButton variant="ghost" type="button" data-testid="accounts-collapse" (click)="collapseAll()">Contraer todo</button>
+        </div>
+        <rs-tree-table
+          tableLabel="Plan de cuentas"
+          emptyLabel="No hay cuentas."
+          expandLabel="Expandir"
+          collapseLabel="Contraer"
+          treeColumn="code"
+          [columns]="columns"
+          [rows]="treeRows()"
+          [(expanded)]="expanded"
+        >
+          <ng-template rsTreeCell="actions" let-row>
+            @if (itemOf(row.id); as item) {
+              <rs-row-action *rsCan="'accounting.accounts.manage'" [label]="'Acciones de la cuenta ' + item.code" [items]="menuFor(item)" (selected)="onAction(item, $event)" />
+            }
+          </ng-template>
+        </rs-tree-table>
+      }
+    }
+  }
+}
+
+<rs-modal variant="confirmation" size="default" closeLabel="Cerrar" [heading]="confirmKind() === 'delete' ? 'Eliminar cuenta' : 'Desactivar cuenta'" [(open)]="confirmOpen">
+  <p>
+    @if (confirmKind() === 'delete') {
+      Se eliminará la cuenta {{ confirmTarget()?.code }} · {{ confirmTarget()?.name }}. No se puede deshacer.
+    } @else {
+      La cuenta {{ confirmTarget()?.code }} · {{ confirmTarget()?.name }} conserva sus asientos, pero ya no se podrá usar en asientos nuevos.
+    }
+  </p>
+  @if (confirmError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="accounts-confirm-error">{{ message }}</rs-note>
+  }
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="working()" (click)="confirmOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="accounts-confirm" [loading]="working()" (click)="confirm()">
+      {{ confirmKind() === 'delete' ? 'Eliminar' : 'Desactivar' }}
+    </button>
+  </div>
+</rs-modal>
+
+<rs-account-form-dialog [(open)]="formOpen" [account]="formAccount()" [parent]="formParent()" [codeMask]="codeMask()" [maskHint]="maskHint()" (saved)="onSaved($event)" />
+<rs-import-accounts-dialog [(open)]="importOpen" (imported)="onImported()" />
+

@@ -13,6 +13,7 @@ import { hash } from 'argon2';
 
 import { seedAdminMembership, seedCompany, seedPermissions, type SeedCompany } from './seed-base';
 import { seedCatalog } from './seed-catalog';
+import { seedAccounting } from './seed-accounting';
 import { seedCrm } from './seed-crm';
 import { seedPurchaseBook } from './seed-purchase-book';
 import { seedPurchasing } from './seed-purchasing';
@@ -69,6 +70,8 @@ async function main() {
     if (c.slug === 'rodalaser') await seedPurchasing(prisma, company.id, admin.id);
     // demo CRM: sectors, customers, contacts, opportunities, activities and segments (HU-CRM-01…12)
     if (c.slug === 'rodalaser') await seedCrm(prisma, company, admin);
+    // the payment accounts of the purchasing demo get their default bank account (HU-CON-09); the rest was provisioned with the company
+    if (c.slug === 'rodalaser') await seedAccounting(prisma, company.id);
     await seedAdminMembership(prisma, company, admin);
   }
 

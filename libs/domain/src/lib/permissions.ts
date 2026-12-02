@@ -92,6 +92,9 @@ export const PERMISSIONS = {
   'accounting.entries.create': 'Registrar asientos manuales',
   'accounting.banks.reconcile': 'Conciliar bancos',
   'accounting.closings.manage': 'Cerrar períodos contables',
+  'accounting.accounts.view': 'Ver plan de cuentas',
+  'accounting.accounts.manage': 'Gestionar plan de cuentas',
+  'accounting.settings.manage': 'Configuración contable',
 
   // Store and reports
   'store.orders.manage': 'Gestionar pedidos en línea',

@@ -1,0 +1,66 @@
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando las cuentas por operación">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row">
+          <rs-skeleton shape="text" width="20%" height="var(--space-4)" />
+          <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+        </div>
+      }
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver las cuentas por operación" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las cuentas por operación" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    <div class="stack">
+      @if (missing() > 0) {
+        <rs-note type="warning" title="Faltan cuentas" data-testid="mappings-missing">
+          {{ missing() === 1 ? 'Una operación no tiene cuenta' : missing() + ' operaciones no tienen cuenta' }}: los asientos automáticos no podrán contabilizarse hasta que la elijas.
+        </rs-note>
+      }
+      @for (table of tables(); track table.group) {
+        <section class="stack">
+          <h2 class="group-title">{{ table.label }}</h2>
+          <rs-doc-table size="md" [tableLabel]="table.label" [columns]="columns" [rows]="table.rows">
+            <ng-template rsDocCell="account" let-row>
+              @if (itemOf(table.group, row.id); as item) {
+                <div class="picker-cell">
+                  <rs-account-picker
+                    placeholder="Elige una cuenta"
+                    searchPlaceholder="Buscar por código o nombre"
+                    emptyLabel="No hay cuentas que coincidan."
+                    [ariaLabel]="'Cuenta de ' + item.label"
+                    [accounts]="accounts()"
+                    [disabled]="saving() === item.role"
+                    [ngModel]="item.accountId"
+                    (ngModelChange)="onPick(item, $event)"
+                  />
+                </div>
+              }
+            </ng-template>
+            <ng-template rsDocCell="state" let-row>
+              @if (itemOf(table.group, row.id); as item) {
+                @if (item.accountId) {
+                  <rs-status-pill status="success">Configurada</rs-status-pill>
+                } @else {
+                  <rs-status-pill status="warning">Sin cuenta</rs-status-pill>
+                }
+              }
+            </ng-template>
+          </rs-doc-table>
+        </section>
+      }
+    </div>
+  }
+}
+

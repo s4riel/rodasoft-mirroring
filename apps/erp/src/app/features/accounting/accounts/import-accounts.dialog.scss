@@ -1,0 +1,22 @@
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.subtitle {
+  margin: 0;
+  color: var(--text-muted);
+}
+.template {
+  align-self: flex-start;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card-sm), 1fr));
+  gap: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

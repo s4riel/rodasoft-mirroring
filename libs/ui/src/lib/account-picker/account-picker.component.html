@@ -1,0 +1,61 @@
+<div class="control" [class.invalid]="invalid()" [class.disabled]="isDisabled()">
+  <input
+    #field
+    type="text"
+    class="field"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    aria-haspopup="listbox"
+    [attr.id]="inputId()"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="listId"
+    [attr.aria-activedescendant]="open() && results().length > 0 ? optionId(activeIndex()) : null"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-invalid]="invalid() ? 'true' : null"
+    [attr.placeholder]="shownPlaceholder() || null"
+    [disabled]="isDisabled()"
+    [value]="shownText()"
+    (focus)="onFocus()"
+    (click)="show()"
+    (input)="onInput($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+  />
+  <rs-icon class="chevron" name="chevron-down" [size]="16" />
+</div>
+@if (clearLabel() && selected() && !isDisabled()) {
+  <button type="button" class="clear" [attr.aria-label]="clearLabel()" (click)="clear($event)">
+    <rs-icon name="close" [size]="16" />
+  </button>
+}
+@if (open()) {
+  <div class="menu" [style]="menuStyle()">
+    <ul class="list" role="listbox" [id]="listId" [attr.aria-label]="ariaLabel() || null">
+      @for (account of results(); track account.id; let i = $index) {
+        <!-- options are driven from the input through aria-activedescendant, so they are not focusable -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+        <li
+          role="option"
+          class="option"
+          [id]="optionId(i)"
+          [class.active]="i === activeIndex()"
+          [class.selected]="account.id === value()"
+          [class.muted]="account.postable === false || account.inactive"
+          [attr.aria-selected]="account.id === value()"
+          [attr.aria-disabled]="account.postable === false || account.inactive ? true : null"
+          (mousedown)="$event.preventDefault()"
+          (mouseenter)="activeIndex.set(i)"
+          (click)="choose(i)"
+        >
+          <span class="code">{{ account.code }}</span>&ngsp;<span class="name">{{ account.name }}</span>
+          @if (account.id === value()) {
+            <rs-icon name="check" [size]="16" />
+          }
+        </li>
+      }
+    </ul>
+    @if (results().length === 0) {
+      <p class="empty" role="status">{{ emptyLabel() }}</p>
+    }
+  </div>
+}

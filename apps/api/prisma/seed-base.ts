@@ -4,6 +4,7 @@
  * `seed-staging.ts` (local staging).
  */
 import type { BrandMode, Company, PrismaClient, User } from '@prisma/client';
+import { seedAccounting } from './seed-accounting';
 import { seedCustomerSectors } from './seed-crm';
 import { COMPANY_SETTING_DEFAULTS, DEFAULT_ROLES, PERMISSIONS, type Permission } from '@rodasoft/domain';
 
@@ -131,6 +132,11 @@ export async function seedCompany(prisma: PrismaClient, c: SeedCompany): Promise
     'crm.stageProbabilities',
     'crm.reminderChannels',
     'crm.opportunitySuggestThreshold',
+    'accounting.fiscalYearEnd',
+    'accounting.accountCodeMask',
+    'accounting.posPostingMode',
+    'accounting.closeRequiresVatPeriod',
+    'accounting.inflationAdjustment',
   ] as const) {
     await prisma.companySetting.upsert({
       where: { companyId_key: { companyId: company.id, key } },
@@ -141,6 +147,9 @@ export async function seedCompany(prisma: PrismaClient, c: SeedCompany): Promise
 
   // the customer sectors every company starts with (decision #63)
   await seedCustomerSectors(prisma, company.id);
+
+  // the chart of accounts, the current fiscal year, the cost centers and the default mappings (HU-CON-07, 09)
+  await seedAccounting(prisma, company.id);
 
   return company;
 }
