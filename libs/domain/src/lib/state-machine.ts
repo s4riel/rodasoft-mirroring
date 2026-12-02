@@ -379,3 +379,28 @@ export const importFileMachine = createMachine<ImportFileMachineStatus, ImportFi
   CLOSED: {},
   CANCELLED: {},
 });
+
+// ── Opportunity (HU-CRM-02, 09) ──
+
+export type OpportunityMachineStage = 'PROSPECT' | 'QUOTED' | 'NEGOTIATION' | 'WON' | 'LOST';
+export type OpportunityEvent =
+  | 'toProspect'
+  | 'toQuoted'
+  | 'toNegotiation'
+  | 'win'
+  | 'lose'
+  | 'reopenProspect'
+  | 'reopenQuoted'
+  | 'reopenNegotiation';
+
+/**
+ * Open stages move freely (also backwards) and any open stage can be won or lost. A won or lost opportunity can only be reopened, back to
+ * an open stage: the service picks the one it had before closing (`lastOpenStage`, see `reopenEvent` in `crm.ts`).
+ */
+export const opportunityMachine = createMachine<OpportunityMachineStage, OpportunityEvent>({
+  PROSPECT: { toQuoted: 'QUOTED', toNegotiation: 'NEGOTIATION', win: 'WON', lose: 'LOST' },
+  QUOTED: { toProspect: 'PROSPECT', toNegotiation: 'NEGOTIATION', win: 'WON', lose: 'LOST' },
+  NEGOTIATION: { toProspect: 'PROSPECT', toQuoted: 'QUOTED', win: 'WON', lose: 'LOST' },
+  WON: { reopenProspect: 'PROSPECT', reopenQuoted: 'QUOTED', reopenNegotiation: 'NEGOTIATION' },
+  LOST: { reopenProspect: 'PROSPECT', reopenQuoted: 'QUOTED', reopenNegotiation: 'NEGOTIATION' },
+});

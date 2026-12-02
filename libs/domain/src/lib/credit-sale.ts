@@ -8,7 +8,7 @@ import { addDaysToDay } from './sales-documents';
 /** Longest term a credit sale may carry: a year. */
 export const CREDIT_MAX_TERM_DAYS = 365;
 
-export type CreditIneligibleReason = 'CUSTOMER_REQUIRED' | 'CREDIT_NOT_ENABLED' | 'NIT_REQUIRED';
+export type CreditIneligibleReason = 'CUSTOMER_REQUIRED' | 'CREDIT_NOT_ENABLED' | 'NIT_REQUIRED' | 'CREDIT_EXPIRED' | 'CREDIT_OVERDUE';
 
 export type CreditEligibility = { ok: true } | { ok: false; reason: CreditIneligibleReason };
 
@@ -16,13 +16,27 @@ export type CreditEligibility = { ok: true } | { ok: false; reason: CreditInelig
 export interface CreditCustomer {
   creditEnabled: boolean;
   documentType: number;
+  /** The last day of a credit "Fecha personalizada" (HU-CRM-05); null when the credit has a term in days. */
+  creditUntil?: string | null;
 }
 
-/** Credit needs a customer (not a final consumer), the flag on, and a NIT as the document. */
-export function creditEligibility(customer: CreditCustomer | null | undefined): CreditEligibility {
+/** What the POS knows besides the customer (HU-CRM-05): today (La Paz), whether the customer owes an overdue balance, and the setting. */
+export interface CreditEligibilityContext {
+  today?: string;
+  hasOverdueBalance?: boolean;
+  blockWhenOverdue?: boolean;
+}
+
+/**
+ * Credit needs a customer (not a final consumer), the flag on, and a NIT as the document. With a context it also refuses a credit
+ * whose limit date has passed (`CREDIT_EXPIRED`) and, when the company blocks it, a customer with an overdue balance (`CREDIT_OVERDUE`).
+ */
+export function creditEligibility(customer: CreditCustomer | null | undefined, context: CreditEligibilityContext = {}): CreditEligibility {
   if (!customer) return { ok: false, reason: 'CUSTOMER_REQUIRED' };
   if (!customer.creditEnabled) return { ok: false, reason: 'CREDIT_NOT_ENABLED' };
   if (customer.documentType !== IdentityDocumentType.NIT) return { ok: false, reason: 'NIT_REQUIRED' };
+  if (customer.creditUntil && context.today && customer.creditUntil <= context.today) return { ok: false, reason: 'CREDIT_EXPIRED' };
+  if (context.blockWhenOverdue && context.hasOverdueBalance) return { ok: false, reason: 'CREDIT_OVERDUE' };
   return { ok: true };
 }
 
@@ -44,4 +58,6 @@ export interface PosCreditInfo {
   reason: CreditIneligibleReason | null;
   /** The terms (days) of `sales.creditTermDays`; the screen adds "Otro". */
   termOptions: number[];
+  /** The term of the customer (days, or the days left to its limit date) the screen preselects; null when it has none (HU-CRM-05). */
+  defaultTermDays: number | null;
 }

@@ -51,7 +51,8 @@ export type OutboxType =
   | 'goods-receipt.confirmed'
   | 'purchase-invoice.registered'
   | 'supplier-payment.paid'
-  | 'import-file.confirmed';
+  | 'import-file.confirmed'
+  | 'crm.activity.reminder';
 
 type Tx = Prisma.TransactionClient | PrismaService | TenantTransaction;
 

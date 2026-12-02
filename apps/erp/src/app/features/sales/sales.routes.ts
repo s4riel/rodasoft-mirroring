@@ -40,7 +40,6 @@ const BUILT_TABS: Record<string, Pick<Route, 'loadComponent' | 'children'>> = {
       { path: ':id', title: 'Devolución · ERP', loadComponent: () => import('./returns/return-detail.page').then((m) => m.ReturnDetailPage) },
     ],
   },
-  customers: { loadComponent: () => import('./customers/customers.page').then((m) => m.CustomersPage) },
   prices: {
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./prices/price-list.page').then((m) => m.PriceListPage) },
@@ -101,6 +100,7 @@ export const SALES_ROUTES: Route[] = [
   {
     path: '',
     loadComponent: () => import('./sales-layout.page').then((m) => m.SalesLayoutPage),
-    children: [{ path: '', pathMatch: 'full', redirectTo: salesHomeRedirect }, ...tabRoutes],
+    // customers live in the CRM now (HU-CRM-01): an old bookmark or link to the Ventas tab lands on the CRM list
+    children: [{ path: '', pathMatch: 'full', redirectTo: salesHomeRedirect }, { path: 'customers', pathMatch: 'full', redirectTo: '/crm/customers' }, ...tabRoutes],
   },
 ];

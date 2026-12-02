@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { creditDueDate, Decimal, formatDayShort, laPazToday, validateCreditTerm, type PosCreditInfo } from '@rodasoft/domain';
 import { FieldComponent, FilterChipComponent, InputDirective, InputGroupComponent, NumericInputDirective } from '@rodasoft/ui';
 
@@ -33,6 +33,22 @@ export class PosCreditPanel {
 
   protected readonly choice = signal<TermChoice>(null);
   protected readonly otherText = signal('');
+
+  constructor() {
+    // the term of the customer (days, or the days left to its limit date) comes preselected (HU-CRM-05); the cashier can still change it
+    effect(() => {
+      const proposed = this.info().defaultTermDays;
+      const options = this.info().termOptions;
+      untracked(() => {
+        if (proposed === null || proposed === undefined) return;
+        if (options.includes(proposed)) this.choice.set(proposed);
+        else {
+          this.choice.set('other');
+          this.otherText.set(String(proposed));
+        }
+      });
+    });
+  }
 
   /** The term in days, or `null` while none is picked or the typed one is not valid. */
   readonly termDays = computed<number | null>(() => {

@@ -28,6 +28,8 @@ const quote = (over: Partial<QuoteDetail> = {}): QuoteDetail => ({
   lines: [{ id: 'l1', productId: 'p1', sku: 'S1', code: 'ABC-1', name: 'Rodamiento', quantity: 2, unitPrice: '100.00', lineTotal: '200.00', available: 5, spec: { measures: { innerDiameter: '25', outerDiameter: '52', width: '15' }, category: 'Rodamientos', subcategory: 'Rígidos de bolas', details: ['Sello: 2RS'] } }],
   order: null,
   convertible: true,
+  opportunity: null,
+  suggestOpportunity: false,
   customerEmail: 'ana@demo.test',
   customerPhone: '70000000',
   company: 'RODALASER',

@@ -18,6 +18,8 @@ export * from './file-item/file-item.component';
 export * from './pos-result-row/pos-result-row.component';
 export * from './pos-cart-line/pos-cart-line.component';
 export * from './drag-handle/drag-handle.component';
+export * from './kanban/kanban-board.component';
+export * from './kanban/kanban-column.component';
 export * from './pos-customer/pos-customer.component';
 export * from './numpad/numpad.component';
 export * from './receipt/receipt.component';

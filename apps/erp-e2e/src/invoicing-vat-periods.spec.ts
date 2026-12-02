@@ -21,7 +21,7 @@ const label = (period: string) => {
 const current = currentVatBookPeriod(new Date());
 const last = previousVatPeriod(current);
 let companyId = '';
-let insertedPeriods: string[] = [];
+const insertedPeriods: string[] = [];
 
 test.beforeAll(async () => {
   companyId = (await prisma.company.findFirstOrThrow({ where: { slug: 'rodalaser' }, select: { id: true } })).id;

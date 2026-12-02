@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { creditDueDate, formatDayShort, laPazToday, type PosCreditInfo } from '@rodasoft/domain';
 import { PosCreditPanel } from './pos-credit-panel';
 
-const info: PosCreditInfo = { available: true, reason: null, termOptions: [5, 15, 30] };
+const info: PosCreditInfo = { available: true, reason: null, termOptions: [5, 15, 30], defaultTermDays: null };
 
 describe('PosCreditPanel', () => {
   function render(over: { busy?: boolean; info?: PosCreditInfo } = {}) {

@@ -89,14 +89,41 @@ Sending a purchase order to approval creates a generic `ApprovalRequest` of type
 
 ## CRM (HU-CRM)
 
-Same rule: parameterize in the per-company settings with the default below. Questions added to the Sheet on 24 Nov 2026 while detailing the CRM stories (no Figma design yet).
+Same rule: parameterize in the per-company settings with the default below. Questions added to the Sheet on 24 Nov 2026 while detailing the CRM stories. Defaults below are the ones the build uses (they follow the CRM Figma frames where those differ from the first proposal).
 
 | No. | Question | Stories | Default value meanwhile |
 | --- | -------- | ------- | ----------------------- |
-| 61 | Sales pipeline stages | CRM-02, CRM-09 | `crm.opportunityStages` = `NEW`, `QUALIFIED`, `QUOTED`, `NEGOTIATION`, `WON`, `LOST` ("Nuevo", "Calificado", "Cotizado", "Negociación", "Ganado", "Perdido"); the last two are terminal states of `opportunityMachine` |
-| 62 | Does each seller see only their own customers and opportunities, or all | CRM-01, CRM-02, CRM-08 | `crm.visibility` = `ALL`; with `OWN`, users without `crm.customers.viewAll` only see records where they are the assigned seller |
-| 63 | Fields used to segment; the list of sectors | CRM-04, CRM-06 | Rules on sector, city, brand bought, purchase frequency and days since last purchase. Sectors are a per-company catalog seeded with "Minería", "Transporte / flotas", "Industria", "Agro", "Construcción", "Taller", "Otro" |
-| 64 | Are campaigns sent from the system or only exported | CRM-11 | Export only (Excel); no sending in v1 |
-| 65 | Activity reminders only in the ERP or also by e-mail | CRM-10 | `crm.reminderChannels` = `['IN_APP']`; e-mail goes through the outbox when enabled |
+| 61 | Sales pipeline stages | CRM-02, CRM-09 | **From the Figma frames:** `crm.opportunityStages` = `PROSPECT`, `QUOTED`, `NEGOTIATION` ("Prospecto", "Cotizado", "Negociación"), plus `WON` / `LOST` ("Ganada", "Perdida") that always show; there is no "Calificado". Open stages move freely, also backwards; a closed one is reopened to the last open stage it had. Win probability per stage is the setting `crm.stageProbabilities` (`PROSPECT` 10, `QUOTED` 30, `NEGOTIATION` 60; won 100, lost 0) |
+| 62 | Does each seller see only their own customers and opportunities, or all | CRM-01, CRM-02, CRM-08 | `crm.visibility` = `ALL`; with `OWN`, users without `crm.customers.view-all` only see the customers assigned to them and the opportunities they own. Activities are always the seller's own unless `crm.activities.view-all` |
+| 63 | Fields used to segment; the list of sectors | CRM-04, CRM-06 | **From the Figma frames:** rules on sector, days since the last purchase, minimum discount %, credit term and assigned seller (no city, brand or frequency rules, no manual members). Sectors are a per-company catalog seeded with "Minería", "Transporte / flotas", "Industria", "Agro", "Construcción", "Taller", "Otro" |
+| 64 | Are campaigns sent from the system or only exported | CRM-11 | Export only: Excel, CSV, "Chats de WhatsApp uno por uno" (`wa.me` links the person opens) and Correo (a `mailto:` with BCC, or the addresses copied when there are too many); no sending in v1 |
+| 65 | Activity reminders only in the ERP or also by e-mail | CRM-10 | `crm.reminderChannels` = `['IN_APP']`: a count badge on the CRM menu item and the "Seguimiento" tab, and one toast per person and day; with `EMAIL` the hourly job of the worker also writes a `crm.activity.reminder` outbox event once per due activity |
 
 Decision #53 still holds: credit is a yes/no flag with no amount limit, so HU-CRM-05 is "credit conditions" (flag + default term), not credit limits.
+
+Credit conditions (HU-CRM-05), decided while planning on 24 Nov 2026 and replacing the first proposal of #53 for the CRM:
+
+| No. | Question | Stories | Default value meanwhile |
+| --- | -------- | ------- | ----------------------- |
+| 53 | Credit sales: terms and who defines them | CRM-05, CRM-06, VEN-34 | Credit stays a yes/no flag with no amount limit, now with a **term on the customer**: `Contado`, a number of days (the company's `sales.creditTermDays`, 1 to 365) or "Fecha personalizada" (a limit date, shown "Hasta dd/mm/aaaa"). Management (`crm.credit.approve`) edits it **directly**, with a required "Motivo del cambio", audited with before and after; there is no request or approval flow. The POS proposes the term (the days left until the limit date) and refuses credit when the limit date has passed (`CREDIT_EXPIRED`) |
+| — | Credit to a customer with an overdue balance | CRM-05, VEN-34 | Refused by the POS (`CREDIT_OVERDUE`) while `sales.blockCreditWhenOverdue` is `true` (default); the customer can still buy in cash. No per-sale override by Management |
+| — | Customers with credit before the CRM | CRM-05 | The migration gives them a 30-day term (they had the flag but no term) |
+| — | Quote total that suggests an opportunity | CRM-09 | `crm.opportunitySuggestThreshold` = `1500` (Bs): a quote above it that no opportunity carries shows "Crear oportunidad" |
+
+## Accounting (HU-CON)
+
+Same rule: parameterize in the per-company settings with the default below. Questions added to the Sheet on 2 Dec 2026 while detailing the accounting stories. Answered by the product owner on 2 Dec 2026: a seeded standard Bolivian chart **plus** import of the accountant's chart; scope includes taxes, withholdings, fixed assets and payroll; UFV adjustment optional and off. Legal rates are to be confirmed by the company's accountant (see `docs/accounting/design-notes.md`).
+
+| No. | Question | Stories | Default value meanwhile |
+| --- | -------- | ------- | ----------------------- |
+| 66 | One entry per POS sale or one summary per day and branch | CON-02 | `accounting.posPostingMode` = `PER_DOCUMENT` (`DAILY_SUMMARY` available) |
+| 67 | Perpetual or periodic inventory | CON-02 | Perpetual, weighted average cost (already in Inventory / Purchasing) |
+| 68 | Are the cost centers the branches | CON-09, CON-20 | Yes: one cost center per branch, more can be added |
+| 69 | Does the monthly close require the VAT period to be closed | CON-06 | No, warning only (`accounting.closeRequiresVatPeriod` = `false`) |
+| 70 | What happens to an event dated in a closed month | CON-02, CON-06 | It waits in "En espera"; a person reopens the month or dismisses it |
+| 71 | Voucher numbering | CON-11 | Per type and fiscal year, gap-free, assigned when posting (`I-2026-0001`, `E-…`, `T-…`) |
+| 72 | Do manual vouchers need approval above an amount | CON-10 | No (`accounting.manualEntryApprovalThreshold` = `null`) |
+| 73 | Statement layout of each bank (BNB, BCP, Mercantil Santa Cruz, Unión, BISA, Ganadero, Económico) | CON-17 | Generic Excel/CSV template with column mapping |
+| 74 | Payroll rates and minimum wage per year | CON-32, CON-33 | The current ones, as dated settings, validated by the accountant before use |
+| 75 | Inflation adjustment (UFV / AITB) | CON-23 | **Answered 2 Dec:** optional, off (`accounting.inflationAdjustment` = `false`, suspended by CTNAC 03/2020) |
+| 76 | Payroll inside Accounting or a separate HR module; is it in the contract | CON-31…34 | Inside Accounting as P2 (block I), to be agreed with the client |

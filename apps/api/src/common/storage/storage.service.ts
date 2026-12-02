@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, InternalServerErrorException } from '@nestjs/common';
+import { ConflictException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UPLOAD_CONTENT_TYPE, UPLOAD_EXTENSION, type UploadKind, type UploadType } from '@rodasoft/domain';
 import type { Env } from '../../config/env';
@@ -36,6 +36,15 @@ export class StorageService {
 
   async read(key: string): Promise<Buffer | null> {
     return this.storage().get(key);
+  }
+
+  /** Deletes a stored file. The row that pointed to it is already gone, so a failure here only leaves an orphan file: it is logged, not raised. */
+  async remove(key: string): Promise<void> {
+    try {
+      await this.storage().remove(key);
+    } catch (err) {
+      new Logger(StorageService.name).warn(`Could not delete ${key}: ${(err as Error).message}`);
+    }
   }
 
   private storage(): StorageDriver {

@@ -78,8 +78,14 @@ export const PERMISSIONS = {
   // CRM
   'crm.customers.view': 'Ver clientes',
   'crm.customers.manage': 'Crear y editar clientes',
-  'crm.credit.approve': 'Aprobar líneas de crédito',
-  'crm.opportunities.manage': 'Gestionar oportunidades y seguimiento',
+  'crm.customers.view-all': 'Ver los clientes de todos los vendedores',
+  'crm.customers.import': 'Importar clientes desde Excel',
+  'crm.credit.approve': 'Definir plazo de crédito y descuento de un cliente',
+  'crm.opportunities.view': 'Ver oportunidades',
+  'crm.opportunities.manage': 'Gestionar oportunidades',
+  'crm.activities.manage': 'Registrar y gestionar actividades de seguimiento',
+  'crm.activities.view-all': 'Ver el seguimiento de todos los vendedores',
+  'crm.segments.manage': 'Gestionar y exportar segmentos de clientes',
 
   // Accounting
   'accounting.entries.view': 'Ver asientos y libros',
@@ -119,6 +125,20 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
       'invoicing.invoices.view',
       'invoicing.invoices.issue',
       'crm.customers.view',
+    ],
+  },
+  seller: {
+    name: 'Vendedor',
+    permissions: [
+      'inventory.products.view',
+      'sales.pos.use',
+      'sales.quotes.manage',
+      'sales.orders.manage',
+      'crm.customers.view',
+      'crm.customers.manage',
+      'crm.opportunities.view',
+      'crm.opportunities.manage',
+      'crm.activities.manage',
     ],
   },
   warehouse: {

@@ -3,7 +3,7 @@
  * payment that carries its due date and no cash movement; credit needs an identified customer with a NIT and the flag on;
  * it is never mixed with another method; the last unit sells once under concurrency; and a retry returns the same sale.
  */
-import { IdentityDocumentType, laPazToday } from '@rodasoft/domain';
+import { addDaysToDay, IdentityDocumentType, laPazToday } from '@rodasoft/domain';
 import { randomUUID } from 'node:crypto';
 import { codeOf, createPosFixture, type Caller } from './pos.int-fixture';
 
@@ -56,6 +56,7 @@ describe('POS credit sale (integration, real Postgres)', () => {
         documentType: opts.documentType ?? IdentityDocumentType.NIT,
         documentNumber: `10203040${customerSeq}`,
         creditEnabled: opts.creditEnabled ?? true,
+        creditTermDays: (opts.creditEnabled ?? true) ? 30 : null,
         status: opts.status ?? 'ACTIVE',
       },
     });
@@ -81,7 +82,7 @@ describe('POS credit sale (integration, real Postgres)', () => {
       const p = await product(5);
       const c = await customer();
       const response = await pay([[p.id, 1]], c.id);
-      expect(response.credit).toEqual({ available: true, reason: null, termOptions: [5, 15, 30] });
+      expect(response.credit).toEqual({ available: true, reason: null, termOptions: [5, 15, 30], defaultTermDays: 30 });
     });
 
     it('uses the terms the company configures', async () => {
@@ -100,6 +101,65 @@ describe('POS credit sale (integration, real Postgres)', () => {
       await svc().payment.back();
       await svc().checkout.setCustomer((await customer({ documentType: IdentityDocumentType.CI })).id);
       expect((await svc().payment.pay()).credit).toMatchObject({ available: false, reason: 'NIT_REQUIRED' });
+    });
+  });
+
+  describe('credit conditions of the CRM (HU-CRM-05)', () => {
+    const today = () => laPazToday(new Date());
+    const day = (offset: number) => new Date(`${addDaysToDay(today(), offset)}T00:00:00.000Z`);
+
+    it('proposes the days of the customer', async () => {
+      const p = await product(5);
+      const c = await customer();
+      await state.base.customer.update({ where: { id: c.id }, data: { creditTermDays: 15 } });
+      expect((await pay([[p.id, 1]], c.id)).credit).toMatchObject({ available: true, defaultTermDays: 15 });
+    });
+
+    it('proposes the days left to a limit date', async () => {
+      const p = await product(5);
+      const c = await customer();
+      await state.base.customer.update({ where: { id: c.id }, data: { creditTermDays: null, creditUntil: day(10) } });
+      expect((await pay([[p.id, 1]], c.id)).credit).toMatchObject({ available: true, defaultTermDays: 10 });
+    });
+
+    it('refuses credit once the limit date has passed', async () => {
+      const p = await product(5);
+      const c = await customer();
+      await state.base.customer.update({ where: { id: c.id }, data: { creditTermDays: null, creditUntil: day(5) } });
+      const { total } = await pay([[p.id, 1]], c.id);
+      // the date passes after the cart reached the payment screen
+      await state.base.customer.update({ where: { id: c.id }, data: { creditUntil: day(-1) } });
+      await expect(completeCredit(total, 5)).rejects.toMatchObject({ response: { code: 'CREDIT_EXPIRED' } });
+      await svc().payment.back();
+      expect((await svc().payment.pay()).credit).toMatchObject({ available: false, reason: 'CREDIT_EXPIRED', defaultTermDays: null });
+    });
+
+    async function ownsOverdue() {
+      const p = await product(10);
+      const c = await customer();
+      const first = await pay([[p.id, 1]], c.id);
+      const { sale } = await completeCredit(first.total, 5);
+      await state.base.salePayment.updateMany({ where: { saleId: sale.saleId }, data: { dueDate: day(-3) } });
+      return { p, c };
+    }
+
+    it('refuses credit to a customer with an overdue balance, and offers none', async () => {
+      const { p, c } = await ownsOverdue();
+      const offered = await pay([[p.id, 1]], c.id);
+      expect(offered.credit).toMatchObject({ available: false, reason: 'CREDIT_OVERDUE' });
+      const { total } = offered;
+      await expect(completeCredit(total, 5)).rejects.toMatchObject({ response: { code: 'CREDIT_OVERDUE' } });
+    });
+
+    it('lets the sale through when the company does not block it', async () => {
+      await state.base.companySetting.create({ data: { companyId: state.companyId, key: 'sales.blockCreditWhenOverdue', value: false } });
+      try {
+        const { p, c } = await ownsOverdue();
+        const { total } = await pay([[p.id, 1]], c.id);
+        expect((await completeCredit(total, 5)).sale.total).toBe(total);
+      } finally {
+        await state.base.companySetting.deleteMany({ where: { companyId: state.companyId, key: 'sales.blockCreditWhenOverdue' } });
+      }
     });
   });
 
@@ -178,7 +238,7 @@ describe('POS credit sale (integration, real Postgres)', () => {
       const p = await product(10);
       const c = await customer();
       const { total } = await pay([[p.id, 1]], c.id);
-      await state.base.customer.update({ where: { id: c.id }, data: { creditEnabled: false } });
+      await state.base.customer.update({ where: { id: c.id }, data: { creditEnabled: false, creditTermDays: null } });
       expect(await codeOf(completeCredit(total))).toBe('CREDIT_NOT_ENABLED');
       expect(await state.base.sale.count({ where: { companyId: state.companyId } })).toBe(0);
       expect(await stockOf(p.id)).toBe(10);

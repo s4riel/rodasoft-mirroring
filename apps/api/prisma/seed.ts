@@ -13,6 +13,7 @@ import { hash } from 'argon2';
 
 import { seedAdminMembership, seedCompany, seedPermissions, type SeedCompany } from './seed-base';
 import { seedCatalog } from './seed-catalog';
+import { seedCrm } from './seed-crm';
 import { seedPurchaseBook } from './seed-purchase-book';
 import { seedPurchasing } from './seed-purchasing';
 import { seedSiatFiscal } from './seed-siat-fiscal';
@@ -66,6 +67,8 @@ async function main() {
     if (c.slug === 'rodalaser') await seedSiatFiscal(prisma, company.id);
     // demo suppliers and purchase orders (HU-COM-01, 02)
     if (c.slug === 'rodalaser') await seedPurchasing(prisma, company.id, admin.id);
+    // demo CRM: sectors, customers, contacts, opportunities, activities and segments (HU-CRM-01…12)
+    if (c.slug === 'rodalaser') await seedCrm(prisma, company, admin);
     await seedAdminMembership(prisma, company, admin);
   }
 

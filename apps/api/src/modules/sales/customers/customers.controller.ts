@@ -13,6 +13,9 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { CustomerCreditBalance, CustomerListResponse, CustomerSummary } from '@rodasoft/domain';
+import { ClsService } from 'nestjs-cls';
+import type { AppClsStore } from '../../../common/cls';
+import { MembershipService } from '../../access/membership.service';
 import { RequirePermissions } from '../../access/require-permissions.decorator';
 import { CustomerListQueryDto, SaveCustomerDto, UpdateCustomerDto } from './customers.dto';
 import { customerErrors } from './customers.errors';
@@ -39,7 +42,22 @@ const customerIdPipe = new ParseUUIDPipe({ exceptionFactory: () => customerError
 @Controller('sales/customers')
 @RequirePermissions('sales.customers.manage')
 export class CustomersController {
-  constructor(private readonly customers: CustomersService) {}
+  constructor(
+    private readonly customers: CustomersService,
+    private readonly membership: MembershipService,
+    private readonly cls: ClsService<AppClsStore>,
+  ) {}
+
+  /**
+   * The credit flag and the discount are Management's (HU-CRM-05): this form predates the CRM, so it asks for the same permission as the
+   * CRM endpoint (`crm.credit.approve`) whenever it would change either.
+   */
+  private async requireCreditPermission(changes: boolean): Promise<void> {
+    if (!changes) return;
+    const membershipId = this.cls.get('membershipId');
+    const granted = membershipId ? await this.membership.permissions(membershipId) : new Set<string>();
+    if (!granted.has('crm.credit.approve')) throw customerErrors.creditForbidden();
+  }
 
   @Get()
   list(@Query(filterPipe) query: CustomerListQueryDto): Promise<CustomerListResponse> {
@@ -58,12 +76,21 @@ export class CustomersController {
   }
 
   @Post()
-  create(@Body(bodyPipe) body: SaveCustomerDto): Promise<CustomerSummary> {
+  async create(@Body(bodyPipe) body: SaveCustomerDto): Promise<CustomerSummary> {
+    await this.requireCreditPermission(body.creditEnabled || body.discountType !== 'NONE');
     return this.customers.create(body);
   }
 
   @Patch(':id')
-  update(@Param('id', customerIdPipe) id: string, @Body(bodyPipe) body: UpdateCustomerDto): Promise<CustomerSummary> {
+  async update(@Param('id', customerIdPipe) id: string, @Body(bodyPipe) body: UpdateCustomerDto): Promise<CustomerSummary> {
+    if (body.creditEnabled !== undefined || body.discountType !== undefined || body.discountValue !== undefined) {
+      const current = await this.customers.get(id);
+      const changes =
+        (body.creditEnabled !== undefined && body.creditEnabled !== current.creditEnabled) ||
+        (body.discountType !== undefined && body.discountType !== current.discount.type) ||
+        (body.discountValue !== undefined && Number(body.discountValue) !== Number(current.discount.value));
+      await this.requireCreditPermission(changes);
+    }
     return this.customers.update(id, body);
   }
 }

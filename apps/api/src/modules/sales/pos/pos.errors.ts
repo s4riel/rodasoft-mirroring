@@ -18,6 +18,10 @@ export const posErrors = {
     new ConflictException({ code: 'CREDIT_CUSTOMER_REQUIRED', message: 'A credit sale needs an identified customer' }),
   creditNotEnabled: () =>
     new ConflictException({ code: 'CREDIT_NOT_ENABLED', message: 'The customer does not have credit enabled' }),
+  creditExpired: () =>
+    new ConflictException({ code: 'CREDIT_EXPIRED', message: 'The credit of the customer has passed its limit date' }),
+  creditOverdue: () =>
+    new ConflictException({ code: 'CREDIT_OVERDUE', message: 'The customer has an overdue balance: sell in cash or collect it first' }),
   creditNitRequired: () =>
     new ConflictException({ code: 'CREDIT_NIT_REQUIRED', message: 'A credit sale needs a customer identified by NIT' }),
   creditTermInvalid: () =>

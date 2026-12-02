@@ -5,6 +5,7 @@
     "useDefineForClassFields": false,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
+    "emitDecoratorMetadata": false,
     "module": "preserve",
     "moduleResolution": "bundler"
   },

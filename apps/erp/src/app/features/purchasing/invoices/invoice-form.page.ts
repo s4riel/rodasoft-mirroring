@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   amountInBob,
   Decimal,
@@ -61,7 +61,6 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
     PageHeaderComponent,
     RadioCardComponent,
     RadioCardGroupComponent,
-    RouterLink,
     SelectComponent,
     SkeletonComponent,
     SwitchComponent,

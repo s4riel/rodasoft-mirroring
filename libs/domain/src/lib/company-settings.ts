@@ -32,6 +32,17 @@ export type ApportionmentBasis = (typeof APPORTIONMENT_BASES)[number];
 export const APPORTIONMENT_SCOPES = ['ALL_PRODUCTS', 'RECEIVED_ONLY'] as const;
 export type ApportionmentScope = (typeof APPORTIONMENT_SCOPES)[number];
 
+/** Whether a seller sees every customer and opportunity or only their own (decision #62, HU-CRM-01). */
+export const CRM_VISIBILITIES = ['ALL', 'OWN'] as const;
+export type CrmVisibility = (typeof CRM_VISIBILITIES)[number];
+
+/** Channels of the activity reminder (decision #65, HU-CRM-10): in the ERP, and by e-mail through the outbox when `EMAIL` is on. */
+export const CRM_REMINDER_CHANNELS = ['IN_APP', 'EMAIL'] as const;
+export type CrmReminderChannel = (typeof CRM_REMINDER_CHANNELS)[number];
+
+/** Open stages of the opportunity board and the probability each one carries (decision #61, HU-CRM-02, 09). */
+export type CrmOpenStage = 'PROSPECT' | 'QUOTED' | 'NEGOTIATION';
+
 /**
  * Per-company settings (HU-INV-06). Each key is typed here with its default, so code always has a value even when
  * the company has no `company_settings` row. Defaults follow the open client decisions (#32, #37): a missing
@@ -82,6 +93,18 @@ export interface CompanySettings {
   'sales.bulkPriceRequiresApproval': boolean;
   /** Payment terms (days) the POS offers for a credit sale, besides "other" (decision #53, HU-VEN-34). */
   'sales.creditTermDays': number[];
+  /** Whether the POS refuses a credit sale to a customer with an overdue balance (HU-CRM-05). */
+  'sales.blockCreditWhenOverdue': boolean;
+  /** Whether a seller sees every customer and opportunity or only the ones assigned to them (decision #62). */
+  'crm.visibility': CrmVisibility;
+  /** Open stages shown on the opportunity board, in order (decision #61); `WON` and `LOST` always show. */
+  'crm.opportunityStages': CrmOpenStage[];
+  /** Win probability in percent that each open stage carries (decision #61, HU-CRM-09). */
+  'crm.stageProbabilities': Record<CrmOpenStage, number>;
+  /** How an activity reminder reaches the seller (decision #65, HU-CRM-10). */
+  'crm.reminderChannels': CrmReminderChannel[];
+  /** A quote above this total (Bs) suggests creating an opportunity (HU-CRM-09). */
+  'crm.opportunitySuggestThreshold': string;
   /** Whether completing a sale makes a first attempt to issue its invoice (HU-FAC-01). Off: invoices are issued by hand. */
   'invoicing.autoIssueOnSale': boolean;
   /** Minutes between two checks of the SIAT connection (HU-FAC-01). */
@@ -149,6 +172,12 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'sales.cardPaymentEnabled': true,
   'sales.bulkPriceRequiresApproval': false,
   'sales.creditTermDays': [5, 15, 30],
+  'sales.blockCreditWhenOverdue': true,
+  'crm.visibility': 'ALL',
+  'crm.opportunityStages': ['PROSPECT', 'QUOTED', 'NEGOTIATION'],
+  'crm.stageProbabilities': { PROSPECT: 10, QUOTED: 30, NEGOTIATION: 60 },
+  'crm.reminderChannels': ['IN_APP'],
+  'crm.opportunitySuggestThreshold': '1500',
   'invoicing.autoIssueOnSale': true,
   'invoicing.statusCheckMinutes': 2,
   'invoicing.sendingTimeoutMinutes': 5,
@@ -179,6 +208,7 @@ const MONEY_SETTING_KEYS: ReadonlySet<CompanySettingKey> = new Set<CompanySettin
   'sales.returnApprovalLimit',
   'purchasing.approvalThreshold',
   'purchasing.usdExchangeRate',
+  'crm.opportunitySuggestThreshold',
 ]);
 
 /** Settings whose value is one of a closed list. */
@@ -191,11 +221,14 @@ const ENUM_SETTING_VALUES: Partial<Record<CompanySettingKey, readonly string[]>>
   'invoicing.vatBookFormat': VAT_BOOK_FORMATS,
   'purchasing.apportionmentBasis': APPORTIONMENT_BASES,
   'purchasing.apportionmentScope': APPORTIONMENT_SCOPES,
+  'crm.visibility': CRM_VISIBILITIES,
 };
 
 /** Settings that are a list of values from a closed list: kept without repeats, in the order of the closed list. */
 const ENUM_LIST_SETTING_VALUES: Partial<Record<CompanySettingKey, readonly string[]>> = {
   'invoicing.vatBookExportFormats': VAT_BOOK_EXPORT_FORMATS,
+  'crm.reminderChannels': CRM_REMINDER_CHANNELS,
+  'crm.opportunityStages': ['PROSPECT', 'QUOTED', 'NEGOTIATION'],
 };
 
 /** Settings that are a positive whole number or null (null = no limit); their default is null, so the type is not inferable from it. */
@@ -208,6 +241,7 @@ export function settingOrDefault<K extends CompanySettingKey>(key: K, stored: un
   const fallback = COMPANY_SETTING_DEFAULTS[key];
   if (stored === undefined || stored === null) return fallback;
   if (MONEY_SETTING_KEYS.has(key)) return (typeof stored === 'string' ? stored : fallback) as CompanySettings[K];
+  if (key === 'crm.stageProbabilities') return normalizeStageProbabilities(stored) as CompanySettings[K];
   const allowed = ENUM_SETTING_VALUES[key];
   if (allowed) return (typeof stored === 'string' && allowed.includes(stored) ? stored : fallback) as CompanySettings[K];
   if (NULLABLE_INTEGER_SETTING_KEYS.has(key)) return (isPositiveInteger(stored) ? stored : fallback) as CompanySettings[K];
@@ -226,4 +260,16 @@ export function settingOrDefault<K extends CompanySettingKey>(key: K, stored: un
   if (typeof fallback === 'string') return (typeof stored === 'string' ? stored : fallback) as CompanySettings[K];
   if (typeof stored === 'number' || typeof stored === 'string') return stored as CompanySettings[K];
   return fallback;
+}
+
+/** A probability per open stage, each a whole number from 0 to 100; a stage that is missing or invalid keeps its default. */
+function normalizeStageProbabilities(stored: unknown): CompanySettings['crm.stageProbabilities'] {
+  const defaults = COMPANY_SETTING_DEFAULTS['crm.stageProbabilities'];
+  if (typeof stored !== 'object' || stored === null) return { ...defaults };
+  const source = stored as Record<string, unknown>;
+  const pick = (stage: CrmOpenStage): number => {
+    const value = source[stage];
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100 ? value : defaults[stage];
+  };
+  return { PROSPECT: pick('PROSPECT'), QUOTED: pick('QUOTED'), NEGOTIATION: pick('NEGOTIATION') };
 }

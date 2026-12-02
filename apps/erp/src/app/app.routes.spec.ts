@@ -15,9 +15,24 @@ describe('ERP routes', () => {
     expect(sales?.loadChildren).toBeDefined();
     const children = (await (sales?.loadChildren as () => Promise<Route[]>)()) as Route[];
     const tabs = children[0].children ?? [];
-    const guarded = tabs.filter((t) => t.path);
-    expect(guarded.map((t) => t.path)).toEqual(['quotes', 'orders', 'history', 'returns', 'cash-register', 'customers', 'prices', 'approvals']);
+    // customers moved to the CRM (HU-CRM-01): the old Ventas address only redirects there
+    expect(tabs.find((t) => t.path === 'customers')?.redirectTo).toBe('/crm/customers');
+    const guarded = tabs.filter((t) => t.path && !t.redirectTo);
+    expect(guarded.map((t) => t.path)).toEqual(['quotes', 'orders', 'history', 'returns', 'cash-register', 'prices', 'approvals']);
     expect(guarded.every((t) => t.canActivate?.length === 1)).toBe(true);
+  });
+
+  it('loads the CRM section lazily, with its five tabs behind permissions (HU-CRM-01…12)', async () => {
+    const crm = routes.find((r) => r.path === '' && r.children)?.children?.find((c) => c.path === 'crm');
+    expect(crm?.loadChildren).toBeDefined();
+    const children = (await (crm?.loadChildren as () => Promise<Route[]>)()) as Route[];
+    const tabs = (children[0].children ?? []).filter((t) => t.path);
+    expect(tabs.map((t) => t.path)).toEqual(['customers', 'opportunities', 'follow-up', 'segments', 'credits']);
+    expect(tabs.every((t) => t.canActivate?.length === 1)).toBe(true);
+    // every tab is a real screen, not the placeholder
+    expect(tabs.every((t) => t.children?.[0]?.loadComponent && !String(t.children[0].loadComponent).includes('module-placeholder'))).toBe(true);
+    const followUp = tabs.find((t) => t.path === 'follow-up');
+    expect(followUp?.children?.map((c) => c.path)).toEqual(['', 'overdue']);
   });
 
   it('builds the prices tab with its bulk update and the approvals tab with the inbox (HU-VEN-27, HU-VEN-29)', async () => {

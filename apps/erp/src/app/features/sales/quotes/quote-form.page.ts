@@ -1,6 +1,6 @@
 import { CdkDrag, CdkDragHandle, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { moveLine, salesLineSpecText, type CustomerSummary, type QuoteEditorContext, type QuoteProductResult } from '@rodasoft/domain';
 import {
   ButtonComponent,
@@ -19,6 +19,7 @@ import {
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, of } from 'rxjs';
+import { CrmApi } from '../../crm/crm-api.service';
 import { problemOf } from '../../../core/api-error';
 import { formatBs } from '../cash/cash-format';
 import { editorTotals, formatDay, isZero, stockHint, type EditorLine } from './quote-format';
@@ -58,6 +59,8 @@ const SEARCH_DELAY_MS = 300;
 export class QuoteFormPage {
   private readonly api = inject(QuotesApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly crm = inject(CrmApi);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -107,6 +110,26 @@ export class QuoteFormPage {
       clearTimeout(this.productTimer);
     });
     this.load();
+    // "Nueva cotización" from the customer record (HU-CRM-08) arrives with `?customerId=`
+    const customerId = this.route.snapshot.queryParamMap.get('customerId');
+    if (customerId) this.prefillCustomer(customerId);
+  }
+
+  /** Picks the customer the quote was started from: the CRM knows it by id, the sales search finds it by its code. */
+  private prefillCustomer(id: string) {
+    this.crm
+      .customer(id)
+      .pipe(catchError(() => of(null)))
+      .subscribe((detail) => {
+        if (!detail) return;
+        this.api
+          .searchCustomers(detail.code)
+          .pipe(catchError(() => of({ items: [] })))
+          .subscribe((res) => {
+            const found = res.items.find((item) => item.id === id);
+            if (found && !this.customer()) this.pickCustomer(found);
+          });
+      });
   }
 
   protected load() {

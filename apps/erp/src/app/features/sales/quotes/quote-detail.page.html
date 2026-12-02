@@ -17,6 +17,14 @@
       @if (d.canRenew) {
         <button rsButton variant="primary" type="button" data-testid="quote-renew" (click)="openRenew()">Renovar validez</button>
       }
+      @if (d.suggestOpportunity) {
+        <a *rsCan="'crm.opportunities.manage'" rsButton variant="secondary" data-testid="quote-create-opportunity" routerLink="/crm/opportunities/new" [queryParams]="{ quoteId: d.id, customerId: d.customer.id }">
+          Crear oportunidad
+        </a>
+      }
+      @if (d.opportunity; as opportunity) {
+        <a *rsCan="'crm.opportunities.view'" rsButton variant="ghost" data-testid="quote-opportunity" [routerLink]="['/crm/opportunities', opportunity.id]">{{ opportunity.number }}</a>
+      }
       @if (d.convertible) {
         <button *rsCan="'sales.orders.manage'" rsButton variant="primary" type="button" data-testid="quote-convert" (click)="openConvert()">
           Convertir en pedido

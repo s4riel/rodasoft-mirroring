@@ -44,3 +44,9 @@ were NOT compared; a visual pass in `/design-system` is still needed.
 - **RadioCard:** radius 12, padding 20, selected card uses `bg-surface-2` + 1 px `action-primary` border; hover on a selected card uses `action-primary-soft` so it still gives feedback.
 - **Breadcrumb:** unchanged; hover underline is kept as link affordance (Figma has none).
 - Focus rings stay per control with the shared 2 px offset (Figma draws one ring around the group; per control is better for keyboard users).
+
+## CRM (HU-CRM-01…12), 24 Nov 2026
+- **Kanban board** (`rs-kanban-board`, `rs-kanban-column`): no Design System component yet; built from the CRM frames and logged in `ui-library.md`. Needs its component set in `03 ERP Components`.
+- **Frames read from screenshots only** (the Figma connector could not open file `vnKUrIwR1VMYPyqhnFuxC3`): the customer form, the 360° view and the opportunity form were low resolution. Labels and fields follow the story text where a frame was not legible. Re-check each frame at full size before the client review.
+- **Week agenda** ("Seguimiento"): built from tokens and existing components (check button = `rsIconButton`); no Figma component.
+- **Credit editor** ("Plazo y descuento"): the chips (Contado, the company's days, Fecha personalizada) and the preview current → new follow the frame; the "Enviar a Gerencia" and "Por aprobar" states are not built (decision of 24 Nov: Management edits directly, with a reason).

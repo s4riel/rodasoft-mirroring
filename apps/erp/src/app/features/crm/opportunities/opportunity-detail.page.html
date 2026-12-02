@@ -1,0 +1,109 @@
+<rs-page-header
+  [title]="opportunity() ? opportunity()!.number + ' · ' + opportunity()!.customerName : 'Oportunidad'"
+  [description]="opportunity() ? 'Cliente ' + opportunity()!.customerCode + ' · vendedor ' + opportunity()!.ownerName : ''"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    @if (opportunity(); as o) {
+      <rs-status-pill [status]="stagePill[o.stage]">{{ stageLabel[o.stage] }}</rs-status-pill>
+      <ng-container *rsCan="'crm.opportunities.manage'">
+        @if (closed()) {
+          <button rsButton variant="primary" type="button" data-testid="opportunity-reopen" [loading]="busy()" (click)="reopen()">Reabrir</button>
+        } @else {
+          <button rsButton variant="secondary" type="button" data-testid="opportunity-edit" (click)="edit()">Editar</button>
+          <button rsButton variant="secondary" type="button" data-testid="opportunity-lose" (click)="lostOpen.set(true)">Marcar como perdida</button>
+        }
+      </ng-container>
+      <button *rsCan="'crm.activities.manage'" rsButton variant="secondary" type="button" data-testid="opportunity-activity" (click)="activityOpen.set(true)">
+        <rs-icon name="phone" [size]="16" /> Registrar actividad
+      </button>
+      @if (o.nextStage) {
+        <button *rsCan="'crm.opportunities.manage'" rsButton variant="primary" type="button" data-testid="opportunity-advance" [loading]="busy()" (click)="advance()">{{ nextLabel() }}</button>
+      }
+    }
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="card" role="status" aria-busy="true" aria-label="Cargando la oportunidad">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver esta oportunidad" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la oportunidad" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (opportunity(); as o) {
+      <rs-steps [steps]="steps" [current]="currentStep()" label="Etapa de la oportunidad" />
+
+      @if (o.stage === 'LOST') {
+        <rs-note type="danger" title="Oportunidad perdida" data-testid="opportunity-lost-note">
+          Motivo: {{ o.lostReason ? lostReasonLabel[o.lostReason] : '—' }}{{ o.lostComment ? ' · ' + o.lostComment : '' }}. Puedes reabrirla si el cliente vuelve a interesarse.
+        </rs-note>
+      }
+      @if (o.stage === 'WON') {
+        <rs-note type="success" title="Oportunidad ganada">Cerrada el {{ formatDateTime(o.closedAt ?? o.updatedAt) }}{{ o.quoteNumber ? ' con la cotización ' + o.quoteNumber : '' }}.</rs-note>
+      }
+
+      <div class="kpis">
+        <rs-kpi-card label="Valor" [value]="formatBs(o.amount)" />
+        <rs-kpi-card label="Cliente" [value]="o.customerName" />
+        <rs-kpi-card label="Probabilidad" [value]="o.probability + ' %'" />
+        <rs-kpi-card label="Cierre estimado" [value]="formatDay(o.expectedCloseDate)" />
+      </div>
+
+      @if (o.nextActivity; as next) {
+        <rs-note type="info" title="Próxima actividad" data-testid="opportunity-next-activity">
+          {{ activityLabel[next.type] }} · {{ formatDateTime(next.scheduledAt) }}{{ next.note ? ' · ' + next.note : '' }}
+        </rs-note>
+      }
+
+      <section class="card">
+        <h2 class="card-title">
+          Cotización
+          @if (o.quoteId) {
+            <a [routerLink]="['/sales/quotes', o.quoteId]">{{ o.quoteNumber }}</a>
+          }
+        </h2>
+        @if (o.quoteLines.length > 0) {
+          <rs-doc-table size="md" tableLabel="Productos de la cotización" [columns]="lineColumns" [rows]="lineRows()" />
+        } @else {
+          <p class="muted">La oportunidad no tiene una cotización vinculada.</p>
+        }
+      </section>
+
+      <section class="card" data-testid="opportunity-history">
+        <h2 class="card-title">Historial de actividades</h2>
+        @for (activity of o.history; track activity.id) {
+          <p class="activity">
+            <strong>{{ activityLabel[activity.type] }}</strong> · {{ formatDateTime(activity.scheduledAt) }}
+            @if (activity.completedAt) {
+              · {{ activity.result }}
+            } @else {
+              · pendiente
+            }
+          </p>
+        } @empty {
+          <p class="muted">Aún no hay actividades registradas.</p>
+        }
+      </section>
+    }
+  }
+}
+
+<rs-lost-opportunity-dialog [(open)]="lostOpen" [label]="opportunity() ? opportunity()!.number + ' · ' + opportunity()!.customerName : ''" [busy]="busy()" (confirmed)="lost($event)" />
+<rs-activity-dialog [(open)]="activityOpen" [customerId]="opportunity()?.customerId ?? null" [opportunityId]="opportunityId" (saved)="activitySaved()" />
+<rs-toast-outlet closeLabel="Cerrar" />

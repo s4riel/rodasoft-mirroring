@@ -36,7 +36,7 @@ test.beforeAll(async () => {
   await reset();
   const branch = await prisma.branch.findFirstOrThrow({ where: { name: BRANCH }, select: { companyId: true } });
   await prisma.customer.create({
-    data: { companyId: branch.companyId, name: CUSTOMER_NAME, documentType: NIT, documentNumber: CREDIT_NIT, creditEnabled: true },
+    data: { companyId: branch.companyId, name: CUSTOMER_NAME, documentType: NIT, documentNumber: CREDIT_NIT, creditEnabled: true, creditTermDays: 30 },
   });
   const register = await prisma.cashRegister.findFirstOrThrow({
     where: { status: 'ACTIVE', branch: { name: BRANCH } },
@@ -124,7 +124,8 @@ test('the cashier charges a customer with credit to 30 days, sees the due date, 
   await expect(creditChip.getByRole('button')).toBeEnabled();
   await creditChip.getByRole('button').click();
   const confirm = payment.getByTestId('credit-confirm');
-  await expect(confirm).toBeDisabled();
+  // the term of the customer (30 days) comes preselected (HU-CRM-05), so the sale can be confirmed right away
+  await expect(confirm).toBeEnabled();
   await expect(payment).toContainText('Sin límite');
   await payment.getByRole('button', { name: '30 días' }).click();
   await expect(payment.getByTestId('credit-due')).toHaveText(dueShort(30));

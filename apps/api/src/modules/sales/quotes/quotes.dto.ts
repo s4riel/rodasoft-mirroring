@@ -62,6 +62,11 @@ export class ListQuotesQueryDto extends PagingDto {
   @IsString()
   @MaxLength(60)
   q?: string;
+
+  @ApiPropertyOptional({ description: 'Only the quotes of this customer' })
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
 }
 
 export class ListSalesOrdersQueryDto extends PagingDto {

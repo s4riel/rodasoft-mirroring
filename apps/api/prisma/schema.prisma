@@ -134,6 +134,12 @@ model Company {
   importFiles                ImportFile[]
   importFileItems            ImportFileItem[]
   importCosts                ImportCost[]
+  customerSectors            CustomerSector[]
+  customerContacts           CustomerContact[]
+  customerDocuments          CustomerDocument[]
+  opportunities              Opportunity[]
+  crmActivities              CrmActivity[]
+  customerSegments           CustomerSegment[]
 
   @@map("companies")
 }
@@ -237,6 +243,10 @@ model User {
   createdStockAdjustments  StockAdjustment[] @relation("StockAdjustmentCreatedBy")
   approvedStockAdjustments StockAdjustment[] @relation("StockAdjustmentApprovedBy")
   companySettingsUpdated   CompanySetting[]
+  assignedCustomers        Customer[]        @relation("CustomerAssignedUser")
+  ownedOpportunities       Opportunity[]     @relation("OpportunityOwner")
+  ownedActivities          CrmActivity[]     @relation("CrmActivityOwner")
+  ownedSegments            CustomerSegment[] @relation("SegmentOwner")
 
   @@map("users")
 }
@@ -1078,33 +1088,55 @@ enum ReturnItemCondition {
 /// applies automatically to every sale, quote and order of the customer (HU-VEN-37); the migration adds the CHECKs
 /// `discount_value >= 0` and `<= 100` when PERCENT.
 model Customer {
-  id             String               @id @default(uuid(7)) @db.Uuid
-  companyId      String               @map("company_id") @db.Uuid
-  name           String
-  documentType   Int                  @map("document_type")
-  documentNumber String               @map("document_number")
-  complement     String?
-  email          String?
-  phone          String?
-  /// decision #53: credit is a yes/no flag, no amount limit
-  creditEnabled  Boolean              @default(false) @map("credit_enabled")
-  discountType   CustomerDiscountType @default(NONE) @map("discount_type")
-  discountValue  Decimal              @default(0) @map("discount_value") @db.Decimal(14, 2)
-  status         RecordStatus         @default(ACTIVE)
-  createdById    String?              @map("created_by_id") @db.Uuid
-  updatedById    String?              @map("updated_by_id") @db.Uuid
-  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String               @id @default(uuid(7)) @db.Uuid
+  companyId         String               @map("company_id") @db.Uuid
+  /// `CL-001`, assigned by the trigger `customers_assign_code` when it is left empty (HU-CRM-06); same counter as the other series
+  code              String               @default("")
+  name              String
+  documentType      Int                  @map("document_type")
+  documentNumber    String               @map("document_number")
+  complement        String?
+  email             String?
+  phone             String?
+  city              String?
+  address           String?
+  sectorId          String?              @map("sector_id") @db.Uuid
+  /// the seller in charge of the customer (HU-CRM-06); decision #62 can limit what each seller sees to these
+  assignedUserId    String?              @map("assigned_user_id") @db.Uuid
+  /// decision #53: credit is a yes/no flag, no amount limit. Enabled means exactly one of `creditTermDays` / `creditUntil` is set
+  creditEnabled     Boolean              @default(false) @map("credit_enabled")
+  /// fixed term in days (1-365)
+  creditTermDays    Int?                 @map("credit_term_days")
+  /// "Fecha personalizada": the credit ends on this La Paz day
+  creditUntil       DateTime?            @map("credit_until") @db.Date
+  creditChangedAt   DateTime?            @map("credit_changed_at") @db.Timestamptz(3)
+  creditChangedById String?              @map("credit_changed_by_id") @db.Uuid
+  discountType      CustomerDiscountType @default(NONE) @map("discount_type")
+  discountValue     Decimal              @default(0) @map("discount_value") @db.Decimal(14, 2)
+  status            RecordStatus         @default(ACTIVE)
+  createdById       String?              @map("created_by_id") @db.Uuid
+  updatedById       String?              @map("updated_by_id") @db.Uuid
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company     Company       @relation(fields: [companyId], references: [id])
-  checkouts   PosCheckout[]
-  sales       Sale[]
-  quotes      Quote[]
-  salesOrders SalesOrder[]
+  company       Company            @relation(fields: [companyId], references: [id])
+  sector        CustomerSector?    @relation(fields: [sectorId], references: [id])
+  assignedUser  User?              @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  checkouts     PosCheckout[]
+  sales         Sale[]
+  quotes        Quote[]
+  salesOrders   SalesOrder[]
+  contacts      CustomerContact[]
+  documents     CustomerDocument[]
+  opportunities Opportunity[]
+  activities    CrmActivity[]
 
   @@unique([companyId, documentType, documentNumber])
+  @@unique([companyId, code])
   @@index([companyId, name])
   @@index([companyId, documentNumber])
+  @@index([companyId, assignedUserId])
+  @@index([companyId, sectorId])
   @@map("customers")
 }
 
@@ -1505,10 +1537,11 @@ model Quote {
   createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company     Company      @relation(fields: [companyId], references: [id])
-  customer    Customer     @relation(fields: [customerId], references: [id])
-  items       QuoteItem[]
-  salesOrders SalesOrder[]
+  company       Company       @relation(fields: [companyId], references: [id])
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  items         QuoteItem[]
+  salesOrders   SalesOrder[]
+  opportunities Opportunity[]
 
   @@unique([companyId, number])
   @@index([companyId, status, createdAt(sort: Desc)])
@@ -2509,4 +2542,178 @@ model GoodsReceiptItem {
 
   @@index([companyId, goodsReceiptId])
   @@map("goods_receipt_items")
+}
+
+// -- CRM (HU-CRM-01...12) ----------------------------------------------------
+
+enum OpportunityStage {
+  PROSPECT
+  QUOTED
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum OpportunityLostReason {
+  PRICE
+  DELIVERY_TIME
+  OTHER_BRAND
+  OTHER
+}
+
+enum CrmActivityType {
+  CALL
+  VISIT
+  WHATSAPP
+  EMAIL
+}
+
+enum SegmentStatus {
+  DRAFT
+  ACTIVE
+}
+
+/// Per-company catalog of customer sectors (decision #63).
+model CustomerSector {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  companyId String       @map("company_id") @db.Uuid
+  name      String
+  position  Int          @default(0)
+  status    RecordStatus @default(ACTIVE)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company   Company    @relation(fields: [companyId], references: [id])
+  customers Customer[]
+
+  @@unique([companyId, name])
+  @@map("customer_sectors")
+}
+
+model CustomerContact {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  customerId String   @map("customer_id") @db.Uuid
+  name       String
+  role       String?
+  phone      String?
+  whatsapp   String?
+  email      String?
+  note       String?
+  /// one primary contact per customer (partial unique index `customer_contacts_one_primary`)
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company       @relation(fields: [companyId], references: [id])
+  customer   Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  activities CrmActivity[]
+
+  @@index([companyId, customerId])
+  @@map("customer_contacts")
+}
+
+model CustomerDocument {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  customerId   String   @map("customer_id") @db.Uuid
+  name         String
+  /// storage key of the file (`<company>/customer-document/<code>_v1.pdf`)
+  fileKey      String   @map("file_key")
+  sizeBytes    Int      @map("size_bytes")
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, customerId])
+  @@map("customer_documents")
+}
+
+model Opportunity {
+  id                String                 @id @default(uuid(7)) @db.Uuid
+  companyId         String                 @map("company_id") @db.Uuid
+  /// `OP-0001`
+  number            String
+  customerId        String                 @map("customer_id") @db.Uuid
+  quoteId           String?                @map("quote_id") @db.Uuid
+  amount            Decimal                @db.Decimal(14, 2)
+  expectedCloseDate DateTime               @map("expected_close_date") @db.Date
+  ownerId           String                 @map("owner_id") @db.Uuid
+  stage             OpportunityStage       @default(PROSPECT)
+  /// the open stage it had before closing: a reopened opportunity goes back to it
+  lastOpenStage     OpportunityStage       @default(PROSPECT) @map("last_open_stage")
+  lostReason        OpportunityLostReason? @map("lost_reason")
+  lostComment       String?                @map("lost_comment")
+  closedAt          DateTime?              @map("closed_at") @db.Timestamptz(3)
+  createdById       String                 @map("created_by_id") @db.Uuid
+  updatedById       String?                @map("updated_by_id") @db.Uuid
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company       @relation(fields: [companyId], references: [id])
+  customer   Customer      @relation(fields: [customerId], references: [id])
+  quote      Quote?        @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  owner      User          @relation("OpportunityOwner", fields: [ownerId], references: [id])
+  activities CrmActivity[]
+
+  @@unique([companyId, number])
+  @@index([companyId, stage])
+  @@index([companyId, ownerId])
+  @@index([companyId, customerId])
+  @@map("opportunities")
+}
+
+model CrmActivity {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  companyId          String          @map("company_id") @db.Uuid
+  type               CrmActivityType
+  customerId         String          @map("customer_id") @db.Uuid
+  contactId          String?         @map("contact_id") @db.Uuid
+  opportunityId      String?         @map("opportunity_id") @db.Uuid
+  ownerId            String          @map("owner_id") @db.Uuid
+  scheduledAt        DateTime        @map("scheduled_at") @db.Timestamptz(3)
+  completedAt        DateTime?       @map("completed_at") @db.Timestamptz(3)
+  note               String?
+  result             String?
+  /// the activity this one was scheduled from when the previous one was completed
+  previousActivityId String?         @map("previous_activity_id") @db.Uuid
+  /// set when the reminder went out, so it goes out once
+  reminderSentAt     DateTime?       @map("reminder_sent_at") @db.Timestamptz(3)
+  createdById        String          @map("created_by_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company          @relation(fields: [companyId], references: [id])
+  customer    Customer         @relation(fields: [customerId], references: [id])
+  contact     CustomerContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  opportunity Opportunity?     @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  owner       User             @relation("CrmActivityOwner", fields: [ownerId], references: [id])
+
+  @@index([companyId, ownerId, completedAt, scheduledAt])
+  @@index([companyId, customerId])
+  @@index([companyId, opportunityId])
+  @@map("crm_activities")
+}
+
+model CustomerSegment {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  companyId   String        @map("company_id") @db.Uuid
+  /// `SG-01`
+  code        String
+  name        String
+  rules       Json          @default("{}")
+  status      SegmentStatus @default(DRAFT)
+  ownerId     String        @map("owner_id") @db.Uuid
+  createdById String        @map("created_by_id") @db.Uuid
+  updatedById String?       @map("updated_by_id") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+  owner   User    @relation("SegmentOwner", fields: [ownerId], references: [id])
+
+  @@unique([companyId, code])
+  @@map("customer_segments")
 }

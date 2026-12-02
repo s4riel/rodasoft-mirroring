@@ -28,7 +28,6 @@ export const SALES_TABS: readonly SalesTab[] = [
     permissions: ['sales.cash-register.open', 'sales.cash-register.review'],
     story: 'HU-VEN-22',
   },
-  { key: 'customers', label: 'Clientes', path: 'customers', permissions: ['sales.customers.manage'], story: 'HU-VEN-37' },
   { key: 'prices', label: 'Precios y descuentos', path: 'prices', permissions: ['sales.prices.edit'], story: 'HU-VEN-26' },
   {
     key: 'approvals',

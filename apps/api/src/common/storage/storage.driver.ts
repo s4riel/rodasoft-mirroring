@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 /** Where uploaded files live. The service picks one by configuration; both keep the same key layout. */
@@ -11,6 +11,8 @@ export interface StorageDriver {
   put(key: string, bytes: Buffer, contentType: string): Promise<string | null>;
   /** The stored bytes, or null when the key does not exist. */
   get(key: string): Promise<Buffer | null>;
+  /** Deletes the file; a key that does not exist is not an error. */
+  remove(key: string): Promise<void>;
 }
 
 /** Development and tests: files in a folder on disk. */
@@ -40,6 +42,10 @@ export class LocalStorageDriver implements StorageDriver {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw err;
     }
+  }
+
+  async remove(key: string): Promise<void> {
+    await rm(this.pathOf(key), { force: true });
   }
 
   /** Keys are `<company>/<kind>/<uuid>.<ext>`; one that climbs out of the root is refused. */
@@ -93,6 +99,11 @@ export class CloudinaryStorageDriver implements StorageDriver {
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`Cloudinary answered ${response.status} for ${key}`);
     return Buffer.from(await response.arrayBuffer());
+  }
+
+  async remove(key: string): Promise<void> {
+    const { publicId, resourceType } = this.targetOf(key);
+    await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, type: 'upload', invalidate: true });
   }
 
   private targetOf(key: string): { publicId: string; resourceType: 'image' | 'raw'; format?: string } {

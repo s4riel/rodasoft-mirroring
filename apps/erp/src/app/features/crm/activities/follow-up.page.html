@@ -1,0 +1,124 @@
+<rs-page-header
+  title="Seguimiento"
+  description="Tus actividades de la semana: llamadas, visitas, correos y WhatsApp con tus clientes."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <a rsButton variant="secondary" routerLink="/crm/follow-up/overdue" data-testid="follow-up-overdue-link">
+      <rs-icon name="alert" [size]="16" /> Actividades vencidas
+    </a>
+    <button *rsCan="'crm.activities.manage'" rsButton variant="primary" type="button" data-testid="follow-up-new" (click)="logOpen.set(true)">
+      <rs-icon name="plus" [size]="16" /> Registrar actividad
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el seguimiento" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  @if (summary(); as s) {
+    <div class="kpis" data-testid="follow-up-summary">
+      <rs-kpi-card label="Programadas" [value]="'' + s.scheduled" />
+      <rs-kpi-card label="Vencidas" [value]="'' + s.overdue" />
+      <rs-kpi-card label="Hechas esta semana" [value]="'' + s.doneThisWeek" />
+      <rs-kpi-card label="Oportunidades con tarea" [value]="'' + s.opportunitiesWithTask" />
+    </div>
+  }
+
+  <section class="toolbar">
+    <div class="week">
+      <button rsIconButton type="button" label="Semana anterior" data-testid="week-prev" (click)="shiftWeek(-1)"><rs-icon name="chevron-left" [size]="16" /></button>
+      <strong class="week-label" data-testid="week-label">{{ weekLabel() }}</strong>
+      <button rsIconButton type="button" label="Semana siguiente" data-testid="week-next" (click)="shiftWeek(1)"><rs-icon name="chevron-right" [size]="16" /></button>
+      <button rsButton variant="ghost" size="sm" type="button" (click)="today()">Hoy</button>
+    </div>
+    <div class="filters">
+      <rs-select placeholder="Cliente" ariaLabel="Cliente" [options]="customers()" [value]="customerId()" (valueChange)="setFilter('customer', $event)" />
+      <rs-select placeholder="Tipo" ariaLabel="Tipo" [options]="typeOptions" [value]="type()" (valueChange)="setFilter('type', $event)" />
+      <rs-select placeholder="Estado" ariaLabel="Estado" [options]="stateOptions" [value]="stateFilter()" (valueChange)="setFilter('state', $event)" />
+      @if (canSeeAll()) {
+        <rs-select placeholder="Vendedor" ariaLabel="Vendedor" [options]="sellerOptions()" [value]="ownerId()" (valueChange)="setFilter('owner', $event)" />
+      }
+      <button rsButton variant="ghost" size="sm" type="button" [disabled]="!hasFilters()" (click)="clearFilters()">Limpiar</button>
+    </div>
+  </section>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="agenda" role="status" aria-busy="true" aria-label="Cargando el seguimiento">
+        @for (i of [0, 1, 2]; track i) {
+          <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el seguimiento" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (isEmpty()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="no-results"
+            [heading]="hasFilters() ? 'No encontramos actividades' : 'No hay actividades esta semana'"
+            description="Programa una llamada o una visita para no perder el hilo con tus clientes."
+            [showAction]="false"
+          />
+        </section>
+      } @else {
+        <section class="agenda" data-testid="follow-up-agenda">
+          @for (day of agenda()?.days ?? []; track day.day) {
+            <article class="day" [class.today]="day.day === agenda()?.today" [attr.data-day]="day.day">
+              <h2 class="day-title">
+                {{ weekdayLabel(day.day) }}
+                @if (day.day === agenda()?.today) {
+                  <rs-status-pill status="info">Hoy</rs-status-pill>
+                }
+              </h2>
+              @for (item of day.items; track item.id) {
+                <div class="item" [class.done]="item.timing === 'DONE'" data-testid="follow-up-item">
+                  <rs-icon [name]="icons[item.type]" [size]="16" />
+                  <div class="item-main">
+                    <p class="item-title">
+                      {{ formatTime(item.scheduledAt) }} · {{ labels[item.type] }} · <a [routerLink]="['/crm/customers', item.customerId]">{{ item.customerName }}</a>
+                    </p>
+                    <p class="muted">
+                      {{ item.contactName ?? 'Sin contacto' }}{{ item.opportunityNumber ? ' · ' + item.opportunityNumber : '' }}{{ item.note ? ' · ' + item.note : '' }}
+                    </p>
+                    @if (item.result) {
+                      <p class="muted">Resultado: {{ item.result }}</p>
+                    }
+                  </div>
+                  @if (item.timing === 'OVERDUE') {
+                    <rs-status-pill status="danger">Vencida · {{ item.delayDays }} d</rs-status-pill>
+                  }
+                  @if (whatsapp(item); as link) {
+                    <a rsButton variant="ghost" size="sm" [attr.href]="link" target="_blank" rel="noopener" aria-label="Abrir chat de WhatsApp">
+                      <rs-icon name="whatsapp" [size]="16" />
+                    </a>
+                  }
+                  @if (!item.completedAt) {
+                    <button rsIconButton type="button" [label]="'Completar actividad con ' + item.customerName" data-testid="follow-up-complete" (click)="complete(item)"><rs-icon name="check" [size]="16" /></button>
+                  }
+                </div>
+              } @empty {
+                <p class="muted">Sin actividades.</p>
+              }
+            </article>
+          }
+        </section>
+      }
+    }
+  }
+}
+
+<rs-activity-dialog [(open)]="logOpen" (saved)="saved()" />
+<rs-activity-dialog [(open)]="completeOpen" [activity]="completing()" (saved)="saved()" />
+<rs-toast-outlet closeLabel="Cerrar" />

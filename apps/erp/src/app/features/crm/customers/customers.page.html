@@ -1,0 +1,129 @@
+<rs-page-header
+  title="Clientes"
+  description="Consulta quiénes te compran, su saldo por cobrar y sus condiciones de crédito."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'crm.customers.import'" rsButton variant="secondary" type="button" data-testid="customers-import" (click)="importOpen.set(true)">
+      <rs-icon name="import" [size]="16" /> Importar
+    </button>
+    <button rsButton variant="secondary" type="button" data-testid="customers-export" [loading]="exporting()" (click)="export()">
+      <rs-icon name="export" [size]="16" /> Exportar
+    </button>
+    <button *rsCan="'crm.customers.manage'" rsButton variant="primary" type="button" data-testid="customers-new" (click)="openNewCustomer()">
+      <rs-icon name="plus" [size]="16" /> Nuevo cliente
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated
+      illustration="no-access"
+      heading="No tienes permiso para ver los clientes"
+      description="Pide acceso al administrador de tu empresa."
+      [showAction]="false"
+    />
+  </section>
+} @else {
+  <rs-filter-bar-products
+    inline
+    searchPlaceholder="Buscar por nombre, NIT o código"
+    searchLabel="Buscar clientes"
+    clearLabel="Limpiar"
+    [clearDisabled]="!hasFilters()"
+    [search]="searchText()"
+    (searchChange)="onSearch($event)"
+    (cleared)="clearAll()"
+  >
+    <div rsFilters class="filters">
+      <rs-select placeholder="Sector" ariaLabel="Sector" [options]="sectorOptions()" [value]="filters().values['sector']" (valueChange)="setFilter('sector', $event)" />
+      <rs-select placeholder="Plazo" ariaLabel="Plazo" [options]="termFilterOptions()" [value]="filters().values['term']" (valueChange)="setFilter('term', $event)" />
+      <rs-select placeholder="Vendedor" ariaLabel="Vendedor" [options]="sellerOptions()" [value]="filters().values['seller']" (valueChange)="setFilter('seller', $event)" />
+    </div>
+  </rs-filter-bar-products>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando clientes">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="8%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los clientes" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="retry()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (showEmpty()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="empty-catalog"
+            heading="Aún no hay clientes"
+            description="Registra el primero o impórtalos desde Excel."
+          >
+            <button *rsCan="'crm.customers.manage'" rsButton variant="primary" type="button" data-testid="customers-empty-new" (click)="openNewCustomer()">Nuevo cliente</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else if (showNoResults()) {
+        <section class="state">
+          <rs-empty-state-illustrated illustration="no-results" heading="No encontramos clientes" description="Prueba con otros filtros o con otro nombre, NIT o código.">
+            <button rsButton variant="secondary" type="button" (click)="clearAll()">Limpiar filtros</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else {
+        <rs-doc-table size="lg" tableLabel="Clientes" [columns]="columns" [rows]="rows()" [totals]="totals()">
+          <ng-template rsDocCell="code" let-row>
+            @if (itemOf(row.id); as item) {
+              <a class="number" [routerLink]="['/crm/customers', item.id]">{{ item.code }}</a>
+            }
+          </ng-template>
+          <ng-template rsDocCell="customer" let-row>
+            @if (itemOf(row.id); as item) {
+              <span class="name">{{ item.name }}</span>
+              @if (item.status === 'INACTIVE') {
+                <span class="observed"><rs-status-pill status="idle">Inactivo</rs-status-pill></span>
+              }
+            }
+          </ng-template>
+          <ng-template rsDocCell="term" let-row>
+            @if (itemOf(row.id); as item) {
+              <rs-status-pill [status]="pills[item.creditStatus].status">{{ item.creditStatus === 'OVERDUE' ? pills.OVERDUE.label : termText(item.term) }}</rs-status-pill>
+            }
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            @if (itemOf(row.id); as item) {
+              <rs-row-action [label]="menuLabel(item)" [items]="menuFor()" (selected)="onAction(item, $event)" />
+            }
+          </ng-template>
+          <div slot="footer" class="footer">
+            <span class="range">{{ rangeText() }}</span>
+            <rs-pagination
+              label="Paginación"
+              previousLabel="Anterior"
+              nextLabel="Siguiente"
+              [showLabels]="true"
+              [page]="filters().page"
+              [pageCount]="pageCount()"
+              (pageChange)="goToPage($event)"
+            />
+          </div>
+        </rs-doc-table>
+      }
+    }
+  }
+}
+
+<rs-import-customers-dialog [(open)]="importOpen" (imported)="imported()" />
+<rs-toast-outlet closeLabel="Cerrar" />

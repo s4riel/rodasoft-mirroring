@@ -16,6 +16,9 @@ const minera: CustomerSummary = {
   creditEnabled: true,
   discount: { type: 'PERCENT', value: '10.00' },
   status: 'ACTIVE',
+  code: 'CL-001',
+  creditTermDays: 30,
+  creditUntil: null,
 };
 
 @Component({

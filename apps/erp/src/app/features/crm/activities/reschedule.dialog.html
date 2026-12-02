@@ -1,0 +1,20 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Reprogramar actividades" [(open)]="open">
+  <form id="reschedule-form" class="body" novalidate (submit)="$event.preventDefault(); submit()">
+    <p class="summary" data-testid="reschedule-summary">{{ ids().length }} {{ ids().length === 1 ? 'actividad seleccionada' : 'actividades seleccionadas' }}</p>
+    <div class="row">
+      <rs-field label="Nuevo día" forId="reschedule-day" required [error]="submitted() && !day() ? 'Elige el día.' : ''">
+        <input rsInput id="reschedule-day" type="date" data-testid="reschedule-day" [attr.min]="minDay" [value]="day()" (input)="day.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Hora" forId="reschedule-time">
+        <input rsInput id="reschedule-time" type="time" [value]="time()" (input)="time.set($any($event.target).value)" />
+      </rs-field>
+    </div>
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo reprogramar" role="alert" data-testid="reschedule-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="open.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="reschedule-form" data-testid="reschedule-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">Reprogramar</button>
+  </div>
+</rs-modal>

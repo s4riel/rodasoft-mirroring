@@ -12,6 +12,9 @@ const base: CustomerSummary = {
   creditEnabled: false,
   discount: { type: 'NONE', value: '0.00' },
   status: 'ACTIVE',
+  code: 'CL-001',
+  creditTermDays: null,
+  creditUntil: null,
 };
 
 describe('customer format', () => {
@@ -30,9 +33,11 @@ describe('customer format', () => {
 
   it('builds the second line of a customer in the POS', () => {
     expect(customerDetail(base)).toBe('NIT 1023456027 · compras@minerademo.bo');
-    expect(customerDetail({ ...base, email: null, creditEnabled: true, discount: { type: 'PERCENT', value: '10.00' } })).toBe(
-      'NIT 1023456027 · crédito habilitado · 10 % de descuento',
+    expect(customerDetail({ ...base, email: null, creditEnabled: true, creditTermDays: 30, discount: { type: 'PERCENT', value: '10.00' } })).toBe(
+      'NIT 1023456027 · 30 días · 10 % de descuento · crédito al día',
     );
+    expect(customerDetail({ ...base, email: null, creditEnabled: true, creditTermDays: 15, creditOverdue: true })).toBe('NIT 1023456027 · 15 días · crédito VENCIDO');
+    expect(customerDetail({ ...base, email: null, creditEnabled: true, creditTermDays: null, creditUntil: '2026-11-30' })).toBe('NIT 1023456027 · hasta 30/11/2026 · crédito al día');
   });
 
   it('explains why a document is refused, by type', () => {

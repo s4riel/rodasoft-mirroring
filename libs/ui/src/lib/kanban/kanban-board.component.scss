@@ -1,0 +1,8 @@
+:host {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--size-column), 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  overflow-x: auto;
+}

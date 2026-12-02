@@ -111,6 +111,8 @@ export interface CreateQuoteInput {
 export interface QuoteListQuery {
   q?: string;
   status?: QuoteStatus;
+  /** Only the quotes of this customer (the opportunity form of the CRM, HU-CRM-09). */
+  customerId?: string;
   page?: number;
   pageSize?: number;
 }
@@ -177,6 +179,10 @@ export interface QuoteDetail {
   canReject: boolean;
   /** The company name for the document header. */
   company: string;
+  /** The CRM opportunity that carries this quote (HU-CRM-09); null when none does. */
+  opportunity: { id: string; number: string } | null;
+  /** The total is above `crm.opportunitySuggestThreshold` and no opportunity carries the quote: the detail offers "Crear oportunidad". */
+  suggestOpportunity: boolean;
 }
 
 /** Product search of the quote editor: the stock is the available stock of the chosen warehouse. */

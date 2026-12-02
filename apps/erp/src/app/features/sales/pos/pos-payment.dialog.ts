@@ -201,7 +201,10 @@ export class PosPaymentDialog {
   protected readonly creditHint = computed(() => {
     const credit = this.credit();
     if (!credit || credit.available) return null;
-    return credit.reason === 'CREDIT_NOT_ENABLED' ? 'El cliente no tiene crédito habilitado' : 'Elige un cliente con NIT y crédito habilitado';
+    if (credit.reason === 'CREDIT_NOT_ENABLED') return 'El cliente no tiene crédito habilitado';
+    if (credit.reason === 'CREDIT_EXPIRED') return 'El crédito del cliente venció: vende al contado';
+    if (credit.reason === 'CREDIT_OVERDUE') return 'El cliente tiene saldo vencido: puedes vender al contado o cobrarle primero';
+    return 'Elige un cliente con NIT y crédito habilitado';
   });
 
   /** The physical keyboard types like the touch keys; Enter confirms. */

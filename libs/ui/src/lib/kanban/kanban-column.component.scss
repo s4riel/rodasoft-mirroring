@@ -1,0 +1,47 @@
+:host {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--space-12);
+  padding: var(--space-3);
+  background: var(--bg-surface-2);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-1);
+}
+
+.label {
+  margin: 0;
+  font-size: var(--label-md-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.count {
+  min-width: var(--space-6);
+  padding: 0 var(--space-2);
+  text-align: center;
+  font-size: var(--body-sm-size);
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-full);
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* the column that a card hovers over while it is dragged */
+:host(.cdk-drop-list-dragging) {
+  border-color: var(--border-strong);
+}

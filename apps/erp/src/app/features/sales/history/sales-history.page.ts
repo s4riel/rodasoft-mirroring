@@ -19,7 +19,6 @@ import {
   RS_PERMISSIONS,
   SelectComponent,
   SkeletonComponent,
-  StatusPillComponent,
   ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
@@ -77,7 +76,6 @@ const COLUMNS: DocTableColumn[] = [
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    StatusPillComponent,
     ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
