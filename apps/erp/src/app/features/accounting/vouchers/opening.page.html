@@ -1,0 +1,132 @@
+<rs-page-header
+  title="Asiento de apertura"
+  description="Los saldos de cada cuenta el día en que empieza tu contabilidad. Desde ese día, ventas, compras y caja generan sus propios asientos."
+  type="list-import"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    @if (state() === 'ready' && !posted()) {
+      <button *rsCan="'accounting.entries.create'" rsButton variant="secondary" type="button" data-testid="opening-import" [disabled]="busy()" (click)="openImport()">
+        <rs-icon name="import" [size]="16" /> Importar desde Excel
+      </button>
+      <button *rsCan="'accounting.entries.create'" rsButton variant="secondary" type="button" data-testid="opening-save" [loading]="saving() && !posting()" [disabled]="posting()" (click)="save()">Guardar borrador</button>
+      <button *rsCan="'accounting.entries.post'" rsButton variant="primary" type="button" data-testid="opening-post" [disabled]="busy()" (click)="askPost()">Contabilizar apertura</button>
+    }
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el asiento de apertura" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el asiento de apertura">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el asiento de apertura" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (posted() && entry(); as opening) {
+      <rs-note type="success" title="El asiento de apertura está contabilizado" data-testid="opening-posted">
+        Número {{ opening.number }} · fecha {{ formatDay(opening.date) }}. La contabilidad empieza el {{ formatDay(startDate()) }}.
+        <a class="row-link" [routerLink]="['/accounting/entries', opening.id]" data-testid="opening-link">Ver el asiento</a>
+      </rs-note>
+    } @else {
+      <rs-note type="info">
+        Escribe los saldos a la fecha de inicio, o impórtalos desde Excel. Las cuentas por cobrar y por pagar llevan el cliente o proveedor de cada saldo.
+        Una vez contabilizado, el asiento solo se corrige revirtiéndolo.
+      </rs-note>
+
+      <section class="head-form" aria-label="Datos del asiento">
+        <rs-field label="Fecha de inicio de la contabilidad" forId="opening-date" required>
+          <input rsInput id="opening-date" data-testid="opening-date" type="date" [value]="date()" (input)="date.set($any($event.target).value)" />
+        </rs-field>
+      </section>
+
+      <rs-entry-grid [(lines)]="lines" [accounts]="accounts()" [parties]="parties()" [invalidLines]="invalidLines()" (saveRequested)="save()" />
+
+      @if (submitError(); as message) {
+        <rs-note type="danger" title="No se pudo guardar el asiento de apertura" role="alert" data-testid="opening-error">{{ message }}</rs-note>
+      }
+    }
+  }
+}
+
+<rs-modal variant="confirmation" size="default" closeLabel="Cerrar" heading="Contabilizar el asiento de apertura" [(open)]="confirmOpen">
+  <p>
+    Se contabiliza el asiento con fecha {{ formatDay(date()) }} y desde ese día las ventas, compras y movimientos de caja generan sus asientos solos. No se puede editar después: solo revertir.
+  </p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="confirmOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="opening-post-confirm" (click)="post()">Contabilizar</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="wide" closeLabel="Cerrar" heading="Importar el asiento de apertura" [(open)]="importOpen">
+  <div class="stack">
+    <rs-steps [steps]="importSteps" [current]="importStep()" label="Pasos de la importación" />
+
+    @if (importStep() === 1) {
+      <p class="subtitle">Columnas: código de cuenta, Debe, Haber y, en cuentas por cobrar o por pagar, el NIT o código del cliente o proveedor.</p>
+      <rs-file-dropzone
+        title="Arrastra tu archivo aquí"
+        formatsLabel="Formato admitido:"
+        formats="XLSX, CSV"
+        limit="Máx. 5 MB"
+        buttonLabel="Seleccionar archivo"
+        accept=".xlsx,.csv"
+        [invalid]="!!fileError()"
+        [disabled]="importing()"
+        (filesSelected)="onFiles($event)"
+      >
+        <rs-icon name="document" [size]="24" />
+      </rs-file-dropzone>
+      @if (fileError(); as message) {
+        <rs-note type="danger">{{ message }}</rs-note>
+      }
+      @if (file(); as selected) {
+        <rs-file-item [name]="selected.name" [detail]="(selected.size / 1024).toFixed(0) + ' KB'" status="done" removeLabel="Quitar archivo" (removed)="removeFile()">
+          <rs-icon name="document" [size]="20" />
+        </rs-file-item>
+      }
+    } @else if (summary(); as s) {
+      <div class="kpis">
+        <rs-kpi-card label="Filas" [value]="'' + s.total" />
+        <rs-kpi-card label="Filas válidas" [value]="'' + s.valid" />
+        <rs-kpi-card label="Con error" [value]="'' + s.errors.length" />
+      </div>
+      @if (s.errors.length > 0) {
+        <rs-doc-table size="md" tableLabel="Errores del archivo" [columns]="errorColumns" [rows]="errorRows()" />
+        @if (hiddenErrors() > 0) {
+          <p class="subtitle">Y {{ hiddenErrors() }} errores más. Corrige el archivo y vuelve a revisarlo.</p>
+        }
+      } @else {
+        <rs-note type="success" data-testid="opening-import-ok">El archivo no tiene errores. Al cargarlo reemplaza el borrador actual.</rs-note>
+      }
+    }
+
+    @if (importError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="opening-import-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    @if (importStep() === 2) {
+      <button rsButton variant="ghost" type="button" [disabled]="importing()" (click)="back()">Elegir otro archivo</button>
+      <button rsButton variant="primary" type="button" data-testid="opening-import-load" [loading]="importing()" [disabled]="(summary()?.errors?.length ?? 0) > 0" (click)="loadFile()">Cargar en el borrador</button>
+    } @else {
+      <button rsButton variant="ghost" type="button" (click)="importOpen.set(false)">Cancelar</button>
+      <button rsButton variant="primary" type="button" data-testid="opening-import-review" [loading]="importing()" [disabled]="!file()" (click)="review()">Revisar</button>
+    }
+  </div>
+</rs-modal>

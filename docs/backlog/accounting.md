@@ -17,7 +17,8 @@ Story text is translated to English; UI strings quoted in "…" stay in Spanish.
 | Status | Stories |
 | ------ | ------- |
 | Developed | HU-CON-01, HU-CON-07, HU-CON-08, HU-CON-09 (accounting foundations: model, seeded Bolivian chart, chart of accounts with import/export, fiscal years and periods, account mappings, cost centers, exchange rate; screens CN-02…CN-07), implemented 2 Dec 2026 on `feat/hu-con-01-07-08-09`, not committed yet |
-| Pending | 02…06, 10…35 (all "Por diseñar") |
+| Developed | HU-CON-02, HU-CON-10, HU-CON-11, HU-CON-12, HU-CON-13 (vouchers: automatic entries by the worker with the "En espera" inbox, manual vouchers with attachments, gap-free numbering, reverse / copy / void, journal book with Excel and PDF export, opening entry; screens CN-08…CN-12), implemented 2 Dec 2026 on `claude/hu-con-02-10-11-12-13-a09c18`; documents that arrive before the opening entry wait as `OPENING_NOT_POSTED` and are retried when it is posted |
+| Pending | 03…06, 14…35 (all "Por diseñar") |
 
 ## Sprint plan (build order)
 

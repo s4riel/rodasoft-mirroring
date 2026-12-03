@@ -1,3 +1,5 @@
+import { CASH_MOVEMENT_CONCEPTS } from './cash-register';
+
 /** The posting roles of the accounting setup (HU-CON-09): what each automatic entry needs to know which account to use. */
 
 export const ACCOUNT_MAPPING_GROUPS = ['SALES', 'TAXES', 'CASH_AND_BANKS', 'INVENTORY_AND_PURCHASES', 'RESULTS'] as const;
@@ -25,6 +27,9 @@ export const ACCOUNT_MAPPING_ROLES: readonly AccountMappingRole[] = [
   { role: 'sales.discounts', group: 'SALES', label: 'Descuentos sobre ventas' },
   { role: 'sales.returns', group: 'SALES', label: 'Devoluciones sobre ventas' },
   { role: 'ar.customers', group: 'SALES', label: 'Cuentas por cobrar clientes' },
+  { role: 'sales.receipts.qr', group: 'SALES', label: 'Cobros por QR' },
+  { role: 'sales.receipts.card', group: 'SALES', label: 'Cobros con tarjeta' },
+  { role: 'sales.receipts.transfer', group: 'SALES', label: 'Cobros por transferencia' },
   { role: 'customer.advances', group: 'SALES', label: 'Anticipos de clientes' },
   { role: 'customer.store-credit', group: 'SALES', label: 'Saldo a favor de clientes' },
   { role: 'vat.debit', group: 'TAXES', label: 'Débito fiscal IVA' },
@@ -49,6 +54,7 @@ export const ACCOUNT_MAPPING_ROLES: readonly AccountMappingRole[] = [
   { role: 'ap.suppliers', group: 'INVENTORY_AND_PURCHASES', label: 'Proveedores' },
   { role: 'suppliers.advances', group: 'INVENTORY_AND_PURCHASES', label: 'Anticipos a proveedores' },
   { role: 'expenses.default', group: 'RESULTS', label: 'Gastos varios' },
+  { role: 'income.other', group: 'RESULTS', label: 'Otros ingresos' },
   { role: 'depreciation.expense', group: 'RESULTS', label: 'Depreciación' },
   { role: 'fx.gain', group: 'RESULTS', label: 'Diferencia de cambio (ganancia)' },
   { role: 'fx.loss', group: 'RESULTS', label: 'Diferencia de cambio (pérdida)' },
@@ -58,6 +64,9 @@ export const ACCOUNT_MAPPING_ROLES: readonly AccountMappingRole[] = [
 
 export const CASH_REGISTER_ROLE_PREFIX = 'cash.register:';
 export const PAYMENT_ACCOUNT_ROLE_PREFIX = 'bank:';
+
+/** `cash.expense:<concept>`: the expense account of a cash-expense concept (`FREIGHT`, `SUPPLIES`...); without one the expense goes to `expenses.default`. */
+export const CASH_EXPENSE_ROLE_PREFIX = 'cash.expense:';
 
 export const cashRegisterRole = (registerId: string): string => `${CASH_REGISTER_ROLE_PREFIX}${registerId}`;
 export const paymentAccountRole = (paymentAccountId: string): string => `${PAYMENT_ACCOUNT_ROLE_PREFIX}${paymentAccountId}`;
@@ -73,5 +82,6 @@ export function isKnownMappingRole(role: string): boolean {
   if (isStaticMappingRole(role)) return true;
   if (role.startsWith(CASH_REGISTER_ROLE_PREFIX)) return UUID.test(role.slice(CASH_REGISTER_ROLE_PREFIX.length));
   if (role.startsWith(PAYMENT_ACCOUNT_ROLE_PREFIX)) return UUID.test(role.slice(PAYMENT_ACCOUNT_ROLE_PREFIX.length));
+  if (role.startsWith(CASH_EXPENSE_ROLE_PREFIX)) return (CASH_MOVEMENT_CONCEPTS.EXPENSE as readonly string[]).includes(role.slice(CASH_EXPENSE_ROLE_PREFIX.length));
   return false;
 }

@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { AccountingPeriodGuard } from './accounting/accounting-period.guard';
 import { AuditService } from './audit/audit.service';
 import { OutboxService } from './outbox/outbox.service';
 import { PrismaService } from './prisma/prisma.service';
@@ -10,7 +11,7 @@ import { VatPeriodGuard } from './siat/vat-period.guard';
 
 @Global()
 @Module({
-  providers: [PrismaService, redisProvider, RedisLifecycle, SecretsService, AuditService, OutboxService, SettingsService, SiatGatewayFactory, VatPeriodGuard],
-  exports: [PrismaService, REDIS, SecretsService, AuditService, OutboxService, SettingsService, SiatGatewayFactory, VatPeriodGuard],
+  providers: [PrismaService, redisProvider, RedisLifecycle, SecretsService, AuditService, OutboxService, SettingsService, SiatGatewayFactory, VatPeriodGuard, AccountingPeriodGuard],
+  exports: [PrismaService, REDIS, SecretsService, AuditService, OutboxService, SettingsService, SiatGatewayFactory, VatPeriodGuard, AccountingPeriodGuard],
 })
 export class CommonModule {}

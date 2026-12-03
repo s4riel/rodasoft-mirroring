@@ -1,0 +1,114 @@
+<rs-page-header
+  title="En espera"
+  description="Los documentos cuyo asiento automático no se pudo generar, y qué hay que corregir para que se genere."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver esta lista" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros">
+    <rs-field label="Estado" forId="pending-status">
+      <rs-select inputId="pending-status" ariaLabel="Estado" [options]="statusOptions" [value]="status()" (valueChange)="setStatus($any($event))" />
+    </rs-field>
+  </section>
+
+  @if (actionError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="pending-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la lista de espera">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="20%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="50%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la lista de espera" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (items().length === 0) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="empty-catalog"
+            [heading]="status() === 'WAITING' ? 'No hay documentos en espera' : 'No hay documentos con este estado'"
+            [description]="status() === 'WAITING' ? 'Todos los asientos automáticos se generaron.' : 'Cambia el estado para ver otros.'"
+            [showAction]="false"
+          />
+        </section>
+      } @else {
+        <rs-doc-table size="lg" tableLabel="Documentos en espera" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="document" let-row>
+            @if (itemOf(row.id); as item) {
+              <div class="pending-source">
+                @if (item.source.route) {
+                  <a class="row-link" [routerLink]="item.source.route" [attr.data-testid]="'pending-source-' + item.id">{{ sourceLabels[item.source.type] }}{{ item.source.number ? ' ' + item.source.number : '' }}</a>
+                } @else {
+                  <span>{{ sourceLabels[item.source.type] }}{{ item.source.number ? ' ' + item.source.number : '' }}</span>
+                }
+                @if (item.status === 'RESOLVED' && item.resolvedEntryId) {
+                  <a class="row-link" [routerLink]="['/accounting/entries', item.resolvedEntryId]">Ver el asiento</a>
+                }
+                @if (item.status === 'DISMISSED') {
+                  <span class="reason">Descartado: {{ item.dismissReason }}</span>
+                }
+              </div>
+            }
+          </ng-template>
+          <ng-template rsDocCell="reason" let-row>
+            @if (itemOf(row.id); as item) {
+              <div class="pending-source">
+                <span [attr.data-testid]="'pending-reason-' + item.id">{{ pendingReasonText(item.reasonCode, item.reasonDetail) }}</span>
+                <span class="reason">Último intento: {{ formatInstant(item.lastAttemptAt) }}</span>
+              </div>
+            }
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            @if (itemOf(row.id); as item) {
+              @if (item.status === 'WAITING') {
+                <span class="dialog-actions" *rsCan="'accounting.entries.post'">
+                  <button rsButton variant="secondary" size="sm" type="button" [attr.data-testid]="'pending-retry-' + item.id" [loading]="retrying() === item.id" (click)="retry(item)">Reintentar</button>
+                  <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'pending-dismiss-' + item.id" (click)="askDismiss(item)">Descartar</button>
+                </span>
+              }
+            }
+          </ng-template>
+        </rs-doc-table>
+      }
+    }
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Descartar el documento" [(open)]="dismissOpen">
+  <div class="stack">
+    <p class="subtitle">El documento sale de la lista de espera y no genera asiento. Queda registrado quién lo descartó y por qué.</p>
+    <rs-field label="Motivo" forId="dismiss-reason" required [hint]="'Entre ' + reasonMin + ' y ' + reasonMax + ' caracteres'" [error]="dismissError()">
+      <textarea
+        rsTextarea
+        id="dismiss-reason"
+        data-testid="dismiss-reason"
+        rows="3"
+        [attr.maxlength]="reasonMax"
+        [value]="dismissReason()"
+        (input)="dismissReason.set($any($event.target).value)"
+      ></textarea>
+    </rs-field>
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="dismissBusy()" (click)="dismissOpen.set(false)">Cancelar</button>
+    <button rsButton variant="danger" type="button" data-testid="dismiss-confirm" [loading]="dismissBusy()" (click)="dismiss()">Descartar</button>
+  </div>
+</rs-modal>

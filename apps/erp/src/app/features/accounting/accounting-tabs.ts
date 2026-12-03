@@ -11,11 +11,14 @@ export interface AccountingTab {
   permissions: readonly Permission[];
 }
 
-/** The tabs of this block; later blocks add theirs (entries, books, closes). */
+/** The tabs of the section; later blocks add theirs (books, closes). */
 export const ACCOUNTING_TABS: readonly AccountingTab[] = [
   { key: 'accounts', label: 'Plan de cuentas', path: 'accounts', permissions: ['accounting.accounts.view', 'accounting.entries.view'] },
   { key: 'fiscal-years', label: 'Gestiones', path: 'fiscal-years', permissions: ['accounting.settings.manage', 'accounting.entries.view'] },
   { key: 'settings', label: 'Configuración', path: 'settings', permissions: ['accounting.settings.manage'] },
+  { key: 'entries', label: 'Libro diario', path: 'entries', permissions: ['accounting.entries.view'] },
+  { key: 'pending', label: 'En espera', path: 'pending', permissions: ['accounting.entries.view'] },
+  { key: 'opening', label: 'Apertura', path: 'opening', permissions: ['accounting.entries.view', 'accounting.entries.create'] },
 ];
 
 export const canSeeAccountingTab = (tab: AccountingTab, can: (permission: string) => boolean): boolean => tab.permissions.some(can);

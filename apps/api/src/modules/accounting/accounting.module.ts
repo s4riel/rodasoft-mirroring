@@ -1,9 +1,20 @@
 import { Module } from '@nestjs/common';
+import { StorageService } from '../../common/storage/storage.service';
 import { AccountsController } from './accounts/accounts.controller';
 import { AccountsImportService } from './accounts/accounts-import.service';
 import { AccountsService } from './accounts/accounts.service';
 import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
 import { FiscalYearsService } from './fiscal-years/fiscal-years.service';
+import { EntriesController } from './entries/entries.controller';
+import { EntriesService } from './entries/entries.service';
+import { EntryAttachmentsService } from './entries/entry-attachments.service';
+import { EntryPostingService } from './entries/entry-posting.service';
+import { EntrySourcesService } from './entries/entry-sources.service';
+import { JournalExportService } from './entries/journal-export.service';
+import { OpeningEntryController } from './opening/opening-entry.controller';
+import { OpeningEntryService } from './opening/opening-entry.service';
+import { PendingPostingsController } from './pending-postings/pending-postings.controller';
+import { PendingPostingsService } from './pending-postings/pending-postings.service';
 import { AccountingProvisioningService } from './provisioning/accounting-provisioning.service';
 import { CostCentersService } from './setup/cost-centers.service';
 import { ExchangeRatesService } from './setup/exchange-rates.service';
@@ -11,12 +22,28 @@ import { MappingsService } from './setup/mappings.service';
 import { SetupController } from './setup/setup.controller';
 
 /**
- * Accounting foundations (HU-CON-01, 07, 08, 09): the chart of accounts, fiscal years and periods, and the setup (account mappings, cost centers,
- * exchange rate). Vouchers, the worker consumers and the reports arrive with the next blocks.
+ * Accounting foundations (HU-CON-01, 07, 08, 09) and the vouchers (HU-CON-02, 10, 11, 12, 13): the chart of accounts, fiscal years and periods, the setup,
+ * the journal book, manual vouchers, the "En espera" inbox of automatic entries and the opening entry. The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController],
-  providers: [AccountsService, AccountsImportService, FiscalYearsService, MappingsService, CostCentersService, ExchangeRatesService, AccountingProvisioningService],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController],
+  providers: [
+    AccountsService,
+    AccountsImportService,
+    FiscalYearsService,
+    MappingsService,
+    CostCentersService,
+    ExchangeRatesService,
+    AccountingProvisioningService,
+    EntriesService,
+    EntryPostingService,
+    EntryAttachmentsService,
+    EntrySourcesService,
+    JournalExportService,
+    OpeningEntryService,
+    PendingPostingsService,
+    StorageService,
+  ],
   exports: [AccountingProvisioningService, ExchangeRatesService],
 })
 export class AccountingModule {}

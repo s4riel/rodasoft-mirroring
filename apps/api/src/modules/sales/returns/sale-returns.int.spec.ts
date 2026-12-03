@@ -145,6 +145,8 @@ describe('Sale returns (integration, real Postgres)', () => {
       expect(movements[0]).toMatchObject({ quantity: 1, refType: 'SALE_RETURN', refNumber: detail.number, warehouseId: state.centralId });
       expect(await stockLevel(sold.items[0].productId)).toBe(50 - 2 + 1);
       expect(movements[0].balanceAfter).toBe(50 - 2 + 1);
+      // the piece comes back at the cost it left with (HU-CON-02)
+      expect(movements[0].unitCost?.toFixed(4)).toBe('100.0000');
 
       const [refund] = await refunds();
       expect(refund).toMatchObject({ amount: expect.anything(), refType: 'SALE_RETURN', refId: detail.id, userId: state.cashier.userId });

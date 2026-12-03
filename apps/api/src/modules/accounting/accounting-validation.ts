@@ -20,6 +20,9 @@ const uuidPipe = (notFound: () => Error) => new ParseUUIDPipe({ exceptionFactory
 export const accountIdPipe = uuidPipe(accountingErrors.accountNotFound);
 export const fiscalYearIdPipe = uuidPipe(accountingErrors.fiscalYearNotFound);
 export const costCenterIdPipe = uuidPipe(accountingErrors.costCenterNotFound);
+export const entryIdPipe = uuidPipe(accountingErrors.entryNotFound);
+export const attachmentIdPipe = uuidPipe(accountingErrors.attachmentNotFound);
+export const pendingPostingIdPipe = uuidPipe(accountingErrors.pendingPostingNotFound);
 export const fileNotFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' });
 
 export const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);

@@ -125,6 +125,8 @@ describe('Order dispatch (integration, real Postgres)', () => {
         ['SALE', -6, 'V-000001', sale.id],
         ['SALE', -2, 'V-000001', sale.id],
       ]);
+      // the cost of each piece at dispatch feeds the cost of sales entry (HU-CON-02)
+      expect(movements.map((m) => m.unitCost?.toFixed(4))).toEqual(['100.0000', '100.0000']);
     });
 
     it('audits the dispatch and the sale and publishes both events in the same transaction', async () => {

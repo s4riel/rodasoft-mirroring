@@ -148,6 +148,9 @@ model Company {
   exchangeRates              ExchangeRate[]
   journalEntries             JournalEntry[]
   journalLines               JournalLine[]
+  journalSequences           JournalSequence[]
+  journalAttachments         JournalAttachment[]
+  pendingPostings            PendingPosting[]
 
   @@map("companies")
 }
@@ -2836,6 +2839,7 @@ model FiscalYear {
 
   company Company            @relation(fields: [companyId], references: [id])
   periods AccountingPeriod[]
+  entries JournalEntry[]
 
   @@unique([companyId, year])
   @@map("fiscal_years")
@@ -2919,35 +2923,49 @@ model ExchangeRate {
   @@map("exchange_rates")
 }
 
-/// Schema only until Block B (vouchers). The migration adds the unique index on the source key.
+/// A voucher. Drafts have no number and may have no fiscal year; posting assigns both. The migration adds the unique index on the source key
+/// (idempotent automatic entries), CHECK (a POSTED or REVERSED entry has number and fiscal year) and the `next_journal_number` function.
 model JournalEntry {
-  id           String             @id @default(uuid(7)) @db.Uuid
-  companyId    String             @map("company_id") @db.Uuid
-  number       Int?
-  type         JournalEntryType
-  date         DateTime           @db.Date
+  id             String             @id @default(uuid(7)) @db.Uuid
+  companyId      String             @map("company_id") @db.Uuid
+  fiscalYearId   String?            @map("fiscal_year_id") @db.Uuid
+  number         Int?
+  type           JournalEntryType
+  date           DateTime           @db.Date
   /// `YYYY-MM`
-  period       String             @db.Char(7)
-  gloss        String
-  status       JournalEntryStatus @default(DRAFT)
-  origin       JournalEntryOrigin @default(MANUAL)
-  sourceType   String?            @map("source_type")
-  sourceId     String?            @map("source_id") @db.Uuid
-  sourceEvent  String?            @map("source_event")
-  outboxId     String?            @map("outbox_id") @db.Uuid
-  reversalOfId String?            @map("reversal_of_id") @db.Uuid
-  postedAt     DateTime?          @map("posted_at") @db.Timestamptz(3)
-  postedById   String?            @map("posted_by_id") @db.Uuid
-  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  period         String             @db.Char(7)
+  gloss          String
+  status         JournalEntryStatus @default(DRAFT)
+  origin         JournalEntryOrigin @default(MANUAL)
+  /// Sum of the debits, kept for the lists.
+  total          Decimal            @default(0) @db.Decimal(14, 2)
+  sourceType     String?            @map("source_type")
+  sourceId       String?            @map("source_id") @db.Uuid
+  sourceEvent    String?            @map("source_event")
+  /// Id of the outbox event (a bigint, kept as text).
+  outboxId       String?            @map("outbox_id")
+  reversalOfId   String?            @map("reversal_of_id") @db.Uuid
+  reversalReason String?            @map("reversal_reason")
+  voidReason     String?            @map("void_reason")
+  voidedAt       DateTime?          @map("voided_at") @db.Timestamptz(3)
+  voidedById     String?            @map("voided_by_id") @db.Uuid
+  createdById    String?            @map("created_by_id") @db.Uuid
+  postedAt       DateTime?          @map("posted_at") @db.Timestamptz(3)
+  postedById     String?            @map("posted_by_id") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company    Company        @relation(fields: [companyId], references: [id])
-  reversalOf JournalEntry?  @relation("EntryReversal", fields: [reversalOfId], references: [id])
-  reversals  JournalEntry[] @relation("EntryReversal")
-  lines      JournalLine[]
+  company     Company             @relation(fields: [companyId], references: [id])
+  fiscalYear  FiscalYear?         @relation(fields: [fiscalYearId], references: [id])
+  reversalOf  JournalEntry?       @relation("EntryReversal", fields: [reversalOfId], references: [id])
+  reversals   JournalEntry[]      @relation("EntryReversal")
+  lines       JournalLine[]
+  attachments JournalAttachment[]
 
+  @@unique([companyId, fiscalYearId, type, number])
   @@index([companyId, status])
   @@index([companyId, period])
+  @@index([companyId, date])
   @@map("journal_entries")
 }
 
@@ -2977,5 +2995,77 @@ model JournalLine {
 
   @@unique([entryId, lineNo])
   @@index([companyId, accountId])
+  @@index([companyId, partyType, partyId])
   @@map("journal_lines")
+}
+
+/// Last number given per company, fiscal year and type. Only `next_journal_number` writes it, inside the posting transaction, so a number is never lost.
+model JournalSequence {
+  companyId  String           @map("company_id") @db.Uuid
+  fiscalYear Int              @map("fiscal_year")
+  type       JournalEntryType
+  lastNumber Int              @default(0) @map("last_number")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@id([companyId, fiscalYear, type])
+  @@map("journal_sequences")
+}
+
+/// A PDF or image kept with a draft voucher (HU-CON-10).
+model JournalAttachment {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  entryId      String   @map("entry_id") @db.Uuid
+  fileKey      String   @map("file_key")
+  name         String
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company      @relation(fields: [companyId], references: [id])
+  entry   JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, entryId])
+  @@map("journal_attachments")
+}
+
+enum PendingPostingStatus {
+  WAITING
+  RESOLVED
+  DISMISSED
+}
+
+/// An event that could not become an entry yet (missing mapping, closed period...): it waits here with its reason (HU-CON-02, decision #70).
+model PendingPosting {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  companyId       String               @map("company_id") @db.Uuid
+  /// Id of the outbox event (a bigint, kept as text); unique, so the same event never waits twice.
+  outboxId        String               @unique @map("outbox_id")
+  event           String
+  payload         Json
+  sourceType      String               @map("source_type")
+  sourceId        String               @map("source_id") @db.Uuid
+  /// Number of the source document, for the list.
+  sourceNumber    String?              @map("source_number")
+  sourceDate      DateTime?            @map("source_date") @db.Date
+  reasonCode      String               @map("reason_code")
+  reasonDetail    String?              @map("reason_detail")
+  status          PendingPostingStatus @default(WAITING)
+  attempts        Int                  @default(1)
+  lastAttemptAt   DateTime             @default(now()) @map("last_attempt_at") @db.Timestamptz(3)
+  resolvedEntryId String?              @map("resolved_entry_id") @db.Uuid
+  resolvedAt      DateTime?            @map("resolved_at") @db.Timestamptz(3)
+  dismissedById   String?              @map("dismissed_by_id") @db.Uuid
+  dismissedAt     DateTime?            @map("dismissed_at") @db.Timestamptz(3)
+  dismissReason   String?              @map("dismiss_reason")
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, status])
+  @@index([companyId, sourceType, sourceId])
+  @@map("pending_postings")
 }

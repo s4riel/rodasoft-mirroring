@@ -54,4 +54,7 @@ export * from './lib/accounting-seed';
 export * from './lib/accounting-mappings';
 export * from './lib/accounting-import';
 export * from './lib/accounting-contracts';
+export * from './lib/accounting-entries';
+export * from './lib/accounting-postings';
+export * from './lib/accounting-voucher-contracts';
 export * from './lib/fiscal-year';

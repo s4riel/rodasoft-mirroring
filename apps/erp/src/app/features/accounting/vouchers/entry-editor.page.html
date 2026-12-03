@@ -1,0 +1,90 @@
+<rs-page-header
+  [title]="heading()"
+  description="Registra un Ingreso, un Egreso o un Traspaso. Un borrador no tiene número hasta que lo contabilizas."
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <a rsButton variant="ghost" routerLink="/accounting/entries" data-testid="editor-cancel">Cancelar</a>
+    <button *rsCan="'accounting.entries.create'" rsButton variant="secondary" type="button" data-testid="editor-save" [disabled]="state() !== 'ready' || posting()" [loading]="saving() && !posting()" (click)="save()">Guardar borrador</button>
+    <button *rsCan="'accounting.entries.post'" rsButton variant="primary" type="button" data-testid="editor-post" [disabled]="state() !== 'ready'" [loading]="busy()" (click)="post()">Contabilizar</button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el comprobante">
+      <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-note type="danger" title="No pudimos cargar el comprobante">{{ errorMessage() }}</rs-note>
+      <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+    </section>
+  }
+  @default {
+    <section class="head-form" aria-label="Datos del comprobante">
+      <rs-field label="Tipo" forId="entry-type" required>
+        <rs-select inputId="entry-type" ariaLabel="Tipo" [options]="typeOptions" [value]="type()" (valueChange)="$event && type.set($any($event))" />
+      </rs-field>
+      <rs-field label="Fecha" forId="entry-date" required>
+        <input rsInput id="entry-date" data-testid="entry-date" type="date" [value]="date()" (input)="date.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field class="wide" label="Glosa" forId="entry-gloss" required [error]="glossError()">
+        <input
+          rsInput
+          id="entry-gloss"
+          data-testid="entry-gloss"
+          autocomplete="off"
+          [attr.maxlength]="glossMax"
+          [value]="gloss()"
+          [invalid]="!!glossError()"
+          (input)="gloss.set($any($event.target).value)"
+        />
+      </rs-field>
+    </section>
+
+    <rs-entry-grid
+      [(lines)]="lines"
+      [accounts]="accounts()"
+      [parties]="parties()"
+      [costCenters]="costCenters()"
+      [invalidLines]="invalidLines()"
+      (saveRequested)="save()"
+    />
+
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar el comprobante" role="alert" data-testid="entry-error">{{ message }}</rs-note>
+    }
+
+    <section class="stack" aria-label="Documentos de respaldo">
+      <h2 class="group-title">Documentos de respaldo</h2>
+      @if (!editing()) {
+        <rs-note type="info">Guarda el borrador para poder adjuntar archivos (PDF, JPG o PNG, hasta 10 MB).</rs-note>
+      } @else {
+        <div class="attachments">
+          @for (item of attachments(); track item.id) {
+            <div class="attachment">
+              <span class="attachment-name">{{ item.name }}</span>
+              <span class="attachment-meta">{{ fileSize(item.sizeBytes) }}</span>
+              <span class="dialog-actions">
+                <button rsButton variant="ghost" size="sm" type="button" (click)="download(item)">Descargar</button>
+                <button rsButton variant="ghost" size="sm" type="button" [attr.aria-label]="'Quitar ' + item.name" (click)="removeAttachment(item)">Quitar</button>
+              </span>
+            </div>
+          }
+        </div>
+        <div>
+          <input #picker class="upload-input" type="file" tabindex="-1" aria-hidden="true" data-testid="entry-upload" [accept]="accept" (change)="upload($event)" />
+          <button rsButton variant="secondary" type="button" data-testid="entry-attach" [loading]="uploading()" (click)="picker.click()"><rs-icon name="plus" [size]="16" /> Adjuntar archivo</button>
+        </div>
+        @if (attachmentError(); as message) {
+          <rs-note type="danger" role="alert" data-testid="attachment-error">{{ message }}</rs-note>
+        }
+      }
+    </section>
+  }
+}

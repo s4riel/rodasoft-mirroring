@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
+import type { EntryLineError } from '@rodasoft/domain';
 
 /** Errors of the accounting module (HU-CON-01, 07, 08, 09). The ERP translates each `code` into Spanish. */
 export const accountingErrors = {
@@ -45,4 +46,34 @@ export const accountingErrors = {
   branchNotFound: () => new NotFoundException({ code: 'BRANCH_NOT_FOUND', message: 'Branch not found' }),
   exchangeRateInvalid: () => new BadRequestException({ code: 'EXCHANGE_RATE_INVALID', message: 'The rate must be greater than zero' }),
   exchangeRateDateInvalid: () => new BadRequestException({ code: 'EXCHANGE_RATE_DATE_INVALID', message: 'The date is not a valid day' }),
+  // vouchers (HU-CON-10, 11, 12)
+  entryNotFound: () => new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Journal entry not found' }),
+  entryNotEditable: () => new ConflictException({ code: 'ENTRY_NOT_EDITABLE', message: 'A posted entry cannot be edited: reverse it instead' }),
+  entryNotDraft: () => new ConflictException({ code: 'ENTRY_NOT_DRAFT', message: 'Only a draft entry allows this' }),
+  entryNotPosted: () => new ConflictException({ code: 'ENTRY_NOT_POSTED', message: 'Only a posted entry can be reversed' }),
+  entryAlreadyReversed: () => new ConflictException({ code: 'ENTRY_ALREADY_REVERSED', message: 'The entry was already reversed' }),
+  entryNotBalanced: (debit: string, credit: string) =>
+    new BadRequestException({ code: 'ENTRY_NOT_BALANCED', message: 'Debits and credits must be equal', details: { debit, credit } }),
+  entryEmpty: () => new BadRequestException({ code: 'ENTRY_EMPTY', message: 'An entry needs at least two lines' }),
+  entryTypeNotManual: () => new BadRequestException({ code: 'ENTRY_TYPE_NOT_MANUAL', message: 'Only income, expense and transfer vouchers are typed by hand' }),
+  entryDateInvalid: () => new BadRequestException({ code: 'ENTRY_DATE_INVALID', message: 'The date is not a valid day' }),
+  /** The first line error is the `code`; all of them travel in `details`. */
+  entryLinesInvalid: (errors: readonly EntryLineError[]) =>
+    new BadRequestException({ code: errors[0]?.code ?? 'LINE_AMOUNT_INVALID', message: 'Some lines of the entry are not valid', details: { lines: errors } }),
+  reversalReasonRequired: () => new BadRequestException({ code: 'REVERSAL_REASON_REQUIRED', message: 'The reason of a reversal is required (10 to 500 characters)' }),
+  accountingPeriodClosed: (period: string) =>
+    new ConflictException({ code: 'ACCOUNTING_PERIOD_CLOSED', message: 'The accounting period is closed', details: { period } }),
+  attachmentTypeNotAllowed: () =>
+    new UnsupportedMediaTypeException({ code: 'ATTACHMENT_TYPE_NOT_ALLOWED', message: 'Only PDF, JPG and PNG files can be attached' }),
+  attachmentTooLarge: () => new PayloadTooLargeException({ code: 'ATTACHMENT_TOO_LARGE', message: 'The file is larger than 10 MB' }),
+  attachmentNotFound: () => new NotFoundException({ code: 'ATTACHMENT_NOT_FOUND', message: 'Attachment not found' }),
+  // pending postings (HU-CON-02)
+  pendingPostingNotFound: () => new NotFoundException({ code: 'PENDING_POSTING_NOT_FOUND', message: 'Pending posting not found' }),
+  pendingPostingNotWaiting: () => new ConflictException({ code: 'PENDING_POSTING_NOT_WAITING', message: 'The event is no longer waiting' }),
+  dismissReasonRequired: () => new BadRequestException({ code: 'DISMISS_REASON_REQUIRED', message: 'The reason is required (10 to 500 characters)' }),
+  // opening entry (HU-CON-13)
+  openingEntryExists: () => new ConflictException({ code: 'OPENING_ENTRY_EXISTS', message: 'The company already has a posted opening entry' }),
+  openingEntryNotFirst: () =>
+    new ConflictException({ code: 'OPENING_ENTRY_NOT_FIRST', message: 'The opening entry must be the first voucher of the fiscal year' }),
+  openingEntryMissing: () => new NotFoundException({ code: 'OPENING_ENTRY_NOT_FOUND', message: 'There is no opening entry draft to post' }),
 };

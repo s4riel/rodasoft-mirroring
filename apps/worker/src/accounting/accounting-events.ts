@@ -1,0 +1,51 @@
+import type { BuildResult, PendingReasonCode } from '@rodasoft/domain';
+import type { RoleResolver } from '@rodasoft/domain';
+
+/** The document an event books, and the key that makes the booking happen once (`company, source type, source id, source event`). */
+export interface SourceSpec {
+  sourceType: 'SALE' | 'SALE_RETURN' | 'CASH_SHIFT' | 'CASH_MOVEMENT' | 'GOODS_RECEIPT' | 'PURCHASE_INVOICE' | 'SUPPLIER_PAYMENT' | 'IMPORT_FILE';
+  sourceId: string;
+  /** Events that book the same thing (a shift closed, then reviewed) share the key, so the second one finds the entry already there. */
+  sourceEvent: string;
+}
+
+type Payload = Record<string, unknown>;
+const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
+
+/** Maps an outbox event to its source; null when accounting has nothing to book for it. */
+export function sourceOf(event: string, payload: Payload): SourceSpec | null {
+  const pick = (sourceType: SourceSpec['sourceType'], field: string, sourceEvent: string): SourceSpec | null => {
+    const sourceId = text(payload[field]);
+    return sourceId ? { sourceType, sourceId, sourceEvent } : null;
+  };
+  switch (event) {
+    case 'sale.completed':
+      return pick('SALE', 'saleId', 'sale.completed');
+    case 'sales.return.completed':
+      return pick('SALE_RETURN', 'returnId', 'sales.return.completed');
+    case 'sales.cancellation.approved':
+      return pick('SALE', 'saleId', 'sales.cancellation.approved');
+    case 'sales.cash-shift.closed':
+    case 'sales.cash-shift.reviewed':
+      return pick('CASH_SHIFT', 'shiftId', 'cash-shift.difference');
+    case 'sales.cash-movement.created':
+    case 'sales.cash-expense.decided':
+      return pick('CASH_MOVEMENT', 'movementId', 'cash-movement');
+    case 'goods-receipt.confirmed':
+      return pick('GOODS_RECEIPT', 'receiptId', 'goods-receipt.confirmed');
+    case 'purchase-invoice.registered':
+      return pick('PURCHASE_INVOICE', 'invoiceId', 'purchase-invoice.registered');
+    case 'supplier-payment.paid':
+      return pick('SUPPLIER_PAYMENT', 'paymentId', 'supplier-payment.paid');
+    case 'import-file.confirmed':
+      return pick('IMPORT_FILE', 'importFileId', 'import-file.confirmed');
+    default:
+      return null;
+  }
+}
+
+/** What reading the document produced: nothing to book, a reason to wait, or the entry to write. */
+export type Prepared =
+  | { kind: 'SKIP'; reason: string }
+  | { kind: 'PENDING'; code: PendingReasonCode; detail?: string | null; sourceNumber?: string | null; sourceDate?: Date | null }
+  | { kind: 'ENTRY'; day: string; sourceNumber: string | null; sourceDate: Date; build: (resolve: RoleResolver) => BuildResult };
