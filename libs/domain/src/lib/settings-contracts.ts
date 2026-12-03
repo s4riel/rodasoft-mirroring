@@ -1,0 +1,226 @@
+import type { CompanySettingKey } from './company-settings';
+import type { SettingControl, SettingOption } from './company-settings-meta';
+import type { Permission } from './permissions';
+
+/** Contracts of the Settings module (HU-CFG-01…04, Parameters and Overview). */
+
+// ── Company and branches (HU-CFG-01) ──
+
+export interface SettingsCompany {
+  id: string;
+  /** Read-only: it defines the URL. */
+  slug: string;
+  /** Read-only: the brand of the company. */
+  brand: string;
+  legalName: string;
+  tradeName: string;
+  nit: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  hasLogo: boolean;
+  /** The NIT cannot change once SIAT is in production. */
+  nitLocked: boolean;
+  updatedAt: string;
+}
+
+export interface UpdateCompanyInput {
+  legalName?: string;
+  tradeName?: string;
+  nit?: string;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+}
+
+export interface BranchItem {
+  id: string;
+  /** SIN branch code; 0 is the head office. */
+  code: number;
+  name: string;
+  address: string | null;
+  city: string;
+  phone: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  status: 'ACTIVE' | 'INACTIVE';
+  warehouseCount: number;
+  pointOfSaleCount: number;
+  isHeadOffice: boolean;
+}
+
+export interface SaveBranchInput {
+  code: number;
+  name: string;
+  address?: string | null;
+  city?: string;
+  phone?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+}
+
+export type UpdateBranchInput = Partial<Omit<SaveBranchInput, 'code'>>;
+
+// ── Users and roles (HU-CFG-02) ──
+
+export type SettingsUserStatus = 'ACTIVE' | 'INVITED' | 'INACTIVE';
+
+export interface SettingsUserItem {
+  membershipId: string;
+  userId: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  roleId: string;
+  roleName: string;
+  allBranches: boolean;
+  branches: { id: string; name: string }[];
+  status: SettingsUserStatus;
+  lastLoginAt: string | null;
+  /** An invited user: when the link stops working, and whether it already did. */
+  invitationExpiresAt: string | null;
+  invitationExpired: boolean;
+  isSelf: boolean;
+}
+
+export interface InviteUserInput {
+  email: string;
+  name: string;
+  roleId: string;
+  allBranches: boolean;
+  branchIds: string[];
+}
+
+export interface UpdateMembershipInput {
+  roleId?: string;
+  allBranches?: boolean;
+  branchIds?: string[];
+}
+
+export interface RoleItem {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  userCount: number;
+  permissions: Permission[];
+}
+
+export interface SaveRoleInput {
+  name: string;
+  description?: string | null;
+  /** Duplicate: the role whose permissions the new one starts with. */
+  copyFromRoleId?: string;
+}
+
+export interface UpdateRoleInput {
+  name?: string;
+  description?: string | null;
+}
+
+export interface PermissionGroup {
+  module: string;
+  /** Spanish label of the module. */
+  label: string;
+  permissions: { key: Permission; label: string }[];
+}
+
+export interface InvitationLookup {
+  email: string;
+  name: string;
+  companyName: string;
+  /** The person has no password yet, so the page asks for one. */
+  needsPassword: boolean;
+}
+
+export interface AcceptInvitationInput {
+  token: string;
+  password?: string;
+}
+
+// ── Numbering (HU-CFG-04) ──
+
+export interface NumberingSeries {
+  /** `document_sequences.key`; null for a series SIAT or the books number. */
+  key: string | null;
+  module: 'SALES' | 'PURCHASING' | 'CRM' | 'INVOICING' | 'ACCOUNTING';
+  /** Spanish name of the document. */
+  label: string;
+  prefix: string;
+  padding: number;
+  /** The last number issued (0: none yet). */
+  last: number;
+  next: number;
+  example: string;
+  /** SIAT invoices and accounting vouchers: shown, not edited. */
+  readOnly: boolean;
+  /** Where the read-only series is numbered. */
+  link: string | null;
+  defaultPrefix: string;
+  defaultPadding: number;
+}
+
+export interface UpdateNumberingInput {
+  prefix?: string;
+  padding?: number;
+  /** The next number to issue: it must be greater than the last one used. */
+  next?: number;
+}
+
+// ── Taxes and currencies (HU-CFG-03) ──
+
+export interface TaxesInfo {
+  baseCurrency: string;
+  /** IVA in percent, set by law. */
+  vatRate: string;
+  /** IT in percent: the company setting `accounting.itRate`. */
+  itRate: string;
+}
+
+// ── Parameters ──
+
+export interface ParameterItem {
+  key: CompanySettingKey;
+  section: string;
+  label: string;
+  help: string;
+  control: SettingControl;
+  options: readonly SettingOption[];
+  nullable: boolean;
+  managedIn: { label: string; route: string } | null;
+  unsupported: readonly unknown[];
+  value: unknown;
+  defaultValue: unknown;
+  /** The company has no stored value (or it equals the default). */
+  isDefault: boolean;
+}
+
+export interface ParametersResponse {
+  sections: { prefix: string; title: string; items: ParameterItem[] }[];
+}
+
+export interface UpdateParametersInput {
+  values?: Partial<Record<CompanySettingKey, unknown>>;
+  /** Keys that go back to their default. */
+  reset?: CompanySettingKey[];
+}
+
+// ── Overview ──
+
+export type OverviewStatus = 'COMPLETE' | 'PENDING' | 'ATTENTION';
+
+export interface OverviewItem {
+  key: string;
+  title: string;
+  status: OverviewStatus;
+  /** One Spanish line saying where it stands. */
+  detail: string;
+  /** The ERP route that owns it. */
+  link: string;
+  linkLabel: string;
+}
+
+export interface OverviewResponse {
+  items: OverviewItem[];
+}

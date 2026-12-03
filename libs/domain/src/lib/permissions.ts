@@ -12,6 +12,8 @@ export const PERMISSIONS = {
   'settings.users.manage': 'Invitar, desactivar y asignar roles',
   'settings.roles.manage': 'Crear y editar roles',
   'settings.branches.manage': 'Gestionar sucursales y almacenes',
+  'settings.taxes.manage': 'Gestionar impuestos y tipo de cambio',
+  'settings.numbering.manage': 'Gestionar numeración de documentos',
   'audit.view': 'Ver registro de auditoría',
 
   // Inventory
@@ -104,6 +106,20 @@ export const PERMISSIONS = {
   'reports.view': 'Ver reportes',
 } as const;
 
+/** Spanish label of each permission module (first segment of the key), as the Roles matrix groups them. */
+export const PERMISSION_MODULE_LABELS: Readonly<Record<string, string>> = {
+  settings: 'Configuración',
+  audit: 'Auditoría',
+  inventory: 'Inventario',
+  sales: 'Ventas y POS',
+  invoicing: 'Facturación',
+  purchasing: 'Compras',
+  crm: 'CRM',
+  accounting: 'Contabilidad',
+  store: 'Tienda en línea',
+  reports: 'Reportes',
+};
+
 export type Permission = keyof typeof PERMISSIONS;
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 
@@ -182,6 +198,9 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
     ],
   },
 };
+
+/** A role holding both can manage people and roles: the company must always keep at least one active user with it (`LAST_ADMIN`). */
+export const ADMIN_PERMISSIONS: readonly Permission[] = ['settings.users.manage', 'settings.roles.manage'];
 
 export function hasAll(granted: Iterable<string>, required: Permission[]): boolean {
   const set = new Set(granted);

@@ -1,0 +1,43 @@
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
+
+/** Errors of the Settings module (HU-CFG-01…04). The ERP translates each `code` into Spanish (`core/api-error.ts`). */
+export const settingsErrors = {
+  // company
+  nitLocked: () => new ConflictException({ code: 'NIT_LOCKED', message: 'The NIT cannot change once SIAT is in production' }),
+  nitTaken: () => new ConflictException({ code: 'NIT_TAKEN', message: 'Another company already uses this NIT' }),
+  logoRequired: () => new BadRequestException({ code: 'FILE_REQUIRED', message: 'Attach an image' }),
+  logoTooLarge: () => new PayloadTooLargeException({ code: 'FILE_TOO_LARGE', message: 'The file is too large' }),
+  logoUnsupported: () => new UnsupportedMediaTypeException({ code: 'UNSUPPORTED_FILE_TYPE', message: 'Only JPG, PNG or WebP images are accepted' }),
+  logoNotFound: () => new NotFoundException({ code: 'NOT_FOUND', message: 'The company has no logo' }),
+  // branches
+  branchNotFound: () => new NotFoundException({ code: 'BRANCH_NOT_FOUND', message: 'Branch not found' }),
+  duplicateBranchCode: (code: number) => new ConflictException({ code: 'DUPLICATE_BRANCH_CODE', message: 'Another branch already uses this SIN code', details: { code } }),
+  branchHasOpenCash: () => new ConflictException({ code: 'BRANCH_HAS_OPEN_CASH', message: 'The branch has an open cash shift' }),
+  headOfficeLocked: () => new ConflictException({ code: 'BRANCH_HEAD_OFFICE', message: 'The head office (code 0) cannot be deactivated' }),
+  // users
+  userNotFound: () => new NotFoundException({ code: 'USER_NOT_FOUND', message: 'User not found' }),
+  userAlreadyMember: () => new ConflictException({ code: 'USER_ALREADY_MEMBER', message: 'This e-mail already belongs to a user of the company' }),
+  notInvited: () => new BadRequestException({ code: 'NOT_INVITED', message: 'The user has no pending invitation' }),
+  roleNotFound: () => new NotFoundException({ code: 'ROLE_NOT_FOUND', message: 'Role not found' }),
+  scopeRequired: () => new BadRequestException({ code: 'BRANCH_REQUIRED', message: 'Choose at least one branch or all of them' }),
+  lastAdmin: () => new ConflictException({ code: 'LAST_ADMIN', message: 'The company must keep at least one active administrator' }),
+  cannotDeactivateSelf: () => new ConflictException({ code: 'CANNOT_DEACTIVATE_SELF', message: 'You cannot deactivate your own user' }),
+  invitationInvalid: () => new ForbiddenException({ code: 'INVITATION_INVALID', message: 'The invitation expired or was already used' }),
+  passwordRequired: () => new BadRequestException({ code: 'PASSWORD_REQUIRED', message: 'Choose a password' }),
+  // roles
+  roleInUse: () => new ConflictException({ code: 'ROLE_IN_USE', message: 'The role has users: reassign them first' }),
+  systemRoleDelete: () => new ConflictException({ code: 'SYSTEM_ROLE_DELETE', message: 'A system role cannot be deleted' }),
+  roleNameTaken: () => new ConflictException({ code: 'ROLE_NAME_TAKEN', message: 'Another role already has this name' }),
+  permissionUnknown: (keys: string[]) => new BadRequestException({ code: 'PERMISSION_UNKNOWN', message: 'Unknown permission', details: { keys } }),
+  // numbering
+  sequenceUnknown: () => new NotFoundException({ code: 'SEQUENCE_NOT_FOUND', message: 'Unknown numbering series' }),
+  sequenceBackwards: (last: number) => new ConflictException({ code: 'SEQUENCE_BACKWARDS', message: 'The next number must be greater than the last one used', details: { last } }),
+  sequenceReadOnly: () => new ConflictException({ code: 'SEQUENCE_READ_ONLY', message: 'This series is numbered by SIAT or the books' }),
+  sequenceInvalid: () => new BadRequestException({ code: 'SEQUENCE_INVALID', message: 'The prefix or the number of digits is not valid' }),
+  // parameters
+  settingInvalid: (key: string) => new BadRequestException({ code: 'SETTING_INVALID', message: 'The value is not valid for this setting', details: { key } }),
+  settingNotSupported: (key: string) => new BadRequestException({ code: 'SETTING_NOT_SUPPORTED', message: 'This value is not available yet', details: { key } }),
+  settingReadOnly: (key: string) => new BadRequestException({ code: 'SETTING_READONLY', message: 'This setting is managed in another screen', details: { key } }),
+  settingUnknown: (key: string) => new BadRequestException({ code: 'SETTING_UNKNOWN', message: 'Unknown setting', details: { key } }),
+  postingModeNotSupported: (key: string) => new BadRequestException({ code: 'POSTING_MODE_NOT_SUPPORTED', message: 'This posting mode is not available yet', details: { key } }),
+};

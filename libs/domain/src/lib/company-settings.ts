@@ -177,6 +177,8 @@ export interface CompanySettings {
   'accounting.startDate': string | null;
   /** IT (Impuesto a las Transacciones) in percent of the invoiced total (HU-CON-02); to confirm with the accountant. */
   'accounting.itRate': string;
+  /** Hours an invitation link stays valid (HU-CFG-02). */
+  'settings.invitationTtlHours': number;
   /** Whether the year-end close restates non-monetary items by UFV (decision #75). Suspended by CTNAC 03/2020. */
   'accounting.inflationAdjustment': boolean;
 }
@@ -240,6 +242,7 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'accounting.inflationAdjustment': false,
   'accounting.startDate': null,
   'accounting.itRate': '3',
+  'settings.invitationTtlHours': 72,
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */

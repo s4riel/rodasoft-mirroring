@@ -1,0 +1,96 @@
+import { Injectable } from '@nestjs/common';
+import { ACCOUNT_MAPPING_ROLES, laPazToday, type OverviewItem, type OverviewResponse } from '@rodasoft/domain';
+import { ClsService } from 'nestjs-cls';
+import type { AppClsStore } from '../../../common/cls';
+import { PrismaService } from '../../../common/prisma/prisma.service';
+import { SettingsService } from '../../../common/settings/settings.service';
+
+const DAY_MS = 86_400_000;
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
+
+/**
+ * The readiness checklist of "Resumen": one row per thing a company needs before it operates, each with its state, one line saying where
+ * it stands and the screen that owns it. It reads counts and dates only, never secrets.
+ */
+@Injectable()
+export class OverviewService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cls: ClsService<AppClsStore>,
+    private readonly settings: SettingsService,
+  ) {}
+
+  async get(): Promise<OverviewResponse> {
+    const items = await Promise.all([this.company(), this.branches(), this.users(), this.siat(), this.accounting(), this.exchangeRate(), this.numbering()]);
+    return { items };
+  }
+
+  private async company(): Promise<OverviewItem> {
+    const row = await this.prisma.company.findUniqueOrThrow({ where: { id: this.cls.get('companyId') ?? '' }, select: { legalName: true, nit: true, phone: true, email: true, address: true } });
+    const missing = [!row.phone && 'teléfono', !row.email && 'correo', !row.address && 'dirección'].filter(Boolean) as string[];
+    const base = { key: 'company', title: 'Datos de la empresa', link: '/settings/company', linkLabel: 'Ver empresa' };
+    return missing.length === 0
+      ? { ...base, status: 'COMPLETE', detail: `${row.legalName} · NIT ${row.nit}` }
+      : { ...base, status: 'PENDING', detail: `Faltan: ${missing.join(', ')}.` };
+  }
+
+  private async branches(): Promise<OverviewItem> {
+    const branches = await this.prisma.tenant.branch.findMany({ where: { status: 'ACTIVE' }, select: { name: true, warehouses: { where: { status: 'ACTIVE', isMain: true }, select: { id: true } } } });
+    const withoutMain = branches.filter((b) => b.warehouses.length === 0);
+    const base = { key: 'branches', title: 'Sucursales', link: '/settings/branches', linkLabel: 'Ver sucursales' };
+    if (branches.length === 0) return { ...base, status: 'PENDING', detail: 'Todavía no hay ninguna sucursal activa.' };
+    if (withoutMain.length > 0) {
+      return { ...base, status: 'ATTENTION', detail: `${plural(withoutMain.length, 'sucursal no tiene', 'sucursales no tienen')} almacén principal.`, link: '/inventory/warehouses', linkLabel: 'Ir a almacenes' };
+    }
+    return { ...base, status: 'COMPLETE', detail: `${plural(branches.length, 'sucursal activa', 'sucursales activas')}, todas con almacén principal.` };
+  }
+
+  private async users(): Promise<OverviewItem> {
+    const [active, invited] = await Promise.all([this.prisma.tenant.membership.count({ where: { status: 'ACTIVE' } }), this.prisma.tenant.membership.count({ where: { status: 'INVITED' } })]);
+    const base = { key: 'users', title: 'Usuarios', link: '/settings/users', linkLabel: 'Ver usuarios' };
+    const detail = `${plural(active, 'usuario activo', 'usuarios activos')}${invited ? ` · ${plural(invited, 'invitación pendiente', 'invitaciones pendientes')}` : ''}.`;
+    if (active === 0) return { ...base, status: 'ATTENTION', detail: 'No hay usuarios activos.' };
+    return { ...base, status: invited > 0 ? 'PENDING' : 'COMPLETE', detail };
+  }
+
+  private async siat(): Promise<OverviewItem> {
+    const row = await this.prisma.siatSettings.findUnique({ where: { companyId: this.cls.get('companyId') ?? '' }, select: { environment: true, signatureExpiresAt: true, tokenExpiresAt: true, connectionStatus: true } });
+    const base = { key: 'siat', title: 'Facturación SIAT', link: '/invoicing/settings', linkLabel: 'Ir a configuración fiscal' };
+    if (!row) return { ...base, status: 'PENDING', detail: 'La facturación SIAT todavía no está configurada.' };
+    const warnDays = await this.settings.get('invoicing.signatureWarnDays');
+    const soonest = [row.signatureExpiresAt, row.tokenExpiresAt].filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime())[0];
+    if (soonest && soonest.getTime() < Date.now() + warnDays * DAY_MS) {
+      const expired = soonest.getTime() < Date.now();
+      return { ...base, status: 'ATTENTION', detail: expired ? `La firma o el token venció el ${dayOf(soonest)}.` : `La firma o el token vence el ${dayOf(soonest)}.` };
+    }
+    if (row.environment !== 'PRODUCTION') return { ...base, status: 'PENDING', detail: 'Trabajas en el ambiente de pruebas del SIAT.' };
+    return { ...base, status: 'COMPLETE', detail: 'En producción, con la firma vigente.' };
+  }
+
+  private async accounting(): Promise<OverviewItem> {
+    const mapped = await this.prisma.tenant.accountMapping.findMany({ where: { accountId: { not: null } }, select: { role: true } });
+    const done = new Set(mapped.map((row) => row.role));
+    const missing = ACCOUNT_MAPPING_ROLES.filter((role) => !done.has(role.role)).length;
+    const base = { key: 'accounting', title: 'Cuentas contables', link: '/accounting/settings', linkLabel: 'Ir a configuración contable' };
+    return missing === 0
+      ? { ...base, status: 'COMPLETE', detail: 'Todos los roles contables tienen su cuenta.' }
+      : { ...base, status: 'PENDING', detail: `${plural(missing, 'rol contable sin cuenta', 'roles contables sin cuenta')}.` };
+  }
+
+  private async exchangeRate(): Promise<OverviewItem> {
+    const today = laPazToday(new Date());
+    const row = await this.prisma.tenant.exchangeRate.findFirst({ where: { currency: 'USD', date: { lte: new Date(`${today}T00:00:00.000Z`) } }, orderBy: { date: 'desc' } });
+    const base = { key: 'exchange-rate', title: 'Tipo de cambio del día', link: '/settings/taxes', linkLabel: 'Ver impuestos y monedas' };
+    if (!row) return { ...base, status: 'PENDING', detail: 'Aún no registras ningún tipo de cambio; se usa el de respaldo.' };
+    const rate = row.rate.toFixed(4);
+    return dayOf(row.date) === today
+      ? { ...base, status: 'COMPLETE', detail: `Hoy: Bs ${rate} por USD.` }
+      : { ...base, status: 'ATTENTION', detail: `El último es de ${dayOf(row.date)}: Bs ${rate} por USD.` };
+  }
+
+  private async numbering(): Promise<OverviewItem> {
+    const custom = await this.prisma.tenant.documentSequence.count({ where: { OR: [{ prefix: { not: null } }, { padding: { not: null } }] } });
+    return { key: 'numbering', title: 'Numeración de documentos', status: 'COMPLETE', detail: custom ? `${plural(custom, 'serie personalizada', 'series personalizadas')}.` : 'Se usan las series por defecto.', link: '/settings/numbering', linkLabel: 'Ver numeración' };
+  }
+}

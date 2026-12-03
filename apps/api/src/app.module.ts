@@ -20,6 +20,7 @@ import { AccountingModule } from './modules/accounting/accounting.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { SalesModule } from './modules/sales/sales.module';
+import { SettingsModule } from './modules/settings/settings.module';
 import { resolveCompanySlug } from './modules/tenancy/tenant-resolver';
 import { TenancyModule } from './modules/tenancy/tenancy.module';
 import { TenantGuard } from './modules/tenancy/tenant.guard';
@@ -62,6 +63,7 @@ import { TenantGuard } from './modules/tenancy/tenant.guard';
     PurchasingModule,
     CrmModule,
     AccountingModule,
+    SettingsModule,
   ],
   providers: [
     // order: rate limit -> token -> company -> permissions

@@ -37,7 +37,14 @@ export class MailProcessor extends WorkerHost {
         );
         break;
       case 'auth.invitation':
-        await this.send(p['email'], 'Te invitaron al ERP', `<p><a href="${p['url']}">Aceptar la invitación</a></p>`);
+        await this.send(
+          p['email'],
+          `Te invitaron a ${p['company']}`,
+          `<p>Hola ${escapeHtml(p['name'])},</p>
+           <p>${escapeHtml(p['invitedBy'] ?? 'Un administrador')} te invitó al ERP de ${escapeHtml(p['company'])} con el rol <strong>${escapeHtml(p['role'])}</strong>.</p>
+           <p><a href="${p['url']}">Aceptar la invitación</a></p>
+           <p>El enlace vence en ${escapeHtml(String(p['ttlHours']))} horas. Si no esperabas este correo, ignóralo.</p>`,
+        );
         break;
       case 'sale.receipt-email':
         // HU-VEN-11: the API pre-renders the receipt text (no NIT, no costs); the worker only delivers it

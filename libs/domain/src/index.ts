@@ -58,3 +58,6 @@ export * from './lib/accounting-entries';
 export * from './lib/accounting-postings';
 export * from './lib/accounting-voucher-contracts';
 export * from './lib/fiscal-year';
+export * from './lib/company-settings-meta';
+export * from './lib/settings-contracts';
+export * from './lib/numbering-series';

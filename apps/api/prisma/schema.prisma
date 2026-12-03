@@ -38,6 +38,13 @@ enum ProductStatus {
   DRAFT
 }
 
+/// A membership waiting for its invitation to be accepted is INVITED; it only works once it is ACTIVE (HU-CFG-02).
+enum MembershipStatus {
+  ACTIVE
+  INACTIVE
+  INVITED
+}
+
 enum SiatEnvironment {
   PRODUCTION // 1
   TEST // 2
@@ -60,6 +67,11 @@ model Company {
   status    RecordStatus @default(ACTIVE)
   currency  String       @default("BOB") @db.Char(3)
   timezone  String       @default("America/La_Paz")
+  /// contact data and logo, edited in Settings → Empresa (HU-CFG-01)
+  phone     String?
+  email     String?
+  address   String?
+  logoKey   String?      @map("logo_key")
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -117,6 +129,7 @@ model Company {
   priceChanges               PriceChange[]
   approvalRequests           ApprovalRequest[]
   documentSequences          DocumentSequence[]
+  invitations                Invitation[]
   simulatedSiatRecords       SimulatedSiatRecord[]
   vatPeriods                 VatPeriod[]
   siatCatalogEntries         SiatCatalogEntry[]
@@ -265,25 +278,46 @@ model User {
 
 /// A user's belonging to a company, with one role and the branches they may operate.
 model Membership {
-  id          String       @id @default(uuid(7)) @db.Uuid
-  companyId   String       @map("company_id") @db.Uuid
-  userId      String       @map("user_id") @db.Uuid
-  roleId      String       @map("role_id") @db.Uuid
+  id          String           @id @default(uuid(7)) @db.Uuid
+  companyId   String           @map("company_id") @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  roleId      String           @map("role_id") @db.Uuid
   /// true = may operate every branch (ContextBar Branch=All)
-  allBranches Boolean      @default(false) @map("all_branches")
-  status      RecordStatus @default(ACTIVE)
-  invitedBy   String?      @map("invited_by") @db.Uuid
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  allBranches Boolean          @default(false) @map("all_branches")
+  status      MembershipStatus @default(ACTIVE)
+  invitedBy   String?          @map("invited_by") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company  Company            @relation(fields: [companyId], references: [id])
-  user     User               @relation(fields: [userId], references: [id])
-  role     Role               @relation(fields: [roleId], references: [id])
-  branches MembershipBranch[]
+  company     Company            @relation(fields: [companyId], references: [id])
+  user        User               @relation(fields: [userId], references: [id])
+  role        Role               @relation(fields: [roleId], references: [id])
+  branches    MembershipBranch[]
+  invitations Invitation[]
 
   @@unique([companyId, userId])
   @@index([userId])
   @@map("memberships")
+}
+
+/// The expiring link that turns an INVITED membership into an ACTIVE one (HU-CFG-02). Only the sha256 of the token is stored.
+model Invitation {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  companyId    String    @map("company_id") @db.Uuid
+  membershipId String    @map("membership_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt   DateTime? @map("accepted_at") @db.Timestamptz(3)
+  /// set when a newer invitation replaces this one (resend)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdById  String?   @map("created_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId])
+  @@map("invitations")
 }
 
 model MembershipBranch {
@@ -1995,10 +2029,13 @@ model ApprovalRequest {
 
 /// Row-locked counter behind the document numbers (`V-`, `COT-`, `PED-`, `DSP-`, `DEV-`): see `nextDocumentNumber`.
 model DocumentSequence {
-  id        String @id @default(uuid(7)) @db.Uuid
-  companyId String @map("company_id") @db.Uuid
+  id        String  @id @default(uuid(7)) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
   key       String
-  last      BigInt @default(0)
+  last      BigInt  @default(0)
+  /// printed prefix and least digits chosen in Settings → Numeración (HU-CFG-04); null: the series default
+  prefix    String?
+  padding   Int?
 
   company Company @relation(fields: [companyId], references: [id])
 

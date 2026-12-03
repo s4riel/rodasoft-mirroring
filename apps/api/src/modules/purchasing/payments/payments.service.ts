@@ -59,7 +59,7 @@ export class SupplierPaymentsService {
       this.checkAllocations(input.allocations, invoices, await this.settings.get('purchasing.allowPartialPayments', tx));
 
       const currency = account.currency;
-      const rate = currency === 'USD' ? Decimal.of(await this.settings.get('purchasing.usdExchangeRate', tx), COST_SCALE).toString() : Decimal.of('1', COST_SCALE).toString();
+      const rate = currency === 'USD' ? Decimal.of(await this.settings.usdRate(tx), COST_SCALE).toString() : Decimal.of('1', COST_SCALE).toString();
       const total = paymentTotal(input.allocations);
       const number = await nextPurchasingNumber(tx, companyId, 'supplierPayment');
       const now = new Date();
