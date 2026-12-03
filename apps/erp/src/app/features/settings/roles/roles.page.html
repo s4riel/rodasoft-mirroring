@@ -1,0 +1,116 @@
+<rs-page-header
+  title="Roles y permisos"
+  description="Qué puede hacer cada rol en el ERP. Un cambio vale desde el siguiente ingreso de cada usuario."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'settings.roles.manage'" rsButton variant="primary" type="button" data-testid="role-new" [disabled]="state() !== 'ready'" (click)="openForm('create')">
+      <rs-icon name="plus" [size]="16" /> Nuevo rol
+    </button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los roles" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los roles">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los roles" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    <rs-doc-table size="md" tableLabel="Roles" emptyLabel="Aún no hay roles." [columns]="columns" [rows]="rows()">
+      <ng-template rsDocCell="actions" let-row>
+        @if (roleOf(row.id); as role) {
+          <div class="row-actions">
+            <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'role-open-' + role.key" [attr.aria-pressed]="selectedId() === role.id" (click)="select(role)">Permisos</button>
+            <ng-container *rsCan="'settings.roles.manage'">
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'role-duplicate-' + role.key" (click)="openForm('duplicate', role)">Duplicar</button>
+              @if (!role.isSystem) {
+                <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'role-rename-' + role.key" (click)="openForm('rename', role)">Renombrar</button>
+                <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'role-delete-' + role.key" (click)="askDelete(role)">Eliminar</button>
+              }
+            </ng-container>
+          </div>
+        }
+      </ng-template>
+    </rs-doc-table>
+
+    @if (selected(); as role) {
+      <section class="stack" aria-live="polite">
+        <h2 class="group-title">Permisos de «{{ role.name }}»</h2>
+        @for (group of groups(); track group.module) {
+          <rs-accordion [title]="group.label + ' (' + moduleCount(group) + '/' + group.permissions.length + ')'">
+            <div class="matrix-module">
+              <rs-checkbox [checked]="allInModule(group)" (checkedChange)="toggleModule(group, $event)">Seleccionar todo en {{ group.label }}</rs-checkbox>
+              <div class="matrix-list">
+                @for (permission of group.permissions; track permission.key) {
+                  <rs-checkbox [checked]="isChecked(permission.key)" (checkedChange)="toggle(permission.key, $event)">{{ permission.label }}</rs-checkbox>
+                }
+              </div>
+            </div>
+          </rs-accordion>
+        }
+        @if (matrixError(); as message) {
+          <rs-note type="danger" title="No se pudieron guardar los permisos" role="alert" data-testid="matrix-error">{{ message }}</rs-note>
+        }
+        @if (dirty()) {
+          <div *rsCan="'settings.roles.manage'" class="save-bar" role="status" data-testid="matrix-bar">
+            <span>Tienes cambios sin guardar.</span>
+            <div class="header-actions">
+              <button rsButton variant="ghost" type="button" [disabled]="savingMatrix()" data-testid="matrix-discard" (click)="discard()">Descartar</button>
+              <button rsButton variant="primary" type="button" data-testid="matrix-save" [loading]="savingMatrix()" (click)="saveMatrix()">Guardar permisos</button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+  }
+}
+
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="formTitle()" [(open)]="formOpen">
+  <form id="role-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
+    <rs-field label="Nombre" forId="role-name" required [error]="nameError()">
+      <input rsInput id="role-name" data-testid="role-name" [value]="name()" [invalid]="!!nameError()" (input)="name.set($any($event.target).value)" />
+    </rs-field>
+    @if (mode() !== 'duplicate') {
+      <rs-field label="Descripción" forId="role-description">
+        <input rsInput id="role-description" data-testid="role-description" [value]="description()" (input)="description.set($any($event.target).value)" />
+      </rs-field>
+    } @else {
+      <p class="subtitle">El rol nuevo empieza con los mismos permisos que el original.</p>
+    }
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar el rol" role="alert" data-testid="role-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="formOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="role-form" data-testid="role-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">Guardar</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="confirmation" closeLabel="Cerrar" heading="¿Eliminar el rol?" [(open)]="deleteOpen">
+  <p>Se eliminará «{{ deleting()?.name }}». Esto no se puede deshacer.</p>
+  @if (deleteError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="role-delete-error">{{ message }}</rs-note>
+  }
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="deleteOpen.set(false)">Cancelar</button>
+    <button rsButton variant="danger" type="button" data-testid="role-delete-confirm" (click)="confirmDelete()">Eliminar</button>
+  </div>
+</rs-modal>

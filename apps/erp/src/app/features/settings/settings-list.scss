@@ -1,0 +1,152 @@
+:host {
+  display: grid;
+  gap: var(--space-6);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.filters {
+  display: flex;
+  flex: 0 0 auto; /* the search takes the free width of the row; the filters keep theirs */
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* the filters are 180 px wide in the Figma filter bar */
+.filters rs-select {
+  flex: 0 0 var(--size-filter);
+  width: var(--size-filter);
+}
+.state {
+  display: grid;
+  place-items: center;
+  padding: var(--space-12) var(--space-6);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.skeleton {
+  display: grid;
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+}
+.tree-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.dialog-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+.group-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--body-md-size);
+  font-weight: var(--body-md-strong-weight);
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card-sm), 1fr));
+  gap: var(--space-3);
+}
+.section-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+.picker-cell {
+  min-width: var(--size-card-lg);
+}
+.subtitle {
+  margin: 0;
+  color: var(--text-muted);
+}
+.checklist {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+}
+.check-item:last-child {
+  border-bottom: 0;
+}
+.check-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card-lg), 1fr));
+  gap: var(--space-4);
+}
+.card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.matrix-module {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.matrix-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-card-lg), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.logo {
+  max-width: var(--size-card-sm);
+  max-height: var(--size-card-sm);
+  object-fit: contain;
+}
+.param {
+  display: grid;
+  gap: var(--space-2);
+}

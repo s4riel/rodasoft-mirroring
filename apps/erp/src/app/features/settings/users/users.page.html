@@ -1,0 +1,107 @@
+<rs-page-header
+  title="Usuarios"
+  description="Quién entra a tu ERP, con qué rol y a qué sucursales."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'settings.users.manage'" rsButton variant="primary" type="button" data-testid="user-invite" (click)="openInvite()">
+      <rs-icon name="plus" [size]="16" /> Invitar usuario
+    </button>
+  </div>
+</rs-page-header>
+
+<div class="section-actions">
+  <input
+    rsInput
+    type="search"
+    data-testid="user-search"
+    aria-label="Buscar por nombre o correo"
+    placeholder="Buscar por nombre o correo"
+    [value]="search()"
+    (input)="search.set($any($event.target).value)"
+  />
+  <div class="filters">
+    <rs-select inputId="user-status" ariaLabel="Estado" [options]="statusOptions" [(value)]="statusFilter" />
+    <rs-select inputId="user-role" ariaLabel="Rol" [options]="roleFilterOptions()" [(value)]="roleFilter" />
+  </div>
+</div>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los usuarios" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los usuarios">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los usuarios" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    <rs-doc-table size="md" tableLabel="Usuarios" emptyLabel="No hay usuarios con esos filtros." [columns]="columns" [rows]="rows()">
+      <ng-template rsDocCell="actions" let-row>
+        @if (userOf(row.id); as user) {
+          <div class="row-actions" *rsCan="'settings.users.manage'">
+            @if (user.status === 'INVITED') {
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-resend-' + user.email" (click)="resend(user)">Reenviar invitación</button>
+            }
+            @if (user.status !== 'INACTIVE') {
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-edit-' + user.email" (click)="openEdit(user)">Editar</button>
+            }
+            @if (!user.isSelf) {
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-toggle-' + user.email" (click)="toggle(user)">
+                {{ user.status === 'INACTIVE' ? 'Reactivar' : 'Desactivar' }}
+              </button>
+            }
+          </div>
+        }
+      </ng-template>
+    </rs-doc-table>
+  }
+}
+
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="editing() ? 'Editar usuario' : 'Invitar usuario'" [(open)]="formOpen">
+  <form id="user-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
+    <rs-field label="Correo" forId="user-email" required [error]="errors().email">
+      <input rsInput id="user-email" data-testid="user-email" type="email" [disabled]="!!editing()" [value]="draft().email" [invalid]="!!errors().email" (input)="set('email', $any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Nombre" forId="user-name" required [error]="errors().name">
+      <input rsInput id="user-name" data-testid="user-name" [disabled]="!!editing()" [value]="draft().name" [invalid]="!!errors().name" (input)="set('name', $any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Rol" forId="user-role-field" required [error]="errors().roleId">
+      <rs-select inputId="user-role-field" placeholder="Elige un rol" [options]="roleOptions()" [value]="draft().roleId" (valueChange)="set('roleId', $any($event))" [invalid]="!!errors().roleId" />
+    </rs-field>
+    <rs-switch [checked]="draft().allBranches" (checkedChange)="set('allBranches', $event)" onText="Todas las sucursales" offText="Solo algunas sucursales">Acceso a sucursales</rs-switch>
+    @if (!draft().allBranches) {
+      <fieldset class="stack">
+        <legend class="subtitle">Sucursales permitidas</legend>
+        @for (branch of branchOptions(); track branch.id) {
+          <rs-checkbox [checked]="hasBranch(branch.id)" (checkedChange)="toggleBranch(branch.id, $event)">{{ branch.name }}</rs-checkbox>
+        }
+        @if (errors().branchIds; as message) {
+          <rs-note type="danger" role="alert">{{ message }}</rs-note>
+        }
+      </fieldset>
+    }
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar" role="alert" data-testid="user-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="formOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="user-form" data-testid="user-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">
+      {{ editing() ? 'Guardar' : 'Enviar invitación' }}
+    </button>
+  </div>
+</rs-modal>

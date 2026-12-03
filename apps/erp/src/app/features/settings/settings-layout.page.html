@@ -1,0 +1,8 @@
+@if (noAccess()) {
+  <rs-note type="warning" title="Sin acceso a Configuración">Tu rol no tiene permisos para ninguna sección de Configuración. Pide acceso a un administrador.</rs-note>
+} @else {
+  <rs-sub-nav [items]="tabs()" label="Secciones de Configuración" />
+  <router-outlet />
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

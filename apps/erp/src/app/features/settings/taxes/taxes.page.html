@@ -1,0 +1,80 @@
+<rs-page-header
+  title="Impuestos y monedas"
+  description="Los impuestos que aplica el ERP y el tipo de cambio del dólar."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'settings.taxes.manage'" rsButton variant="primary" type="button" data-testid="rates-new" [disabled]="state() !== 'ready'" (click)="formOpen.set(true)">
+      <rs-icon name="plus" [size]="16" /> Registrar tipo de cambio
+    </button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los impuestos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando impuestos y monedas">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar impuestos y monedas" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (info(); as taxes) {
+      <div class="kpis">
+        <rs-kpi-card variant="stat" label="Moneda base" [value]="taxes.baseCurrency" note="La contabilidad se lleva en bolivianos." />
+        <rs-kpi-card variant="stat" label="IVA" [value]="taxes.vatRate + ' %'" note="Lo fija la ley; no se edita." />
+        <rs-kpi-card variant="stat" label="IT" [value]="taxes.itRate + ' %'" note="Se cambia en Parámetros." />
+        <rs-kpi-card variant="stat" label="Tipo de cambio vigente hoy" [value]="effectiveValue()" [note]="effectiveNote()" />
+      </div>
+    }
+    <p class="subtitle">
+      El tipo de cambio de cada día convierte los dólares a bolivianos en compras y asientos. Un día sin tipo usa el último anterior. Las cuentas
+      contables de cada operación se eligen en <a routerLink="/accounting/settings">Contabilidad</a>.
+    </p>
+    <rs-doc-table size="md" tableLabel="Tipos de cambio" emptyLabel="Aún no registras ningún tipo de cambio." [columns]="columns" [rows]="rows()" />
+  }
+}
+
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Registrar tipo de cambio" [(open)]="formOpen">
+  <form id="rate-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
+    <rs-field label="Fecha" forId="rate-date" required [error]="dateError()">
+      <input rsInput id="rate-date" data-testid="rate-date" type="date" [max]="maxDate" [value]="date()" [invalid]="!!dateError()" (input)="date.set($any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Bs por USD" forId="rate-value" required hint="Hasta 4 decimales." [error]="rateError()">
+      <input
+        rsInput
+        rsNumeric="decimal"
+        id="rate-value"
+        data-testid="rate-value"
+        inputmode="decimal"
+        autocomplete="off"
+        placeholder="6,9600"
+        [decimals]="4"
+        [value]="rate()"
+        [invalid]="!!rateError()"
+        (input)="rate.set($any($event.target).value)"
+      />
+    </rs-field>
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo registrar el tipo de cambio" role="alert" data-testid="rate-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="formOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="rate-form" data-testid="rate-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">Guardar</button>
+  </div>
+</rs-modal>

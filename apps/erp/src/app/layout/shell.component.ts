@@ -6,7 +6,7 @@ import { ContextStore } from '../core/context.store';
 import { InvoicingStatusStore } from '../core/invoicing-status.store';
 import { TenantService } from '../core/tenant.service';
 import { CrmPendingBadgeService } from '../features/crm/activities/crm-pending-badge.service';
-import { ERP_NAV } from './navigation';
+import { ERP_NAV, navItemVisible } from './navigation';
 
 /** Base template 1 · Shell: Sidebar 248 px + ContextBar + content (max 1440 px). */
 @Component({
@@ -84,14 +84,18 @@ export class ShellComponent {
     const pending = s ? s.notIssued + s.rejected : 0;
     // the "CRM" item carries the activities that are due today or late (HU-CRM-10)
     const due = this.crmPending.count()?.total ?? 0;
+    // each item shows only to a role that holds some permission of its module (HU-CFG-02)
+    const permissions = this.ctx.context() ? this.ctx.permissions() : null;
     return ERP_NAV.map((group) => ({
       ...group,
-      items: group.items.map((item) => {
-        if (item.key === 'invoicing' && pending > 0) return { ...item, badge: pending };
-        if (item.key === 'crm' && due > 0) return { ...item, badge: due };
-        return item;
-      }),
-    }));
+      items: group.items
+        .filter((item) => navItemVisible(item.key, permissions))
+        .map((item) => {
+          if (item.key === 'invoicing' && pending > 0) return { ...item, badge: pending };
+          if (item.key === 'crm' && due > 0) return { ...item, badge: due };
+          return item;
+        }),
+    })).filter((group) => group.items.length > 0);
   });
 
   protected readonly siat = computed(() => {
