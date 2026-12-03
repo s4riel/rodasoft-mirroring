@@ -33,7 +33,14 @@
     </section>
   }
   @default {
-    <rs-doc-table size="md" tableLabel="Roles" emptyLabel="Aún no hay roles." [columns]="columns" [rows]="rows()">
+    @if (rows().length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay roles" description="Crea el primer rol y elige sus permisos." [showAction]="false">
+          <button *rsCan="'settings.roles.manage'" rsButton variant="primary" type="button" (click)="openForm('create')">Nuevo rol</button>
+        </rs-empty-state-illustrated>
+      </section>
+    } @else {
+    <rs-doc-table size="md" tableLabel="Roles" [columns]="columns" [rows]="rows()">
       <ng-template rsDocCell="actions" let-row>
         @if (roleOf(row.id); as role) {
           <div class="row-actions">
@@ -49,6 +56,7 @@
         }
       </ng-template>
     </rs-doc-table>
+    }
 
     @if (selected(); as role) {
       <section class="stack" aria-live="polite">

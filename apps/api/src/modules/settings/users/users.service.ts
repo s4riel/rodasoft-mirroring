@@ -98,7 +98,7 @@ export class UsersService {
       if (input.roleId && !(await tx.role.findFirst({ where: { id: input.roleId }, select: { id: true } }))) throw settingsErrors.roleNotFound();
       const allBranches = input.allBranches ?? current.allBranches;
       const branchIds = input.allBranches === true ? [] : await this.checkScope(tx, allBranches, input.branchIds ?? current.branches.map((b) => b.branch.id));
-      await keepAnAdmin(tx, async () => {
+      await keepAnAdmin(tx, this.cls.get('companyId') ?? '', async () => {
         await tx.membership.update({ where: { id }, data: { ...(input.roleId ? { roleId: input.roleId } : {}), allBranches } });
         if (input.branchIds !== undefined || input.allBranches !== undefined) {
           await tx.membershipBranch.deleteMany({ where: { membershipId: id } });
@@ -119,7 +119,7 @@ export class UsersService {
     await this.prisma.tenant.$transaction(async (tx) => {
       const current = await tx.membership.findFirst({ where: { id } });
       if (!current) throw settingsErrors.userNotFound();
-      await keepAnAdmin(tx, () => tx.membership.update({ where: { id }, data: { status: 'INACTIVE' } }));
+      await keepAnAdmin(tx, this.cls.get('companyId') ?? '', () => tx.membership.update({ where: { id }, data: { status: 'INACTIVE' } }));
       await this.invitations.revoke(tx, id);
       await this.audit.log({ action: 'settings.user.deactivate', entity: 'Membership', entityId: id, before: { status: current.status }, after: { status: 'INACTIVE' } }, asClient(tx));
     });
@@ -133,6 +133,8 @@ export class UsersService {
     await this.prisma.tenant.$transaction(async (tx) => {
       const row = await tx.membership.findFirst({ where: { id }, include: INCLUDE });
       if (!row) throw settingsErrors.userNotFound();
+      // only a deactivated person comes back this way: an invited one accepts the invitation instead
+      if (row.status !== 'INACTIVE') return;
       const user = await tx.user.findUniqueOrThrow({ where: { id: row.user.id }, select: { passwordHash: true, googleSub: true, lastLoginAt: true } });
       const neverSignedIn = !user.passwordHash && !user.googleSub && !user.lastLoginAt;
       const status = neverSignedIn ? 'INVITED' : 'ACTIVE';

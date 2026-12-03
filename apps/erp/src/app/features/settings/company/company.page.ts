@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { SettingsCompany, UpdateCompanyInput } from '@rodasoft/domain';
-import { ButtonComponent, CanDirective, EmptyStateIllustratedComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SkeletonComponent, ToastService } from '@rodasoft/ui';
+import { ButtonComponent, CanDirective, EmptyStateIllustratedComponent, FieldComponent, FileDropzoneComponent, InputDirective, NoteComponent, PageHeaderComponent, SkeletonComponent, ToastService } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { SettingsApi } from '../settings-api.service';
 import { settingsMessage } from '../settings-format';
@@ -12,7 +12,7 @@ const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 /** HU-CFG-01 · Company data: legal and trade name, NIT, contact and logo. The NIT is locked once SIAT is in production. */
 @Component({
   selector: 'rs-settings-company-page',
-  imports: [ButtonComponent, CanDirective, EmptyStateIllustratedComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [ButtonComponent, CanDirective, EmptyStateIllustratedComponent, FieldComponent, FileDropzoneComponent, InputDirective, NoteComponent, PageHeaderComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './company.page.html',
   styleUrl: '../settings-list.scss',
@@ -112,10 +112,8 @@ export class CompanyPage {
     });
   }
 
-  protected pickLogo(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
+  protected pickLogo(files: File[]) {
+    const file = files[0];
     if (!file) return;
     this.logoError.set(null);
     if (!LOGO_TYPES.includes(file.type)) {

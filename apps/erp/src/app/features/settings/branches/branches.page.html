@@ -33,7 +33,14 @@
     </section>
   }
   @default {
-    <rs-doc-table size="md" tableLabel="Sucursales" emptyLabel="Aún no hay sucursales." [columns]="columns" [rows]="rows()">
+    @if (rows().length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay sucursales" description="Crea la casa matriz o una sucursal." [showAction]="false">
+          <button *rsCan="'settings.branches.manage'" rsButton variant="primary" type="button" (click)="openNew()">Nueva sucursal</button>
+        </rs-empty-state-illustrated>
+      </section>
+    } @else {
+    <rs-doc-table size="md" tableLabel="Sucursales" [columns]="columns" [rows]="rows()">
       <ng-template rsDocCell="actions" let-row>
         @if (branchOf(row.id); as branch) {
           <div class="row-actions">
@@ -51,6 +58,7 @@
         }
       </ng-template>
     </rs-doc-table>
+    }
   }
 }
 

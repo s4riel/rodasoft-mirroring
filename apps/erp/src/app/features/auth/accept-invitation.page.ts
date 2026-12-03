@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, si
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { InvitationLookup } from '@rodasoft/domain';
-import { ButtonComponent, FieldComponent, NoteComponent } from '@rodasoft/ui';
+import { ButtonComponent, FieldComponent, InputDirective, NoteComponent } from '@rodasoft/ui';
 import { firstValueFrom } from 'rxjs';
 import { problemOf } from '../../core/api-error';
 import { AuthService } from '../../core/auth/auth.service';
@@ -12,7 +12,7 @@ import { AuthLayoutComponent } from './auth-layout.component';
 /** HU-CFG-02 · Public page of the invitation e-mail: the person accepts it, creating a password if they have none, or continues with Google. */
 @Component({
   selector: 'rs-accept-invitation-page',
-  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent, ButtonComponent, FieldComponent, NoteComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent, ButtonComponent, FieldComponent, InputDirective, NoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rs-auth-layout>
@@ -32,8 +32,8 @@ import { AuthLayoutComponent } from './auth-layout.component';
         }
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           @if (who.needsPassword) {
-            <rs-field label="Crea una contraseña" forId="password" hint="Mínimo 10 caracteres, con letras y números">
-              <input class="rs-input" id="password" type="password" autocomplete="new-password" formControlName="password" />
+            <rs-field label="Crea una contraseña" forId="password" hint="Mínimo 10 caracteres, con letras y números" [error]="fieldError()">
+              <input rsInput [invalid]="!!fieldError()" id="password" type="password" autocomplete="new-password" formControlName="password" />
             </rs-field>
           }
           <button rsButton type="submit" size="lg" fill [loading]="loading()" data-testid="invitation-accept">Aceptar invitación</button>
@@ -64,6 +64,7 @@ export class AcceptInvitationPage implements OnInit {
   protected readonly loading = signal(false);
   protected readonly done = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly fieldError = computed(() => (this.form.controls.password.touched && this.form.controls.password.invalid ? 'Mínimo 10 caracteres, con letras y números.' : ''));
   protected readonly needsPassword = computed(() => this.invitation()?.needsPassword ?? false);
 
   ngOnInit() {

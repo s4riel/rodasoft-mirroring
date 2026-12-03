@@ -14,7 +14,9 @@ export function countAdmins(tx: TenantTransaction): Promise<number> {
  * refuses it, rolling the transaction back, when it would leave the company without one (`LAST_ADMIN`). A company that had no
  * administrator to begin with is not blocked.
  */
-export async function keepAnAdmin<T>(tx: TenantTransaction, change: () => Promise<T>): Promise<T> {
+export async function keepAnAdmin<T>(tx: TenantTransaction, companyId: string, change: () => Promise<T>): Promise<T> {
+  // two changes that each leave one administrator must not both commit: the company's changes wait for each other here
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`admins:${companyId}`}))`;
   const before = await countAdmins(tx);
   const result = await change();
   if (before > 0 && (await countAdmins(tx)) === 0) throw settingsErrors.lastAdmin();

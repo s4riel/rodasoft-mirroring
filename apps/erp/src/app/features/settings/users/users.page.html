@@ -49,7 +49,14 @@
     </section>
   }
   @default {
-    <rs-doc-table size="md" tableLabel="Usuarios" emptyLabel="No hay usuarios con esos filtros." [columns]="columns" [rows]="rows()">
+    @if (rows().length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated illustration="no-results" heading="No hay usuarios con esos filtros" description="Cambia la búsqueda o invita a una persona nueva." [showAction]="false">
+          <button *rsCan="'settings.users.manage'" rsButton variant="primary" type="button" (click)="openInvite()">Invitar usuario</button>
+        </rs-empty-state-illustrated>
+      </section>
+    } @else {
+    <rs-doc-table size="md" tableLabel="Usuarios" [columns]="columns" [rows]="rows()">
       <ng-template rsDocCell="actions" let-row>
         @if (userOf(row.id); as user) {
           <div class="row-actions" *rsCan="'settings.users.manage'">
@@ -68,6 +75,7 @@
         }
       </ng-template>
     </rs-doc-table>
+    }
   }
 }
 

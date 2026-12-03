@@ -102,7 +102,7 @@ export class RolesService {
     const row = await this.prisma.tenant.$transaction(async (tx) => {
       const current = await tx.role.findFirst({ where: { id }, include: { permissions: true } });
       if (!current) throw settingsErrors.roleNotFound();
-      await keepAnAdmin(tx, async () => {
+      await keepAnAdmin(tx, this.cls.get('companyId') ?? '', async () => {
         await tx.rolePermission.deleteMany({ where: { roleId: id } });
         await tx.rolePermission.createMany({ data: wanted.map((permissionKey) => ({ roleId: id, permissionKey })) });
       });

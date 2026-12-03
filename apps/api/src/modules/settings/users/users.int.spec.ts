@@ -130,6 +130,19 @@ describe('Users and roles (integration, real Postgres)', () => {
       expect((await state.base.membership.findUniqueOrThrow({ where: { id: state.admin.membershipId } })).roleId).toBe(state.adminRoleId);
     });
 
+    it('two administrators deactivating each other at once never leave the company without one', async () => {
+      const second = await fx.newMember('admin-race', state.adminRoleId);
+      const results = await Promise.allSettled([as(state.admin).users.deactivate(second.membershipId), as(second).users.deactivate(state.admin.membershipId)]);
+      expect(results.filter((r) => r.status === 'fulfilled').length).toBe(1);
+      expect(await state.base.membership.count({ where: { companyId: state.companyId, status: 'ACTIVE', role: { key: 'admin' } } })).toBe(1);
+    });
+
+    it('reactivating an invited person does not skip the invitation', async () => {
+      const item = await as().users.invite({ email: `inv-${state.run}@test.local`, name: 'Invitado', roleId: state.viewerRoleId, allBranches: true, branchIds: [] });
+      const result = await as().users.reactivate(item.membershipId);
+      expect(result.status).toBe('INVITED');
+    });
+
     it('with a second administrator the first can be deactivated, and reactivated', async () => {
       const second = await fx.newMember('admin2', state.adminRoleId);
       const off = await as(state.manager).users.deactivate(state.admin.membershipId);
