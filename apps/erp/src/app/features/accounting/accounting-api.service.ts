@@ -9,9 +9,22 @@ import type {
   AccountMappingItem,
   ChartImportSummary,
   CostCenterItem,
+  DismissPendingInput,
   EffectiveExchangeRate,
+  EntryAttachmentItem,
+  EntryDetail,
+  EntryListQuery,
+  EntryListResponse,
   ExchangeRateItem,
   FiscalYearItem,
+  OpeningEntryResponse,
+  PartyOption,
+  OpeningImportSummary,
+  PendingPostingListResponse,
+  ReverseEntryInput,
+  SaveEntryInput,
+  SaveOpeningEntryInput,
+  VoidEntryInput,
   SaveAccountInput,
   SaveCostCenterInput,
   UpdateAccountInput,
@@ -20,7 +33,7 @@ import type { Observable } from 'rxjs';
 
 const BASE = '/api/v1/accounting';
 
-/** Every call of the accounting foundations screens (HU-CON-01, 07, 08, 09). The API checks the permission of each one. */
+/** Every call of the accounting foundations screens (HU-CON-01, 07, 08, 09 and the vouchers HU-CON-02, 10, 11, 12, 13). The API checks the permission of each one. */
 @Injectable({ providedIn: 'root' })
 export class AccountingApi {
   private readonly http = inject(HttpClient);
@@ -102,5 +115,85 @@ export class AccountingApi {
   }
   setExchangeRate(date: string, rate: string): Observable<ExchangeRateItem> {
     return this.http.put<ExchangeRateItem>(`${BASE}/exchange-rates/${date}`, { rate });
+  }
+
+  // ── Vouchers (HU-CON-02, 10, 11, 12) ──
+  private entryParams(query: EntryListQuery): HttpParams {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== null && value !== '') params = params.set(key, String(value));
+    return params;
+  }
+  entries(query: EntryListQuery = {}): Observable<EntryListResponse> {
+    return this.http.get<EntryListResponse>(`${BASE}/entries`, { params: this.entryParams(query) });
+  }
+  exportEntries(query: EntryListQuery, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    return this.http.get(`${BASE}/entries/export`, { params: this.entryParams(query).set('format', format), responseType: 'blob' });
+  }
+  parties(q = ''): Observable<PartyOption[]> {
+    return this.http.get<PartyOption[]>(`${BASE}/entries/parties`, { params: new HttpParams().set('q', q) });
+  }
+  entry(id: string): Observable<EntryDetail> {
+    return this.http.get<EntryDetail>(`${BASE}/entries/${id}`);
+  }
+  createEntry(body: SaveEntryInput): Observable<EntryDetail> {
+    return this.http.post<EntryDetail>(`${BASE}/entries`, body);
+  }
+  updateEntry(id: string, body: SaveEntryInput): Observable<EntryDetail> {
+    return this.http.patch<EntryDetail>(`${BASE}/entries/${id}`, body);
+  }
+  postEntry(id: string): Observable<EntryDetail> {
+    return this.http.post<EntryDetail>(`${BASE}/entries/${id}/post`, {});
+  }
+  reverseEntry(id: string, body: ReverseEntryInput): Observable<EntryDetail> {
+    return this.http.post<EntryDetail>(`${BASE}/entries/${id}/reverse`, body);
+  }
+  copyEntry(id: string): Observable<EntryDetail> {
+    return this.http.post<EntryDetail>(`${BASE}/entries/${id}/copy`, {});
+  }
+  voidEntry(id: string, body: VoidEntryInput = {}): Observable<EntryDetail> {
+    return this.http.post<EntryDetail>(`${BASE}/entries/${id}/void`, body);
+  }
+  attachments(id: string): Observable<EntryAttachmentItem[]> {
+    return this.http.get<EntryAttachmentItem[]>(`${BASE}/entries/${id}/attachments`);
+  }
+  uploadAttachment(id: string, file: File): Observable<EntryAttachmentItem> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<EntryAttachmentItem>(`${BASE}/entries/${id}/attachments`, form);
+  }
+  downloadAttachment(id: string, fileId: string): Observable<Blob> {
+    return this.http.get(`${BASE}/entries/${id}/attachments/${fileId}`, { responseType: 'blob' });
+  }
+  deleteAttachment(id: string, fileId: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/entries/${id}/attachments/${fileId}`);
+  }
+
+  // ── "En espera" inbox ──
+  pendingPostings(status: 'WAITING' | 'RESOLVED' | 'DISMISSED' | 'ALL' = 'WAITING'): Observable<PendingPostingListResponse> {
+    return this.http.get<PendingPostingListResponse>(`${BASE}/pending-postings`, { params: new HttpParams().set('status', status) });
+  }
+  retryPending(id: string): Observable<{ queued: true }> {
+    return this.http.post<{ queued: true }>(`${BASE}/pending-postings/${id}/retry`, {});
+  }
+  dismissPending(id: string, body: DismissPendingInput): Observable<{ dismissed: true }> {
+    return this.http.post<{ dismissed: true }>(`${BASE}/pending-postings/${id}/dismiss`, body);
+  }
+
+  // ── Opening entry (HU-CON-13) ──
+  openingEntry(): Observable<OpeningEntryResponse> {
+    return this.http.get<OpeningEntryResponse>(`${BASE}/opening-entry`);
+  }
+  saveOpeningEntry(body: SaveOpeningEntryInput): Observable<OpeningEntryResponse> {
+    return this.http.put<OpeningEntryResponse>(`${BASE}/opening-entry`, body);
+  }
+  importOpeningEntry(file: File, dryRun: boolean, date?: string): Observable<OpeningImportSummary> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    let params = new HttpParams().set('dryRun', String(dryRun));
+    if (date) params = params.set('date', date);
+    return this.http.post<OpeningImportSummary>(`${BASE}/opening-entry/import`, form, { params });
+  }
+  postOpeningEntry(): Observable<OpeningEntryResponse> {
+    return this.http.post<OpeningEntryResponse>(`${BASE}/opening-entry/post`, {});
   }
 }

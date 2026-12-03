@@ -1,0 +1,118 @@
+<rs-page-header
+  title="Libro diario"
+  description="Todos los comprobantes de tu empresa, del más reciente al más antiguo."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'accounting.entries.view'" rsButton variant="secondary" type="button" data-testid="journal-export" [disabled]="state() !== 'ready'" (click)="openExport()">
+      <rs-icon name="export" [size]="16" /> Exportar
+    </button>
+    <a *rsCan="'accounting.entries.create'" rsButton variant="primary" data-testid="journal-new" routerLink="/accounting/entries/new">
+      <rs-icon name="plus" [size]="16" /> Nuevo comprobante
+    </a>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el libro diario" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros del libro diario">
+    <rs-field label="Desde" forId="journal-from">
+      <input rsInput id="journal-from" data-testid="journal-from" type="date" [max]="to() || null" [value]="from()" (change)="from.set($any($event.target).value); filter()" />
+    </rs-field>
+    <rs-field label="Hasta" forId="journal-to">
+      <input rsInput id="journal-to" data-testid="journal-to" type="date" [min]="from() || null" [value]="to()" (change)="to.set($any($event.target).value); filter()" />
+    </rs-field>
+    <rs-field label="Tipo" forId="journal-type">
+      <rs-select inputId="journal-type" ariaLabel="Tipo" placeholder="Todos" [options]="typeOptions" [value]="type()" (valueChange)="type.set($any($event)); filter()" />
+    </rs-field>
+    <rs-field label="Estado" forId="journal-status">
+      <rs-select inputId="journal-status" ariaLabel="Estado" placeholder="Todos" [options]="statusOptions" [value]="status()" (valueChange)="status.set($any($event)); filter()" />
+    </rs-field>
+    <rs-field label="Origen" forId="journal-origin">
+      <rs-select inputId="journal-origin" ariaLabel="Origen" placeholder="Todos" [options]="originOptions" [value]="origin()" (valueChange)="origin.set($any($event)); filter()" />
+    </rs-field>
+    <rs-field label="Cuenta" forId="journal-account">
+      <rs-account-picker
+        inputId="journal-account"
+        ariaLabel="Cuenta"
+        [accounts]="accounts()"
+        [postableOnly]="false"
+        [ngModel]="accountId()"
+        (ngModelChange)="accountId.set($event); filter()"
+        placeholder="Todas"
+        searchPlaceholder="Código o nombre"
+        emptyLabel="No hay cuentas que coincidan"
+        clearLabel="Quitar la cuenta"
+      />
+    </rs-field>
+    <button rsButton variant="ghost" type="button" data-testid="journal-clear" [disabled]="!hasFilters()" (click)="clearFilters()">Limpiar filtros</button>
+  </section>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el libro diario">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el libro diario" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (total() === 0) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="empty-catalog"
+            [heading]="hasFilters() ? 'Ningún comprobante coincide' : 'Aún no hay comprobantes'"
+            [description]="hasFilters() ? 'Cambia o limpia los filtros para ver más.' : 'Registra el asiento de apertura o un comprobante para empezar.'"
+            [showAction]="false"
+          />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Libro diario" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="number" let-row>
+            <a class="row-link" [routerLink]="['/accounting/entries', row.id]" [attr.data-testid]="'entry-link-' + row.cells.number">{{ row.cells.number }}</a>
+          </ng-template>
+        </rs-doc-table>
+        <div class="summary" role="status">
+          <span data-testid="journal-count">{{ total() }} {{ total() === 1 ? 'comprobante' : 'comprobantes' }}</span>
+          <span>Debe <strong data-testid="journal-debit">{{ money(totals().debit) }}</strong></span>
+          <span>Haber <strong data-testid="journal-credit">{{ money(totals().credit) }}</strong></span>
+        </div>
+        @if (pageCount() > 1) {
+          <rs-pagination [page]="page()" [pageCount]="pageCount()" (pageChange)="setPage($event)" />
+        }
+      }
+    }
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Exportar el libro diario" [(open)]="exportOpen">
+  <div class="stack">
+    <p class="subtitle">Se exportan los comprobantes que coinciden con los filtros. Un período abierto sale marcado como BORRADOR.</p>
+    <rs-field label="Formato" forId="journal-export-format">
+      <rs-select inputId="journal-export-format" ariaLabel="Formato" [options]="exportFormats" [value]="exportFormat()" (valueChange)="$event && exportFormat.set($any($event))" />
+    </rs-field>
+    @if (exportError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="journal-export-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="exporting()" (click)="exportOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="journal-export-confirm" [loading]="exporting()" (click)="export()">Exportar</button>
+  </div>
+</rs-modal>

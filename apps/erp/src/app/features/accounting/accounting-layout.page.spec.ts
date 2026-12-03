@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -48,5 +49,45 @@ describe('AccountingLayoutPage', () => {
     const settings = ACCOUNTING_TABS.find((tab) => tab.key === 'settings');
     expect(settings && canSeeAccountingTab(settings, (p) => p === 'accounting.settings.manage')).toBe(true);
     expect(settings && canSeeAccountingTab(settings, (p) => p === 'accounting.accounts.view')).toBe(false);
+  });
+});
+
+describe('AccountingLayoutPage voucher tabs', () => {
+  async function open(granted: readonly string[]) {
+    const permissions = new Set(granted);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'accounting', component: AccountingLayoutPage }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: RS_PERMISSIONS, useValue: signal(permissions) },
+        { provide: ContextStore, useValue: { context: signal({ id: 'x' }), can: (permission: string) => permissions.has(permission) } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/accounting', AccountingLayoutPage);
+    harness.detectChanges();
+    return harness;
+  }
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('shows the journal, "En espera" and the opening entry to who can view entries', async () => {
+    const h = await open(['accounting.entries.view']);
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/v1/accounting/pending-postings').flush({ items: [], waiting: 0 });
+    h.detectChanges();
+    const content = text(h.routeNativeElement);
+    for (const label of ['Libro diario', 'En espera', 'Apertura']) expect(content).toContain(label);
+  });
+
+  it('badges "En espera" with how many documents wait', async () => {
+    const h = await open(['accounting.entries.view']);
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/v1/accounting/pending-postings').flush({ items: [], waiting: 3 });
+    h.detectChanges();
+    expect(text(h.routeNativeElement)).toMatch(/En espera\s*3/);
+  });
+
+  it('does not ask for the count of who cannot view entries', async () => {
+    await open(['accounting.accounts.view']);
+    TestBed.inject(HttpTestingController).expectNone((r) => r.url === '/api/v1/accounting/pending-postings');
   });
 });

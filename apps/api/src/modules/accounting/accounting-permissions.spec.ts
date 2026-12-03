@@ -3,6 +3,9 @@ import { DEFAULT_ROLES, type Permission } from '@rodasoft/domain';
 import { REQUIRED_ANY_PERMISSIONS, REQUIRED_PERMISSIONS } from '../access/require-permissions.decorator';
 import { AccountsController } from './accounts/accounts.controller';
 import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
+import { EntriesController } from './entries/entries.controller';
+import { OpeningEntryController } from './opening/opening-entry.controller';
+import { PendingPostingsController } from './pending-postings/pending-postings.controller';
 import { SetupController } from './setup/setup.controller';
 
 type Controller = new (...args: never[]) => unknown;
@@ -44,8 +47,23 @@ describe('Accounting permissions', () => {
     expect(any(SetupController, 'effectiveRate')).toEqual(['accounting.settings.manage', 'accounting.entries.view', 'accounting.accounts.view']);
   });
 
+  it.each([['post', 'accounting.entries.post'], ['reverse', 'accounting.entries.reverse'], ['create', 'accounting.entries.create'], ['update', 'accounting.entries.create'], ['copy', 'accounting.entries.create'], ['void', 'accounting.entries.create'], ['list', 'accounting.entries.view'], ['export', 'accounting.entries.view']])('EntriesController.%s needs %s', (method, permission) => {
+    expect(all(EntriesController, method)).toEqual([permission]);
+  });
+
+  it('retrying or dismissing a pending posting needs accounting.entries.post', () => {
+    expect(all(PendingPostingsController, 'retry')).toEqual(['accounting.entries.post']);
+    expect(all(PendingPostingsController, 'dismiss')).toEqual(['accounting.entries.post']);
+    expect(all(PendingPostingsController, 'list')).toEqual(['accounting.entries.view']);
+  });
+
+  it('posting the opening entry needs accounting.entries.post', () => {
+    expect(all(OpeningEntryController, 'post')).toEqual(['accounting.entries.post']);
+    expect(all(OpeningEntryController, 'save')).toEqual(['accounting.entries.create']);
+  });
+
   it('every route has a permission', () => {
-    for (const controller of [AccountsController, FiscalYearsController, SetupController]) {
+    for (const controller of [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController]) {
       for (const method of methodsOf(controller)) expect(all(controller, method) ?? any(controller, method)).toBeDefined();
     }
   });

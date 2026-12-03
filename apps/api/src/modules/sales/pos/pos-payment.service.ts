@@ -784,6 +784,8 @@ export class PosPaymentService {
     number: string,
   ) {
     await this.assertAvailable(tx, shift.warehouse.id, productId, quantity);
+    // the cost of the piece at the moment of the sale feeds the cost of sales entry (HU-CON-02)
+    const product = await tx.product.findFirst({ where: { id: productId }, select: { cost: true } });
     try {
       await this.stock.apply(tx, {
         productId,
@@ -794,6 +796,7 @@ export class PosPaymentService {
         refType: SALE_REF_TYPE,
         refId: saleId,
         refNumber: number,
+        unitCost: product?.cost?.toFixed(4) ?? null,
       });
     } catch (err) {
       if (

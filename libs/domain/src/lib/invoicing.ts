@@ -817,3 +817,8 @@ export type PurchasesBookResponse = VatBookResponse<PurchaseBookRow, PurchaseBoo
 export function vatBookFileName(book: VatBook, period: string, format: VatBookExportFormat, draft: boolean): string {
   return `libro-${book === 'SALES' ? 'ventas' : 'compras'}-${period}${draft ? '-BORRADOR' : ''}.${format.toLowerCase()}`;
 }
+
+/** The IT (Impuesto a las Transacciones) of a document: `rate` % (setting `accounting.itRate`, 3) of its invoiced total, VAT included, half up to cents. */
+export function businessTransactionsTax(total: Decimal | string, rate = '3'): Decimal {
+  return Decimal.of(typeof total === 'string' ? total : total.toString()).percent(rate);
+}

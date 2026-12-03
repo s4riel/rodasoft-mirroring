@@ -6,6 +6,18 @@ import { ROUNDING_MODES, type RoundingMode } from './sales-pricing';
 export const POS_POSTING_MODES = ['PER_DOCUMENT', 'DAILY_SUMMARY'] as const;
 export type PosPostingMode = (typeof POS_POSTING_MODES)[number];
 
+/** Only one entry per document is built so far; the daily summary stays in the list for a later story (HU-CON-02). */
+export const SUPPORTED_POS_POSTING_MODES: readonly PosPostingMode[] = ['PER_DOCUMENT'];
+
+/** Checks a value a person wants to store for a setting; `null` when it is acceptable. */
+export function validateSettingValue(key: CompanySettingKey, value: unknown): 'POSTING_MODE_NOT_SUPPORTED' | 'SETTING_INVALID' | null {
+  if (key === 'accounting.posPostingMode') {
+    if (!(POS_POSTING_MODES as readonly unknown[]).includes(value)) return 'SETTING_INVALID';
+    return (SUPPORTED_POS_POSTING_MODES as readonly unknown[]).includes(value) ? null : 'POSTING_MODE_NOT_SUPPORTED';
+  }
+  return null;
+}
+
 /** How the customer's NIT is checked before invoicing: its format only, or also online with the SIN (HU-FAC). */
 export const NIT_VERIFICATION_MODES = ['FORMAT', 'SIAT'] as const;
 export type NitVerificationMode = (typeof NIT_VERIFICATION_MODES)[number];
@@ -161,6 +173,10 @@ export interface CompanySettings {
   'accounting.closeRequiresVatPeriod': boolean;
   /** A manual entry above this total (Bs) needs approval (decision #72). Null = no approval. */
   'accounting.manualEntryApprovalThreshold': string | null;
+  /** First day the books cover: set when the opening entry is posted; documents dated before it are never posted automatically (HU-CON-02, 13). `YYYY-MM-DD` or null. */
+  'accounting.startDate': string | null;
+  /** IT (Impuesto a las Transacciones) in percent of the invoiced total (HU-CON-02); to confirm with the accountant. */
+  'accounting.itRate': string;
   /** Whether the year-end close restates non-monetary items by UFV (decision #75). Suspended by CTNAC 03/2020. */
   'accounting.inflationAdjustment': boolean;
 }
@@ -222,6 +238,8 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'accounting.closeRequiresVatPeriod': false,
   'accounting.manualEntryApprovalThreshold': null,
   'accounting.inflationAdjustment': false,
+  'accounting.startDate': null,
+  'accounting.itRate': '3',
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */
@@ -234,6 +252,7 @@ const MONEY_SETTING_KEYS: ReadonlySet<CompanySettingKey> = new Set<CompanySettin
   'purchasing.usdExchangeRate',
   'crm.opportunitySuggestThreshold',
   'accounting.manualEntryApprovalThreshold',
+  'accounting.itRate',
 ]);
 
 /** Settings whose value is one of a closed list. */
@@ -267,6 +286,7 @@ export function settingOrDefault<K extends CompanySettingKey>(key: K, stored: un
   const fallback = COMPANY_SETTING_DEFAULTS[key];
   if (stored === undefined || stored === null) return fallback;
   if (MONEY_SETTING_KEYS.has(key)) return (typeof stored === 'string' ? stored : fallback) as CompanySettings[K];
+  if (key === 'accounting.startDate') return (typeof stored === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(stored) ? stored : fallback) as CompanySettings[K];
   if (key === 'accounting.fiscalYearEnd') return (isValidFiscalYearEnd(stored) ? stored : fallback) as CompanySettings[K];
   if (key === 'accounting.accountCodeMask') return (isValidCodeMask(stored) ? [...stored] : [...DEFAULT_ACCOUNT_CODE_MASK]) as CompanySettings[K];
   if (key === 'crm.stageProbabilities') return normalizeStageProbabilities(stored) as CompanySettings[K];

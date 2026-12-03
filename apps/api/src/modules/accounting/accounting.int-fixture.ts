@@ -4,9 +4,19 @@
  */
 import { randomUUID } from 'node:crypto';
 import { AuditService } from '../../common/audit/audit.service';
+import { AccountingPeriodGuard } from '../../common/accounting/accounting-period.guard';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import { SettingsService } from '../../common/settings/settings.service';
 import { createPosFixture, type Caller } from '../sales/pos/pos.int-fixture';
+import { EntriesService } from './entries/entries.service';
+import { EntryAttachmentsService } from './entries/entry-attachments.service';
+import { EntryPostingService } from './entries/entry-posting.service';
+import { EntrySourcesService } from './entries/entry-sources.service';
+import { JournalExportService } from './entries/journal-export.service';
+import { OpeningEntryService } from './opening/opening-entry.service';
+import { PendingPostingsService } from './pending-postings/pending-postings.service';
+import { OutboxService } from '../../common/outbox/outbox.service';
+import { StorageService } from '../../common/storage/storage.service';
 import { AccountsImportService } from './accounts/accounts-import.service';
 import { AccountsService } from './accounts/accounts.service';
 import { FiscalYearsService } from './fiscal-years/fiscal-years.service';
@@ -27,7 +37,17 @@ export function createAccountingFixture(prefix: string) {
     const cls = { get: (k: string) => (k === 'companyId' ? companyId : k === 'membershipId' ? caller.membershipId : k === 'userId' ? caller.userId : null) } as never;
     const audit = new AuditService(prisma, cls);
     const accounts = new AccountsService(prisma, cls, audit, settings);
+    const guard = new AccountingPeriodGuard();
+    const sources = new EntrySourcesService(prisma);
+    const entries = new EntriesService(prisma, cls, audit, sources);
+    const posting = new EntryPostingService(prisma, cls, audit, guard, entries);
     return {
+      entries,
+      posting,
+      attachments: new EntryAttachmentsService(prisma, cls, audit, new StorageService({ get: (key: string) => (key === 'STORAGE_LOCAL_DIR' ? pos.storageDir : 'local') } as never)),
+      exporter: new JournalExportService(prisma, cls, entries, audit),
+      opening: new OpeningEntryService(prisma, cls, audit, entries, posting, new OutboxService(prisma, cls)),
+      pending: new PendingPostingsService(prisma, cls, audit, new OutboxService(prisma, cls), sources),
       accounts,
       importer: new AccountsImportService(prisma, cls, audit, settings, accounts),
       years: new FiscalYearsService(prisma, cls, audit, settings),
@@ -51,8 +71,23 @@ export function createAccountingFixture(prefix: string) {
 
   /** A posted entry with one line on the account, so the account "has movements" and the chart is locked. */
   async function postEntry(accountId: string, companyId: string = state.companyId, status: 'POSTED' | 'DRAFT' = 'POSTED') {
+    // a posted entry is numbered and belongs to a fiscal year (a database check)
+    const year =
+      (await state.base.fiscalYear.findFirst({ where: { companyId, year: 2026 } })) ??
+      (await state.base.fiscalYear.create({ data: { companyId, year: 2026, startDate: new Date('2026-01-01T00:00:00Z'), endDate: new Date('2026-12-31T00:00:00Z') } }));
+    const number = status === 'POSTED' ? (await state.base.journalEntry.count({ where: { companyId, fiscalYearId: year.id, type: 'ADJUSTMENT' } })) + 1 : null;
     const entry = await state.base.journalEntry.create({
-      data: { companyId, type: 'ADJUSTMENT', date: new Date('2026-01-15T00:00:00Z'), period: '2026-01', gloss: 'Test entry', status, postedAt: status === 'POSTED' ? new Date() : null },
+      data: {
+        companyId,
+        type: 'ADJUSTMENT',
+        date: new Date('2026-01-15T00:00:00Z'),
+        period: '2026-01',
+        gloss: 'Test entry',
+        status,
+        number,
+        fiscalYearId: status === 'POSTED' ? year.id : null,
+        postedAt: status === 'POSTED' ? new Date() : null,
+      },
     });
     await state.base.journalLine.create({ data: { companyId, entryId: entry.id, lineNo: 1, accountId, debit: '10.00', credit: '0.00' } });
     return entry;
@@ -62,8 +97,12 @@ export function createAccountingFixture(prefix: string) {
   async function clean() {
     const companies = [state.companyId, state.otherCompanyId];
     const where = { companyId: { in: companies } };
+    await state.base.journalAttachment.deleteMany({ where });
+    await state.base.pendingPosting.deleteMany({ where });
     await state.base.journalLine.deleteMany({ where });
+    await state.base.journalEntry.updateMany({ where, data: { reversalOfId: null } });
     await state.base.journalEntry.deleteMany({ where });
+    await state.base.journalSequence.deleteMany({ where });
     await state.base.accountMapping.deleteMany({ where });
     await state.base.costCenter.deleteMany({ where });
     await state.base.accountingPeriod.deleteMany({ where });

@@ -309,6 +309,8 @@ export class SalesOrderDispatchService {
     const byProduct = [...lines].sort((a, b) => (a.item.productId < b.item.productId ? -1 : a.item.productId > b.item.productId ? 1 : 0));
     for (const { item, quantity } of byProduct) {
       await this.reservations.consume(tx, order.warehouseId, [{ productId: item.productId, quantity }]);
+      // the cost of the piece at dispatch feeds the cost of sales entry (HU-CON-02)
+      const product = await tx.product.findFirst({ where: { id: item.productId }, select: { cost: true } });
       await this.stock.apply(tx, {
         productId: item.productId,
         warehouseId: order.warehouseId,
@@ -318,6 +320,7 @@ export class SalesOrderDispatchService {
         refType: SALE_REF_TYPE,
         refId: refs.saleId,
         refNumber: refs.saleNumber,
+        unitCost: product?.cost?.toFixed(4) ?? null,
       });
     }
   }

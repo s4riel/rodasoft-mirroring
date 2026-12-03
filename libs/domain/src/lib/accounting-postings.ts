@@ -1,0 +1,317 @@
+/**
+ * The automatic entries of the accounting epic (HU-CON-02): one pure builder per event of the matrix in `docs/accounting/design-notes.md`.
+ * A builder takes the facts of the document and `resolveRole` (posting role → account id) and returns the lines of the entry, or the roles
+ * that have no account yet. It never reads the database, so the worker unit-tests nothing but wiring. Money is `Decimal`, rounded half up to cents.
+ */
+import type { EntryLineDraft, PartyType } from './accounting-entries';
+import { CASH_EXPENSE_ROLE_PREFIX, cashRegisterRole } from './accounting-mappings';
+import { creditNoteVat, fiscalDebit, businessTransactionsTax } from './invoicing';
+import { COST_SCALE, Decimal } from './money';
+
+export type RoleResolver = (role: string) => string | null;
+
+export interface BuiltEntry {
+  gloss: string;
+  lines: EntryLineDraft[];
+}
+
+export type BuildProblem = 'PAYMENTS_MISMATCH' | 'REFUND_MISMATCH' | 'NOTHING_TO_POST';
+
+export type BuildResult = { ok: true; entry: BuiltEntry } | { ok: false; missingRoles: string[]; problem?: BuildProblem };
+
+const zero = Decimal.zero();
+const money = (value: string | Decimal): Decimal => (typeof value === 'string' ? Decimal.of(value) : value);
+
+/** Collects the lines of an entry, resolving each role; a role with no account is remembered instead of failing at the first one. */
+class Lines {
+  readonly lines: EntryLineDraft[] = [];
+  readonly missing = new Set<string>();
+
+  constructor(private readonly resolve: RoleResolver) {}
+
+  /** `roles` are tried in order (a specific role, then its fallback); the first one without an account is reported. */
+  add(side: 'debit' | 'credit', roles: string | readonly string[], amount: Decimal, extra: Partial<EntryLineDraft> = {}): void {
+    if (amount.isZero() || amount.isNegative()) return;
+    const list = typeof roles === 'string' ? [roles] : roles;
+    const accountId = list.map((role) => this.resolve(role)).find((id): id is string => id !== null);
+    if (!accountId) {
+      this.missing.add(list[0] as string);
+      return;
+    }
+    this.lines.push({ accountId, debit: side === 'debit' ? amount.toString() : '0.00', credit: side === 'credit' ? amount.toString() : '0.00', ...extra });
+  }
+
+  result(gloss: string, problem?: BuildProblem): BuildResult {
+    if (problem) return { ok: false, missingRoles: [...this.missing], problem };
+    if (this.missing.size > 0) return { ok: false, missingRoles: [...this.missing] };
+    if (this.lines.length === 0) return { ok: false, missingRoles: [], problem: 'NOTHING_TO_POST' };
+    return { ok: true, entry: { gloss, lines: this.lines } };
+  }
+}
+
+const party = (type: PartyType, id: string | null): Partial<EntryLineDraft> => (id ? { partyType: type, partyId: id } : {});
+const costCenter = (id: string | null): Partial<EntryLineDraft> => (id ? { costCenterId: id } : {});
+
+/** Roles that hold the cash of a register: its own account, then the default cash account. */
+export const cashRolesOf = (registerId: string | null): string[] => (registerId ? [cashRegisterRole(registerId), 'cash.default'] : ['cash.default']);
+
+/** Σ |quantity| × unit cost of stock movements (scale 4 per piece, rounded to cents once). */
+export function costOfMovements(movements: readonly { quantity: number; unitCost: string }[]): Decimal {
+  let total = Decimal.zero(COST_SCALE);
+  for (const movement of movements) total = total.add(Decimal.of(movement.unitCost, COST_SCALE).mul(Decimal.of(String(Math.abs(movement.quantity)), COST_SCALE), COST_SCALE));
+  return total.round(2);
+}
+
+// ── Sales ──
+
+export interface SaleFacts {
+  number: string;
+  total: string;
+  /** IT rate in percent (`accounting.itRate`). */
+  itRate: string;
+  customerId: string | null;
+  /** An order dispatch is booked to receivables whatever its payments say. */
+  origin: 'POS' | 'ORDER';
+  registerId: string | null;
+  costCenterId: string | null;
+  payments: readonly { method: 'CASH' | 'QR' | 'CARD' | 'TRANSFER' | 'CREDIT'; amount: string }[];
+  /** Σ quantity × unit cost of the sale's stock movements. */
+  costOfSales: string;
+}
+
+const RECEIPT_ROLE = { QR: 'sales.receipts.qr', CARD: 'sales.receipts.card', TRANSFER: 'sales.receipts.transfer' } as const;
+
+export function saleEntry(facts: SaleFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const total = money(facts.total);
+  const vat = fiscalDebit(total);
+  const customer = party('CUSTOMER', facts.customerId);
+
+  if (facts.origin === 'ORDER') {
+    out.add('debit', 'ar.customers', total, customer);
+  } else {
+    const paid = facts.payments.reduce((acc, payment) => acc.add(money(payment.amount)), zero);
+    if (!paid.eq(total)) return out.result('', 'PAYMENTS_MISMATCH');
+    for (const payment of facts.payments) {
+      const amount = money(payment.amount);
+      if (payment.method === 'CASH') out.add('debit', cashRolesOf(facts.registerId), amount);
+      else if (payment.method === 'CREDIT') out.add('debit', 'ar.customers', amount, customer);
+      else out.add('debit', RECEIPT_ROLE[payment.method], amount);
+    }
+  }
+  out.add('credit', 'sales.revenue', total.sub(vat), costCenter(facts.costCenterId));
+  out.add('credit', 'vat.debit', vat);
+
+  const it = businessTransactionsTax(total, facts.itRate);
+  out.add('debit', 'it.expense', it, costCenter(facts.costCenterId));
+  out.add('credit', 'it.payable', it);
+
+  const cost = money(facts.costOfSales);
+  out.add('debit', 'cogs', cost, costCenter(facts.costCenterId));
+  out.add('credit', 'inventory', cost);
+  return out.result(`Venta ${facts.number}`);
+}
+
+export interface SaleReturnFacts {
+  number: string;
+  saleNumber: string;
+  total: string;
+  /** VAT the credit note takes back; defaults to 13 % of the total. */
+  vatAdjusted?: string;
+  itRate: string;
+  refundMethod: 'CASH' | 'STORE_CREDIT' | 'TRANSFER';
+  paidOut: string;
+  creditReduction: string;
+  customerId: string | null;
+  registerId: string | null;
+  costCenterId: string | null;
+  /** Σ returned quantity × the unit cost of the original sale movement. */
+  returnedCost: string;
+}
+
+export function saleReturnEntry(facts: SaleReturnFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const total = money(facts.total);
+  const vat = facts.vatAdjusted ? money(facts.vatAdjusted) : creditNoteVat(total);
+  const paidOut = money(facts.paidOut);
+  const onCredit = money(facts.creditReduction);
+  if (!paidOut.add(onCredit).eq(total)) return out.result('', 'REFUND_MISMATCH');
+  const customer = party('CUSTOMER', facts.customerId);
+
+  out.add('debit', 'sales.returns', total.sub(vat), costCenter(facts.costCenterId));
+  out.add('debit', 'vat.debit', vat);
+  if (facts.refundMethod === 'CASH') out.add('credit', cashRolesOf(facts.registerId), paidOut);
+  else if (facts.refundMethod === 'TRANSFER') out.add('credit', 'sales.receipts.transfer', paidOut);
+  else out.add('credit', 'customer.store-credit', paidOut, customer);
+  out.add('credit', 'ar.customers', onCredit, customer);
+
+  const cost = money(facts.returnedCost);
+  out.add('debit', 'inventory', cost);
+  out.add('credit', 'cogs', cost, costCenter(facts.costCenterId));
+
+  const it = businessTransactionsTax(total, facts.itRate);
+  out.add('debit', 'it.payable', it);
+  out.add('credit', 'it.expense', it, costCenter(facts.costCenterId));
+  return out.result(`Devolución ${facts.number} · venta ${facts.saleNumber}`);
+}
+
+// ── Cash ──
+
+export interface CashShiftDifferenceFacts {
+  number: string;
+  /** Counted − expected: negative is a shortage. */
+  difference: string;
+  registerId: string | null;
+  costCenterId: string | null;
+}
+
+export function cashShiftDifferenceEntry(facts: CashShiftDifferenceFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const difference = money(facts.difference);
+  if (difference.isNegative()) {
+    out.add('debit', 'cash.shortage', difference.neg(), costCenter(facts.costCenterId));
+    out.add('credit', cashRolesOf(facts.registerId), difference.neg());
+  } else {
+    out.add('debit', cashRolesOf(facts.registerId), difference);
+    out.add('credit', 'cash.surplus', difference, costCenter(facts.costCenterId));
+  }
+  return out.result(`Diferencia de caja · turno ${facts.number}`);
+}
+
+export interface CashMovementFacts {
+  type: 'INCOME' | 'EXPENSE';
+  amount: string;
+  /** Concept code (`FREIGHT`, `SUPPLIES`...): maps through the role `cash.expense:<concept>`. */
+  concept: string | null;
+  detail: string | null;
+  shiftNumber: string;
+  registerId: string | null;
+  costCenterId: string | null;
+}
+
+export const cashExpenseRole = (concept: string): string => `${CASH_EXPENSE_ROLE_PREFIX}${concept}`;
+
+export function cashMovementEntry(facts: CashMovementFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const amount = money(facts.amount);
+  if (facts.type === 'EXPENSE') {
+    out.add('debit', facts.concept ? [cashExpenseRole(facts.concept), 'expenses.default'] : 'expenses.default', amount, { ...costCenter(facts.costCenterId), gloss: facts.detail });
+    out.add('credit', cashRolesOf(facts.registerId), amount);
+  } else {
+    out.add('debit', cashRolesOf(facts.registerId), amount);
+    out.add('credit', 'income.other', amount, { ...costCenter(facts.costCenterId), gloss: facts.detail });
+  }
+  return out.result(`${facts.type === 'EXPENSE' ? 'Gasto' : 'Ingreso'} de caja · turno ${facts.shiftNumber}`);
+}
+
+// ── Purchasing ──
+
+export interface GoodsReceiptFacts {
+  number: string;
+  total: string;
+  currency: 'BOB' | 'USD';
+  exchangeRate: string;
+}
+
+/** An amount of a purchase document in Bs: USD documents convert at their own rate. */
+export function inBob(amount: string, currency: 'BOB' | 'USD', rate: string): Decimal {
+  return currency === 'USD' ? money(amount).mul(Decimal.of(rate, 4), 2) : money(amount);
+}
+
+export function goodsReceiptEntry(facts: GoodsReceiptFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const total = inBob(facts.total, facts.currency, facts.exchangeRate);
+  out.add('debit', 'inventory', total);
+  out.add('credit', 'grni', total);
+  return out.result(`Recepción ${facts.number}`);
+}
+
+export interface PurchaseInvoiceFacts {
+  invoiceNumber: string;
+  supplierId: string;
+  /** Total and VAT credit in Bs. */
+  totalBob: string;
+  /** 0 when the invoice is observed or has no VAT credit. */
+  vatCreditBob: string;
+  /** Where the net amount goes: the receipt it clears, the imports in transit, or an expense. */
+  destination: 'GRNI' | 'IN_TRANSIT' | 'EXPENSE';
+}
+
+const PURCHASE_ROLE = { GRNI: 'grni', IN_TRANSIT: 'imports.in-transit', EXPENSE: 'expenses.default' } as const;
+
+export function purchaseInvoiceEntry(facts: PurchaseInvoiceFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const total = money(facts.totalBob);
+  const vat = money(facts.vatCreditBob);
+  out.add('debit', PURCHASE_ROLE[facts.destination], total.sub(vat));
+  out.add('debit', 'vat.credit', vat);
+  out.add('credit', 'ap.suppliers', total, party('SUPPLIER', facts.supplierId));
+  return out.result(`Factura de compra ${facts.invoiceNumber}`);
+}
+
+export interface SupplierPaymentFacts {
+  number: string;
+  supplierId: string;
+  currency: 'BOB' | 'USD';
+  /** Bs per unit of the payment currency on the payment day (1 for Bs). */
+  paymentRate: string;
+  /** Roles of the paying account, in order: `bank:<id>`, then `bank.bob` / `bank.usd`. */
+  bankRoles: readonly string[];
+  /** Amounts in the payment currency, with the rate their invoice was booked at. */
+  allocations: readonly { amount: string; invoiceRate: string }[];
+}
+
+export function supplierPaymentEntry(facts: SupplierPaymentFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  let payable = zero;
+  let paid = zero;
+  for (const allocation of facts.allocations) {
+    const bookedAt = facts.currency === 'USD' ? money(allocation.amount).mul(Decimal.of(allocation.invoiceRate, 4), 2) : money(allocation.amount);
+    payable = payable.add(bookedAt);
+    paid = paid.add(money(allocation.amount));
+  }
+  const bankBob = facts.currency === 'USD' ? paid.mul(Decimal.of(facts.paymentRate, 4), 2) : paid;
+  out.add('debit', 'ap.suppliers', payable, party('SUPPLIER', facts.supplierId));
+  out.add('credit', facts.bankRoles, bankBob, facts.currency === 'USD' ? { currency: 'USD', foreignAmount: paid.toString(), exchangeRate: facts.paymentRate } : { currency: 'BOB' });
+  const difference = payable.sub(bankBob);
+  if (difference.isNegative()) out.add('debit', 'fx.loss', difference.neg());
+  else out.add('credit', 'fx.gain', difference);
+  return out.result(`Pago a proveedor ${facts.number}`);
+}
+
+export interface ImportFileFacts {
+  number: string;
+  fobBob: string;
+  expensesBob: string;
+}
+
+export function importFileEntry(facts: ImportFileFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const total = money(facts.fobBob).add(money(facts.expensesBob));
+  out.add('debit', 'inventory', total);
+  out.add('credit', 'imports.in-transit', total);
+  return out.result(`Expediente de importación ${facts.number}`);
+}
+
+/** True when a role holds money (cash register, bank account): the entry type of an automatic entry comes from these. */
+export function isCashOrBankRole(role: string): boolean {
+  return role === 'cash.default' || role === 'bank.bob' || role === 'bank.usd' || role.startsWith('cash.register:') || role.startsWith('bank:');
+}
+
+/** Why an event is waiting: the code the writer stores and the ERP translates. */
+export const PENDING_REASON_CODES = [
+  'MAPPING_MISSING',
+  'ACCOUNT_INACTIVE',
+  'PARTY_REQUIRED',
+  'COST_CENTER_REQUIRED',
+  'FISCAL_YEAR_NOT_FOUND',
+  'ACCOUNTING_PERIOD_CLOSED',
+  'UNIT_COST_MISSING',
+  'SOURCE_NOT_FOUND',
+  'ORIGINAL_ENTRY_MISSING',
+  'PAYMENTS_MISMATCH',
+  'REFUND_MISMATCH',
+  /** The books have not started: the opening entry is not posted yet. Posting it retries these items. */
+  'OPENING_NOT_POSTED',
+] as const;
+export type PendingReasonCode = (typeof PENDING_REASON_CODES)[number];

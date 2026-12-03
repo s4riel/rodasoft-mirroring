@@ -15,6 +15,7 @@ import {
   returnableQuantity,
   returnTotals,
   saleReturnMachine,
+  SALE_REF_TYPE,
   validateReturnDecision,
   validateReturnHeader,
   validateReturnLines,
@@ -310,6 +311,12 @@ export class SaleReturnsService {
       if (item.condition === 'RESTOCK') restock.set(item.saleItem.productId, (restock.get(item.saleItem.productId) ?? 0) + item.quantity);
     }
     for (const [productId, quantity] of [...restock].sort(([a], [b]) => byId(a, b))) {
+      // the piece comes back at the cost it left with (HU-CON-02): the cost of the original sale movement
+      const sold = await tx.stockMovement.findFirst({
+        where: { productId, type: 'SALE', refType: SALE_REF_TYPE, refId: sale.id },
+        orderBy: { createdAt: 'asc' },
+        select: { unitCost: true },
+      });
       await this.stock
         .apply(tx, {
           productId,
@@ -320,6 +327,7 @@ export class SaleReturnsService {
           refType: SALE_RETURN_REF_TYPE,
           refId: ret.id,
           refNumber: ret.number,
+          unitCost: sold?.unitCost?.toFixed(4) ?? null,
         })
         .catch((err: unknown) => {
           if (err instanceof UnprocessableEntityException && (err.getResponse() as { code?: string }).code === 'WAREHOUSE_INACTIVE') {

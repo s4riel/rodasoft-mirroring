@@ -248,6 +248,8 @@ describe('POS payment and sale completion (integration, real Postgres)', () => {
         refNumber: sale.number,
         warehouseId: state.centralId,
       });
+      // the cost of the piece at the moment of the sale feeds the cost of sales entry (HU-CON-02)
+      expect(movement.unitCost?.toFixed(4)).toBe('100.0000');
 
       // the register keeps the cash net of the change
       const cash = await state.base.cashMovement.findFirstOrThrow({

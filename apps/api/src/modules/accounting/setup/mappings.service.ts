@@ -4,6 +4,8 @@ import {
   ACCOUNT_MAPPING_GROUPS,
   ACCOUNT_MAPPING_GROUP_LABELS,
   ACCOUNT_MAPPING_ROLES,
+  CASH_EXPENSE_ROLE_PREFIX,
+  CASH_MOVEMENT_CONCEPTS,
   CASH_REGISTER_ROLE_PREFIX,
   PAYMENT_ACCOUNT_ROLE_PREFIX,
   cashRegisterRole,
@@ -22,6 +24,16 @@ import { accountingErrors } from '../accounting.errors';
  * The account each posting role uses (HU-CON-09): static roles plus one per cash register and per payment account. Saving a role refuses an account
  * that does not take entries, so a mapping can never point to a parent or to an inactive account.
  */
+/** Spanish label of each cash expense concept (the same words the cash register shows). */
+const CASH_EXPENSE_CONCEPT_LABELS: Record<string, string> = {
+  FREIGHT: 'Pago de flete',
+  PACKAGING: 'Material de embalaje',
+  SERVICES: 'Servicios',
+  TRAVEL: 'Pasajes y viáticos',
+  SUPPLIES: 'Insumos y útiles',
+  OTHER: 'Otro',
+};
+
 @Injectable()
 export class MappingsService {
   constructor(
@@ -43,6 +55,7 @@ export class MappingsService {
     };
     const items: AccountMappingItem[] = [
       ...ACCOUNT_MAPPING_ROLES.map((entry) => item(entry.role, entry.group, entry.label)),
+      ...CASH_MOVEMENT_CONCEPTS.EXPENSE.map((concept) => item(`${CASH_EXPENSE_ROLE_PREFIX}${concept}`, 'RESULTS', `Gasto de caja · ${CASH_EXPENSE_CONCEPT_LABELS[concept]}`)),
       ...registers.map((register) => item(cashRegisterRole(register.id), 'CASH_AND_BANKS', `Caja ${register.name} · ${register.branch.name}`)),
       ...bankAccounts.map((account) => item(paymentAccountRole(account.id), 'CASH_AND_BANKS', `Banco ${account.name} · ${account.bankName} (${account.currency})`)),
     ];
