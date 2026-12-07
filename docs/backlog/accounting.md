@@ -18,7 +18,8 @@ Story text is translated to English; UI strings quoted in "…" stay in Spanish.
 | ------ | ------- |
 | Developed | HU-CON-01, HU-CON-07, HU-CON-08, HU-CON-09 (accounting foundations: model, seeded Bolivian chart, chart of accounts with import/export, fiscal years and periods, account mappings, cost centers, exchange rate; screens CN-02…CN-07), implemented 2 Dec 2026 on `feat/hu-con-01-07-08-09`, not committed yet |
 | Developed | HU-CON-02, HU-CON-10, HU-CON-11, HU-CON-12, HU-CON-13 (vouchers: automatic entries by the worker with the "En espera" inbox, manual vouchers with attachments, gap-free numbering, reverse / copy / void, journal book with Excel and PDF export, opening entry; screens CN-08…CN-12), implemented 2 Dec 2026 on `claude/hu-con-02-10-11-12-13-a09c18`; documents that arrive before the opening entry wait as `OPENING_NOT_POSTED` and are retried when it is posted |
-| Pending | 03…06, 14…35 (all "Por diseñar") |
+| Developed | HU-CON-05, HU-CON-18 (general ledger "Libro mayor" and trial balance "Sumas y saldos": balances signed by nature, income/expense accounts reset each fiscal year, aggregate accounts include their children, running balance by window function, drill-down to the voucher drawer, Excel and PDF with folio and BORRADOR mark; new permission `accounting.reports.view`, so existing databases need `pnpm db:seed`; screens CN-20, CN-21), implemented 2 Dec 2026 on `claude/hu-con-05-18-10e103`, not committed yet |
+| Pending | 03, 04, 06, 14…17, 19…35 (all "Por diseñar") |
 
 ## Sprint plan (build order)
 

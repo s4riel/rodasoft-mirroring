@@ -45,6 +45,17 @@ describe('AccountingLayoutPage', () => {
     expect(text(h.routeNativeElement)).toContain('Sin acceso a Contabilidad');
   });
 
+  it('shows the ledger and the trial balance only to who can view the reports', async () => {
+    const reports = await open(['accounting.reports.view']);
+    const content = text(reports.routeNativeElement);
+    expect(content).toContain('Libro mayor');
+    expect(content).toContain('Sumas y saldos');
+    TestBed.resetTestingModule();
+    const entries = await open(['accounting.entries.view']);
+    expect(text(entries.routeNativeElement)).not.toContain('Libro mayor');
+    expect(text(entries.routeNativeElement)).not.toContain('Sumas y saldos');
+  });
+
   it('decides each tab by its permissions', () => {
     const settings = ACCOUNTING_TABS.find((tab) => tab.key === 'settings');
     expect(settings && canSeeAccountingTab(settings, (p) => p === 'accounting.settings.manage')).toBe(true);

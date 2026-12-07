@@ -8,6 +8,9 @@ import { AccountingPeriodGuard } from '../../common/accounting/accounting-period
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import { SettingsService } from '../../common/settings/settings.service';
 import { createPosFixture, type Caller } from '../sales/pos/pos.int-fixture';
+import { BooksExportService } from './books/books-export.service';
+import { LedgerService } from './books/ledger.service';
+import { TrialBalanceService } from './books/trial-balance.service';
 import { EntriesService } from './entries/entries.service';
 import { EntryAttachmentsService } from './entries/entry-attachments.service';
 import { EntryPostingService } from './entries/entry-posting.service';
@@ -41,7 +44,12 @@ export function createAccountingFixture(prefix: string) {
     const sources = new EntrySourcesService(prisma);
     const entries = new EntriesService(prisma, cls, audit, sources);
     const posting = new EntryPostingService(prisma, cls, audit, guard, entries);
+    const ledger = new LedgerService(prisma, cls, sources);
+    const trialBalance = new TrialBalanceService(prisma, cls);
     return {
+      ledger,
+      trialBalance,
+      bookExporter: new BooksExportService(prisma, cls, ledger, trialBalance, audit),
       entries,
       posting,
       attachments: new EntryAttachmentsService(prisma, cls, audit, new StorageService({ get: (key: string) => (key === 'STORAGE_LOCAL_DIR' ? pos.storageDir : 'local') } as never)),

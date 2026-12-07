@@ -1,0 +1,115 @@
+/**
+ * The layout every legal book shares (journal HU-CON-12, ledger HU-CON-05, trial balance HU-CON-18, and the statements later): the header with the company,
+ * its NIT and the range, a "Folio n" at the foot of each page, the "BORRADOR" mark while any month of the range is still open, and the Excel helpers.
+ * Money is always written as decimal text, never as a float.
+ */
+import ExcelJS from 'exceljs';
+import { PassThrough } from 'node:stream';
+import PDFDocument from 'pdfkit';
+import { safeText } from '../accounting-validation';
+
+export const BOOK_DRAFT_MARK = 'BORRADOR';
+export const BOOK_MARGIN = 40;
+export const BOOK_PAGE_BOTTOM = 740;
+const FOLIO_Y = 760;
+
+/** `2026-12-31` as `31/12/2026`. */
+export const dmy = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+
+export interface BookHeader {
+  company: string;
+  nit: string;
+  /** "01/01/2026 al 31/12/2026". */
+  range: string;
+  /** A month of the range is still open: the file is a draft. */
+  draft: boolean;
+}
+
+export interface BookFile {
+  filename: string;
+  contentType: string;
+  content: Buffer;
+  draft: boolean;
+}
+
+/** The file name of a book: `libro-diario-2026-01-01-2026-12-31`, with the draft mark while it is one. */
+export const bookFilename = (base: string, format: string, draft: boolean): string => `${base}${draft ? `-${BOOK_DRAFT_MARK}` : ''}.${format}`;
+
+/**
+ * A letter page PDF: the heading, whatever `body` draws, and "Folio n" at the foot of every page. The body uses `doc.y` as its cursor and calls
+ * `doc.addPage()` itself when it reaches `BOOK_PAGE_BOTTOM`.
+ */
+export function createBookPdf(options: { heading: string; infoTitle: string; header: BookHeader }, body: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
+  const { heading, infoTitle, header } = options;
+  return new Promise<Buffer>((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'LETTER', margin: BOOK_MARGIN, bufferPages: true, info: { Title: infoTitle, Author: header.company } });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    doc.font('Helvetica-Bold').fontSize(13).text(`${heading}${header.draft ? ` · ${BOOK_DRAFT_MARK}` : ''}`, BOOK_MARGIN, BOOK_MARGIN);
+    doc.font('Helvetica').fontSize(9).text(`${header.company} · NIT ${header.nit}`);
+    doc.text(`Del ${header.range} · Expresado en bolivianos`);
+    doc.moveDown(0.6);
+    doc.on('pageAdded', () => {
+      doc.y = BOOK_MARGIN;
+    });
+
+    try {
+      body(doc);
+      // "Folio n" at the foot of every page; the bottom margin is lifted so writing there does not open a new page
+      const range = doc.bufferedPageRange();
+      for (let i = range.start; i < range.start + range.count; i++) {
+        doc.switchToPage(i);
+        doc.page.margins.bottom = 0;
+        doc.font('Helvetica').fontSize(8).text(`Folio ${i + 1}`, BOOK_MARGIN, FOLIO_Y, { width: 532, align: 'right', lineBreak: false });
+      }
+      doc.end();
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+/** The title rows every Excel book opens with. A streaming sheet needs each row committed (`streaming`). */
+export function addXlsxTitle(sheet: ExcelJS.Worksheet, heading: string, header: BookHeader, streaming = false): void {
+  const rows = [
+    sheet.addRow([`${heading} · ${header.range}${header.draft ? ` · ${BOOK_DRAFT_MARK}` : ''}`]),
+    sheet.addRow([`${safeText(header.company)} · NIT ${safeText(header.nit)}`]),
+    sheet.addRow([]),
+  ];
+  rows[0].font = { bold: true };
+  if (streaming) rows.forEach((row) => row.commit());
+}
+
+/**
+ * An Excel workbook written row by row (exceljs streaming writer), so a ledger with tens of thousands of lines is never held as a cell model.
+ * `finish()` commits the sheet and resolves with the file.
+ */
+export function createStreamingWorkbook(sheetName: string): { sheet: ExcelJS.Worksheet; finish: () => Promise<Buffer> } {
+  const stream = new PassThrough();
+  const chunks: Buffer[] = [];
+  const done = new Promise<Buffer>((resolve, reject) => {
+    stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+    stream.on('end', () => resolve(Buffer.concat(chunks)));
+    stream.on('error', reject);
+  });
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true, useSharedStrings: false });
+  const sheet = workbook.addWorksheet(sheetName);
+  return {
+    sheet,
+    finish: async () => {
+      sheet.commit();
+      await workbook.commit();
+      return done;
+    },
+  };
+}
+
+/** In a streaming sheet a row is written once `commit()` is called on it. */
+export function addStreamedRow(sheet: ExcelJS.Worksheet, values: (string | number | null)[], bold = false): void {
+  const row = sheet.addRow(values);
+  if (bold) row.font = { bold: true };
+  row.commit();
+}

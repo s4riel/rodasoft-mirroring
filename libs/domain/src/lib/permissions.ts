@@ -92,6 +92,7 @@ export const PERMISSIONS = {
   'accounting.entries.create': 'Registrar asientos manuales',
   'accounting.entries.post': 'Contabilizar comprobantes',
   'accounting.entries.reverse': 'Revertir comprobantes',
+  'accounting.reports.view': 'Ver libros y reportes contables',
   'accounting.banks.reconcile': 'Conciliar bancos',
   'accounting.closings.manage': 'Cerrar períodos contables',
   'accounting.accounts.view': 'Ver plan de cuentas',

@@ -205,3 +205,12 @@ New (each one added to the Figma Design System status table as "add to the Desig
 | `rs-drawer` | Quick drill-down without leaving the report |
 | `rs-split-pane` | Bank reconciliation |
 | `rs-checklist` | Monthly and year-end close |
+
+## Block E1 — general ledger and trial balance (HU-CON-05, HU-CON-18)
+
+- Only POSTED and REVERSED entries count. Balances are signed by the account nature; income and expense accounts open at zero at the start of the fiscal year (until the year-end close, HU-CON-23), the others carry their balance from the beginning of the books.
+- An aggregate account carries its descendants (found by walking `parent_id`). The running balance is a Postgres window function; raw SQL filters `company_id` itself (it does not go through `prisma.tenant`).
+- Trial balance sums cover the chosen month range only (no opening balances for balance-sheet accounts when the range starts mid-year). It must balance: sums and balances.
+- Permission `accounting.reports.view`; existing databases need `pnpm db:seed`.
+- Known limits: third-party names resolve only customers and suppliers (the employee model arrives with payroll); the ledger PDF is built in memory (the Excel streams); an export reads the opening balance, totals and rows in separate statements, so a voucher posted during the export may show in the closing balance but not in the rows.
+- `rs-drawer` is not in Figma; its widths are the tokens `--size-drawer` and `--size-drawer-wide`.

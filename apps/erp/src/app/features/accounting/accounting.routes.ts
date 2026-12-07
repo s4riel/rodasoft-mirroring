@@ -9,6 +9,8 @@ const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
   settings: { loadComponent: () => import('./settings/settings.page').then((m) => m.AccountingSettingsPage) },
   entries: { loadComponent: () => import('./vouchers/journal.page').then((m) => m.JournalPage) },
   pending: { loadComponent: () => import('./vouchers/pending.page').then((m) => m.PendingPage) },
+  ledger: { loadComponent: () => import('./books/ledger.page').then((m) => m.LedgerPage) },
+  'trial-balance': { loadComponent: () => import('./books/trial-balance.page').then((m) => m.TrialBalancePage) },
   opening: { loadComponent: () => import('./vouchers/opening.page').then((m) => m.OpeningPage) },
 };
 

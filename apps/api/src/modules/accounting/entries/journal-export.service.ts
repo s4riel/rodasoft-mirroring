@@ -1,29 +1,22 @@
-import { Injectable } from '@nestjs/common';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { Decimal, ENTRY_TYPE_LABELS, laPazToday, type EntryDetail, type EntryListQuery } from '@rodasoft/domain';
 import ExcelJS from 'exceljs';
 import { ClsService } from 'nestjs-cls';
-import PDFDocument from 'pdfkit';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { XLSX_TYPE, safeText } from '../accounting-validation';
+import { BOOK_MARGIN, BOOK_PAGE_BOTTOM, addXlsxTitle, bookFilename, createBookPdf, dmy, type BookFile, type BookHeader } from '../books/book-pdf';
+import { loadBookHeader } from '../books/book-header';
 import { EntriesService } from './entries.service';
 
 export const JOURNAL_EXPORT_FORMATS = ['xlsx', 'pdf'] as const;
 export type JournalExportFormat = (typeof JOURNAL_EXPORT_FORMATS)[number];
 
-export interface JournalFile {
-  filename: string;
-  contentType: string;
-  content: Buffer;
-  draft: boolean;
-}
+export type JournalFile = BookFile;
 
-const DRAFT_MARK = 'BORRADOR';
-const MARGIN = 40;
-const PAGE_BOTTOM = 740;
-const dmy = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+const MARGIN = BOOK_MARGIN;
+const PAGE_BOTTOM = BOOK_PAGE_BOTTOM;
 
 /** One flat row of the book: a line of a voucher, or its totals. */
 interface BookEntry {
@@ -56,26 +49,19 @@ export class JournalExportService {
     const format = formatText as JournalExportFormat;
     const details = (await this.entries.listAll(query)).filter((entry) => entry.number !== null);
     const book = details.map(toBookEntry);
-    const company = await this.prisma.company.findUnique({ where: { id: this.cls.get('companyId') ?? '' }, select: { legalName: true, nit: true } });
     const today = laPazToday(new Date());
     const from = query.from ?? '';
     const to = query.to ?? today;
-    const draft = (await this.prisma.tenant.accountingPeriod.count({ where: { status: 'OPEN', endDate: { gte: from ? new Date(`${from}T00:00:00Z`) : new Date(0) }, startDate: { lte: new Date(`${to}T00:00:00Z`) } } })) > 0;
-    const range = `${from ? dmy(from) : 'Inicio'} al ${dmy(to)}`;
-    const header = { company: company?.legalName ?? '', nit: company?.nit ?? '', range, draft };
+    const header = await loadBookHeader(this.prisma, this.cls.get('companyId') ?? '', from || null, to);
+    const draft = header.draft;
     const content = format === 'xlsx' ? await toXlsx(book, header) : await toPdf(book, header);
-    const filename = `libro-diario-${from || 'inicio'}-${to}${draft ? `-${DRAFT_MARK}` : ''}.${format}`;
+    const filename = bookFilename(`libro-diario-${from || 'inicio'}-${to}`, format, draft);
     await this.audit.log({ action: 'accounting.journal.export', entity: 'JournalEntry', after: { format, from: from || null, to, entries: book.length, draft } });
     return { filename, contentType: format === 'xlsx' ? XLSX_TYPE : 'application/pdf', content, draft };
   }
 }
 
-interface Header {
-  company: string;
-  nit: string;
-  range: string;
-  draft: boolean;
-}
+type Header = BookHeader;
 
 function toBookEntry(entry: EntryDetail): BookEntry {
   return {
@@ -98,9 +84,7 @@ const totalsOf = (book: readonly BookEntry[]): { debit: string; credit: string }
 async function toXlsx(book: readonly BookEntry[], header: Header): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Libro diario');
-  sheet.addRow([`LIBRO DIARIO · ${header.range}${header.draft ? ` · ${DRAFT_MARK}` : ''}`]).font = { bold: true };
-  sheet.addRow([`${safeText(header.company)} · NIT ${safeText(header.nit)}`]);
-  sheet.addRow([]);
+  addXlsxTitle(sheet, 'LIBRO DIARIO', header);
   sheet.addRow(['Comprobante', 'Fecha', 'Tipo', 'Glosa', 'Código', 'Cuenta', 'Tercero', 'Detalle', 'Debe (Bs)', 'Haber (Bs)']).font = { bold: true };
   for (const entry of book) {
     for (const [index, line] of entry.lines.entries()) {
@@ -125,24 +109,8 @@ async function toXlsx(book: readonly BookEntry[], header: Header): Promise<Buffe
 }
 
 function toPdf(book: readonly BookEntry[], header: Header): Promise<Buffer> {
-  return new Promise<Buffer>((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'LETTER', margin: MARGIN, bufferPages: true, info: { Title: 'Libro Diario', Author: header.company } });
-    const chunks: Buffer[] = [];
-    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-
+  return createBookPdf({ heading: 'LIBRO DIARIO', infoTitle: 'Libro Diario', header }, (doc) => {
     const x = { code: MARGIN, account: MARGIN + 62, party: MARGIN + 250, debit: 400, credit: 480 };
-    const heading = (): void => {
-      doc.font('Helvetica-Bold').fontSize(13).text(`LIBRO DIARIO${header.draft ? ` · ${DRAFT_MARK}` : ''}`, MARGIN, MARGIN);
-      doc.font('Helvetica').fontSize(9).text(`${header.company} · NIT ${header.nit}`);
-      doc.text(`Del ${header.range} · Expresado en bolivianos`);
-      doc.moveDown(0.6);
-    };
-    heading();
-    doc.on('pageAdded', () => {
-      doc.y = MARGIN;
-    });
 
     for (const entry of book) {
       if (doc.y > PAGE_BOTTOM - 70) doc.addPage();
@@ -173,14 +141,5 @@ function toPdf(book: readonly BookEntry[], header: Header): Promise<Buffer> {
     doc.text(totals.debit, x.debit, y, { width: 70, align: 'right' });
     doc.text(totals.credit, x.credit, y, { width: 70, align: 'right' });
     if (book.length === 0) doc.font('Helvetica').text('No hay comprobantes contabilizados en el rango.', MARGIN, y + 20);
-
-    // "Folio n" at the foot of every page; the bottom margin is lifted so writing there does not open a new page
-    const range = doc.bufferedPageRange();
-    for (let i = range.start; i < range.start + range.count; i++) {
-      doc.switchToPage(i);
-      doc.page.margins.bottom = 0;
-      doc.font('Helvetica').fontSize(8).text(`Folio ${i + 1}`, MARGIN, 760, { width: 532, align: 'right', lineBreak: false });
-    }
-    doc.end();
   });
 }

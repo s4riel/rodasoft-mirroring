@@ -3,6 +3,7 @@ import { DEFAULT_ROLES, type Permission } from '@rodasoft/domain';
 import { REQUIRED_ANY_PERMISSIONS, REQUIRED_PERMISSIONS } from '../access/require-permissions.decorator';
 import { AccountsController } from './accounts/accounts.controller';
 import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
+import { BooksController } from './books/books.controller';
 import { EntriesController } from './entries/entries.controller';
 import { OpeningEntryController } from './opening/opening-entry.controller';
 import { PendingPostingsController } from './pending-postings/pending-postings.controller';
@@ -49,6 +50,10 @@ describe('Accounting permissions', () => {
 
   it.each([['post', 'accounting.entries.post'], ['reverse', 'accounting.entries.reverse'], ['create', 'accounting.entries.create'], ['update', 'accounting.entries.create'], ['copy', 'accounting.entries.create'], ['void', 'accounting.entries.create'], ['list', 'accounting.entries.view'], ['export', 'accounting.entries.view']])('EntriesController.%s needs %s', (method, permission) => {
     expect(all(EntriesController, method)).toEqual([permission]);
+  });
+
+  it.each(['getLedger', 'exportLedger', 'getTrialBalance', 'exportTrialBalance'])('BooksController.%s needs accounting.reports.view', (method) => {
+    expect(all(BooksController, method)).toEqual(['accounting.reports.view']);
   });
 
   it('retrying or dismissing a pending posting needs accounting.entries.post', () => {

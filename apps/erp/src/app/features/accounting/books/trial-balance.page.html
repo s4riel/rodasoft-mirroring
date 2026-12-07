@@ -1,0 +1,118 @@
+<rs-page-header
+  title="Sumas y saldos"
+  description="Balance de comprobación: lo que cada cuenta sumó en el Debe y en el Haber, y el saldo que le queda."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="trial-export-xlsx" [disabled]="state() !== 'ready'" [loading]="exporting() === 'xlsx'" (click)="export('xlsx')">
+      <rs-icon name="export" [size]="16" /> Exportar Excel
+    </button>
+    <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="trial-export-pdf" [disabled]="state() !== 'ready'" [loading]="exporting() === 'pdf'" (click)="export('pdf')">
+      <rs-icon name="export" [size]="16" /> Exportar PDF
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver Sumas y saldos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros de Sumas y saldos">
+    <rs-field label="Gestión" forId="trial-year">
+      <rs-select inputId="trial-year" ariaLabel="Gestión" [options]="yearOptions()" [value]="fiscalYearId()" (valueChange)="setYear($event)" />
+    </rs-field>
+    <rs-field label="Desde el mes" forId="trial-from">
+      <rs-select inputId="trial-from" ariaLabel="Desde el mes" [options]="monthOptions()" [value]="fromPeriod()" (valueChange)="setFrom($event)" />
+    </rs-field>
+    <rs-field label="Hasta el mes" forId="trial-to">
+      <rs-select inputId="trial-to" ariaLabel="Hasta el mes" [options]="monthOptions()" [value]="toPeriod()" (valueChange)="setTo($event)" />
+    </rs-field>
+    <rs-field label="Nivel" forId="trial-level">
+      <rs-select inputId="trial-level" ariaLabel="Nivel" [options]="levelOptions" [value]="level()" (valueChange)="setLevel($event)" />
+    </rs-field>
+    <div class="switch-field">
+      <rs-switch inputId="trial-without-movement" data-testid="trial-without-movement" [checked]="withoutMovement()" (checkedChange)="setWithoutMovement($event)">Mostrar cuentas sin movimiento</rs-switch>
+    </div>
+  </section>
+
+  @if (exportError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="trial-export-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando Sumas y saldos">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar Sumas y saldos" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (report(); as report) {
+        @if (report.draft) {
+          <rs-note type="info" data-testid="trial-draft">Hay meses abiertos en este rango: los archivos salen marcados como BORRADOR hasta que se cierren.</rs-note>
+        }
+        @if (treeRows().length === 0) {
+          <section class="state" data-testid="trial-empty">
+            <rs-empty-state-illustrated
+              illustration="empty-catalog"
+              heading="Sin movimientos en el rango"
+              description="No hay comprobantes contabilizados en estos meses. Activa «Mostrar cuentas sin movimiento» para ver todo el plan."
+              [showAction]="false"
+            />
+          </section>
+        } @else {
+          <div class="tree-actions">
+            <button rsButton variant="ghost" type="button" data-testid="trial-expand" (click)="expandAll()">Expandir todo</button>
+            <button rsButton variant="ghost" type="button" data-testid="trial-collapse" (click)="collapseAll()">Contraer todo</button>
+          </div>
+          <rs-tree-table
+            tableLabel="Sumas y saldos"
+            emptyLabel="No hay cuentas."
+            expandLabel="Expandir"
+            collapseLabel="Contraer"
+            treeColumn="code"
+            [columns]="columns"
+            [rows]="treeRows()"
+            [(expanded)]="expanded"
+            (rowActivated)="openLedger($event)"
+          >
+            <ng-template rsTreeCell="name" let-row>
+              @if (isPostable(row.id)) {
+                <button type="button" class="link-button plain" [attr.data-testid]="'trial-account-' + row.cells.code" [attr.aria-label]="'Ver el libro mayor de ' + row.label" (click)="openLedger(row.id)">
+                  {{ row.cells.name }}
+                </button>
+              } @else {
+                {{ row.cells.name }}
+              }
+            </ng-template>
+          </rs-tree-table>
+        }
+        @if (totals(); as totals) {
+          <div class="summary" data-testid="trial-totals">
+            <span>{{ rangeLabel() }} · Nivel {{ report.level }}</span>
+            <span>Sumas Debe <strong data-testid="trial-total-debit">{{ signedMoney(totals.debit) }}</strong></span>
+            <span>Sumas Haber <strong data-testid="trial-total-credit">{{ signedMoney(totals.credit) }}</strong></span>
+            <span>Saldo Deudor <strong data-testid="trial-total-debtor">{{ signedMoney(totals.debtor) }}</strong></span>
+            <span>Saldo Acreedor <strong data-testid="trial-total-creditor">{{ signedMoney(totals.creditor) }}</strong></span>
+            <rs-status-pill data-testid="trial-balanced" [status]="report.balanced ? 'success' : 'danger'">{{ report.balanced ? 'Cuadrado' : 'Descuadrado' }}</rs-status-pill>
+          </div>
+        }
+      }
+    }
+  }
+}
