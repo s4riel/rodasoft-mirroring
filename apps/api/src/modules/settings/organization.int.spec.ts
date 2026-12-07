@@ -115,6 +115,17 @@ describe('Company, branches, numbering and parameters (integration, real Postgre
       expect(audit.after).toMatchObject({ next: 100 });
     });
 
+    it('a prefix another series already prints is refused, and one that is free is accepted', async () => {
+      // the quote series prints COT- by default and the sale series V-
+      expect(await codeOf(as().numbering.update('SALE', { prefix: 'COT-' }))).toBe('SEQUENCE_PREFIX_TAKEN');
+      await as().numbering.update('QUOTE', { prefix: 'PRO-' });
+      // COT- is free now, and PRO- is taken by the quotes
+      expect((await as().numbering.update('SALE', { prefix: 'COT-' })).prefix).toBe('COT-');
+      expect(await codeOf(as().numbering.update('ORDER', { prefix: 'PRO-' }))).toBe('SEQUENCE_PREFIX_TAKEN');
+      // keeping its own prefix is not a clash
+      expect((await as().numbering.update('SALE', { prefix: 'COT-', padding: 5 })).padding).toBe(5);
+    });
+
     it('refuses an unknown series and a prefix or digits that are not valid', async () => {
       expect(await codeOf(as().numbering.update('NOPE', { prefix: 'A-' }))).toBe('SEQUENCE_NOT_FOUND');
       expect(await codeOf(as().numbering.update('SALE', { prefix: 'bad prefix' }))).toBe('SEQUENCE_INVALID');

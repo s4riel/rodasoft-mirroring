@@ -4,7 +4,7 @@ import { NUMBERING_PADDING_MAX, NUMBERING_PREFIX_RULE, NUMBERING_SERIES, printSe
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
-import { PrismaService } from '../../../common/prisma/prisma.service';
+import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { settingsErrors } from '../settings.errors';
 
 interface Counter {
@@ -49,6 +49,7 @@ export class NumberingService {
       await tx.$executeRaw`INSERT INTO document_sequences (id, company_id, key, last) VALUES (gen_random_uuid(), ${companyId}::uuid, ${key}, 0) ON CONFLICT (company_id, key) DO NOTHING`;
       const [row] = await tx.$queryRaw<Counter[]>`SELECT last, prefix, padding FROM document_sequences WHERE company_id = ${companyId}::uuid AND key = ${key} FOR UPDATE`;
       const last = Number(row.last);
+      if (input.prefix !== undefined) await this.assertPrefixFree(tx, companyId, key, input.prefix);
       if (input.next !== undefined && input.next <= last) throw settingsErrors.sequenceBackwards(last);
       const next: Counter = {
         last: input.next !== undefined ? BigInt(input.next - 1) : row.last,
@@ -64,6 +65,17 @@ export class NumberingService {
       );
       return after;
     });
+  }
+
+  /** Two series printing the same prefix would repeat numbers (VT-000001 in two documents): refused (`SEQUENCE_PREFIX_TAKEN`). */
+  private async assertPrefixFree(tx: TenantTransaction, companyId: string, key: string, prefix: string): Promise<void> {
+    // changes of prefixes of the company wait for each other, so two series cannot both take the same one
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`numbering-prefix:${companyId}`}))`;
+    const rows = await tx.$queryRaw<{ key: string; prefix: string | null }[]>`SELECT key, prefix FROM document_sequences WHERE company_id = ${companyId}::uuid`;
+    const stored = new Map(rows.map((row) => [row.key, row.prefix]));
+    const wanted = prefix.toUpperCase();
+    const clash = NUMBERING_SERIES.some((def) => def.key !== key && (stored.get(def.key) ?? def.prefix).toUpperCase() === wanted);
+    if (clash) throw settingsErrors.sequencePrefixTaken();
   }
 
   private present(def: (typeof NUMBERING_SERIES)[number], counter: Counter): NumberingSeries {

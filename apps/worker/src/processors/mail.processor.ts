@@ -5,6 +5,7 @@ import { Job } from 'bullmq';
 import { createTransport, Transporter } from 'nodemailer';
 import { QUEUE } from '../common/queues';
 import type { WorkerEnv } from '../config/env';
+import { openSealed } from '../common/sealed';
 
 interface MailJob {
   outboxId: string;
@@ -36,16 +37,19 @@ export class MailProcessor extends WorkerHost {
            <p>Si no la pediste, ignora este correo.</p>`,
         );
         break;
-      case 'auth.invitation':
+      case 'auth.invitation': {
+        // the API stores the token sealed: the link is built here, at send time
+        const link = `${p['acceptUrl']}?token=${encodeURIComponent(openSealed(p['sealedToken'], this.config.get('SECRETS_KEY')))}`;
         await this.send(
           p['email'],
           `Te invitaron a ${p['company']}`,
           `<p>Hola ${escapeHtml(p['name'])},</p>
            <p>${escapeHtml(p['invitedBy'] ?? 'Un administrador')} te invitó al ERP de ${escapeHtml(p['company'])} con el rol <strong>${escapeHtml(p['role'])}</strong>.</p>
-           <p><a href="${p['url']}">Aceptar la invitación</a></p>
+           <p><a href="${link}">Aceptar la invitación</a></p>
            <p>El enlace vence en ${escapeHtml(String(p['ttlHours']))} horas. Si no esperabas este correo, ignóralo.</p>`,
         );
         break;
+      }
       case 'sale.receipt-email':
         // HU-VEN-11: the API pre-renders the receipt text (no NIT, no costs); the worker only delivers it
         await this.send(

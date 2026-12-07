@@ -1,6 +1,6 @@
 /** Integration test of users, invitations and roles (HU-CFG-02) against the real Postgres. */
-import { sha256 } from '../../../common/security/secrets.service';
-import { codeOf, createSettingsFixture } from '../settings.int-fixture';
+import { SecretsService, sha256 } from '../../../common/security/secrets.service';
+import { codeOf, createSettingsFixture, SECRETS_KEY } from '../settings.int-fixture';
 
 const fx = createSettingsFixture('cfgu');
 const { state } = fx;
@@ -12,7 +12,8 @@ const invite = (email: string, over: Partial<{ roleId: string; allBranches: bool
 async function tokenFor(email: string): Promise<string> {
   const events = await state.base.outboxEvent.findMany({ where: { companyId: state.companyId, type: 'auth.invitation' }, orderBy: { id: 'desc' } });
   const event = events.find((e) => (e.payload as { email: string }).email === email);
-  return new URL((event?.payload as { url: string }).url).searchParams.get('token') as string;
+  const sealed = (event?.payload as { sealedToken: string }).sealedToken;
+  return new SecretsService({ get: () => SECRETS_KEY } as never).decrypt(sealed).toString('utf8');
 }
 
 describe('Users and roles (integration, real Postgres)', () => {
@@ -35,6 +36,11 @@ describe('Users and roles (integration, real Postgres)', () => {
       // only the hash of the token is stored
       const token = await tokenFor(`new-${state.run}@test.local`);
       expect(await state.base.invitation.count({ where: { tokenHash: sha256(token) } })).toBe(1);
+      // and the outbox row, which stays in the database, never holds the token in clear nor a ready link
+      const stored = JSON.stringify(event.payload);
+      expect(stored).not.toContain(token);
+      expect(event.payload).not.toHaveProperty('url');
+      expect(event.payload).toMatchObject({ acceptUrl: expect.stringContaining('/accept-invitation') as unknown });
     });
 
     it('takes the validity from settings.invitationTtlHours', async () => {
@@ -125,7 +131,9 @@ describe('Users and roles (integration, real Postgres)', () => {
     it('the company keeps an administrator: the last one cannot be deactivated or demoted', async () => {
       // the manager manages users but is not an administrator: only `admin` holds users.manage + roles.manage
       expect(await codeOf(as(state.manager).users.deactivate(state.admin.membershipId))).toBe('LAST_ADMIN');
-      expect(await codeOf(as(state.manager).users.update(state.admin.membershipId, { roleId: state.viewerRoleId }))).toBe('LAST_ADMIN');
+      // taking the role away from the only administrator is refused, by the manager (no permission) and by an administrator (last one)
+      expect(await codeOf(as(state.manager).users.update(state.admin.membershipId, { roleId: state.viewerRoleId }))).toBe('NO_PERMISSION');
+      expect(await codeOf(as(state.admin).users.update(state.admin.membershipId, { roleId: state.viewerRoleId }))).toBe('LAST_ADMIN');
       expect((await state.base.membership.findUniqueOrThrow({ where: { id: state.admin.membershipId } })).status).toBe('ACTIVE');
       expect((await state.base.membership.findUniqueOrThrow({ where: { id: state.admin.membershipId } })).roleId).toBe(state.adminRoleId);
     });
@@ -141,6 +149,28 @@ describe('Users and roles (integration, real Postgres)', () => {
       const item = await as().users.invite({ email: `inv-${state.run}@test.local`, name: 'Invitado', roleId: state.viewerRoleId, allBranches: true, branchIds: [] });
       const result = await as().users.reactivate(item.membershipId);
       expect(result.status).toBe('INVITED');
+    });
+
+    it('settings.users.manage alone cannot give the administrator role, nor take it away (it also needs settings.roles.manage)', async () => {
+      const member = await fx.newMember('grant', state.viewerRoleId);
+      const second = await fx.newMember('admin-grant', state.adminRoleId);
+      // the manager manages users but not roles
+      expect(await codeOf(as(state.manager).users.invite({ email: `adm-${state.run}@test.local`, name: 'Otra', roleId: state.adminRoleId, allBranches: true, branchIds: [] }))).toBe('NO_PERMISSION');
+      expect(await codeOf(as(state.manager).users.update(member.membershipId, { roleId: state.adminRoleId }))).toBe('NO_PERMISSION');
+      expect(await codeOf(as(state.manager).users.update(second.membershipId, { roleId: state.viewerRoleId }))).toBe('NO_PERMISSION');
+      expect(await state.base.membership.count({ where: { id: second.membershipId, roleId: state.adminRoleId } })).toBe(1);
+      // an administrator holds both, so they can; any other role change stays with the manager
+      expect((await as(state.admin).users.update(member.membershipId, { roleId: state.adminRoleId })).roleName).toBe('Administrador');
+      expect((await as(state.manager).users.update(member.membershipId, { allBranches: true })).roleName).toBe('Administrador');
+      expect((await as(state.manager).users.invite({ email: `ok-${state.run}@test.local`, name: 'Consulta', roleId: state.viewerRoleId, allBranches: true, branchIds: [] })).status).toBe('INVITED');
+    });
+
+    it('two invitations to the same e-mail at once end in one invitation and USER_ALREADY_MEMBER', async () => {
+      const email = `race-${state.run}@test.local`;
+      const results = await Promise.allSettled([invite(email), invite(email)]);
+      expect(results.filter((r) => r.status === 'fulfilled').length).toBe(1);
+      const refused = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+      expect((refused.reason as { getResponse(): { code: string } }).getResponse().code).toBe('USER_ALREADY_MEMBER');
     });
 
     it('with a second administrator the first can be deactivated, and reactivated', async () => {
@@ -194,6 +224,21 @@ describe('Users and roles (integration, real Postgres)', () => {
       const empty = await as().roles.create({ name: 'Vacío' });
       await as().roles.remove(empty.id);
       expect((await as().roles.list()).some((r) => r.id === empty.id)).toBe(false);
+    });
+
+    it('two roles created with the same name at once end in one role and ROLE_NAME_TAKEN', async () => {
+      const results = await Promise.allSettled([as().roles.create({ name: 'Carrera' }), as().roles.create({ name: 'Carrera' })]);
+      expect(results.filter((r) => r.status === 'fulfilled').length).toBe(1);
+      const refused = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+      expect((refused.reason as { getResponse(): { code: string } }).getResponse().code).toBe('ROLE_NAME_TAKEN');
+    });
+
+    it('a foreign-key violation while deleting (someone was given the role meanwhile) is ROLE_IN_USE, not a 500', async () => {
+      const empty = await as().roles.create({ name: 'Efímero' });
+      const spy = jest.spyOn(fx.prisma.tenant, '$transaction').mockRejectedValueOnce(Object.assign(new Error('fk'), { code: 'P2003' }));
+      expect(await codeOf(as().roles.remove(empty.id))).toBe('ROLE_IN_USE');
+      spy.mockRestore();
+      await as().roles.remove(empty.id);
     });
 
     it('taking the administrator permissions from the only administrator role is refused', async () => {

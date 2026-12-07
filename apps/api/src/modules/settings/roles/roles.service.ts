@@ -1,17 +1,32 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ALL_PERMISSIONS, PERMISSION_MODULE_LABELS, PERMISSIONS, type Permission, type PermissionGroup, type RoleItem, type SaveRoleInput, type UpdateRoleInput } from '@rodasoft/domain';
+import {
+  ALL_PERMISSIONS,
+  PERMISSION_MODULE_LABELS,
+  PERMISSIONS,
+  type Permission,
+  type PermissionGroup,
+  type RoleItem,
+  type SaveRoleInput,
+  type UpdateRoleInput,
+} from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { MembershipService } from '../../access/membership.service';
+import { isPrismaError } from '../settings.errors';
 import { keepAnAdmin } from '../admin-guard';
 import { settingsErrors } from '../settings.errors';
 
-type Row = Prisma.RoleGetPayload<{ include: { permissions: { select: { permissionKey: true } }; _count: { select: { memberships: true } } } }>;
+type Row = Prisma.RoleGetPayload<{
+  include: { permissions: { select: { permissionKey: true } }; _count: { select: { memberships: true } } };
+}>;
 
-const INCLUDE = { permissions: { select: { permissionKey: true } }, _count: { select: { memberships: true } } } as const;
+const INCLUDE = {
+  permissions: { select: { permissionKey: true } },
+  _count: { select: { memberships: true } },
+} as const;
 
 const present = (row: Row): RoleItem => ({
   id: row.id,
@@ -49,7 +64,11 @@ export class RolesService {
     const groups = new Map<string, PermissionGroup>();
     for (const key of ALL_PERMISSIONS) {
       const module = key.split('.')[0] as string;
-      const group = groups.get(module) ?? { module, label: PERMISSION_MODULE_LABELS[module] ?? module, permissions: [] };
+      const group = groups.get(module) ?? {
+        module,
+        label: PERMISSION_MODULE_LABELS[module] ?? module,
+        permissions: [],
+      };
       group.permissions.push({ key, label: PERMISSIONS[key] });
       groups.set(module, group);
     }
@@ -57,27 +76,62 @@ export class RolesService {
   }
 
   async list(): Promise<RoleItem[]> {
-    const rows = await this.prisma.tenant.role.findMany({ include: INCLUDE, orderBy: [{ isSystem: 'desc' }, { name: 'asc' }] });
+    const rows = await this.prisma.tenant.role.findMany({
+      include: INCLUDE,
+      orderBy: [{ isSystem: 'desc' }, { name: 'asc' }],
+    });
     return rows.map(present);
   }
 
   async create(input: SaveRoleInput): Promise<RoleItem> {
+    try {
+      return await this.createInTransaction(input);
+    } catch (error) {
+      // two roles with the same name (and so the same key) created at once: the second loses on the unique key
+      if (isPrismaError(error, 'P2002')) throw settingsErrors.roleNameTaken();
+      throw error;
+    }
+  }
+
+  private createInTransaction(input: SaveRoleInput): Promise<RoleItem> {
     const companyId = this.cls.get('companyId') ?? '';
     return this.prisma.tenant.$transaction(async (tx) => {
       await this.assertNameFree(tx, input.name);
       let permissionKeys: string[] = [];
       if (input.copyFromRoleId) {
-        const source = await tx.role.findFirst({ where: { id: input.copyFromRoleId }, include: { permissions: true } });
+        const source = await tx.role.findFirst({
+          where: { id: input.copyFromRoleId },
+          include: { permissions: true },
+        });
         if (!source) throw settingsErrors.roleNotFound();
         permissionKeys = source.permissions.map((p) => p.permissionKey);
       }
       const base = `custom-${slugOf(input.name)}`;
       let key = base;
-      for (let n = 2; await tx.role.findFirst({ where: { key }, select: { id: true } }); n++) key = `${base}-${n}`;
-      const role = await tx.role.create({ data: { companyId, key, name: input.name, description: input.description ?? null, isSystem: false } });
-      if (permissionKeys.length) await tx.rolePermission.createMany({ data: permissionKeys.map((permissionKey) => ({ roleId: role.id, permissionKey })) });
+      for (let n = 2; await tx.role.findFirst({ where: { key }, select: { id: true } }); n++)
+        key = `${base}-${n}`;
+      const role = await tx.role.create({
+        data: { companyId, key, name: input.name, description: input.description ?? null, isSystem: false },
+      });
+      if (permissionKeys.length)
+        await tx.rolePermission.createMany({
+          data: permissionKeys.map((permissionKey) => ({ roleId: role.id, permissionKey })),
+        });
       const row = await tx.role.findFirstOrThrow({ where: { id: role.id }, include: INCLUDE });
-      await this.audit.log({ action: 'settings.role.create', entity: 'Role', entityId: role.id, after: { key, name: input.name, copiedFrom: input.copyFromRoleId ?? null, permissions: permissionKeys.length } }, asClient(tx));
+      await this.audit.log(
+        {
+          action: 'settings.role.create',
+          entity: 'Role',
+          entityId: role.id,
+          after: {
+            key,
+            name: input.name,
+            copiedFrom: input.copyFromRoleId ?? null,
+            permissions: permissionKeys.length,
+          },
+        },
+        asClient(tx),
+      );
       return present(row);
     });
   }
@@ -86,10 +140,20 @@ export class RolesService {
     return this.prisma.tenant.$transaction(async (tx) => {
       const current = await tx.role.findFirst({ where: { id } });
       if (!current) throw settingsErrors.roleNotFound();
-      if (input.name !== undefined && input.name !== current.name) await this.assertNameFree(tx, input.name, id);
+      if (input.name !== undefined && input.name !== current.name)
+        await this.assertNameFree(tx, input.name, id);
       await tx.role.update({ where: { id }, data: input });
       const row = await tx.role.findFirstOrThrow({ where: { id }, include: INCLUDE });
-      await this.audit.log({ action: 'settings.role.update', entity: 'Role', entityId: id, before: { name: current.name, description: current.description }, after: { name: row.name, description: row.description } }, asClient(tx));
+      await this.audit.log(
+        {
+          action: 'settings.role.update',
+          entity: 'Role',
+          entityId: id,
+          before: { name: current.name, description: current.description },
+          after: { name: row.name, description: row.description },
+        },
+        asClient(tx),
+      );
       return present(row);
     });
   }
@@ -104,12 +168,24 @@ export class RolesService {
       if (!current) throw settingsErrors.roleNotFound();
       await keepAnAdmin(tx, this.cls.get('companyId') ?? '', async () => {
         await tx.rolePermission.deleteMany({ where: { roleId: id } });
-        await tx.rolePermission.createMany({ data: wanted.map((permissionKey) => ({ roleId: id, permissionKey })) });
+        await tx.rolePermission.createMany({
+          data: wanted.map((permissionKey) => ({ roleId: id, permissionKey })),
+        });
       });
       const before = current.permissions.map((p) => p.permissionKey).sort();
       const after = [...wanted].sort();
       await this.audit.log(
-        { action: 'settings.role.permissions', entity: 'Role', entityId: id, before: { permissions: before }, after: { permissions: after, added: after.filter((k) => !before.includes(k)), removed: before.filter((k) => !after.includes(k)) } },
+        {
+          action: 'settings.role.permissions',
+          entity: 'Role',
+          entityId: id,
+          before: { permissions: before },
+          after: {
+            permissions: after,
+            added: after.filter((k) => !before.includes(k)),
+            removed: before.filter((k) => !after.includes(k)),
+          },
+        },
         asClient(tx),
       );
       return tx.role.findFirstOrThrow({ where: { id }, include: INCLUDE });
@@ -119,18 +195,42 @@ export class RolesService {
   }
 
   async remove(id: string): Promise<void> {
+    try {
+      await this.removeInTransaction(id);
+    } catch (error) {
+      // someone was given the role while it was being deleted
+      if (isPrismaError(error, 'P2003')) throw settingsErrors.roleInUse();
+      throw error;
+    }
+  }
+
+  private async removeInTransaction(id: string): Promise<void> {
     await this.prisma.tenant.$transaction(async (tx) => {
-      const current = await tx.role.findFirst({ where: { id }, include: { _count: { select: { memberships: true } } } });
+      const current = await tx.role.findFirst({
+        where: { id },
+        include: { _count: { select: { memberships: true } } },
+      });
       if (!current) throw settingsErrors.roleNotFound();
       if (current.isSystem) throw settingsErrors.systemRoleDelete();
       if (current._count.memberships > 0) throw settingsErrors.roleInUse();
       await tx.role.delete({ where: { id } });
-      await this.audit.log({ action: 'settings.role.delete', entity: 'Role', entityId: id, before: { key: current.key, name: current.name } }, asClient(tx));
+      await this.audit.log(
+        {
+          action: 'settings.role.delete',
+          entity: 'Role',
+          entityId: id,
+          before: { key: current.key, name: current.name },
+        },
+        asClient(tx),
+      );
     });
   }
 
   private async assertNameFree(tx: TenantTransaction, name: string, exceptId?: string): Promise<void> {
-    const taken = await tx.role.findFirst({ where: { name: { equals: name, mode: 'insensitive' }, ...(exceptId ? { NOT: { id: exceptId } } : {}) }, select: { id: true } });
+    const taken = await tx.role.findFirst({
+      where: { name: { equals: name, mode: 'insensitive' }, ...(exceptId ? { NOT: { id: exceptId } } : {}) },
+      select: { id: true },
+    });
     if (taken) throw settingsErrors.roleNameTaken();
   }
 }

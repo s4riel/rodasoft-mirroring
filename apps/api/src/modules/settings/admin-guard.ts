@@ -22,3 +22,6 @@ export async function keepAnAdmin<T>(tx: TenantTransaction, companyId: string, c
   if (before > 0 && (await countAdmins(tx)) === 0) throw settingsErrors.lastAdmin();
   return result;
 }
+
+/** Whether a role (with its permission keys) holds the permissions that make an administrator. */
+export const isAdminRole = (permissionKeys: readonly string[]): boolean => ADMIN_PERMISSIONS.every((key) => permissionKeys.includes(key));

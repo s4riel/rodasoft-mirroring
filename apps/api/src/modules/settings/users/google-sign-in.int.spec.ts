@@ -15,7 +15,7 @@ function authService() {
   return new AuthService(fx.prisma, {} as never, companies, new AuditService(fx.prisma, cls), new OutboxService(fx.prisma, cls), config, {} as never);
 }
 
-const google = (email: string): GoogleUser => ({ sub: `g-${email}`, email, emailVerified: true, name: 'Persona', avatarUrl: null, hd: null });
+const google = (email: string): GoogleUser => ({ sub: `g-${email}`, email, emailVerified: true, name: 'Persona', avatarUrl: 'https://img.test/a.png', hd: null });
 
 describe('Google sign-in (integration, real Postgres)', () => {
   beforeAll(() => fx.setup());
@@ -47,6 +47,10 @@ describe('Google sign-in (integration, real Postgres)', () => {
     const item = await fx.settings().users.invite({ email, name: 'Tarde', roleId: state.viewerRoleId, allBranches: true, branchIds: [] });
     await state.base.invitation.updateMany({ where: { membershipId: item.membershipId }, data: { expiresAt: new Date(Date.now() - 1000) } });
     expect(await codeOf(authService().loginGoogle('any', google(email)))).toBe('NOT_INVITED');
+    // nothing was linked to the person: no Google account and no avatar
+    const user = await state.base.user.findUniqueOrThrow({ where: { email } });
+    expect(user.googleSub).toBeNull();
+    expect(user.avatarUrl).toBeNull();
   });
 
   it('a deactivated user is refused as disabled, and an active one gets in', async () => {

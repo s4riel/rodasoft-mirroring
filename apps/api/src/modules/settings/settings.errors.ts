@@ -33,6 +33,8 @@ export const settingsErrors = {
   sequenceUnknown: () => new NotFoundException({ code: 'SEQUENCE_NOT_FOUND', message: 'Unknown numbering series' }),
   sequenceBackwards: (last: number) => new ConflictException({ code: 'SEQUENCE_BACKWARDS', message: 'The next number must be greater than the last one used', details: { last } }),
   sequenceReadOnly: () => new ConflictException({ code: 'SEQUENCE_READ_ONLY', message: 'This series is numbered by SIAT or the books' }),
+  sequencePrefixTaken: () => new ConflictException({ code: 'SEQUENCE_PREFIX_TAKEN', message: 'Another series of documents already uses this prefix' }),
+  noPermission: () => new ForbiddenException({ code: 'NO_PERMISSION', message: 'You do not have permission to do this' }),
   sequenceInvalid: () => new BadRequestException({ code: 'SEQUENCE_INVALID', message: 'The prefix or the number of digits is not valid' }),
   // parameters
   settingInvalid: (key: string) => new BadRequestException({ code: 'SETTING_INVALID', message: 'The value is not valid for this setting', details: { key } }),
@@ -41,3 +43,6 @@ export const settingsErrors = {
   settingUnknown: (key: string) => new BadRequestException({ code: 'SETTING_UNKNOWN', message: 'Unknown setting', details: { key } }),
   postingModeNotSupported: (key: string) => new BadRequestException({ code: 'POSTING_MODE_NOT_SUPPORTED', message: 'This posting mode is not available yet', details: { key } }),
 };
+
+/** A Prisma error with this code (`P2002` unique, `P2003` foreign key): what a concurrent write loses to when the pre-checks passed. */
+export const isPrismaError = (error: unknown, code: string): boolean => typeof error === 'object' && error !== null && (error as { code?: unknown }).code === code;

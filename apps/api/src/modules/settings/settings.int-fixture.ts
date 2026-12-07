@@ -13,6 +13,7 @@ import { OutboxService } from '../../common/outbox/outbox.service';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import { tenantExtension } from '../../common/prisma/tenant.extension';
 import { SettingsService } from '../../common/settings/settings.service';
+import { SecretsService } from '../../common/security/secrets.service';
 import { StorageService } from '../../common/storage/storage.service';
 import { MembershipService } from '../access/membership.service';
 import { BranchesService } from './branches/branches.service';
@@ -23,6 +24,9 @@ import { ParametersService } from './parameters/parameters.service';
 import { RolesService } from './roles/roles.service';
 import { InvitationsService } from './users/invitations.service';
 import { UsersService } from './users/users.service';
+
+/** A test key (32 bytes, base64): the invitation tokens are sealed with it. */
+export const SECRETS_KEY = Buffer.alloc(32, 7).toString('base64');
 
 export interface Caller {
   userId: string;
@@ -55,6 +59,7 @@ export function createSettingsFixture(prefix: string) {
   };
   const userIds: string[] = [];
   const config = { get: (key: string) => (key === 'ERP_PUBLIC_URL' ? 'http://{company}.erp.test' : undefined) } as never;
+  const secrets = new SecretsService({ get: (key: string) => (key === 'SECRETS_KEY' ? SECRETS_KEY : undefined) } as never);
   const storage = new StorageService({ get: (key: string) => (key === 'STORAGE_LOCAL_DIR' ? storageDir : 'local') } as never);
 
   /** The Settings services as one caller sees them. */
@@ -64,7 +69,7 @@ export function createSettingsFixture(prefix: string) {
     const outbox = new OutboxService(prisma, cls);
     const values = new SettingsService(prisma);
     const access = new MembershipService(prisma);
-    const invitations = new InvitationsService(prisma, config, values, outbox, audit);
+    const invitations = new InvitationsService(prisma, config, values, outbox, audit, secrets);
     return {
       company: new CompanyService(prisma, cls, audit, storage),
       branches: new BranchesService(prisma, cls, audit),

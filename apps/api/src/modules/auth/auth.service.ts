@@ -64,14 +64,16 @@ export class AuthService {
     if (!user) throw AuthErrors.notInvited();
     const membership = await this.prisma.membership.findUnique({ where: { companyId_userId: { companyId, userId: user.id } } });
     if (!membership) throw AuthErrors.notInvited();
+    // Google has verified the e-mail the invitation was sent to, so signing in with it accepts a pending invitation.
+    // Nothing is linked to the person before this passes: without a valid invitation or an active membership the account stays untouched.
+    if (membership.status === 'INVITED') await this.acceptPendingInvitation(membership.id, companyId, user.id);
+    else if (membership.status !== 'ACTIVE') throw AuthErrors.accountDisabled();
     if (!user.googleSub || !user.avatarUrl) {
       await this.prisma.user.update({
         where: { id: user.id },
         data: { googleSub: user.googleSub ?? g.sub, avatarUrl: user.avatarUrl ?? g.avatarUrl },
       });
     }
-    // Google has verified the e-mail the invitation was sent to, so signing in with it accepts a pending invitation
-    if (membership.status === 'INVITED') await this.acceptPendingInvitation(membership.id, companyId, user.id);
     return this.authorize(user.id, companyId, 'auth.login.google');
   }
 

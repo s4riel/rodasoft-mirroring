@@ -332,6 +332,7 @@ const MESSAGES: Record<string, string> = {
   NIT_TAKEN: 'Ya existe una empresa con ese NIT.',
   SEQUENCE_NOT_FOUND: 'La numeración ya no existe. Actualiza la pantalla.',
   SEQUENCE_READ_ONLY: 'Esta numeración la lleva otro módulo y no se edita aquí.',
+  SEQUENCE_PREFIX_TAKEN: 'Otro documento ya usa ese prefijo. Elige uno distinto para no repetir números.',
   SEQUENCE_INVALID: 'Revisa el prefijo (hasta 8 letras, números o guiones) y los dígitos (hasta 12).',
   SEQUENCE_BACKWARDS: 'El siguiente número debe ser mayor al último emitido.',
   SETTING_INVALID: 'El valor del parámetro no es válido.',

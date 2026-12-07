@@ -6,7 +6,7 @@ import { hash } from 'argon2';
 import { AuditService } from '../../../common/audit/audit.service';
 import { OutboxService } from '../../../common/outbox/outbox.service';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
-import { randomToken, sha256 } from '../../../common/security/secrets.service';
+import { randomToken, SecretsService, sha256 } from '../../../common/security/secrets.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import type { Env } from '../../../config/env';
 import { settingsErrors } from '../settings.errors';
@@ -32,6 +32,7 @@ export class InvitationsService {
     private readonly settings: SettingsService,
     private readonly outbox: OutboxService,
     private readonly audit: AuditService,
+    private readonly secrets: SecretsService,
   ) {}
 
   /** Creates a fresh invitation (the earlier open ones stop working) and queues its e-mail. Returns when the link expires. */
@@ -42,10 +43,12 @@ export class InvitationsService {
     const expiresAt = new Date(Date.now() + ttlHours * 3_600_000);
     await tx.invitation.updateMany({ where: { membershipId: target.membershipId, acceptedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
     await tx.invitation.create({ data: { companyId: target.companyId, membershipId: target.membershipId, tokenHash: sha256(token), expiresAt, createdById } });
-    const url = `${this.config.get('ERP_PUBLIC_URL').replace('{company}', company.slug)}/accept-invitation?token=${token}`;
+    // the outbox row stays in the database after delivery, so the token goes in it sealed (AES-GCM, SECRETS_KEY); the worker opens it to build the link
+    const acceptUrl = `${this.config.get('ERP_PUBLIC_URL').replace('{company}', company.slug)}/accept-invitation`;
+    const sealedToken = this.secrets.encrypt(token);
     await this.outbox.publish(
       'auth.invitation',
-      { email: target.email, name: target.name, url, company: company.tradeName, role: target.roleName, invitedBy: target.invitedByName, expiresAt: expiresAt.toISOString(), ttlHours },
+      { email: target.email, name: target.name, acceptUrl, sealedToken, company: company.tradeName, role: target.roleName, invitedBy: target.invitedByName, expiresAt: expiresAt.toISOString(), ttlHours },
       { tx, companyId: target.companyId },
     );
     return expiresAt;
