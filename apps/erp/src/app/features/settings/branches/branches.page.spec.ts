@@ -8,6 +8,7 @@ const branch = (over: Partial<BranchItem> = {}): BranchItem => ({
   id: 'b0',
   code: 0,
   name: 'Casa matriz',
+  shortCode: 'CM',
   address: null,
   city: 'La Paz',
   phone: null,
@@ -19,7 +20,7 @@ const branch = (over: Partial<BranchItem> = {}): BranchItem => ({
   isHeadOffice: true,
   ...over,
 });
-const ANNEX = branch({ id: 'b1', code: 1, name: 'Sucursal Norte', isHeadOffice: false, warehouseCount: 1, pointOfSaleCount: 0 });
+const ANNEX = branch({ id: 'b1', code: 1, name: 'Sucursal Norte', shortCode: 'SN', isHeadOffice: false, warehouseCount: 1, pointOfSaleCount: 0 });
 
 describe('BranchesPage (HU-CFG-01)', () => {
   async function open(items: BranchItem[], granted?: readonly string[]) {
@@ -65,6 +66,39 @@ describe('BranchesPage (HU-CFG-01)', () => {
     expect(request.request.body).toEqual({ code: 2, name: 'Sucursal Sur', address: null, phone: null, city: 'Cochabamba' });
     request.flush(branch({ id: 'b2', code: 2, name: 'Sucursal Sur' }));
     httpOf().expectOne('/api/v1/settings/branches').flush([branch()]);
+  });
+
+  it('sends the short code the person chose, in capitals, and shows it in the list', async () => {
+    const fixture = await open([branch()]);
+    expect(text(el(fixture))).toContain('CM');
+    (el(fixture).querySelector('[data-testid="branch-new"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    fill('branch-code', '2');
+    fill('branch-name', 'Sucursal Sur');
+    fill('branch-short-code', 'ss');
+    (document.querySelector('[data-testid="branch-save"]') as HTMLButtonElement).click();
+    const request = httpOf().expectOne('/api/v1/settings/branches');
+    expect(request.request.body).toMatchObject({ code: 2, name: 'Sucursal Sur', shortCode: 'SS' });
+    request.flush(branch({ id: 'b2', code: 2, name: 'Sucursal Sur', shortCode: 'SS' }));
+    httpOf().expectOne('/api/v1/settings/branches').flush([branch()]);
+  });
+
+  it('refuses a short code with spaces or more than four characters, and says in Spanish when it is taken', async () => {
+    const fixture = await open([branch()]);
+    (el(fixture).querySelector('[data-testid="branch-new"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    fill('branch-code', '2');
+    fill('branch-name', 'Sucursal Sur');
+    fill('branch-short-code', 'S S');
+    (document.querySelector('[data-testid="branch-save"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(text(document.body)).toContain('Hasta 4 letras o números, sin espacios.');
+    httpOf().expectNone('/api/v1/settings/branches');
+    fill('branch-short-code', 'CM');
+    (document.querySelector('[data-testid="branch-save"]') as HTMLButtonElement).click();
+    httpOf().expectOne('/api/v1/settings/branches').flush({ code: 'DUPLICATE_BRANCH_SHORT_CODE', message: 'x' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(text(document.body)).toContain('Otra sucursal ya usa ese código en los números.');
   });
 
   it('says in Spanish that the SIN code is already taken', async () => {

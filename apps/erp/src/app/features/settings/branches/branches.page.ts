@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { BranchItem } from '@rodasoft/domain';
+import { BRANCH_SHORT_CODE_RULE, type BranchItem } from '@rodasoft/domain';
 import {
   ButtonComponent,
   CanDirective,
@@ -25,6 +25,7 @@ import { settingsMessage } from '../settings-format';
 const COLUMNS: DocTableColumn[] = [
   { key: 'code', label: 'Código SIN', type: 'code', width: 'var(--size-filter)' },
   { key: 'name', label: 'Sucursal' },
+  { key: 'shortCode', label: 'Código en números', type: 'code' },
   { key: 'city', label: 'Ciudad' },
   { key: 'warehouses', label: 'Almacenes', type: 'number' },
   { key: 'points', label: 'Puntos de venta', type: 'number' },
@@ -32,8 +33,8 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'actions', label: '', type: 'custom', align: 'end' },
 ];
 
-type Draft = { code: string; name: string; city: string; address: string; phone: string };
-const EMPTY: Draft = { code: '', name: '', city: '', address: '', phone: '' };
+type Draft = { code: string; name: string; shortCode: string; city: string; address: string; phone: string };
+const EMPTY: Draft = { code: '', name: '', shortCode: '', city: '', address: '', phone: '' };
 
 /** HU-CFG-01 · Branches: the head office (code 0) and the others. Warehouses and points of sale are linked, not edited here. */
 @Component({
@@ -82,6 +83,7 @@ export class BranchesPage {
     const d = this.draft();
     if (!this.editing() && !/^\d{1,4}$/.test(d.code.trim())) errors.code = 'El código SIN es un número de hasta 4 dígitos.';
     if (!d.name.trim()) errors.name = 'Escribe el nombre de la sucursal.';
+    if (d.shortCode.trim() && !BRANCH_SHORT_CODE_RULE.test(d.shortCode.trim().toUpperCase())) errors.shortCode = 'Hasta 4 letras o números, sin espacios.';
     return errors;
   });
 
@@ -92,6 +94,7 @@ export class BranchesPage {
       cells: {
         code: String(branch.code),
         name: branch.isHeadOffice ? `${branch.name} (casa matriz)` : branch.name,
+        shortCode: branch.shortCode ?? '',
         city: branch.city,
         warehouses: branch.warehouseCount,
         points: branch.pointOfSaleCount,
@@ -140,7 +143,7 @@ export class BranchesPage {
 
   protected openEdit(branch: BranchItem) {
     this.editing.set(branch);
-    this.draft.set({ code: String(branch.code), name: branch.name, city: branch.city, address: branch.address ?? '', phone: branch.phone ?? '' });
+    this.draft.set({ code: String(branch.code), name: branch.name, shortCode: branch.shortCode ?? '', city: branch.city, address: branch.address ?? '', phone: branch.phone ?? '' });
     this.resetForm();
     this.formOpen.set(true);
   }
@@ -156,7 +159,8 @@ export class BranchesPage {
     this.submitted.set(true);
     if (Object.keys(this.errors()).length) return;
     const d = this.draft();
-    const common = { name: d.name.trim(), address: d.address.trim() || null, phone: d.phone.trim() || null, ...(d.city.trim() ? { city: d.city.trim() } : {}) };
+    const shortCode = d.shortCode.trim().toUpperCase();
+    const common = { name: d.name.trim(), ...(shortCode ? { shortCode } : {}), address: d.address.trim() || null, phone: d.phone.trim() || null, ...(d.city.trim() ? { city: d.city.trim() } : {}) };
     const editing = this.editing();
     this.saving.set(true);
     this.submitError.set(null);

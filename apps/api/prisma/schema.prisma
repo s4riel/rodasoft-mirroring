@@ -173,6 +173,8 @@ model Branch {
   companyId String       @map("company_id") @db.Uuid
   code      Int // SIN branch code (0 = head office)
   name      String
+  /// short code printed inside the numbers of the branch's series (`V-HK-000123`, HU-CFG-04); a branch without one numbers from the company series
+  shortCode String?      @map("short_code")
   address   String?
   city      String       @default("Cochabamba")
   phone     String?
@@ -182,19 +184,20 @@ model Branch {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company        Company            @relation(fields: [companyId], references: [id])
-  warehouses     Warehouse[]
-  pointsOfSale   SiatPointOfSale[]
-  invoices       Invoice[]
-  creditNotes    CreditNote[]
-  memberships    MembershipBranch[]
-  cashRegisters  CashRegister[]
-  sales          Sale[]
-  salesOrders    SalesOrder[]
-  purchaseOrders PurchaseOrder[]
-  goodsReceipts  GoodsReceipt[]
-  importFiles    ImportFile[]
-  costCenters    CostCenter[]
+  company           Company            @relation(fields: [companyId], references: [id])
+  warehouses        Warehouse[]
+  pointsOfSale      SiatPointOfSale[]
+  invoices          Invoice[]
+  creditNotes       CreditNote[]
+  memberships       MembershipBranch[]
+  cashRegisters     CashRegister[]
+  sales             Sale[]
+  salesOrders       SalesOrder[]
+  purchaseOrders    PurchaseOrder[]
+  goodsReceipts     GoodsReceipt[]
+  importFiles       ImportFile[]
+  costCenters       CostCenter[]
+  documentSequences DocumentSequence[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -2027,19 +2030,23 @@ model ApprovalRequest {
   @@map("approval_requests")
 }
 
-/// Row-locked counter behind the document numbers (`V-`, `COT-`, `PED-`, `DSP-`, `DEV-`): see `nextDocumentNumber`.
+/// Row-locked counter behind the document numbers (`V-`, `COT-`, `PED-`, `DSP-`, `DEV-`): see `nextDocumentNumber`. One row per
+/// company, document type (`key`) and branch; `branchId` null is the company-wide series (quotes, suppliers, CRM…) and the fallback of
+/// documents with no branch. Uniqueness is two partial indexes in the migration (one for null, one for set branch).
 model DocumentSequence {
   id        String  @id @default(uuid(7)) @db.Uuid
   companyId String  @map("company_id") @db.Uuid
   key       String
+  branchId  String? @map("branch_id") @db.Uuid
   last      BigInt  @default(0)
   /// printed prefix and least digits chosen in Settings → Numeración (HU-CFG-04); null: the series default
   prefix    String?
   padding   Int?
 
   company Company @relation(fields: [companyId], references: [id])
+  branch  Branch? @relation(fields: [branchId], references: [id])
 
-  @@unique([companyId, key])
+  @@index([companyId, key, branchId])
   @@map("document_sequences")
 }
 

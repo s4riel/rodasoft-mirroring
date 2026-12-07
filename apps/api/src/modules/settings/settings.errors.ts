@@ -11,6 +11,7 @@ export const settingsErrors = {
   logoNotFound: () => new NotFoundException({ code: 'NOT_FOUND', message: 'The company has no logo' }),
   // branches
   branchNotFound: () => new NotFoundException({ code: 'BRANCH_NOT_FOUND', message: 'Branch not found' }),
+  duplicateBranchShortCode: (shortCode: string) => new ConflictException({ code: 'DUPLICATE_BRANCH_SHORT_CODE', message: 'Another branch already uses this short code', details: { shortCode } }),
   duplicateBranchCode: (code: number) => new ConflictException({ code: 'DUPLICATE_BRANCH_CODE', message: 'Another branch already uses this SIN code', details: { code } }),
   branchHasOpenCash: () => new ConflictException({ code: 'BRANCH_HAS_OPEN_CASH', message: 'The branch has an open cash shift' }),
   headOfficeLocked: () => new ConflictException({ code: 'BRANCH_HEAD_OFFICE', message: 'The head office (code 0) cannot be deactivated' }),

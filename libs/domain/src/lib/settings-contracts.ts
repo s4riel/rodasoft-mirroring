@@ -38,6 +38,8 @@ export interface BranchItem {
   /** SIN branch code; 0 is the head office. */
   code: number;
   name: string;
+  /** Short code printed inside the numbers of the branch's series (`HK`). */
+  shortCode: string | null;
   address: string | null;
   city: string;
   phone: string | null;
@@ -52,6 +54,8 @@ export interface BranchItem {
 export interface SaveBranchInput {
   code: number;
   name: string;
+  /** Optional: when it is missing, it is made from the name. */
+  shortCode?: string;
   address?: string | null;
   city?: string;
   phone?: string | null;
@@ -144,6 +148,13 @@ export interface AcceptInvitationInput {
 export interface NumberingSeries {
   /** `document_sequences.key`; null for a series SIAT or the books number. */
   key: string | null;
+  /** The branch of the series; null for a company-wide series and the read-only ones. */
+  branchId: string | null;
+  branchName: string | null;
+  /** The short code of the branch, printed inside the numbers of its series. */
+  branchShortCode: string | null;
+  /** True when the document type has one series per branch. */
+  perBranch: boolean;
   module: 'SALES' | 'PURCHASING' | 'CRM' | 'INVOICING' | 'ACCOUNTING';
   /** Spanish name of the document. */
   label: string;
@@ -162,6 +173,8 @@ export interface NumberingSeries {
 }
 
 export interface UpdateNumberingInput {
+  /** The branch of the series to change; required for a per-branch document, absent for a company-wide one. */
+  branchId?: string;
   prefix?: string;
   padding?: number;
   /** The next number to issue: it must be greater than the last one used. */

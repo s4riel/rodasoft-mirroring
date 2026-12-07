@@ -15,6 +15,8 @@ import {
   NoteComponent,
   NumericInputDirective,
   PageHeaderComponent,
+  SelectComponent,
+  SelectOption,
   SkeletonComponent,
   ToastService,
 } from '@rodasoft/ui';
@@ -25,6 +27,7 @@ import { settingsMessage } from '../settings-format';
 const COLUMNS: DocTableColumn[] = [
   { key: 'label', label: 'Documento' },
   { key: 'module', label: 'Módulo' },
+  { key: 'branch', label: 'Sucursal' },
   { key: 'example', label: 'Próximo número', type: 'code' },
   { key: 'last', label: 'Último emitido', type: 'number' },
   { key: 'actions', label: '', type: 'custom', align: 'end' },
@@ -32,7 +35,10 @@ const COLUMNS: DocTableColumn[] = [
 
 const MODULES: Record<NumberingSeries['module'], string> = { SALES: 'Ventas', PURCHASING: 'Compras', CRM: 'CRM', INVOICING: 'Facturación', ACCOUNTING: 'Contabilidad' };
 
-/** HU-CFG-04 · Document numbering: prefix, digits and next number of each series. It never goes backwards; SIAT and the books keep their own. */
+/** One row per series: a document type and, for the per-branch ones, its branch. */
+const idOf = (item: NumberingSeries) => `${item.key ?? item.label}|${item.branchId ?? ''}`;
+
+/** HU-CFG-04 · Document numbering: prefix, digits and next number of each series (per branch for sales, purchase orders…). It never goes backwards; SIAT and the books keep their own. */
 @Component({
   selector: 'rs-settings-numbering-page',
   imports: [
@@ -48,6 +54,7 @@ const MODULES: Record<NumberingSeries['module'], string> = { SALES: 'Ventas', PU
     NumericInputDirective,
     PageHeaderComponent,
     RouterLink,
+    SelectComponent,
     SkeletonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +71,13 @@ export class NumberingPage {
   protected readonly state = signal<'loading' | 'ready' | 'error' | 'forbidden'>('loading');
   protected readonly errorMessage = signal('');
   protected readonly series = signal<readonly NumberingSeries[]>([]);
+  /** `''`: every branch; otherwise the id of the branch whose series are listed (the company-wide ones and the read-only ones always are). */
+  protected readonly branchFilter = signal('');
+  protected readonly branchOptions = computed<SelectOption[]>(() => {
+    const seen = new Map<string, string>();
+    for (const item of this.series()) if (item.branchId && item.branchName) seen.set(item.branchId, item.branchName);
+    return [{ value: '', label: 'Todas las sucursales' }, ...[...seen].map(([value, label]) => ({ value, label }))];
+  });
 
   protected readonly editing = signal<NumberingSeries | null>(null);
   protected readonly formOpen = signal(false);
@@ -92,14 +106,20 @@ export class NumberingPage {
     const padding = Number(this.padding());
     const next = Number(this.next());
     if (!Number.isInteger(padding) || padding < 1 || padding > NUMBERING_PADDING_MAX || !Number.isInteger(next) || next < 1) return '';
-    return printSeriesNumber(this.prefix().trim().toUpperCase(), padding, next);
+    return printSeriesNumber(this.prefix().trim().toUpperCase(), padding, next, this.editing()?.branchShortCode);
+  });
+
+  /** The series on screen: with a branch chosen, the series of that branch plus the ones that belong to the whole company. */
+  protected readonly visible = computed(() => {
+    const branch = this.branchFilter();
+    return this.series().filter((item) => !branch || !item.branchId || item.branchId === branch);
   });
 
   protected readonly rows = computed<DocTableRow[]>(() =>
-    this.series().map((item) => ({
-      id: item.key ?? item.label,
+    this.visible().map((item) => ({
+      id: idOf(item),
       label: item.label,
-      cells: { label: item.label, module: MODULES[item.module], example: item.example, last: item.last },
+      cells: { label: item.label, module: MODULES[item.module], branch: item.readOnly ? '' : (item.branchName ?? 'Toda la empresa'), example: item.example, last: item.last },
     })),
   );
 
@@ -108,7 +128,7 @@ export class NumberingPage {
   }
 
   protected seriesOf(id: string): NumberingSeries | undefined {
-    return this.series().find((item) => (item.key ?? item.label) === id);
+    return this.series().find((item) => idOf(item) === id);
   }
 
   protected reload() {
@@ -143,6 +163,7 @@ export class NumberingPage {
     this.submitted.set(true);
     if (this.prefixError() || this.paddingError() || this.nextError()) return;
     const body: UpdateNumberingInput = {
+      ...(series.branchId ? { branchId: series.branchId } : {}),
       prefix: this.prefix().trim().toUpperCase(),
       padding: Number(this.padding()),
       ...(Number(this.next()) !== series.next ? { next: Number(this.next()) } : {}),

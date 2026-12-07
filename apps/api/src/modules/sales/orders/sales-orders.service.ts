@@ -89,7 +89,7 @@ export class SalesOrdersService {
       if (!warehouse || (branchIds && !branchIds.includes(warehouse.branchId))) throw quoteErrors.warehouseNotFound();
       if (warehouse.status !== 'ACTIVE') throw quoteErrors.warehouseInactive();
 
-      const number = await nextDocumentNumber(tx, companyId, 'order');
+      const number = await nextDocumentNumber(tx, companyId, 'order', warehouse.branchId);
       await this.reservations.reserve(
         tx,
         warehouse.id,

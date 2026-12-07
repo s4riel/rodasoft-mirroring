@@ -265,7 +265,7 @@ export class PurchaseOrdersService {
     const userId = this.requireUser();
     const id = await this.prisma.tenant.$transaction(async (tx) => {
       const prepared = await this.prepare(tx, input);
-      const number = await nextPurchasingNumber(tx, companyId, 'purchaseOrder');
+      const number = await nextPurchasingNumber(tx, companyId, 'purchaseOrder', prepared.branchId);
       const order = await tx.purchaseOrder.create({
         data: {
           companyId,

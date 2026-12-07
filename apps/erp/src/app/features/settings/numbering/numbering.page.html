@@ -1,10 +1,16 @@
 <rs-page-header
   title="Numeración de documentos"
-  description="El prefijo, los dígitos y el siguiente número de cada documento. La numeración nunca retrocede."
+  description="El prefijo, los dígitos y el siguiente número de cada documento, por sucursal. La numeración nunca retrocede."
   type="list"
   [breadcrumbs]="breadcrumbs"
   breadcrumbLabel="Ruta de navegación"
 />
+
+<div class="section-actions">
+  <div class="filters">
+    <rs-select inputId="numbering-branch" ariaLabel="Sucursal" [options]="branchOptions()" [(value)]="branchFilter" />
+  </div>
+</div>
 
 @switch (state()) {
   @case ('forbidden') {
@@ -36,7 +42,7 @@
                 <a rsButton variant="ghost" size="sm" [routerLink]="item.link">Se numera en su módulo</a>
               }
             } @else {
-              <button *rsCan="'settings.numbering.manage'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'numbering-edit-' + item.key" (click)="openEdit(item)">Editar</button>
+              <button *rsCan="'settings.numbering.manage'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'numbering-edit-' + item.key + (item.branchShortCode ? '-' + item.branchShortCode : '')" (click)="openEdit(item)">Editar</button>
             }
           </div>
         }
@@ -45,7 +51,7 @@
   }
 }
 
-<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="'Numeración: ' + (editing()?.label ?? '')" [(open)]="formOpen">
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="'Numeración: ' + (editing()?.label ?? '') + (editing()?.branchName ? ' · ' + editing()?.branchName : '')" [(open)]="formOpen">
   <form id="numbering-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
     <rs-field label="Prefijo" forId="numbering-prefix" required [error]="prefixError()" hint="Por ejemplo VT- o OC-. Va tal cual antes del número.">
       <input rsInput id="numbering-prefix" data-testid="numbering-prefix" maxlength="8" [value]="prefix()" [invalid]="!!prefixError()" (input)="prefix.set($any($event.target).value)" />

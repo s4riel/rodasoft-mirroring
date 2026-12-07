@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { BranchItem, SaveBranchInput, UpdateBranchInput } from '@rodasoft/domain';
+import { deriveShortCode, type BranchItem, type SaveBranchInput, type UpdateBranchInput } from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
@@ -16,6 +16,7 @@ const present = (row: Row): BranchItem => ({
   id: row.id,
   code: row.code,
   name: row.name,
+  shortCode: row.shortCode,
   address: row.address,
   city: row.city,
   phone: row.phone,
@@ -27,9 +28,10 @@ const present = (row: Row): BranchItem => ({
   isHeadOffice: row.code === 0,
 });
 
-const audited = (row: { code: number; name: string; address: string | null; city: string; phone: string | null; status: string }) => ({
+const audited = (row: { code: number; name: string; shortCode: string | null; address: string | null; city: string; phone: string | null; status: string }) => ({
   code: row.code,
   name: row.name,
+  shortCode: row.shortCode,
   address: row.address,
   city: row.city,
   phone: row.phone,
@@ -54,15 +56,18 @@ export class BranchesService {
     const companyId = this.cls.get('companyId') ?? '';
     try {
       return await this.prisma.tenant.$transaction(async (tx) => {
+        const taken = new Set((await tx.branch.findMany({ select: { shortCode: true } })).flatMap((branch) => (branch.shortCode ? [branch.shortCode] : [])));
+        if (input.shortCode && taken.has(input.shortCode)) throw settingsErrors.duplicateBranchShortCode(input.shortCode);
+        const shortCode = input.shortCode ?? deriveShortCode(input.name, input.code, taken);
         const row = await tx.branch.create({
-          data: { companyId, code: input.code, name: input.name, address: input.address ?? null, city: input.city ?? 'Cochabamba', phone: input.phone ?? null, latitude: input.latitude ?? null, longitude: input.longitude ?? null },
+          data: { companyId, code: input.code, name: input.name, shortCode, address: input.address ?? null, city: input.city ?? 'Cochabamba', phone: input.phone ?? null, latitude: input.latitude ?? null, longitude: input.longitude ?? null },
           include: INCLUDE,
         });
         await this.audit.log({ action: 'settings.branch.create', entity: 'Branch', entityId: row.id, after: audited(row) }, tx as unknown as Prisma.TransactionClient);
         return present(row);
       });
     } catch (error) {
-      if (isUniqueViolation(error)) throw settingsErrors.duplicateBranchCode(input.code);
+      if (isUniqueViolation(error)) throw input.shortCode ? settingsErrors.duplicateBranchShortCode(input.shortCode) : settingsErrors.duplicateBranchCode(input.code);
       throw error;
     }
   }
@@ -71,6 +76,9 @@ export class BranchesService {
     return this.prisma.tenant.$transaction(async (tx) => {
       const current = await tx.branch.findFirst({ where: { id } });
       if (!current) throw settingsErrors.branchNotFound();
+      if (input.shortCode && input.shortCode !== current.shortCode && (await tx.branch.findFirst({ where: { shortCode: input.shortCode, id: { not: id } }, select: { id: true } }))) {
+        throw settingsErrors.duplicateBranchShortCode(input.shortCode);
+      }
       const row = await tx.branch.update({ where: { id }, data: input, include: INCLUDE });
       await this.audit.log({ action: 'settings.branch.update', entity: 'Branch', entityId: id, before: audited(current), after: audited(row) }, tx as unknown as Prisma.TransactionClient);
       return present(row);
@@ -97,7 +105,7 @@ export class BranchesService {
     });
   }
 
-  private async setStatus(tx: Parameters<Parameters<PrismaService['tenant']['$transaction']>[0]>[0], current: { id: string; code: number; name: string; address: string | null; city: string; phone: string | null; status: string }, status: 'ACTIVE' | 'INACTIVE', action: string): Promise<BranchItem> {
+  private async setStatus(tx: Parameters<Parameters<PrismaService['tenant']['$transaction']>[0]>[0], current: { id: string; code: number; name: string; shortCode: string | null; address: string | null; city: string; phone: string | null; status: string }, status: 'ACTIVE' | 'INACTIVE', action: string): Promise<BranchItem> {
     const row = await tx.branch.update({ where: { id: current.id }, data: { status }, include: INCLUDE });
     await this.audit.log({ action, entity: 'Branch', entityId: current.id, before: audited(current), after: audited(row) }, tx as unknown as Prisma.TransactionClient);
     return present(row);

@@ -111,8 +111,8 @@ export function createSettingsFixture(prefix: string) {
     state.companyId = company.id;
     state.otherCompanyId = other.id;
     current = company.id;
-    state.headOfficeId = (await base.branch.create({ data: { companyId: company.id, code: 0, name: 'Casa matriz' } })).id;
-    state.annexId = (await base.branch.create({ data: { companyId: company.id, code: 1, name: 'Sucursal Norte' } })).id;
+    state.headOfficeId = (await base.branch.create({ data: { companyId: company.id, code: 0, name: 'Casa matriz', shortCode: 'CM' } })).id;
+    state.annexId = (await base.branch.create({ data: { companyId: company.id, code: 1, name: 'Sucursal Norte', shortCode: 'SN' } })).id;
     for (const key of ALL_PERMISSIONS) {
       await base.permission.upsert({ where: { key }, update: {}, create: { key, description: PERMISSIONS[key], module: key.split('.')[0] as string } });
     }
@@ -135,9 +135,12 @@ export function createSettingsFixture(prefix: string) {
     await base.role.deleteMany({ where: { companyId: state.companyId, isSystem: false } });
     await base.rolePermission.deleteMany({ where: { roleId: state.adminRoleId } });
     await base.rolePermission.createMany({ data: ['settings.users.manage', 'settings.roles.manage', 'settings.users.view', 'settings.company.view'].map((permissionKey) => ({ roleId: state.adminRoleId, permissionKey })) });
+    // the series of a branch go before the branch they belong to
+    await base.documentSequence.deleteMany({ where: { companyId: state.companyId } });
     await base.branch.deleteMany({ where: { companyId: state.companyId, code: { notIn: [0, 1] } } });
     await base.branch.updateMany({ where: { companyId: state.companyId }, data: { status: 'ACTIVE' } });
-    await base.documentSequence.deleteMany({ where: { companyId: state.companyId } });
+    await base.branch.update({ where: { id: state.headOfficeId }, data: { shortCode: 'CM' } });
+    await base.branch.update({ where: { id: state.annexId }, data: { shortCode: 'SN' } });
     await base.companySetting.deleteMany({ where: { companyId: state.companyId } });
     await base.siatSettings.deleteMany({ where: { companyId: state.companyId } });
     await base.exchangeRate.deleteMany({ where: { companyId: state.companyId } });

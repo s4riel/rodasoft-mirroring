@@ -18,6 +18,7 @@ export class UpdateCompanyDto implements UpdateCompanyInput {
 export class SaveBranchDto implements SaveBranchInput {
   @ApiProperty() @IsInt() @Min(0) @Max(9999) code!: number;
   @ApiProperty() @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(120) name!: string;
+  @ApiPropertyOptional() @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value)) @IsString() @Matches(/^[A-Z0-9]{1,4}$/, { message: 'shortCode must be 1 to 4 capital letters or digits' }) shortCode?: string;
   @ApiPropertyOptional({ nullable: true }) @nullable() @Transform(blankToNull) @IsString() @MaxLength(240) address?: string | null;
   @ApiPropertyOptional() @IsOptional() @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(80) city?: string;
   @ApiPropertyOptional({ nullable: true }) @nullable() @Transform(blankToNull) @IsString() @MaxLength(40) phone?: string | null;
@@ -27,6 +28,7 @@ export class SaveBranchDto implements SaveBranchInput {
 
 export class UpdateBranchDto implements UpdateBranchInput {
   @ApiPropertyOptional() @IsOptional() @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(120) name?: string;
+  @ApiPropertyOptional() @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value)) @IsString() @Matches(/^[A-Z0-9]{1,4}$/, { message: 'shortCode must be 1 to 4 capital letters or digits' }) shortCode?: string;
   @ApiPropertyOptional({ nullable: true }) @nullable() @Transform(blankToNull) @IsString() @MaxLength(240) address?: string | null;
   @ApiPropertyOptional() @IsOptional() @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(80) city?: string;
   @ApiPropertyOptional({ nullable: true }) @nullable() @Transform(blankToNull) @IsString() @MaxLength(40) phone?: string | null;
@@ -69,6 +71,7 @@ export class AcceptInvitationDto implements AcceptInvitationInput {
 }
 
 export class UpdateNumberingDto implements UpdateNumberingInput {
+  @ApiPropertyOptional() @IsOptional() @IsUUID() branchId?: string;
   @ApiPropertyOptional() @IsOptional() @Transform(trim) @IsString() @MaxLength(10) prefix?: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(12) padding?: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(2_000_000_000) next?: number;

@@ -99,7 +99,7 @@ export class GoodsReceiptConfirmationService {
       if (refused === 'PARTIAL_NOT_ALLOWED') throw purchasingErrors.receiptPartialNotAllowed();
 
       const receiptStatus = goodsReceiptMachine.next('DRAFT', 'confirm') as GoodsReceiptStatus;
-      const number = await nextPurchasingNumber(tx, companyId, 'goodsReceipt');
+      const number = await nextPurchasingNumber(tx, companyId, 'goodsReceipt', order.branchId);
       const total = rows.reduce((sum, row) => sum.add(Decimal.of(receiptLineValue(row.received, row.unitCost), MONEY_SCALE)), Decimal.zero(MONEY_SCALE)).toString();
       const now = new Date();
 

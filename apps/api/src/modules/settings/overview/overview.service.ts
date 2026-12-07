@@ -90,7 +90,8 @@ export class OverviewService {
   }
 
   private async numbering(): Promise<OverviewItem> {
-    const custom = await this.prisma.tenant.documentSequence.count({ where: { OR: [{ prefix: { not: null } }, { padding: { not: null } }] } });
+    // one per document type, whatever the number of branches that changed it
+    const custom = (await this.prisma.tenant.documentSequence.findMany({ where: { OR: [{ prefix: { not: null } }, { padding: { not: null } }] }, distinct: ['key'], select: { key: true } })).length;
     return { key: 'numbering', title: 'Numeración de documentos', status: 'COMPLETE', detail: custom ? `${plural(custom, 'serie personalizada', 'series personalizadas')}.` : 'Se usan las series por defecto.', link: '/settings/numbering', linkLabel: 'Ver numeración' };
   }
 }

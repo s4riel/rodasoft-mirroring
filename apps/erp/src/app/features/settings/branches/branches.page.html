@@ -70,6 +70,9 @@
     <rs-field label="Nombre" forId="branch-name" required [error]="errors().name">
       <input rsInput id="branch-name" data-testid="branch-name" [value]="draft().name" [invalid]="!!errors().name" (input)="set('name', $any($event.target).value)" />
     </rs-field>
+    <rs-field label="Código en los números" forId="branch-short-code" [error]="errors().shortCode" hint="Va dentro del número de sus documentos, por ejemplo V-HK-000123. Si lo dejas vacío, se arma con el nombre.">
+      <input rsInput id="branch-short-code" data-testid="branch-short-code" maxlength="4" [value]="draft().shortCode" [invalid]="!!errors().shortCode" (input)="set('shortCode', $any($event.target).value)" />
+    </rs-field>
     <rs-field label="Ciudad" forId="branch-city">
       <input rsInput id="branch-city" data-testid="branch-city" [value]="draft().city" (input)="set('city', $any($event.target).value)" />
     </rs-field>

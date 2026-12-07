@@ -5,6 +5,10 @@ import { NumberingPage } from './numbering.page';
 
 const series = (over: Partial<NumberingSeries> = {}): NumberingSeries => ({
   key: 'sales.quote',
+  branchId: null,
+  branchName: null,
+  branchShortCode: null,
+  perBranch: false,
   module: 'SALES',
   label: 'Cotización',
   prefix: 'COT',
@@ -89,5 +93,65 @@ describe('NumberingPage (HU-CFG-04)', () => {
   it('hides "Editar" from who cannot manage numbering', async () => {
     const fixture = await open([series()], ['settings.company.view']);
     expect(el(fixture).querySelector('[data-testid="numbering-edit-sales.quote"]')).toBeNull();
+  });
+});
+
+describe('NumberingPage per branch (HU-CFG-04)', () => {
+  const sale = (branchId: string, branchName: string, shortCode: string, last: number): NumberingSeries =>
+    series({ key: 'SALE', label: 'Ventas', prefix: 'V-', defaultPrefix: 'V-', branchId, branchName, branchShortCode: shortCode, perBranch: true, last, next: last + 1, example: `V-${shortCode}-${String(last + 1).padStart(6, '0')}` });
+  const HK = sale('b1', 'Huayna Kapac', 'HK', 123);
+  const SAC = sale('b2', 'Sacaba', 'SAC', 4);
+  const QUOTE = series();
+
+  async function open(items: NumberingSeries[], granted?: readonly string[]) {
+    TestBed.configureTestingModule({ providers: settingsProviders(granted) });
+    const fixture = TestBed.createComponent(NumberingPage);
+    fixture.detectChanges();
+    httpOf().expectOne('/api/v1/settings/numbering').flush(items);
+    fixture.detectChanges();
+    return fixture;
+  }
+  const el = (fixture: Awaited<ReturnType<typeof open>>) => fixture.nativeElement as HTMLElement;
+  const fill = (testId: string, value: string) => {
+    const input = document.querySelector(`[data-testid="${testId}"]`) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+  afterEach(() => httpOf().verify());
+
+  it('shows a row per branch for the branch documents and one for the whole company for the rest', async () => {
+    const fixture = await open([HK, SAC, QUOTE]);
+    const content = text(el(fixture));
+    expect(content).toContain('V-HK-000124');
+    expect(content).toContain('V-SAC-000005');
+    expect(content).toContain('Huayna Kapac');
+    expect(content).toContain('Sacaba');
+    expect(content).toContain('Toda la empresa');
+    expect(el(fixture).querySelectorAll('[data-testid^="numbering-edit-"]').length).toBe(3);
+  });
+
+  it('filters by branch: the series of that branch and the company-wide ones stay, the other branches go', async () => {
+    const fixture = await open([HK, SAC, QUOTE]);
+    (fixture.componentInstance as unknown as { branchFilter: { set(value: string): void } }).branchFilter.set('b2');
+    fixture.detectChanges();
+    const content = text(el(fixture));
+    expect(content).toContain('V-SAC-000005');
+    expect(content).toContain('Toda la empresa');
+    expect(content).not.toContain('V-HK-000124');
+  });
+
+  it('edits the series of one branch: previews the number with its code and sends the branch', async () => {
+    const fixture = await open([HK, SAC]);
+    (el(fixture).querySelector('[data-testid="numbering-edit-SALE-HK"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(text(document.body)).toContain('Numeración: Ventas · Huayna Kapac');
+    fill('numbering-prefix', 'nv-');
+    fixture.detectChanges();
+    expect(text(document.body)).toContain('NV-HK-000124');
+    (document.querySelector('[data-testid="numbering-save"]') as HTMLButtonElement).click();
+    const request = httpOf().expectOne('/api/v1/settings/numbering/SALE');
+    expect(request.request.body).toEqual({ branchId: 'b1', prefix: 'NV-', padding: 6 });
+    request.flush(HK);
+    httpOf().expectOne('/api/v1/settings/numbering').flush([HK, SAC]);
   });
 });

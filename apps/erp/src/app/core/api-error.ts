@@ -328,6 +328,7 @@ const MESSAGES: Record<string, string> = {
   BRANCH_HEAD_OFFICE: 'La casa matriz no se puede desactivar.',
   BRANCH_HAS_OPEN_CASH: 'No se puede desactivar: tiene una caja abierta. Ciérrala primero.',
   DUPLICATE_BRANCH_CODE: 'Ya existe una sucursal con ese código SIN.',
+  DUPLICATE_BRANCH_SHORT_CODE: 'Otra sucursal ya usa ese código en los números.',
   NIT_LOCKED: 'El NIT no se puede cambiar porque la facturación ya está en producción.',
   NIT_TAKEN: 'Ya existe una empresa con ese NIT.',
   SEQUENCE_NOT_FOUND: 'La numeración ya no existe. Actualiza la pantalla.',

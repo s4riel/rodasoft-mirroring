@@ -11,6 +11,8 @@ const as = () => fx.settings(state.admin);
 const saleSeries = { key: 'SALE', prefix: 'V-', digits: 6 };
 /** A number the way a sale takes it, inside its own transaction. */
 const takeNumber = (series = saleSeries) => state.base.$transaction((tx) => nextSeriesNumber(tx as never, state.companyId, series));
+/** The same, for a document of a branch. */
+const takeBranchNumber = (branchId: string, series = saleSeries) => state.base.$transaction((tx) => nextSeriesNumber(tx as never, state.companyId, series, branchId));
 
 describe('Company, branches, numbering and parameters (integration, real Postgres)', () => {
   beforeAll(() => fx.setup());
@@ -88,54 +90,124 @@ describe('Company, branches, numbering and parameters (integration, real Postgre
   });
 
   describe('numbering (HU-CFG-04)', () => {
-    it('lists every series with its default, plus the read-only ones with a link', async () => {
+    const ho = () => state.headOfficeId;
+    const annex = () => state.annexId;
+    const rowOf = async (key: string, branchId?: string) => (await as().numbering.list()).find((r) => r.key === key && (r.branchId ?? undefined) === branchId);
+
+    it('lists a series per branch for branch documents and one for the company for the rest, plus the read-only ones with a link', async () => {
       const rows = await as().numbering.list();
-      expect(rows.find((r) => r.key === 'SALE')).toMatchObject({ prefix: 'V-', padding: 6, last: 0, next: 1, example: 'V-000001', readOnly: false });
+      expect(rows.filter((r) => r.key === 'SALE').map((r) => [r.branchName, r.example])).toEqual([
+        ['Casa matriz', 'V-CM-000001'],
+        ['Sucursal Norte', 'V-SN-000001'],
+      ]);
+      expect(rows.find((r) => r.key === 'SALE')).toMatchObject({ prefix: 'V-', padding: 6, last: 0, next: 1, perBranch: true, readOnly: false });
+      expect(rows.filter((r) => r.key === 'SUPPLIER')).toHaveLength(1);
+      expect(rows.find((r) => r.key === 'SUPPLIER')).toMatchObject({ branchId: null, branchName: null, perBranch: false, example: 'PR-001' });
       expect(rows.filter((r) => r.readOnly).map((r) => r.link)).toEqual(['/invoicing', '/accounting/entries']);
     });
 
-    it('a new prefix and digits apply to the next number a document takes', async () => {
+    it('every branch counts apart, with its code inside the number, and the company series is not touched', async () => {
+      expect(await takeBranchNumber(ho())).toBe('V-CM-000001');
+      expect(await takeBranchNumber(ho())).toBe('V-CM-000002');
+      expect(await takeBranchNumber(annex())).toBe('V-SN-000001');
       expect(await takeNumber()).toBe('V-000001');
-      const saved = await as().numbering.update('SALE', { prefix: 'NV-HK-', padding: 4 });
-      expect(saved).toMatchObject({ prefix: 'NV-HK-', padding: 4, last: 1, next: 2, example: 'NV-HK-0002' });
-      expect(await takeNumber()).toBe('NV-HK-0002');
+      expect(await rowOf('SALE', ho())).toMatchObject({ last: 2, next: 3 });
+      expect(await rowOf('SALE', annex())).toMatchObject({ last: 1, next: 2 });
     });
 
-    it('the next number can go forward but never backwards or stay on a used one', async () => {
-      await takeNumber();
-      await takeNumber();
-      expect(await codeOf(as().numbering.update('SALE', { next: 2 }))).toBe('SEQUENCE_BACKWARDS');
-      expect(await codeOf(as().numbering.update('SALE', { next: 1 }))).toBe('SEQUENCE_BACKWARDS');
-      expect((await as().numbering.list()).find((r) => r.key === 'SALE')?.last).toBe(2);
-      const forward = await as().numbering.update('SALE', { next: 100 });
+    it('a prefix and digits apply to the next number of that branch only', async () => {
+      expect(await takeBranchNumber(ho())).toBe('V-CM-000001');
+      const saved = await as().numbering.update('SALE', { branchId: ho(), prefix: 'NV-', padding: 4 });
+      expect(saved).toMatchObject({ prefix: 'NV-', padding: 4, last: 1, next: 2, example: 'NV-CM-0002', branchName: 'Casa matriz' });
+      expect(await takeBranchNumber(ho())).toBe('NV-CM-0002');
+      expect(await takeBranchNumber(annex())).toBe('V-SN-000001');
+    });
+
+    it('the next number can go forward but never backwards or stay on a used one, per series', async () => {
+      await takeBranchNumber(ho());
+      await takeBranchNumber(ho());
+      await takeBranchNumber(annex());
+      expect(await codeOf(as().numbering.update('SALE', { branchId: ho(), next: 2 }))).toBe('SEQUENCE_BACKWARDS');
+      expect(await codeOf(as().numbering.update('SALE', { branchId: ho(), next: 1 }))).toBe('SEQUENCE_BACKWARDS');
+      // the other branch is at 1: 2 is forward for it
+      expect(await as().numbering.update('SALE', { branchId: annex(), next: 2 })).toMatchObject({ last: 1, next: 2 });
+      expect((await rowOf('SALE', ho()))?.last).toBe(2);
+      const forward = await as().numbering.update('SALE', { branchId: ho(), next: 100 });
       expect(forward).toMatchObject({ last: 99, next: 100 });
-      expect(await takeNumber()).toBe('V-000100');
-      const audit = await state.base.auditLog.findFirstOrThrow({ where: { companyId: state.companyId, action: 'settings.numbering.update' }, orderBy: { id: 'asc' } });
+      expect(await takeBranchNumber(ho())).toBe('V-CM-000100');
+      const audit = await state.base.auditLog.findFirstOrThrow({ where: { companyId: state.companyId, action: 'settings.numbering.update', entityId: `SALE:${ho()}` }, orderBy: { id: 'asc' } });
       expect(audit.before).toMatchObject({ next: 3 });
       expect(audit.after).toMatchObject({ next: 100 });
     });
 
-    it('a prefix another series already prints is refused, and one that is free is accepted', async () => {
+    it('a branch document needs its branch and a company-wide one cannot have it', async () => {
+      expect(await codeOf(as().numbering.update('SALE', { prefix: 'NV-' }))).toBe('SEQUENCE_INVALID');
+      expect(await codeOf(as().numbering.update('SUPPLIER', { branchId: ho(), prefix: 'PV-' }))).toBe('SEQUENCE_INVALID');
+      expect(await codeOf(as().numbering.update('SALE', { branchId: '00000000-0000-0000-0000-000000000000', prefix: 'NV-' }))).toBe('BRANCH_NOT_FOUND');
+      expect((await as().numbering.update('SUPPLIER', { prefix: 'PV-' })).example).toBe('PV-001');
+    });
+
+    it('a prefix another document prints in any branch is refused, one that is free is accepted, and one document may repeat its own', async () => {
       // the quote series prints COT- by default and the sale series V-
-      expect(await codeOf(as().numbering.update('SALE', { prefix: 'COT-' }))).toBe('SEQUENCE_PREFIX_TAKEN');
+      expect(await codeOf(as().numbering.update('SALE', { branchId: ho(), prefix: 'COT-' }))).toBe('SEQUENCE_PREFIX_TAKEN');
       await as().numbering.update('QUOTE', { prefix: 'PRO-' });
       // COT- is free now, and PRO- is taken by the quotes
-      expect((await as().numbering.update('SALE', { prefix: 'COT-' })).prefix).toBe('COT-');
-      expect(await codeOf(as().numbering.update('ORDER', { prefix: 'PRO-' }))).toBe('SEQUENCE_PREFIX_TAKEN');
+      expect((await as().numbering.update('SALE', { branchId: ho(), prefix: 'COT-' })).prefix).toBe('COT-');
+      expect(await codeOf(as().numbering.update('ORDER', { branchId: annex(), prefix: 'PRO-' }))).toBe('SEQUENCE_PREFIX_TAKEN');
+      // another branch's sales may print the same prefix: the branch code tells them apart; the orders cannot
+      expect((await as().numbering.update('SALE', { branchId: annex(), prefix: 'COT-' })).prefix).toBe('COT-');
+      expect(await codeOf(as().numbering.update('ORDER', { branchId: ho(), prefix: 'COT-' }))).toBe('SEQUENCE_PREFIX_TAKEN');
       // keeping its own prefix is not a clash
-      expect((await as().numbering.update('SALE', { prefix: 'COT-', padding: 5 })).padding).toBe(5);
+      expect((await as().numbering.update('SALE', { branchId: ho(), prefix: 'COT-', padding: 5 })).padding).toBe(5);
     });
 
     it('refuses an unknown series and a prefix or digits that are not valid', async () => {
       expect(await codeOf(as().numbering.update('NOPE', { prefix: 'A-' }))).toBe('SEQUENCE_NOT_FOUND');
-      expect(await codeOf(as().numbering.update('SALE', { prefix: 'bad prefix' }))).toBe('SEQUENCE_INVALID');
-      expect(await codeOf(as().numbering.update('SALE', { padding: 0 }))).toBe('SEQUENCE_INVALID');
-      expect(await codeOf(as().numbering.update('SALE', { padding: 13 }))).toBe('SEQUENCE_INVALID');
+      expect(await codeOf(as().numbering.update('SALE', { branchId: ho(), prefix: 'bad prefix' }))).toBe('SEQUENCE_INVALID');
+      expect(await codeOf(as().numbering.update('SALE', { branchId: ho(), padding: 0 }))).toBe('SEQUENCE_INVALID');
+      expect(await codeOf(as().numbering.update('SALE', { branchId: ho(), padding: 13 }))).toBe('SEQUENCE_INVALID');
+    });
+
+    it('a branch created later gets its series on its first number, with the default prefix', async () => {
+      await takeBranchNumber(ho());
+      await as().numbering.update('SALE', { branchId: ho(), prefix: 'NV-' });
+      const created = await as().branches.create({ code: 2, name: 'Sucursal Sur', shortCode: 'SS' });
+      expect(await state.base.documentSequence.count({ where: { companyId: state.companyId, branchId: created.id } })).toBe(0);
+      expect((await rowOf('SALE', created.id))?.example).toBe('V-SS-000001');
+      expect(await takeBranchNumber(created.id)).toBe('V-SS-000001');
+      expect(await takeBranchNumber(created.id)).toBe('V-SS-000002');
+      // the other branches are untouched
+      expect(await takeBranchNumber(ho())).toBe('NV-CM-000002');
+    });
+
+    it('a branch with no short code numbers from the company series, so two branches never repeat a number', async () => {
+      await state.base.branch.update({ where: { id: annex() }, data: { shortCode: null } });
+      expect(await takeBranchNumber(annex())).toBe('V-000001');
+      expect(await takeBranchNumber(annex())).toBe('V-000002');
+      expect(await takeNumber()).toBe('V-000003');
+    });
+
+    it('parallel documents of one branch take consecutive numbers while another branch counts on its own', async () => {
+      const taken = await Promise.all([...Array(8)].map(() => takeBranchNumber(ho())).concat([...Array(5)].map(() => takeBranchNumber(annex()))));
+      const mine = taken.filter((n) => n.startsWith('V-CM-')).sort();
+      const other = taken.filter((n) => n.startsWith('V-SN-')).sort();
+      expect(mine).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `V-CM-${String(n).padStart(6, '0')}`));
+      expect(other).toEqual([1, 2, 3, 4, 5].map((n) => `V-SN-${String(n).padStart(6, '0')}`));
     });
 
     it('two documents taking numbers while the series is edited never repeat one', async () => {
-      const taken = await Promise.all([takeNumber(), takeNumber(), as().numbering.update('SALE', { prefix: 'Z-' }).then(() => takeNumber()), takeNumber()]);
-      expect(new Set(taken.map((n) => n.replace(/^\D+/, ''))).size).toBe(4);
+      const taken = await Promise.all([takeBranchNumber(ho()), takeBranchNumber(ho()), as().numbering.update('SALE', { branchId: ho(), prefix: 'Z-' }).then(() => takeBranchNumber(ho())), takeBranchNumber(ho())]);
+      expect(new Set(taken.map((n) => n.replace(/^\D+/, '').replace(/^[A-Z]+-/, ''))).size).toBe(4);
+    });
+
+    it('the short code of a branch is made from its name when nobody chooses one, stays unique and can be changed', async () => {
+      const norte = await as().branches.create({ code: 2, name: 'Villa Tunari' });
+      expect(norte.shortCode).toBe('VT');
+      expect((await as().branches.create({ code: 3, name: 'Valle Torres' })).shortCode).toBe('VT3');
+      expect((await as().branches.create({ code: 4, name: 'Quillacollo' })).shortCode).toBe('QUI');
+      expect(await codeOf(as().branches.create({ code: 5, name: 'Otra', shortCode: 'VT' }))).toBe('DUPLICATE_BRANCH_SHORT_CODE');
+      expect(await codeOf(as().branches.update(norte.id, { shortCode: 'CM' }))).toBe('DUPLICATE_BRANCH_SHORT_CODE');
+      expect((await as().branches.update(norte.id, { shortCode: 'TUN' })).shortCode).toBe('TUN');
     });
   });
 

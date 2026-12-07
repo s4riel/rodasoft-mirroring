@@ -152,8 +152,8 @@ export class SalesOrderDispatchService {
       // what is left for the dispatch that completes the order can only be negative if earlier roundings drifted: stop, do not invoice it
       if (totals.total.isNegative()) throw dispatchErrors.totalInvalid();
 
-      const dispatchNumber = await nextDocumentNumber(tx, companyId, 'dispatch');
-      const saleNumber = await nextDocumentNumber(tx, companyId, 'sale');
+      const dispatchNumber = await nextDocumentNumber(tx, companyId, 'dispatch', order.branchId);
+      const saleNumber = await nextDocumentNumber(tx, companyId, 'sale', order.branchId);
       const saleId = await this.createSale(tx, order, lines, totals, { saleNumber, companyId, userId });
       await this.moveStock(tx, order, lines, { saleId, saleNumber, dispatchNumber });
 

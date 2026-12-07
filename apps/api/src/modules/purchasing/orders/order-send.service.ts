@@ -75,7 +75,7 @@ export class PurchaseOrderSendService {
         await this.imports.openForOrder(tx, {
           companyId,
           userId,
-          order: { id, supplierId: order.supplierId, currency: order.currency, exchangeRate: order.exchangeRate, items: order.items.map((item) => ({ id: item.id, productId: item.productId, position: item.position, quantity: item.quantity, unitCost: item.unitCost, weightKg: item.product.dimensions?.weight ?? null })) },
+          order: { id, branchId: order.branchId, supplierId: order.supplierId, currency: order.currency, exchangeRate: order.exchangeRate, items: order.items.map((item) => ({ id: item.id, productId: item.productId, position: item.position, quantity: item.quantity, unitCost: item.unitCost, weightKg: item.product.dimensions?.weight ?? null })) },
         });
       }
       if (email) {
