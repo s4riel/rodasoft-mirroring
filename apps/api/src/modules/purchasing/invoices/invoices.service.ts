@@ -133,7 +133,7 @@ export class PurchaseInvoicesService {
 
   /** What the form starts from: the supplier, order and receipt it was opened from, the currency and the value to prefill. */
   async formContext(query: { receiptId?: string; orderId?: string }): Promise<PurchaseInvoiceFormContext> {
-    const rate = await this.settings.get('purchasing.usdExchangeRate');
+    const rate = await this.settings.usdRate();
     const empty: PurchaseInvoiceFormContext = { usdExchangeRate: Decimal.of(rate, COST_SCALE).toString(), supplier: null, order: null, receipt: null, currency: null, suggestedTotal: null };
     const branchIds = await this.operableBranchIds();
     const scope = branchIds ? { branchId: { in: branchIds } } : {};

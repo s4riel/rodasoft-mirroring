@@ -113,7 +113,7 @@ export class PurchaseInvoiceRegistrationService {
           ? Decimal.of('1', COST_SCALE).toString()
           : links.order?.currency === 'USD'
             ? links.order.exchangeRate.toFixed(4)
-            : Decimal.of(await this.settings.get('purchasing.usdExchangeRate', tx), COST_SCALE).toString();
+            : Decimal.of(await this.settings.usdRate(tx), COST_SCALE).toString();
       const figures = input.draft ? null : purchaseInvoiceFigures({ origin: supplier.origin, nitStatus: supplier.nitStatus, withVatCredit: input.withVatCredit, total, exchangeRate: rate });
       const status = figures === null ? 'DRAFT' : purchaseInvoiceMachine.next('DRAFT', figures.status === 'OBSERVED' ? 'registerObserved' : 'register');
       const now = new Date();

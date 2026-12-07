@@ -5,7 +5,6 @@ import {
   creditTermLabel,
   describeSegmentRules,
   Decimal,
-  formatCrmNumber,
   laPazDayStart,
   laPazToday,
   MONEY_SCALE,
@@ -22,7 +21,7 @@ import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { nextDocumentSequence } from '../../sales/document-sequence';
+import { nextSeriesNumber } from '../../sales/document-sequence';
 import { dayOf } from '../crm-format';
 import { CrmVisibilityService } from '../crm-visibility.service';
 import { crmErrors } from '../crm.errors';
@@ -87,9 +86,9 @@ export class SegmentsService {
     const rules = await this.cleanRules(input);
     const companyId = this.companyId();
     const id = await this.prisma.tenant.$transaction(async (tx) => {
-      const sequence = await nextDocumentSequence(tx, companyId, CRM_DOCUMENT_SERIES.segment.key);
+      const code = await nextSeriesNumber(tx, companyId, CRM_DOCUMENT_SERIES.segment);
       const row = await tx.customerSegment.create({
-        data: { companyId, code: formatCrmNumber('segment', sequence), name: input.name.trim(), rules: rules as Prisma.InputJsonValue, status: input.status, ownerId: this.userId(), createdById: this.userId(), updatedById: this.userId() },
+        data: { companyId, code, name: input.name.trim(), rules: rules as Prisma.InputJsonValue, status: input.status, ownerId: this.userId(), createdById: this.userId(), updatedById: this.userId() },
       });
       await this.audit.log({ action: 'crm.segment.create', entity: 'CustomerSegment', entityId: row.id, after: audited(row) }, tx as unknown as Prisma.TransactionClient);
       return row.id;

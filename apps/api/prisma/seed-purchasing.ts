@@ -144,7 +144,7 @@ export async function seedPurchasing(prisma: PrismaClient, companyId: string, us
   for (const [key, last] of [['SUPPLIER', 5], ['PURCHASE_ORDER', 34], ['GOODS_RECEIPT', 12], ['IMPORT_FILE', 7], ['SUPPLIER_PAYMENT', 9]] as const) {
     await prisma.$executeRaw`
       INSERT INTO document_sequences (id, company_id, key, last) VALUES (gen_random_uuid(), ${companyId}::uuid, ${key}, ${last})
-      ON CONFLICT (company_id, key) DO UPDATE SET last = GREATEST(document_sequences.last, ${last})`;
+      ON CONFLICT (company_id, key) WHERE branch_id IS NULL DO UPDATE SET last = GREATEST(document_sequences.last, ${last})`;
   }
 }
 

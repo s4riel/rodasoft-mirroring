@@ -6,7 +6,7 @@
 import type { BrandMode, Company, PrismaClient, User } from '@prisma/client';
 import { seedAccounting } from './seed-accounting';
 import { seedCustomerSectors } from './seed-crm';
-import { COMPANY_SETTING_DEFAULTS, DEFAULT_ROLES, PERMISSIONS, type Permission } from '@rodasoft/domain';
+import { COMPANY_SETTING_DEFAULTS, DEFAULT_ROLES, deriveShortCode, PERMISSIONS, type Permission } from '@rodasoft/domain';
 
 export interface SeedCompany {
   slug: string;
@@ -55,10 +55,14 @@ export async function seedCompany(prisma: PrismaClient, c: SeedCompany): Promise
 
   // Branches, warehouses and SIAT points of sale (code 0 per branch)
   for (const b of c.branches) {
+    // the short code goes inside the numbers of the branch's documents (V-HK-000123)
+    const taken = new Set((await prisma.branch.findMany({ where: { companyId: company.id }, select: { shortCode: true } })).flatMap((row) => (row.shortCode ? [row.shortCode] : [])));
+    const existing = await prisma.branch.findUnique({ where: { companyId_code: { companyId: company.id, code: b.code } }, select: { shortCode: true } });
+    const shortCode = existing?.shortCode ?? deriveShortCode(b.name, b.code, taken);
     const branch = await prisma.branch.upsert({
       where: { companyId_code: { companyId: company.id, code: b.code } },
-      update: { name: b.name },
-      create: { companyId: company.id, code: b.code, name: b.name },
+      update: { name: b.name, shortCode },
+      create: { companyId: company.id, code: b.code, name: b.name, shortCode },
     });
     let mainWarehouseId: string | null = null;
     for (const [i, name] of b.warehouses.entries()) {

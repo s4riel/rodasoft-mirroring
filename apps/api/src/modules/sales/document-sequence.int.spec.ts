@@ -5,6 +5,7 @@
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { tenantExtension } from '../../common/prisma/tenant.extension';
+import { nextPurchasingNumber } from '../purchasing/purchasing-numbering';
 import { nextDocumentNumber } from './document-sequence';
 
 const run = randomUUID().slice(0, 8);
@@ -40,9 +41,9 @@ describe('nextDocumentNumber (integration, real Postgres)', () => {
     await base.$disconnect();
   });
 
-  const next = (companyId: string, series: Parameters<typeof nextDocumentNumber>[2]) => {
+  const next = (companyId: string, series: Parameters<typeof nextDocumentNumber>[2], branchId?: string) => {
     current = companyId;
-    return base.tenant.$transaction((tx) => nextDocumentNumber(tx, companyId, series));
+    return base.tenant.$transaction((tx) => nextDocumentNumber(tx, companyId, series, branchId));
   };
 
   it('starts at 1 and prints the series prefix', async () => {
@@ -72,5 +73,79 @@ describe('nextDocumentNumber (integration, real Postgres)', () => {
       }),
     ).rejects.toThrow('sale failed');
     expect(await next(a, 'dispatch')).toBe('DSP-000001');
+  });
+
+  describe('per branch (HU-CFG-04)', () => {
+    let c: string;
+    let hk: string;
+    let sac: string;
+    let bare: string;
+
+    beforeAll(async () => {
+      c = await createCompany('c');
+      hk = (await base.branch.create({ data: { companyId: c, code: 0, name: 'Huayna Kapac', shortCode: 'HK' } })).id;
+      sac = (await base.branch.create({ data: { companyId: c, code: 1, name: 'Sacaba', shortCode: 'SAC' } })).id;
+      bare = (await base.branch.create({ data: { companyId: c, code: 2, name: 'Sin codigo' } })).id;
+    });
+
+    afterAll(async () => {
+      await base.documentSequence.deleteMany({ where: { companyId: c } });
+      await base.branch.deleteMany({ where: { companyId: c } });
+      await base.company.delete({ where: { id: c } });
+    });
+
+    it('every branch counts apart and prints its code between the prefix and the number', async () => {
+      expect(await next(c, 'sale', hk)).toBe('V-HK-000001');
+      expect(await next(c, 'sale', hk)).toBe('V-HK-000002');
+      expect(await next(c, 'sale', sac)).toBe('V-SAC-000001');
+      expect(await next(c, 'order', hk)).toBe('PED-HK-000001');
+    });
+
+    it('a document with no branch, or a branch with no code, takes the company-wide number', async () => {
+      expect(await next(c, 'quote')).toBe('COT-000001');
+      expect(await next(c, 'sale')).toBe('V-000001');
+      expect(await next(c, 'sale', bare)).toBe('V-000002');
+    });
+
+    it('purchasing documents follow the branch of the document too', async () => {
+      current = c;
+      expect(await base.tenant.$transaction((tx) => nextPurchasingNumber(tx, c, 'purchaseOrder', sac))).toBe('OC-SAC-0001');
+      expect(await base.tenant.$transaction((tx) => nextPurchasingNumber(tx, c, 'purchaseOrder', hk))).toBe('OC-HK-0001');
+      expect(await base.tenant.$transaction((tx) => nextPurchasingNumber(tx, c, 'supplier'))).toBe('PR-001');
+    });
+
+    it('a new branch starts at 1 with its series created on the first number, and the others keep counting', async () => {
+      const created = (await base.branch.create({ data: { companyId: c, code: 3, name: 'Nueva', shortCode: 'NU' } })).id;
+      expect(await base.documentSequence.count({ where: { companyId: c, branchId: created } })).toBe(0);
+      expect(await next(c, 'sale', created)).toBe('V-NU-000001');
+      expect(await base.documentSequence.count({ where: { companyId: c, branchId: created, key: 'SALE' } })).toBe(1);
+      expect(await next(c, 'sale', hk)).toBe('V-HK-000003');
+    });
+
+    it('a branch series copies the prefix and digits of the company-wide row when it is created', async () => {
+      await base.documentSequence.create({ data: { companyId: c, key: 'RETURN', last: 7, prefix: 'DV-', padding: 4 } });
+      expect(await next(c, 'return', hk)).toBe('DV-HK-0001');
+      expect(await next(c, 'return')).toBe('DV-0008');
+    });
+
+    it('gives 20 concurrent callers of two branches distinct consecutive numbers in each', async () => {
+      const calls = Array.from({ length: 20 }, (_, i) => next(c, 'dispatch', i % 2 === 0 ? hk : sac));
+      const numbers = await Promise.all(calls);
+      for (const [code, parity] of [['HK', 0], ['SAC', 1]] as const) {
+        const mine = numbers.filter((_, i) => i % 2 === parity).map((n) => Number(n.slice(`DSP-${code}-`.length))).sort((x, y) => x - y);
+        expect(mine).toEqual(Array.from({ length: 10 }, (_, i) => i + 1));
+      }
+    });
+
+    it('leaves no gap in the branch series when the transaction rolls back', async () => {
+      current = c;
+      await expect(
+        base.tenant.$transaction(async (tx) => {
+          expect(await nextDocumentNumber(tx, c, 'cashShift', sac)).toBe('T-SAC-0001');
+          throw new Error('shift failed');
+        }),
+      ).rejects.toThrow('shift failed');
+      expect(await next(c, 'cashShift', sac)).toBe('T-SAC-0001');
+    });
   });
 });

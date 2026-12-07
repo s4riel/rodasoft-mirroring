@@ -74,7 +74,7 @@ export class PurchaseOrdersService {
   /** The rate and the threshold the form shows, and the branches the user operates with their receiving warehouse. */
   async context(): Promise<PurchaseOrderEditorContext> {
     const [rate, threshold, branchIds] = await Promise.all([
-      this.settings.get('purchasing.usdExchangeRate'),
+      this.settings.usdRate(),
       this.settings.get('purchasing.approvalThreshold'),
       this.operableBranchIds(),
     ]);
@@ -265,7 +265,7 @@ export class PurchaseOrdersService {
     const userId = this.requireUser();
     const id = await this.prisma.tenant.$transaction(async (tx) => {
       const prepared = await this.prepare(tx, input);
-      const number = await nextPurchasingNumber(tx, companyId, 'purchaseOrder');
+      const number = await nextPurchasingNumber(tx, companyId, 'purchaseOrder', prepared.branchId);
       const order = await tx.purchaseOrder.create({
         data: {
           companyId,
@@ -377,7 +377,7 @@ export class PurchaseOrdersService {
       if (product.status !== 'ACTIVE') throw purchasingErrors.productInactive(product.id);
     }
 
-    const rate = input.currency === 'USD' ? Decimal.of(await this.settings.get('purchasing.usdExchangeRate', tx), COST_SCALE) : Decimal.of('1', COST_SCALE);
+    const rate = input.currency === 'USD' ? Decimal.of(await this.settings.usdRate(tx), COST_SCALE) : Decimal.of('1', COST_SCALE);
     const totals = purchaseOrderTotals(input.lines.map((line) => ({ quantity: line.quantity, unitCost: line.unitCost })));
     // the column is Decimal(14,2): a bigger total would be a database error, so it is refused with its own code
     if (Decimal.of(totals.total).cmp(Decimal.of(MAX_ORDER_TOTAL)) > 0 || totals.subtotals.some((subtotal) => Decimal.of(subtotal).cmp(Decimal.of(MAX_ORDER_TOTAL)) > 0)) throw purchasingErrors.totalTooLarge();

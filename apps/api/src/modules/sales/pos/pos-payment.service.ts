@@ -319,7 +319,7 @@ export class PosPaymentService {
 
       const companyId = this.companyId();
       const userId = this.userId();
-      const number = await nextDocumentNumber(tx, companyId, 'sale');
+      const number = await nextDocumentNumber(tx, companyId, 'sale', shift.branch.id);
       const afterDiscount = totals.subtotal.sub(totals.discount);
       const customer = cart.customer;
 

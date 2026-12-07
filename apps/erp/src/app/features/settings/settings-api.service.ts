@@ -1,0 +1,155 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import type {
+  AcceptInvitationInput,
+  BranchItem,
+  EffectiveExchangeRate,
+  ExchangeRateItem,
+  InvitationLookup,
+  InviteUserInput,
+  NumberingSeries,
+  OverviewResponse,
+  ParametersResponse,
+  PermissionGroup,
+  RoleItem,
+  SaveBranchInput,
+  SaveRoleInput,
+  SettingsCompany,
+  SettingsUserItem,
+  SettingsUserStatus,
+  TaxesInfo,
+  UpdateBranchInput,
+  UpdateCompanyInput,
+  UpdateMembershipInput,
+  UpdateNumberingInput,
+  UpdateParametersInput,
+  UpdateRoleInput,
+} from '@rodasoft/domain';
+import type { Observable } from 'rxjs';
+
+const BASE = '/api/v1/settings';
+
+export interface UserFilters {
+  status?: SettingsUserStatus;
+  roleId?: string;
+  branchId?: string;
+  q?: string;
+}
+
+/** Every call of the Settings screens (HU-CFG-01…04, parameters and overview). The API checks the permission of each one. */
+@Injectable({ providedIn: 'root' })
+export class SettingsApi {
+  private readonly http = inject(HttpClient);
+
+  // ── Overview and parameters ──
+  overview(): Observable<OverviewResponse> {
+    return this.http.get<OverviewResponse>(`${BASE}/overview`);
+  }
+  parameters(): Observable<ParametersResponse> {
+    return this.http.get<ParametersResponse>(`${BASE}/parameters`);
+  }
+  updateParameters(body: UpdateParametersInput): Observable<ParametersResponse> {
+    return this.http.patch<ParametersResponse>(`${BASE}/parameters`, body);
+  }
+
+  // ── Company and branches (HU-CFG-01) ──
+  company(): Observable<SettingsCompany> {
+    return this.http.get<SettingsCompany>(`${BASE}/company`);
+  }
+  updateCompany(body: UpdateCompanyInput): Observable<SettingsCompany> {
+    return this.http.patch<SettingsCompany>(`${BASE}/company`, body);
+  }
+  uploadLogo(file: File): Observable<SettingsCompany> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.put<SettingsCompany>(`${BASE}/company/logo`, form);
+  }
+  logo(): Observable<Blob> {
+    return this.http.get(`${BASE}/company/logo`, { responseType: 'blob' });
+  }
+  branches(): Observable<BranchItem[]> {
+    return this.http.get<BranchItem[]>(`${BASE}/branches`);
+  }
+  createBranch(body: SaveBranchInput): Observable<BranchItem> {
+    return this.http.post<BranchItem>(`${BASE}/branches`, body);
+  }
+  updateBranch(id: string, body: UpdateBranchInput): Observable<BranchItem> {
+    return this.http.patch<BranchItem>(`${BASE}/branches/${id}`, body);
+  }
+  deactivateBranch(id: string): Observable<BranchItem> {
+    return this.http.post<BranchItem>(`${BASE}/branches/${id}/deactivate`, {});
+  }
+  reactivateBranch(id: string): Observable<BranchItem> {
+    return this.http.post<BranchItem>(`${BASE}/branches/${id}/reactivate`, {});
+  }
+
+  // ── Users and roles (HU-CFG-02) ──
+  users(filters: UserFilters = {}): Observable<SettingsUserItem[]> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(filters)) if (value) params = params.set(key, value);
+    return this.http.get<SettingsUserItem[]>(`${BASE}/users`, { params });
+  }
+  inviteUser(body: InviteUserInput): Observable<SettingsUserItem> {
+    return this.http.post<SettingsUserItem>(`${BASE}/users/invitations`, body);
+  }
+  resendInvitation(membershipId: string): Observable<SettingsUserItem> {
+    return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/resend-invitation`, {});
+  }
+  updateMembership(membershipId: string, body: UpdateMembershipInput): Observable<SettingsUserItem> {
+    return this.http.patch<SettingsUserItem>(`${BASE}/users/${membershipId}`, body);
+  }
+  deactivateUser(membershipId: string): Observable<SettingsUserItem> {
+    return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/deactivate`, {});
+  }
+  reactivateUser(membershipId: string): Observable<SettingsUserItem> {
+    return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/reactivate`, {});
+  }
+  roles(): Observable<RoleItem[]> {
+    return this.http.get<RoleItem[]>(`${BASE}/roles`);
+  }
+  permissionGroups(): Observable<PermissionGroup[]> {
+    return this.http.get<PermissionGroup[]>(`${BASE}/permissions`);
+  }
+  createRole(body: SaveRoleInput): Observable<RoleItem> {
+    return this.http.post<RoleItem>(`${BASE}/roles`, body);
+  }
+  updateRole(id: string, body: UpdateRoleInput): Observable<RoleItem> {
+    return this.http.patch<RoleItem>(`${BASE}/roles/${id}`, body);
+  }
+  setRolePermissions(id: string, permissions: string[]): Observable<RoleItem> {
+    return this.http.put<RoleItem>(`${BASE}/roles/${id}/permissions`, { permissions });
+  }
+  deleteRole(id: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/roles/${id}`);
+  }
+
+  // ── Public invitation pages ──
+  invitation(token: string): Observable<InvitationLookup> {
+    return this.http.get<InvitationLookup>(`/api/v1/auth/invitations/${encodeURIComponent(token)}`);
+  }
+  acceptInvitation(body: AcceptInvitationInput): Observable<unknown> {
+    return this.http.post(`/api/v1/auth/accept-invitation`, body);
+  }
+
+  // ── Numbering (HU-CFG-04) ──
+  numbering(): Observable<NumberingSeries[]> {
+    return this.http.get<NumberingSeries[]>(`${BASE}/numbering`);
+  }
+  updateNumbering(key: string, body: UpdateNumberingInput): Observable<NumberingSeries> {
+    return this.http.patch<NumberingSeries>(`${BASE}/numbering/${key}`, body);
+  }
+
+  // ── Taxes and currencies (HU-CFG-03) ──
+  taxes(): Observable<TaxesInfo> {
+    return this.http.get<TaxesInfo>(`${BASE}/taxes`);
+  }
+  exchangeRates(): Observable<ExchangeRateItem[]> {
+    return this.http.get<ExchangeRateItem[]>(`${BASE}/taxes/exchange-rates`);
+  }
+  effectiveRate(): Observable<EffectiveExchangeRate> {
+    return this.http.get<EffectiveExchangeRate>(`${BASE}/taxes/exchange-rates/effective`);
+  }
+  setExchangeRate(date: string, rate: string): Observable<ExchangeRateItem> {
+    return this.http.put<ExchangeRateItem>(`${BASE}/taxes/exchange-rates/${date}`, { rate });
+  }
+}

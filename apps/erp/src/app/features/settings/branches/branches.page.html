@@ -1,0 +1,93 @@
+<rs-page-header
+  title="Sucursales"
+  description="La casa matriz y las sucursales de tu empresa, con su código del SIN."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'settings.branches.manage'" rsButton variant="primary" type="button" data-testid="branch-new" [disabled]="state() !== 'ready'" (click)="openNew()">
+      <rs-icon name="plus" [size]="16" /> Nueva sucursal
+    </button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver las sucursales" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando las sucursales">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las sucursales" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (rows().length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay sucursales" description="Crea la casa matriz o una sucursal." [showAction]="false">
+          <button *rsCan="'settings.branches.manage'" rsButton variant="primary" type="button" (click)="openNew()">Nueva sucursal</button>
+        </rs-empty-state-illustrated>
+      </section>
+    } @else {
+    <rs-doc-table size="md" tableLabel="Sucursales" [columns]="columns" [rows]="rows()">
+      <ng-template rsDocCell="actions" let-row>
+        @if (branchOf(row.id); as branch) {
+          <div class="row-actions">
+            <a rsButton variant="ghost" size="sm" routerLink="/inventory/warehouses" [queryParams]="{ branchId: branch.id }">Almacenes</a>
+            <a rsButton variant="ghost" size="sm" routerLink="/invoicing/settings">Puntos de venta</a>
+            <ng-container *rsCan="'settings.branches.manage'">
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'branch-edit-' + branch.code" (click)="openEdit(branch)">Editar</button>
+              @if (!branch.isHeadOffice) {
+                <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'branch-toggle-' + branch.code" (click)="toggle(branch)">
+                  {{ branch.status === 'ACTIVE' ? 'Desactivar' : 'Reactivar' }}
+                </button>
+              }
+            </ng-container>
+          </div>
+        }
+      </ng-template>
+    </rs-doc-table>
+    }
+  }
+}
+
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="editing() ? 'Editar sucursal' : 'Nueva sucursal'" [(open)]="formOpen">
+  <form id="branch-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
+    <rs-field label="Código SIN" forId="branch-code" required [error]="errors().code" [hint]="editing() ? 'El código no se cambia.' : '0 es la casa matriz; las demás usan 1, 2, 3…'">
+      <input rsInput id="branch-code" data-testid="branch-code" inputmode="numeric" [disabled]="!!editing()" [value]="draft().code" [invalid]="!!errors().code" (input)="set('code', $any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Nombre" forId="branch-name" required [error]="errors().name">
+      <input rsInput id="branch-name" data-testid="branch-name" [value]="draft().name" [invalid]="!!errors().name" (input)="set('name', $any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Código en los números" forId="branch-short-code" [error]="errors().shortCode" hint="Va dentro del número de sus documentos, por ejemplo V-HK-000123. Si lo dejas vacío, se arma con el nombre.">
+      <input rsInput id="branch-short-code" data-testid="branch-short-code" maxlength="4" [value]="draft().shortCode" [invalid]="!!errors().shortCode" (input)="set('shortCode', $any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Ciudad" forId="branch-city">
+      <input rsInput id="branch-city" data-testid="branch-city" [value]="draft().city" (input)="set('city', $any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Dirección" forId="branch-address">
+      <input rsInput id="branch-address" data-testid="branch-address" [value]="draft().address" (input)="set('address', $any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Teléfono" forId="branch-phone">
+      <input rsInput id="branch-phone" data-testid="branch-phone" inputmode="tel" [value]="draft().phone" (input)="set('phone', $any($event.target).value)" />
+    </rs-field>
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar la sucursal" role="alert" data-testid="branch-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="formOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="branch-form" data-testid="branch-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">Guardar</button>
+  </div>
+</rs-modal>

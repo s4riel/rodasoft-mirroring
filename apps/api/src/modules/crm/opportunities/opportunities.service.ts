@@ -14,7 +14,6 @@ import {
   stageProbability,
   validateOpportunityClose,
   CRM_DOCUMENT_SERIES,
-  formatCrmNumber,
   type ChangeStageInput,
   type OpportunityBoard,
   type OpportunityBoardQuery,
@@ -28,7 +27,7 @@ import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
-import { nextDocumentSequence } from '../../sales/document-sequence';
+import { nextSeriesNumber } from '../../sales/document-sequence';
 import { ACTIVITY_INCLUDE, toActivityItem } from '../activities/activity-mapper';
 import { dayOf } from '../crm-format';
 import { loadUserNames } from '../crm-user-names';
@@ -126,11 +125,11 @@ export class OpportunitiesService {
     const userId = this.userId();
     const prepared = await this.prepare(input, null);
     const id = await this.prisma.tenant.$transaction(async (tx) => {
-      const sequence = await nextDocumentSequence(tx, companyId, CRM_DOCUMENT_SERIES.opportunity.key);
+      const number = await nextSeriesNumber(tx, companyId, CRM_DOCUMENT_SERIES.opportunity);
       const row = await tx.opportunity.create({
         data: {
           companyId,
-          number: formatCrmNumber('opportunity', sequence),
+          number,
           customerId: input.customerId,
           quoteId: input.quoteId ?? null,
           amount: prepared.amount,

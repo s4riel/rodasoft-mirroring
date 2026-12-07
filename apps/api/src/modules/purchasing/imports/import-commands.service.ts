@@ -30,6 +30,8 @@ import { asClient, LONG_WRITE_TRANSACTION_OPTIONS } from '../purchasing-transact
 /** The order of a foreign supplier as the file opens from it. */
 export interface OrderToImport {
   id: string;
+  /** The branch of the order: the file takes its number from the series of that branch. */
+  branchId: string;
   supplierId: string;
   currency: 'BOB' | 'USD';
   exchangeRate: Prisma.Decimal;
@@ -56,7 +58,7 @@ export class ImportCommandsService {
   /** Opens the file `IMP-007` of an order that was just sent to a foreign supplier: a snapshot of its lines, in the same transaction. */
   async openForOrder(tx: TenantTransaction, input: { companyId: string; userId: string; order: OrderToImport }): Promise<{ id: string; number: string }> {
     const { companyId, userId, order } = input;
-    const number = await nextPurchasingNumber(tx, companyId, 'importFile');
+    const number = await nextPurchasingNumber(tx, companyId, 'importFile', order.branchId);
     const file = await tx.importFile.create({
       select: { id: true },
       data: {

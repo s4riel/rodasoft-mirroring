@@ -235,7 +235,7 @@ export class InvoiceIssueService {
     const [row] = await tx.$queryRaw<{ last: bigint }[]>`
       INSERT INTO document_sequences (id, company_id, key, last)
       VALUES (gen_random_uuid(), ${companyId}::uuid, ${key}, 1)
-      ON CONFLICT (company_id, key) DO UPDATE SET last = document_sequences.last + 1
+      ON CONFLICT (company_id, key) WHERE branch_id IS NULL DO UPDATE SET last = document_sequences.last + 1
       RETURNING last`;
     return Number(row.last);
   }

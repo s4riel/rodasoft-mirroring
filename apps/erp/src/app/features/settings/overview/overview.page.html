@@ -1,0 +1,50 @@
+<rs-page-header
+  title="Resumen de la configuración"
+  description="Qué ya está listo para operar y qué falta configurar."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el resumen" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el resumen">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el resumen" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    <p class="subtitle" data-testid="overview-count">
+      @if (pending() === 0) {
+        Todo está configurado.
+      } @else {
+        {{ pending() }} {{ pending() === 1 ? 'punto por revisar' : 'puntos por revisar' }}.
+      }
+    </p>
+    <ul class="checklist">
+      @for (item of items(); track item.key) {
+        <li class="check-item" [attr.data-testid]="'overview-' + item.key">
+          <div class="check-text">
+            <strong>{{ item.title }}</strong>
+            <span class="subtitle">{{ item.detail }}</span>
+          </div>
+          <rs-status-pill [status]="pill(item).status">{{ pill(item).label }}</rs-status-pill>
+          <a rsButton variant="ghost" size="sm" [routerLink]="item.link">{{ item.linkLabel }}</a>
+        </li>
+      }
+    </ul>
+  }
+}

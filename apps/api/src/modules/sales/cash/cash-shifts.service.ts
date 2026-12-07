@@ -88,7 +88,7 @@ export class CashShiftsService {
         const matches = floatMatchesLastClose(openingFloat, lastClosingFloat);
 
         // the last lock of the opening: the sequence row is held until the transaction ends, so a failed opening leaves no gap
-        const number = await nextDocumentNumber(tx, companyId, 'cashShift');
+        const number = await nextDocumentNumber(tx, companyId, 'cashShift', register.branchId);
         const created = await tx.cashShift.create({
           data: { companyId, registerId: register.id, number, openingFloat: new Prisma.Decimal(openingFloat.toString()), openedById: userId },
           include: SHIFT_WITH_PLACE,

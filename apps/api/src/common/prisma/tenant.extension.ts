@@ -28,6 +28,7 @@ export const TENANT_MODELS = new Set<Prisma.ModelName>([
   'Branch',
   'Warehouse',
   'Membership',
+  'Invitation',
   'Role',
   'SiatPointOfSale',
   'Country',

@@ -159,7 +159,7 @@ export class SaleReturnsService {
     if (totals.total.isNegative() || totals.lines.some((amount) => amount.isNegative())) throw returnErrors.totalInvalid();
 
     const pending = needsReturnApproval(totals.total, approvalLimit);
-    const number = await nextDocumentNumber(tx, companyId, 'return');
+    const number = await nextDocumentNumber(tx, companyId, 'return', sale.branchId);
     const comment = input.comment?.trim() || null;
     const created = await tx.saleReturn.create({
       data: {

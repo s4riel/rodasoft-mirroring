@@ -104,7 +104,7 @@ Railway tiene 4 regiones: **US West (California), US East (Virginia), EU West (�
 | `SECRETS_KEY` | clave de cifrado de credenciales SIAT. **Guárdala fuera de Railway** (gestor de contraseñas): si se pierde no se pueden descifrar |
 | `SMTP_URL` / `MAIL_FROM` | proveedor de correo (ver §2.9) |
 
-**Worker:** `NODE_ENV`, `DATABASE_URL`, `REDIS_URL`, `SMTP_URL`, `MAIL_FROM`, `OUTBOX_BATCH` (y `SECRETS_KEY` cuando use SIAT).
+**Worker:** `NODE_ENV`, `DATABASE_URL`, `REDIS_URL`, `SMTP_URL`, `MAIL_FROM`, `OUTBOX_BATCH` (y `SECRETS_KEY`, la misma que la API: el worker la usa para abrir el token de las invitaciones de usuario y, cuando use SIAT, las credenciales).
 
 ### 3.5 Seed de producción
 
