@@ -33,4 +33,4 @@ Do not write application code. Do not run `git add`, `git commit` or `git push`.
 
 ## 2. Save the approved plan
 
-Wait for my feedback. When I approve, save the final plan to `docs/plans/$ARGUMENTS.md` (create the folder if needed) and tell me to run `/story-build $ARGUMENTS`, preferably in a fresh session. Leave the file uncommitted.
+Wait for my feedback. When I approve, save the final plan to `docs/plans/$ARGUMENTS.md` (create the folder if needed) and tell me to run `/story-build $ARGUMENTS`, preferably in a fresh session. Leave the file uncommitted: `/story-build` commits it together with the code. If the build will run in a separate worktree, give it this file's absolute path so it can copy it.

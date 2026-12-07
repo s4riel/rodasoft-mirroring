@@ -11,7 +11,7 @@
 | Monorepo | Nx 21 + pnpm |
 | Production | Docker Compose on a VPS + Caddy (automatic TLS) |
 
-Full plan: [`docs/implementation-plan.md`](docs/implementation-plan.md). Code naming rules (everything in English): [`docs/naming-conventions.md`](docs/naming-conventions.md). UI library and Figma: [`docs/ui-library.md`](docs/ui-library.md).
+Full plan: [`docs/implementation-plan.md`](docs/implementation-plan.md). Code naming rules (everything in English): [`docs/naming-conventions.md`](docs/naming-conventions.md). UI library: [`docs/ui-library.md`](docs/ui-library.md).
 
 ---
 
@@ -63,7 +63,7 @@ apps/
 libs/
   domain/     Shared pure TS: Decimal (money), permissions, state machines, NIT, contracts
   siat/       SIAT integration: CUF + modulo 11, XMLDSig signing, packages, SOAP codes client
-  ui/         Design System in Angular (Figma tokens + components)
+  ui/         Design System in Angular (tokens + components; the source of truth for the design)
   api-client/ Types generated from OpenAPI (pnpm api:client)
 tools/
   siat-spike/ Test against the SIN pilot environment (S0)
@@ -92,7 +92,7 @@ infra/        Docker, Caddy, production compose, backups
 ### UI component catalog
 
 With `pnpm dev`, open http://rodalaser.localhost:4200/design-system (development only): it shows every `libs/ui` component
-with its variants and states, with a Light/Dark mode and Company 1/Company 2 switcher, to compare it against Figma.
+with its variants and states, with a Light/Dark mode and Company 1/Company 2 switcher.
 
 ## 5. Useful commands
 

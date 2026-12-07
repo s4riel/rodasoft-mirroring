@@ -1,7 +1,12 @@
 # UI library (`libs/ui`, `@rodasoft/ui`)
 
-Angular implementation of the **Design System in Figma**. Rule: every component maps 1:1 to a Figma
-component set, uses only Figma tokens, and exposes the Figma variant properties as inputs.
+> **Since 7 Dec 2026 Figma is no longer used.** `libs/ui` and its tokens are the source of truth for the design: new
+> components are designed here, reuse the existing tokens and patterns, and are shown in `/design-system`. Do not read,
+> update or compare against Figma; the Figma references below are history (where each component came from), and
+> "not in Figma" / "re-check vs Figma" / "add to the Design System" notes no longer mean pending work.
+
+Angular implementation of the Design System, originally built from Figma. Rule: one component per Figma-era
+component set or new need, tokens only, variant properties as inputs.
 
 - Figma file: https://www.figma.com/design/O7gJBRq4bMcWBGP1DMUKkw (`fileKey` **O7gJBRq4bMcWBGP1DMUKkw**, "Design System").
   A copy of the structure also exists at `8ij8DrrSzzPeXDDfa1o4uE`; the library above is the source of truth.
