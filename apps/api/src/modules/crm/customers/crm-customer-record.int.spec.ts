@@ -60,7 +60,8 @@ describe('CRM customer record (integration, real Postgres)', () => {
       // each waiting request holds a pool connection while it waits for the customer row lock: three is enough to race and fits the small pool of CI
       expect(created).toHaveLength(3);
       expect(await state.base.customerContact.count({ where: { customerId: customer.id, isPrimary: true } })).toBe(1);
-    });
+      // the requests wait on each other's row lock, which outlasts jest's 5 s default on the small CI runner
+    }, 30_000);
 
     it('the database refuses a second primary on its own', async () => {
       const customer = await fx.newCustomer({ name: 'Minera' });
