@@ -225,6 +225,8 @@ export class PosPaymentService {
       select: { id: true },
     });
     if (!mine) {
+      // a closing that committed after the check above abandoned the cart: report the closed shift, not a missing cart
+      await this.shifts.requireOpenShift();
       // nothing is waiting for payment: a cart that is still OPEN was never sent to pay; without any cart there is no sale
       const open = await this.prisma.tenant.posCheckout.findFirst({
         where: { cashierId: this.userId(), status: 'OPEN' },
