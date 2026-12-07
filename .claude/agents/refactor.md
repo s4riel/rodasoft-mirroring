@@ -106,7 +106,7 @@ Cross-feature code goes in `apps/erp/src/app/core/` (singletons, interceptors, g
 
 **`libs/domain/src/lib/`**: one folder per bounded concept (`money/`, `tenancy/`, `permissions/`, `state-machine/`, `uploads/`, `api-contracts/`, and under `inventory/`: `stock/`, `equivalence/`, `product-catalog/`, `product-import/`), each with its source, spec and an `index.ts`. The library root `index.ts` re-exports them so `@rodasoft/domain` imports keep working.
 
-**`libs/ui/src/lib/`**: components stay one folder each (1:1 with Figma), but group them by purpose in category folders (for example `form/`, `navigation/`, `feedback/`, `data-display/`, `layout/`, and `erp/` for domain-specific ones like `product-table`, `branch-stock-table`, `filter-bar-products`). Loose aggregator files (`actions-forms.ts`, `erp-components.ts`, `navigation-content.ts`, `selection-feedback.ts`) move into the matching category folder or become that folder's `index.ts`. Keep the public entry point `@rodasoft/ui` unchanged.
+**`libs/ui/src/lib/`**: components stay one folder each, but group them by purpose in category folders (for example `form/`, `navigation/`, `feedback/`, `data-display/`, `layout/`, and `erp/` for domain-specific ones like `product-table`, `branch-stock-table`, `filter-bar-products`). Loose aggregator files (`actions-forms.ts`, `erp-components.ts`, `navigation-content.ts`, `selection-feedback.ts`) move into the matching category folder or become that folder's `index.ts`. Keep the public entry point `@rodasoft/ui` unchanged.
 
 **E2E specs** (`apps/*-e2e/src/`): group by feature folder when there are more than ~6 specs.
 

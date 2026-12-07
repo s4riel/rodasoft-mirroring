@@ -96,5 +96,5 @@ Official Bolivian/SIAT terms stay as they are because they are proper nouns, not
 ## UI (Angular)
 
 - Selector prefix `rs-`; component class names English (`LoginPage`, `ForgotPasswordPage`, `HomePage`).
-- Inputs/outputs of `libs/ui` components are English and mirror the Figma component properties (see `docs/ui-library.md`).
-- Visible text (labels, buttons, placeholders, messages) is Spanish, exactly as in the Figma design.
+- Inputs/outputs of `libs/ui` components are English (see `docs/ui-library.md`).
+- Visible text (labels, buttons, placeholders, messages) is Spanish (Bolivia).

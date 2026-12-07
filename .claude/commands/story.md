@@ -35,7 +35,7 @@ Before changing anything, check the current branch with `git branch --show-curre
 2. **Domain:** pure rules and state machines in `libs/domain` (money always with `Decimal`).
 3. **API:** module in `apps/api/src/modules/<module>`: service with `prisma.tenant`, controller with `@RequirePermissions`, validated DTOs, audit with `AuditService`, effects with `OutboxService.publish(..., { tx })`. Errors `{ status, code, message, details }` with an English `code` that the ERP translates into Spanish.
 4. **API tests:** unit and integration (real Postgres for stock, transfers and adjustments, including concurrency).
-5. **ERP:** screens in `apps/erp/src/app/features/<module>`, standalone, `OnPush`, signals, only `libs/ui` components and tokens. UI texts in Spanish according to Figma (the story's `IN-xx`/`VE-xx`… screens). Loading, empty, error and no-permission states. ERP routes in English. Permissions with `*rsCan`.
+5. **ERP:** screens in `apps/erp/src/app/features/<module>`, standalone, `OnPush`, signals, only `libs/ui` components and tokens. UI texts in Spanish (Bolivia), following the story's `IN-xx`/`VE-xx`… screens as described in the backlog. Loading, empty, error and no-permission states. ERP routes in English. Permissions with `*rsCan`.
 6. **E2E:** Playwright for the story's main flow.
 
 ## 3. Non-negotiable rules
