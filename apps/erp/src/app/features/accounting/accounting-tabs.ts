@@ -18,6 +18,8 @@ export const ACCOUNTING_TABS: readonly AccountingTab[] = [
   { key: 'settings', label: 'Configuración', path: 'settings', permissions: ['accounting.settings.manage'] },
   { key: 'entries', label: 'Libro diario', path: 'entries', permissions: ['accounting.entries.view'] },
   { key: 'pending', label: 'En espera', path: 'pending', permissions: ['accounting.entries.view'] },
+  { key: 'ledger', label: 'Libro mayor', path: 'ledger', permissions: ['accounting.reports.view'] },
+  { key: 'trial-balance', label: 'Sumas y saldos', path: 'trial-balance', permissions: ['accounting.reports.view'] },
   { key: 'opening', label: 'Apertura', path: 'opening', permissions: ['accounting.entries.view', 'accounting.entries.create'] },
 ];
 

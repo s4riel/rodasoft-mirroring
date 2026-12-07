@@ -57,4 +57,6 @@ export * from './lib/accounting-contracts';
 export * from './lib/accounting-entries';
 export * from './lib/accounting-postings';
 export * from './lib/accounting-voucher-contracts';
+export * from './lib/accounting-ledger';
+export * from './lib/accounting-book-contracts';
 export * from './lib/fiscal-year';

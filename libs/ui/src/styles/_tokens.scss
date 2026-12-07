@@ -127,6 +127,9 @@
   --size-card-lg: 320px;
   --size-column: 256px;
   --size-form-aside: 352px;
+  /* side panel (rs-drawer, not in Figma): fits a voucher with its lines; the wide one fits a table of six columns */
+  --size-drawer: 480px;
+  --size-drawer-wide: 720px;
 
   // ── Radius ──
   --radius-none: 0;

@@ -1,0 +1,120 @@
+<rs-page-header
+  title="Libro mayor"
+  description="Los movimientos de una cuenta en un rango de fechas, con su saldo después de cada uno."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="ledger-export-xlsx" [disabled]="state() !== 'ready'" [loading]="exporting() === 'xlsx'" (click)="export('xlsx')">
+      <rs-icon name="export" [size]="16" /> Exportar Excel
+    </button>
+    <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="ledger-export-pdf" [disabled]="state() !== 'ready'" [loading]="exporting() === 'pdf'" (click)="export('pdf')">
+      <rs-icon name="export" [size]="16" /> Exportar PDF
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el libro mayor" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros del libro mayor">
+    <rs-field class="wide" label="Cuenta" forId="ledger-account">
+      <rs-account-picker
+        inputId="ledger-account"
+        ariaLabel="Cuenta"
+        [accounts]="accounts()"
+        [postableOnly]="false"
+        [ngModel]="accountId()"
+        (ngModelChange)="setAccount($event)"
+        placeholder="Elige una cuenta"
+        searchPlaceholder="Código o nombre"
+        emptyLabel="No hay cuentas que coincidan"
+        clearLabel="Quitar la cuenta"
+      />
+    </rs-field>
+    <rs-field class="wide" label="Fechas" forId="ledger-range">
+      <rs-date-range-picker inputId="ledger-range" placeholder="Rango de fechas" ariaLabel="Rango de fechas" [value]="range()" (valueChange)="setRange($event)" />
+    </rs-field>
+    <rs-field label="Cliente o proveedor" forId="ledger-party">
+      <rs-select inputId="ledger-party" ariaLabel="Cliente o proveedor" placeholder="Todos" [options]="parties()" [value]="partyKey()" (valueChange)="setParty($event)" />
+    </rs-field>
+    <rs-field label="Centro de costo" forId="ledger-center">
+      <rs-select inputId="ledger-center" ariaLabel="Centro de costo" placeholder="Todos" [options]="costCenters()" [value]="costCenterId()" (valueChange)="setCostCenter($event)" />
+    </rs-field>
+    <button rsButton variant="ghost" type="button" data-testid="ledger-clear" [disabled]="!hasFilters()" (click)="clearFilters()">Limpiar filtros</button>
+  </section>
+
+  @if (exportError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="ledger-export-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('idle') {
+      <section class="state" data-testid="ledger-idle">
+        <rs-empty-state-illustrated illustration="no-results" heading="Elige una cuenta" description="Escribe el código o el nombre de la cuenta y el rango de fechas para ver su libro mayor." [showAction]="false" />
+      </section>
+    }
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el libro mayor">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el libro mayor" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (ledger(); as ledger) {
+        <div class="balance-line" data-testid="ledger-account-line">
+          <strong>{{ accountLabel() }}</strong>
+          @if (aggregate()) {
+            <span>Cuenta de agrupación: incluye los movimientos de sus subcuentas.</span>
+          }
+        </div>
+        @if (ledger.total === 0) {
+          <section class="state" data-testid="ledger-empty">
+            <rs-empty-state-illustrated
+              illustration="empty-catalog"
+              heading="Sin movimientos en el rango"
+              description="La cuenta no tiene comprobantes contabilizados entre estas fechas. El saldo inicial es el que arrastra."
+              [showAction]="false"
+            />
+          </section>
+        }
+        <rs-doc-table size="md" tableLabel="Libro mayor" [columns]="columns" [rows]="rows()" [totals]="totalsRow()">
+          <ng-template rsDocCell="number" let-row>
+            @if (isMovement(row.id)) {
+              <button type="button" class="link-button" [attr.data-testid]="'ledger-voucher-' + row.cells.number" [attr.aria-label]="'Ver el comprobante ' + row.cells.number" (click)="openVoucher(entryIdOf(row.id))">
+                {{ row.cells.number }}
+              </button>
+            }
+          </ng-template>
+        </rs-doc-table>
+        <div class="summary">
+          <span data-testid="ledger-count" aria-live="polite">{{ ledger.total }} {{ ledger.total === 1 ? 'movimiento' : 'movimientos' }}</span>
+          <span>Saldo inicial <strong data-testid="ledger-opening">{{ signedMoney(ledger.openingBalance) }}</strong></span>
+          <span>Debe <strong data-testid="ledger-debit">{{ signedMoney(ledger.totals.debit) }}</strong></span>
+          <span>Haber <strong data-testid="ledger-credit">{{ signedMoney(ledger.totals.credit) }}</strong></span>
+          <span>Saldo final <strong data-testid="ledger-closing">{{ signedMoney(ledger.closingBalance) }}</strong></span>
+        </div>
+        @if (pageCount() > 1) {
+          <rs-pagination [page]="page()" [pageCount]="pageCount()" (pageChange)="setPage($event)" />
+        }
+      }
+    }
+  }
+}
+
+<rs-voucher-drawer [entryId]="voucherId()" [(open)]="voucherOpen" />

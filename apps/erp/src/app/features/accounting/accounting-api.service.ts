@@ -17,12 +17,16 @@ import type {
   EntryListResponse,
   ExchangeRateItem,
   FiscalYearItem,
+  LedgerQuery,
+  LedgerResponse,
   OpeningEntryResponse,
   PartyOption,
   OpeningImportSummary,
   PendingPostingListResponse,
   ReverseEntryInput,
   SaveEntryInput,
+  TrialBalanceQuery,
+  TrialBalanceResponse,
   SaveOpeningEntryInput,
   VoidEntryInput,
   SaveAccountInput,
@@ -118,7 +122,7 @@ export class AccountingApi {
   }
 
   // ── Vouchers (HU-CON-02, 10, 11, 12) ──
-  private entryParams(query: EntryListQuery): HttpParams {
+  private entryParams(query: object): HttpParams {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== null && value !== '') params = params.set(key, String(value));
     return params;
@@ -195,5 +199,19 @@ export class AccountingApi {
   }
   postOpeningEntry(): Observable<OpeningEntryResponse> {
     return this.http.post<OpeningEntryResponse>(`${BASE}/opening-entry/post`, {});
+  }
+
+  // ── Ledger and trial balance (HU-CON-05, 18) ──
+  ledger(query: LedgerQuery): Observable<LedgerResponse> {
+    return this.http.get<LedgerResponse>(`${BASE}/ledger`, { params: this.entryParams(query) });
+  }
+  exportLedger(query: LedgerQuery, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    return this.http.get(`${BASE}/ledger/export`, { params: this.entryParams(query).set('format', format), responseType: 'blob' });
+  }
+  trialBalance(query: TrialBalanceQuery = {}): Observable<TrialBalanceResponse> {
+    return this.http.get<TrialBalanceResponse>(`${BASE}/trial-balance`, { params: this.entryParams(query) });
+  }
+  exportTrialBalance(query: TrialBalanceQuery, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    return this.http.get(`${BASE}/trial-balance/export`, { params: this.entryParams(query).set('format', format), responseType: 'blob' });
   }
 }

@@ -1,0 +1,66 @@
+<rs-drawer [(open)]="open" size="wide" closeLabel="Cerrar" [heading]="title()">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="drawer-stack" role="status" aria-busy="true" aria-label="Cargando el comprobante">
+        <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+        <rs-skeleton shape="text" width="70%" height="var(--space-4)" />
+        <rs-skeleton shape="text" width="55%" height="var(--space-4)" />
+      </div>
+    }
+    @case ('forbidden') {
+      <rs-note type="warning" role="alert" title="No tienes permiso para ver este comprobante" data-testid="drawer-forbidden">{{ errorMessage() }}</rs-note>
+    }
+    @case ('error') {
+      <div class="drawer-stack">
+        <rs-note type="danger" role="alert" title="No pudimos cargar el comprobante" data-testid="drawer-error">{{ errorMessage() }}</rs-note>
+        <div><button rsButton variant="secondary" type="button" data-testid="drawer-retry" (click)="retry()">Reintentar</button></div>
+      </div>
+    }
+    @default {
+      @if (entry(); as entry) {
+        <div class="drawer-stack">
+          <dl class="facts">
+            <div>
+              <dt>Estado</dt>
+              <dd>@if (pill(); as p) { <rs-status-pill [status]="p.status">{{ p.label }}</rs-status-pill> }</dd>
+            </div>
+            <div>
+              <dt>Fecha</dt>
+              <dd data-testid="drawer-date">{{ formatDay(entry.date) }}</dd>
+            </div>
+            <div>
+              <dt>Tipo</dt>
+              <dd>{{ typeLabel(entry.type) }}</dd>
+            </div>
+            <div>
+              <dt>Origen</dt>
+              <dd data-testid="drawer-origin">
+                <span class="origin">
+                  {{ originLabels[entry.origin] }}
+                  @if (entry.source; as source) {
+                    ·
+                    @if (source.route) {
+                      <a rsLink data-testid="drawer-source" [routerLink]="source.route">{{ sourceLabels[source.type] }}{{ source.number ? ' ' + source.number : '' }}</a>
+                    } @else {
+                      {{ sourceLabels[source.type] }}{{ source.number ? ' ' + source.number : '' }}
+                    }
+                  }
+                </span>
+              </dd>
+            </div>
+            <div class="wide">
+              <dt>Glosa</dt>
+              <dd>{{ entry.gloss }}</dd>
+            </div>
+          </dl>
+          <rs-doc-table size="md" tableLabel="Líneas del comprobante" [columns]="columns" [rows]="rows()" [totals]="totalsRow()" />
+        </div>
+      }
+    }
+  }
+  @if (entry(); as entry) {
+    <div *rsCan="'accounting.entries.view'" slot="footer">
+      <a rsButton variant="primary" data-testid="drawer-open-entry" [routerLink]="['/accounting/entries', entry.id]">Ver comprobante</a>
+    </div>
+  }
+</rs-drawer>

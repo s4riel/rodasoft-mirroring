@@ -5,6 +5,10 @@ import { AccountsImportService } from './accounts/accounts-import.service';
 import { AccountsService } from './accounts/accounts.service';
 import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
 import { FiscalYearsService } from './fiscal-years/fiscal-years.service';
+import { BooksController } from './books/books.controller';
+import { BooksExportService } from './books/books-export.service';
+import { LedgerService } from './books/ledger.service';
+import { TrialBalanceService } from './books/trial-balance.service';
 import { EntriesController } from './entries/entries.controller';
 import { EntriesService } from './entries/entries.service';
 import { EntryAttachmentsService } from './entries/entry-attachments.service';
@@ -23,10 +27,10 @@ import { SetupController } from './setup/setup.controller';
 
 /**
  * Accounting foundations (HU-CON-01, 07, 08, 09) and the vouchers (HU-CON-02, 10, 11, 12, 13): the chart of accounts, fiscal years and periods, the setup,
- * the journal book, manual vouchers, the "En espera" inbox of automatic entries and the opening entry. The worker writes the automatic entries.
+ * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry. The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController],
   providers: [
     AccountsService,
     AccountsImportService,
@@ -42,6 +46,9 @@ import { SetupController } from './setup/setup.controller';
     JournalExportService,
     OpeningEntryService,
     PendingPostingsService,
+    LedgerService,
+    TrialBalanceService,
+    BooksExportService,
     StorageService,
   ],
   exports: [AccountingProvisioningService, ExchangeRatesService],

@@ -75,5 +75,10 @@ export const accountingErrors = {
   openingEntryExists: () => new ConflictException({ code: 'OPENING_ENTRY_EXISTS', message: 'The company already has a posted opening entry' }),
   openingEntryNotFirst: () =>
     new ConflictException({ code: 'OPENING_ENTRY_NOT_FIRST', message: 'The opening entry must be the first voucher of the fiscal year' }),
+  // books (HU-CON-05, 18)
+  rangeInvalid: () => new BadRequestException({ code: 'RANGE_INVALID', message: 'The range is not valid: dates must be real days and the start cannot be after the end' }),
+  periodRangeCrossesFiscalYear: () =>
+    new BadRequestException({ code: 'PERIOD_RANGE_CROSSES_FISCAL_YEAR', message: 'The trial balance covers one fiscal year: both months must belong to it' }),
+  formatInvalid: () => new BadRequestException({ code: 'FORMAT_INVALID', message: 'The format is not valid' }),
   openingEntryMissing: () => new NotFoundException({ code: 'OPENING_ENTRY_NOT_FOUND', message: 'There is no opening entry draft to post' }),
 };
