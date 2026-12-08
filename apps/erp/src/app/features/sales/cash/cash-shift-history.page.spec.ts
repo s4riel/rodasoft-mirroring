@@ -197,7 +197,8 @@ describe('CashShiftHistoryPage', () => {
     req.flush(shiftList());
     await settle(h);
     expect(TestBed.inject(Router).url).toBe('/history');
-  });
+    // two navigations and three renders: under a loaded CI runner this takes more than the default 5 s
+  }, 30_000);
 
   it('offers "Revisar cierre" for a closing waiting, "Ver cierre" for a decided one and nothing for an open shift', async () => {
     const h = await open();

@@ -87,7 +87,7 @@ describe('Entries of receivables (integration, real Postgres)', () => {
     expect((await service.handle('collection.cancelled', s.company.id, cancel, { collectionId: collection.id })).status).toBe('ALREADY_POSTED');
     const entries = await entriesOf(s);
     expect(entries).toHaveLength(2);
-    expect(linesByRole(s, entries[1])).toMatchObject({ 'cash.default': { debit: '0.00', credit: '40.00' }, 'ar.customers': { debit: '40.00', credit: '0.00' } });
+    expect(linesByRole(s, entries.find((entry) => entry.sourceEvent === 'collection.cancelled'))).toMatchObject({ 'cash.default': { debit: '0.00', credit: '40.00' }, 'ar.customers': { debit: '40.00', credit: '0.00' } });
   });
 
   it('a cancellation with no entry to mirror waits in the inbox', async () => {
@@ -105,10 +105,12 @@ describe('Entries of receivables (integration, real Postgres)', () => {
     expect((await service.handle('store-credit.refunded', s.company.id, nextOutbox(), { refundId: refund.id })).status).toBe('POSTED');
     let entries = await entriesOf(s);
     expect(linesByRole(s, entries[0])).toMatchObject({ 'customer.store-credit': { debit: '35.00', credit: '0.00' }, 'cash.default': { debit: '0.00', credit: '35.00' } });
+    const original = entries[0];
     expect((await service.handle('store-credit.refund-cancelled', s.company.id, nextOutbox(), { refundId: refund.id })).status).toBe('POSTED');
     entries = await entriesOf(s);
     expect(entries).toHaveLength(2);
-    expect(linesByRole(s, entries[1])).toMatchObject({ 'customer.store-credit': { debit: '0.00', credit: '35.00' } });
+    // the refund and its reversal are vouchers of different types, each numbered from 1: pick the reversal by id, not by position
+    expect(linesByRole(s, entries.find((entry) => entry.id !== original?.id))).toMatchObject({ 'customer.store-credit': { debit: '0.00', credit: '35.00' } });
   });
 
   it('the cash movement of a collection or of a refund is never booked as other income or expense', async () => {
