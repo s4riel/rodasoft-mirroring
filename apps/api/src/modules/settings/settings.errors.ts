@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 
-/** Errors of the Settings module (HU-CFG-01…04). The ERP translates each `code` into Spanish (`core/api-error.ts`). */
+/** Errors of the Settings module (HU-CFG-01…05). The ERP translates each `code` into Spanish (`core/api-error.ts`). */
 export const settingsErrors = {
   // company
   nitLocked: () => new ConflictException({ code: 'NIT_LOCKED', message: 'The NIT cannot change once SIAT is in production' }),
@@ -42,6 +42,11 @@ export const settingsErrors = {
   settingNotSupported: (key: string) => new BadRequestException({ code: 'SETTING_NOT_SUPPORTED', message: 'This value is not available yet', details: { key } }),
   settingReadOnly: (key: string) => new BadRequestException({ code: 'SETTING_READONLY', message: 'This setting is managed in another screen', details: { key } }),
   settingUnknown: (key: string) => new BadRequestException({ code: 'SETTING_UNKNOWN', message: 'Unknown setting', details: { key } }),
+  // integrations
+  mailConfigInvalid: (issues: { field: string; rule: string }[]) => new BadRequestException({ code: 'MAIL_CONFIG_INVALID', message: 'The e-mail configuration is not valid', details: { issues } }),
+  mailHostNotAllowed: () => new BadRequestException({ code: 'MAIL_HOST_NOT_ALLOWED', message: 'The mail server resolves to a private or local address', details: { field: 'smtpHost' } }),
+  mailNotConfigured: () => new ConflictException({ code: 'MAIL_NOT_CONFIGURED', message: 'Save and enable the e-mail configuration before sending a test' }),
+  mailTestPending: () => new ConflictException({ code: 'MAIL_TEST_PENDING', message: 'A test e-mail is still being sent' }),
   postingModeNotSupported: (key: string) => new BadRequestException({ code: 'POSTING_MODE_NOT_SUPPORTED', message: 'This posting mode is not available yet', details: { key } }),
 };
 

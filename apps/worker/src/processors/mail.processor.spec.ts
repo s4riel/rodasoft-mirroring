@@ -1,9 +1,17 @@
 import type { ConfigService } from '@nestjs/config';
 import type { Job } from 'bullmq';
 import * as nodemailer from 'nodemailer';
+import type { PrismaService } from '../common/prisma.service';
+import { MailTransportResolver } from '../mail/mail-transport.resolver';
 import { MailProcessor } from './mail.processor';
 
 jest.mock('nodemailer');
+
+/** The processor with the system variables as the only configuration (no company has its own). */
+const systemOnly = (config: ConfigService<never, true>) => {
+  const prisma = { mailSettings: { findUnique: jest.fn().mockResolvedValue(null), updateMany: jest.fn() } } as unknown as PrismaService;
+  return new MailProcessor(config as never, new MailTransportResolver(prisma, config as never), prisma);
+};
 
 describe('MailProcessor · sales.quote-email (HU-VEN-17)', () => {
   const sendMail = jest.fn().mockResolvedValue({});
@@ -11,7 +19,7 @@ describe('MailProcessor · sales.quote-email (HU-VEN-17)', () => {
   function processor() {
     (nodemailer.createTransport as jest.Mock).mockReturnValue({ sendMail });
     const config = { get: (key: string) => (key === 'MAIL_FROM' ? 'ventas@rodalaser.test' : 'smtp://localhost') } as unknown as ConfigService<never, true>;
-    return new MailProcessor(config);
+    return systemOnly(config);
   }
   const job = (payload: Record<string, string>) => ({ name: 'sales.quote-email', data: { outboxId: '1', companyId: 'c', payload } }) as unknown as Job;
 
@@ -33,7 +41,7 @@ describe('MailProcessor · invoice.email (HU-FAC-06)', () => {
     (nodemailer.createTransport as jest.Mock).mockReturnValue({ sendMail });
     const config = { get: (key: string) => (key === 'MAIL_FROM' ? 'facturas@rodalaser.test' : 'smtp://localhost') } as unknown as ConfigService<never, true>;
     const payload = { email: 'ana@demo.test', number: '000012', company: 'RODALASER', pdfBase64: Buffer.from('%PDF-1.4').toString('base64'), xmlBase64: Buffer.from('<x/>').toString('base64') };
-    await new MailProcessor(config).process({ name: 'invoice.email', data: { outboxId: '1', companyId: 'c', payload } } as unknown as Job);
+    await systemOnly(config).process({ name: 'invoice.email', data: { outboxId: '1', companyId: 'c', payload } } as unknown as Job);
 
     const sent = sendMail.mock.calls.at(-1)?.[0];
     expect(sent).toMatchObject({ from: 'facturas@rodalaser.test', to: 'ana@demo.test', subject: 'Factura 000012 · RODALASER' });
@@ -52,7 +60,7 @@ describe('MailProcessor · purchase-order.email (HU-COM-12)', () => {
     (nodemailer.createTransport as jest.Mock).mockReturnValue({ sendMail });
     const config = { get: (key: string) => (key === 'MAIL_FROM' ? 'compras@rodalaser.test' : 'smtp://localhost') } as unknown as ConfigService<never, true>;
     const payload = { email: 'ventas@andina.test', number: 'OC-0034', company: 'RODALASER', supplier: 'Distribuidora <Andina>', pdfBase64: Buffer.from('%PDF-1.4').toString('base64') };
-    await new MailProcessor(config).process({ name: 'purchase-order.email', data: { outboxId: '1', companyId: 'c', payload } } as unknown as Job);
+    await systemOnly(config).process({ name: 'purchase-order.email', data: { outboxId: '1', companyId: 'c', payload } } as unknown as Job);
 
     const sent = sendMail.mock.calls.at(-1)?.[0];
     expect(sent).toMatchObject({ from: 'compras@rodalaser.test', to: 'ventas@andina.test', subject: 'Orden de compra OC-0034 · RODALASER' });

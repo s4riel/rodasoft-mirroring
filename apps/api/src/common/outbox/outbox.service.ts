@@ -57,7 +57,8 @@ export type OutboxType =
   | 'store-credit.refund-cancelled'
   | 'customer-statement.email'
   | 'import-file.confirmed'
-  | 'crm.activity.reminder';
+  | 'crm.activity.reminder'
+  | 'settings.mail-test';
 
 type Tx = Prisma.TransactionClient | PrismaService | TenantTransaction;
 

@@ -22,7 +22,7 @@ export class OverviewService {
   ) {}
 
   async get(): Promise<OverviewResponse> {
-    const items = await Promise.all([this.company(), this.branches(), this.users(), this.siat(), this.accounting(), this.exchangeRate(), this.numbering()]);
+    const items = await Promise.all([this.company(), this.branches(), this.users(), this.siat(), this.accounting(), this.exchangeRate(), this.numbering(), this.mail()]);
     return { items };
   }
 
@@ -87,6 +87,17 @@ export class OverviewService {
     return dayOf(row.date) === today
       ? { ...base, status: 'COMPLETE', detail: `Hoy: Bs ${rate} por USD.` }
       : { ...base, status: 'ATTENTION', detail: `El último es de ${dayOf(row.date)}: Bs ${rate} por USD.` };
+  }
+
+  /** Complete: own configuration with a good last test. Attention: the last test or delivery failed. Pending: the system variables send the e-mails. */
+  private async mail(): Promise<OverviewItem> {
+    const row = await this.prisma.tenant.mailSettings.findUnique({ where: { companyId: this.cls.get('companyId') ?? '' }, select: { enabled: true, lastTestStatus: true, lastTestAt: true, lastDeliveryStatus: true } });
+    const base = { key: 'mail', title: 'Correo', link: '/settings/integrations', linkLabel: 'Ir a integraciones' };
+    if (!row?.enabled) return { ...base, status: 'PENDING', detail: 'Los correos salen con la configuración del sistema.' };
+    if (row.lastDeliveryStatus === 'FAILED') return { ...base, status: 'ATTENTION', detail: 'El último correo no se pudo enviar.' };
+    if (row.lastTestStatus === 'FAILED') return { ...base, status: 'ATTENTION', detail: 'La última prueba de correo falló.' };
+    if (row.lastTestStatus === 'OK') return { ...base, status: 'COMPLETE', detail: 'Configurado y probado.' };
+    return { ...base, status: 'PENDING', detail: 'Configurado, pero falta enviar un correo de prueba.' };
   }
 
   private async numbering(): Promise<OverviewItem> {

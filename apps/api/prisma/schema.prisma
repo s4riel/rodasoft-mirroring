@@ -80,6 +80,7 @@ model Company {
   memberships                Membership[]
   roles                      Role[]
   siatSettings               SiatSettings?
+  mailSettings               MailSettings?
   pointsOfSale               SiatPointOfSale[]
   auditLogs                  AuditLog[]
   outboxEvents               OutboxEvent[]
@@ -444,6 +445,48 @@ model SiatSettings {
   company Company @relation(fields: [companyId], references: [id])
 
   @@map("siat_settings")
+}
+
+/// How a company sends its e-mails (HU-CFG-05): its own SMTP or the Resend HTTP API. Without a row (or with `enabled = false`)
+/// the worker uses the system variables SMTP_URL and MAIL_FROM. Secrets are encrypted with SecretsService and never returned.
+model MailSettings {
+  companyId             String         @id @map("company_id") @db.Uuid
+  enabled               Boolean        @default(true)
+  provider              MailProvider
+  fromName              String         @map("from_name")
+  fromEmail             String         @map("from_email")
+  replyTo               String?        @map("reply_to")
+  smtpHost              String?        @map("smtp_host")
+  smtpPort              Int?           @map("smtp_port")
+  smtpSecure            Boolean        @default(false) @map("smtp_secure")
+  smtpUser              String?        @map("smtp_user")
+  smtpPasswordEncrypted String?        @map("smtp_password_encrypted")
+  apiKeyEncrypted       String?        @map("api_key_encrypted")
+  /// The last "send a test e-mail": `lastTestAt` set with a null status means it is still pending.
+  lastTestAt            DateTime?      @map("last_test_at") @db.Timestamptz(3)
+  lastTestStatus        MailResult?    @map("last_test_status")
+  lastTestError         String?        @map("last_test_error")
+  lastTestTo            String?        @map("last_test_to")
+  /// The last real e-mail sent with this configuration.
+  lastDeliveryAt        DateTime?      @map("last_delivery_at") @db.Timestamptz(3)
+  lastDeliveryStatus    MailResult?    @map("last_delivery_status")
+  lastDeliveryError     String?        @map("last_delivery_error")
+  updatedById           String?        @map("updated_by_id") @db.Uuid
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@map("mail_settings")
+}
+
+enum MailProvider {
+  SMTP
+  RESEND
+}
+
+enum MailResult {
+  OK
+  FAILED
 }
 
 model SiatPointOfSale {

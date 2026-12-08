@@ -5,14 +5,18 @@ import type {
   BranchItem,
   EffectiveExchangeRate,
   ExchangeRateItem,
+  IntegrationsSummary,
   InvitationLookup,
   InviteUserInput,
+  MailSettingsView,
+  MailTestResult,
   NumberingSeries,
   OverviewResponse,
   ParametersResponse,
   PermissionGroup,
   RoleItem,
   SaveBranchInput,
+  SaveMailSettings,
   SaveRoleInput,
   SettingsCompany,
   SettingsUserItem,
@@ -137,6 +141,20 @@ export class SettingsApi {
   }
   updateNumbering(key: string, body: UpdateNumberingInput): Observable<NumberingSeries> {
     return this.http.patch<NumberingSeries>(`${BASE}/numbering/${key}`, body);
+  }
+
+  // ── Integrations (HU-CFG-05) ──
+  integrations(): Observable<IntegrationsSummary> {
+    return this.http.get<IntegrationsSummary>(`${BASE}/integrations`);
+  }
+  saveMail(body: SaveMailSettings): Observable<MailSettingsView> {
+    return this.http.put<MailSettingsView>(`${BASE}/integrations/mail`, body);
+  }
+  disableMail(): Observable<MailSettingsView> {
+    return this.http.post<MailSettingsView>(`${BASE}/integrations/mail/disable`, {});
+  }
+  testMail(to: string): Observable<MailTestResult> {
+    return this.http.post<MailTestResult>(`${BASE}/integrations/mail/test`, { to });
   }
 
   // ── Taxes and currencies (HU-CFG-03) ──

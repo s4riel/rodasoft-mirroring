@@ -15,9 +15,11 @@ import { tenantExtension } from '../../common/prisma/tenant.extension';
 import { SettingsService } from '../../common/settings/settings.service';
 import { SecretsService } from '../../common/security/secrets.service';
 import { StorageService } from '../../common/storage/storage.service';
+import { FiscalSettingsService } from '../invoicing/fiscal-settings.service';
 import { MembershipService } from '../access/membership.service';
 import { BranchesService } from './branches/branches.service';
 import { CompanyService } from './company/company.service';
+import { IntegrationsService } from './integrations/integrations.service';
 import { NumberingService } from './numbering/numbering.service';
 import { OverviewService } from './overview/overview.service';
 import { ParametersService } from './parameters/parameters.service';
@@ -79,6 +81,7 @@ export function createSettingsFixture(prefix: string) {
       numbering: new NumberingService(prisma, cls, audit),
       parameters: new ParametersService(prisma, cls, audit),
       overview: new OverviewService(prisma, cls, values),
+      integrations: new IntegrationsService(prisma, cls, audit, outbox, secrets, new FiscalSettingsService(prisma, cls, audit, secrets, values)),
       values,
     };
   }
@@ -143,6 +146,7 @@ export function createSettingsFixture(prefix: string) {
     await base.branch.update({ where: { id: state.annexId }, data: { shortCode: 'SN' } });
     await base.companySetting.deleteMany({ where: { companyId: state.companyId } });
     await base.siatSettings.deleteMany({ where: { companyId: state.companyId } });
+    await base.mailSettings.deleteMany({ where: { companyId: { in: [state.companyId, state.otherCompanyId] } } });
     await base.exchangeRate.deleteMany({ where: { companyId: state.companyId } });
     await base.company.update({ where: { id: state.companyId }, data: { phone: null, email: null, address: null, logoKey: null } });
     await base.outboxEvent.deleteMany({ where: { companyId: state.companyId } });
@@ -167,5 +171,5 @@ export function createSettingsFixture(prefix: string) {
     await base.$disconnect();
   }
 
-  return { state, setup, teardown, clean, settings, useCompany, newUser, newMember, newRole, prisma };
+  return { state, setup, teardown, clean, settings, useCompany, newUser, newMember, newRole, prisma, secrets };
 }

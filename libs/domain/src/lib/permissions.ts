@@ -14,6 +14,7 @@ export const PERMISSIONS = {
   'settings.branches.manage': 'Gestionar sucursales y almacenes',
   'settings.taxes.manage': 'Gestionar impuestos y tipo de cambio',
   'settings.numbering.manage': 'Gestionar numeración de documentos',
+  'settings.integrations.manage': 'Gestionar integraciones',
   'audit.view': 'Ver registro de auditoría',
 
   // Inventory

@@ -4,6 +4,7 @@ import { IS_PUBLIC } from '../auth/decorators';
 import { REQUIRED_ANY_PERMISSIONS, REQUIRED_PERMISSIONS } from '../access/require-permissions.decorator';
 import { BranchesController } from './branches/branches.controller';
 import { CompanyController } from './company/company.controller';
+import { IntegrationsController } from './integrations/integrations.controller';
 import { NumberingController } from './numbering/numbering.controller';
 import { OverviewController } from './overview/overview.controller';
 import { ParametersController } from './parameters/parameters.controller';
@@ -52,6 +53,10 @@ describe('Settings permissions', () => {
     [ParametersController, 'list', 'settings.company.edit'],
     [ParametersController, 'update', 'settings.company.edit'],
     [OverviewController, 'get', 'settings.company.view'],
+    [IntegrationsController, 'summary', 'settings.integrations.manage'],
+    [IntegrationsController, 'saveMail', 'settings.integrations.manage'],
+    [IntegrationsController, 'disableMail', 'settings.integrations.manage'],
+    [IntegrationsController, 'testMail', 'settings.integrations.manage'],
   ] as [Controller, string, Permission][])('%p.%s needs %s', (controller, method, permission) => {
     expect(all(controller, method)).toEqual([permission]);
   });
@@ -61,7 +66,7 @@ describe('Settings permissions', () => {
   });
 
   it('every route of the module asks for a permission, except the two public invitation calls', () => {
-    for (const controller of [CompanyController, BranchesController, UsersController, RolesController, TaxesController, NumberingController, ParametersController, OverviewController]) {
+    for (const controller of [CompanyController, BranchesController, UsersController, RolesController, TaxesController, NumberingController, ParametersController, OverviewController, IntegrationsController]) {
       for (const method of methodsOf(controller)) {
         expect(all(controller, method)?.length || any(controller, method)?.length).toBeTruthy();
       }
@@ -72,7 +77,7 @@ describe('Settings permissions', () => {
   it('only the administrator can edit roles by default, and the manager of the company can run every other screen', () => {
     expect(DEFAULT_ROLES['admin']?.permissions).toContain('settings.roles.manage');
     expect(DEFAULT_ROLES['management']?.permissions).not.toContain('settings.roles.manage');
-    for (const permission of ['settings.users.manage', 'settings.branches.manage', 'settings.taxes.manage', 'settings.numbering.manage', 'settings.company.edit']) {
+    for (const permission of ['settings.users.manage', 'settings.branches.manage', 'settings.taxes.manage', 'settings.numbering.manage', 'settings.integrations.manage', 'settings.company.edit']) {
       expect(DEFAULT_ROLES['management']?.permissions).toContain(permission);
     }
     for (const role of ['cashier', 'seller', 'warehouse', 'accountant']) {

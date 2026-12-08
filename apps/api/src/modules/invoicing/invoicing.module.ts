@@ -44,5 +44,7 @@ import { VatPeriodsService } from './vat-periods.service';
     SiatCatalogsService,
     HomologationService,
   ],
+  // Settings › Integraciones (HU-CFG-05) shows the SIAT card from the same summary
+  exports: [FiscalSettingsService],
 })
 export class InvoicingModule {}

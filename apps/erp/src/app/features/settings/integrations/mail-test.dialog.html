@@ -1,0 +1,34 @@
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Enviar correo de prueba" [(open)]="open">
+  <form id="mail-test-form" class="body" novalidate (submit)="$event.preventDefault(); submit()">
+    <p class="hint">Enviamos un mensaje corto con la configuración guardada para comprobar que llega.</p>
+    <rs-field label="Enviar a" forId="mail-test-to" required [error]="toError">
+      <input rsInput id="mail-test-to" data-testid="mail-test-to" type="email" maxlength="160" [disabled]="phase() === 'sending' || phase() === 'waiting'" [value]="to()" [invalid]="!!toError" (input)="to.set($any($event.target).value)" />
+    </rs-field>
+
+    @switch (phase()) {
+      @case ('waiting') {
+        <rs-note type="info" title="Enviando…" data-testid="mail-test-waiting">Esperando la respuesta del servidor de correo.</rs-note>
+      }
+      @case ('ok') {
+        <rs-note type="success" title="Correo enviado"  data-testid="mail-test-ok">La prueba salió bien. Revisa la bandeja de {{ to() }}.</rs-note>
+      }
+      @case ('failed') {
+        <rs-note type="danger" title="No se pudo enviar la prueba" data-testid="mail-test-failed">{{ error() || 'El servidor de correo rechazó el mensaje.' }}</rs-note>
+      }
+      @case ('timeout') {
+        <rs-note type="warning" title="Todavía sin respuesta"  data-testid="mail-test-timeout">El servidor de correo no respondió a tiempo. Revisa el resultado en la tarjeta de Correo en unos minutos.</rs-note>
+      }
+    }
+    @if (phase() === 'form' && error()) {
+      <rs-note type="danger" title="No se pudo enviar la prueba" data-testid="mail-test-error">{{ error() }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" (click)="open.set(false)">Cerrar</button>
+    @if (phase() === 'form' || phase() === 'sending') {
+      <button rsButton variant="primary" type="submit" form="mail-test-form" data-testid="mail-test-send" [loading]="phase() === 'sending'" (click)="$event.preventDefault(); submit()">Enviar</button>
+    } @else if (phase() !== 'waiting') {
+      <button rsButton variant="primary" type="button" data-testid="mail-test-again" (click)="phase.set('form')">Enviar otra</button>
+    }
+  </div>
+</rs-modal>

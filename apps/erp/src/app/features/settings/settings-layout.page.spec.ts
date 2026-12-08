@@ -73,6 +73,17 @@ describe('Settings tab guard', () => {
     expect(TestBed.inject(ToastService).toasts().length).toBe(1);
   });
 
+  it('opens the Integraciones tab only to who manages integrations', () => {
+    const integrations = SETTINGS_TABS.find((tab) => tab.key === 'integrations') as (typeof SETTINGS_TABS)[number];
+    expect(integrations.path).toBe('integrations');
+    TestBed.configureTestingModule({ providers: provide(['settings.integrations.manage']) });
+    expect(TestBed.runInInjectionContext(() => requiresSettingsTab(integrations)({} as never, {} as never))).toBe(true);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: provide(['settings.company.view', 'settings.company.edit']) });
+    const result = TestBed.runInInjectionContext(() => requiresSettingsTab(integrations)({} as never, {} as never));
+    expect(TestBed.inject(Router).serializeUrl(result as never)).toBe('/');
+  });
+
   it('lets the route through while the context is still loading', () => {
     TestBed.configureTestingModule({ providers: provide([], false) });
     expect(TestBed.runInInjectionContext(() => requiresSettingsTab(numbering)({} as never, {} as never))).toBe(true);
