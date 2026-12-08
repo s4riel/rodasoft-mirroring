@@ -1,0 +1,80 @@
+:host {
+  display: contents;
+}
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-end;
+  background: color-mix(in srgb, var(--black) 48%, transparent);
+}
+/* not in Figma: the widths of a side panel are our own tokens */
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, var(--size-drawer));
+  height: 100%;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-modal);
+  outline: none;
+}
+.panel[data-size='wide'] {
+  width: min(100%, var(--size-drawer-wide));
+}
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6) var(--space-3);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+}
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--display-h3-size);
+  line-height: var(--display-h3-line-height);
+  font-weight: var(--display-h3-weight);
+}
+.close {
+  flex: none;
+  margin-left: auto;
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--space-6);
+  overflow: auto;
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-line-height);
+}
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: var(--stroke-default) solid var(--border-default);
+}
+.footer:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .backdrop {
+    animation: rs-drawer-fade var(--motion-base) var(--ease-out);
+  }
+  .panel {
+    animation: rs-drawer-in var(--motion-base) var(--ease-out);
+  }
+  @keyframes rs-drawer-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rs-drawer-in {
+    from {
+      transform: translateX(var(--space-8));
+    }
+  }
+}

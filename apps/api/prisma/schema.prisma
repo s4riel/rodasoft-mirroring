@@ -38,6 +38,13 @@ enum ProductStatus {
   DRAFT
 }
 
+/// A membership waiting for its invitation to be accepted is INVITED; it only works once it is ACTIVE (HU-CFG-02).
+enum MembershipStatus {
+  ACTIVE
+  INACTIVE
+  INVITED
+}
+
 enum SiatEnvironment {
   PRODUCTION // 1
   TEST // 2
@@ -60,34 +67,107 @@ model Company {
   status    RecordStatus @default(ACTIVE)
   currency  String       @default("BOB") @db.Char(3)
   timezone  String       @default("America/La_Paz")
+  /// contact data and logo, edited in Settings → Empresa (HU-CFG-01)
+  phone     String?
+  email     String?
+  address   String?
+  logoKey   String?      @map("logo_key")
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  branches             Branch[]
-  warehouses           Warehouse[]
-  memberships          Membership[]
-  roles                Role[]
-  siatSettings         SiatSettings?
-  pointsOfSale         SiatPointOfSale[]
-  auditLogs            AuditLog[]
-  outboxEvents         OutboxEvent[]
-  countries            Country[]
-  brands               Brand[]
-  categories           Category[]
-  attributeDefinitions AttributeDefinition[]
-  products             Product[]
-  productDimensions    ProductDimension[]
-  stockLevels          StockLevel[]
-  stockThresholds      StockThreshold[]
-  stockMovements       StockMovement[]
-  equivalences         Equivalence[]
-  transfers            Transfer[]
-  transferItems        TransferItem[]
-  transferReceipts     TransferReceipt[]
-  transferReceiptItems TransferReceiptItem[]
-  stockAdjustments     StockAdjustment[]
-  stockAdjustmentItems StockAdjustmentItem[]
-  companySettings      CompanySetting[]
+  branches                   Branch[]
+  warehouses                 Warehouse[]
+  memberships                Membership[]
+  roles                      Role[]
+  siatSettings               SiatSettings?
+  pointsOfSale               SiatPointOfSale[]
+  auditLogs                  AuditLog[]
+  outboxEvents               OutboxEvent[]
+  countries                  Country[]
+  brands                     Brand[]
+  categories                 Category[]
+  attributeDefinitions       AttributeDefinition[]
+  products                   Product[]
+  productDimensions          ProductDimension[]
+  stockLevels                StockLevel[]
+  stockThresholds            StockThreshold[]
+  stockMovements             StockMovement[]
+  equivalences               Equivalence[]
+  transfers                  Transfer[]
+  transferItems              TransferItem[]
+  transferReceipts           TransferReceipt[]
+  transferReceiptItems       TransferReceiptItem[]
+  stockAdjustments           StockAdjustment[]
+  stockAdjustmentItems       StockAdjustmentItem[]
+  companySettings            CompanySetting[]
+  customers                  Customer[]
+  cashRegisters              CashRegister[]
+  cashShifts                 CashShift[]
+  cashMovements              CashMovement[]
+  cashCounts                 CashCount[]
+  cashShiftMethodTotals      CashShiftMethodTotal[]
+  posCheckouts               PosCheckout[]
+  posCheckoutItems           PosCheckoutItem[]
+  posCheckoutPayments        PosCheckoutPayment[]
+  sales                      Sale[]
+  saleItems                  SaleItem[]
+  salePayments               SalePayment[]
+  invoices                   Invoice[]
+  invoiceDocuments           InvoiceDocument[]
+  quotes                     Quote[]
+  quoteItems                 QuoteItem[]
+  salesOrders                SalesOrder[]
+  salesOrderItems            SalesOrderItem[]
+  dispatches                 Dispatch[]
+  dispatchItems              DispatchItem[]
+  saleReturns                SaleReturn[]
+  saleReturnItems            SaleReturnItem[]
+  creditNotes                CreditNote[]
+  creditNoteItems            CreditNoteItem[]
+  creditNoteDocuments        CreditNoteDocument[]
+  purchaseBookEntries        PurchaseBookEntry[]
+  priceChanges               PriceChange[]
+  approvalRequests           ApprovalRequest[]
+  documentSequences          DocumentSequence[]
+  invitations                Invitation[]
+  simulatedSiatRecords       SimulatedSiatRecord[]
+  vatPeriods                 VatPeriod[]
+  siatCatalogEntries         SiatCatalogEntry[]
+  siatCatalogSyncs           SiatCatalogSync[]
+  suppliers                  Supplier[]
+  supplierDocuments          SupplierDocument[]
+  purchaseOrders             PurchaseOrder[]
+  purchaseOrderItems         PurchaseOrderItem[]
+  goodsReceipts              GoodsReceipt[]
+  goodsReceiptItems          GoodsReceiptItem[]
+  purchaseInvoices           PurchaseInvoice[]
+  paymentAccounts            PaymentAccount[]
+  supplierPayments           SupplierPayment[]
+  supplierPaymentAllocations SupplierPaymentAllocation[]
+  collections                Collection[]
+  collectionTenders          CollectionTender[]
+  collectionAllocations      CollectionAllocation[]
+  storeCreditRefunds         StoreCreditRefund[]
+  importFiles                ImportFile[]
+  importFileItems            ImportFileItem[]
+  importCosts                ImportCost[]
+  customerSectors            CustomerSector[]
+  customerContacts           CustomerContact[]
+  customerDocuments          CustomerDocument[]
+  opportunities              Opportunity[]
+  crmActivities              CrmActivity[]
+  customerSegments           CustomerSegment[]
+  accounts                   Account[]
+  fiscalYears                FiscalYear[]
+  accountingPeriods          AccountingPeriod[]
+  costCenters                CostCenter[]
+  accountMappings            AccountMapping[]
+  exchangeRates              ExchangeRate[]
+  journalEntries             JournalEntry[]
+  journalLines               JournalLine[]
+  journalSequences           JournalSequence[]
+  journalAttachments         JournalAttachment[]
+  pendingPostings            PendingPosting[]
 
   @@map("companies")
 }
@@ -97,6 +177,8 @@ model Branch {
   companyId String       @map("company_id") @db.Uuid
   code      Int // SIN branch code (0 = head office)
   name      String
+  /// short code printed inside the numbers of the branch's series (`V-HK-000123`, HU-CFG-04); a branch without one numbers from the company series
+  shortCode String?      @map("short_code")
   address   String?
   city      String       @default("Cochabamba")
   phone     String?
@@ -106,10 +188,20 @@ model Branch {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company      Company            @relation(fields: [companyId], references: [id])
-  warehouses   Warehouse[]
-  pointsOfSale SiatPointOfSale[]
-  memberships  MembershipBranch[]
+  company           Company            @relation(fields: [companyId], references: [id])
+  warehouses        Warehouse[]
+  pointsOfSale      SiatPointOfSale[]
+  invoices          Invoice[]
+  creditNotes       CreditNote[]
+  memberships       MembershipBranch[]
+  cashRegisters     CashRegister[]
+  sales             Sale[]
+  salesOrders       SalesOrder[]
+  purchaseOrders    PurchaseOrder[]
+  goodsReceipts     GoodsReceipt[]
+  importFiles       ImportFile[]
+  costCenters       CostCenter[]
+  documentSequences DocumentSequence[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -140,6 +232,11 @@ model Warehouse {
   transfersOut     Transfer[]        @relation("TransferOrigin")
   transfersIn      Transfer[]        @relation("TransferDestination")
   stockAdjustments StockAdjustment[]
+  cashRegisters    CashRegister[]
+  sales            Sale[]
+  salesOrders      SalesOrder[]
+  purchaseOrders   PurchaseOrder[]
+  goodsReceipts    GoodsReceipt[]
 
   @@unique([companyId, code])
   @@index([companyId, branchId])
@@ -178,31 +275,56 @@ model User {
   createdStockAdjustments  StockAdjustment[] @relation("StockAdjustmentCreatedBy")
   approvedStockAdjustments StockAdjustment[] @relation("StockAdjustmentApprovedBy")
   companySettingsUpdated   CompanySetting[]
+  assignedCustomers        Customer[]        @relation("CustomerAssignedUser")
+  ownedOpportunities       Opportunity[]     @relation("OpportunityOwner")
+  ownedActivities          CrmActivity[]     @relation("CrmActivityOwner")
+  ownedSegments            CustomerSegment[] @relation("SegmentOwner")
 
   @@map("users")
 }
 
 /// A user's belonging to a company, with one role and the branches they may operate.
 model Membership {
-  id          String       @id @default(uuid(7)) @db.Uuid
-  companyId   String       @map("company_id") @db.Uuid
-  userId      String       @map("user_id") @db.Uuid
-  roleId      String       @map("role_id") @db.Uuid
+  id          String           @id @default(uuid(7)) @db.Uuid
+  companyId   String           @map("company_id") @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  roleId      String           @map("role_id") @db.Uuid
   /// true = may operate every branch (ContextBar Branch=All)
-  allBranches Boolean      @default(false) @map("all_branches")
-  status      RecordStatus @default(ACTIVE)
-  invitedBy   String?      @map("invited_by") @db.Uuid
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  allBranches Boolean          @default(false) @map("all_branches")
+  status      MembershipStatus @default(ACTIVE)
+  invitedBy   String?          @map("invited_by") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company  Company            @relation(fields: [companyId], references: [id])
-  user     User               @relation(fields: [userId], references: [id])
-  role     Role               @relation(fields: [roleId], references: [id])
-  branches MembershipBranch[]
+  company     Company            @relation(fields: [companyId], references: [id])
+  user        User               @relation(fields: [userId], references: [id])
+  role        Role               @relation(fields: [roleId], references: [id])
+  branches    MembershipBranch[]
+  invitations Invitation[]
 
   @@unique([companyId, userId])
   @@index([userId])
   @@map("memberships")
+}
+
+/// The expiring link that turns an INVITED membership into an ACTIVE one (HU-CFG-02). Only the sha256 of the token is stored.
+model Invitation {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  companyId    String    @map("company_id") @db.Uuid
+  membershipId String    @map("membership_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt   DateTime? @map("accepted_at") @db.Timestamptz(3)
+  /// set when a newer invitation replaces this one (resend)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdById  String?   @map("created_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId])
+  @@map("invitations")
 }
 
 model MembershipBranch {
@@ -223,8 +345,6 @@ model Role {
   name        String // Spanish display name
   description String?
   isSystem    Boolean  @default(false) @map("is_system") // system roles cannot be deleted
-  /// discount limit without approval (%), used by the VP-13 rule
-  maxDiscount Decimal  @default(0) @map("max_discount") @db.Decimal(5, 2)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -296,19 +416,30 @@ model PasswordReset {
 // ── SIAT invoicing: per-company settings (details in S2/S3) ─────────────────
 
 model SiatSettings {
-  companyId                  String          @id @map("company_id") @db.Uuid
-  environment                SiatEnvironment @default(TEST)
-  modality                   SiatModality    @default(ELECTRONIC_ONLINE)
-  systemCode                 String?         @map("system_code")
+  companyId                  String               @id @map("company_id") @db.Uuid
+  environment                SiatEnvironment      @default(TEST)
+  modality                   SiatModality         @default(ELECTRONIC_ONLINE)
+  systemCode                 String?              @map("system_code")
   /// SIAT delegated token, encrypted with AES-256-GCM (SecretsService)
-  tokenEncrypted             String?         @map("token_encrypted")
-  tokenExpiresAt             DateTime?       @map("token_expires_at") @db.Timestamptz(3)
+  tokenEncrypted             String?              @map("token_encrypted")
+  tokenExpiresAt             DateTime?            @map("token_expires_at") @db.Timestamptz(3)
   /// encrypted .p12 digital signature (base64) and its encrypted password
-  signatureP12Encrypted      String?         @map("signature_p12_encrypted")
-  signaturePasswordEncrypted String?         @map("signature_password_encrypted")
-  signatureExpiresAt         DateTime?       @map("signature_expires_at") @db.Timestamptz(3)
-  signatureHolder            String?         @map("signature_holder")
-  updatedAt                  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  signatureP12Encrypted      String?              @map("signature_p12_encrypted")
+  signaturePasswordEncrypted String?              @map("signature_password_encrypted")
+  signatureExpiresAt         DateTime?            @map("signature_expires_at") @db.Timestamptz(3)
+  signatureHolder            String?              @map("signature_holder")
+  signatureFileName          String?              @map("signature_file_name")
+  signatureUploadedAt        DateTime?            @map("signature_uploaded_at") @db.Timestamptz(3)
+  /// SIN economic activity printed on the invoices (a code of the synced ACTIVITY catalogue, HU-FAC-26)
+  mainActivityCode           String?              @map("main_activity_code")
+  /// SIN product code used for a product that has none while homologation is not required (HU-FAC-26)
+  defaultProductCode         String?              @map("default_product_code")
+  productionEnabledAt        DateTime?            @map("production_enabled_at") @db.Timestamptz(3)
+  productionEnabledById      String?              @map("production_enabled_by_id") @db.Uuid
+  connectionStatus           SiatConnectionStatus @default(UNKNOWN) @map("connection_status")
+  connectionCheckedAt        DateTime?            @map("connection_checked_at") @db.Timestamptz(3)
+  connectionChangedAt        DateTime?            @map("connection_changed_at") @db.Timestamptz(3)
+  updatedAt                  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id])
 
@@ -316,23 +447,31 @@ model SiatSettings {
 }
 
 model SiatPointOfSale {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  companyId       String    @map("company_id") @db.Uuid
-  branchId        String    @map("branch_id") @db.Uuid
+  id              String       @id @default(uuid(7)) @db.Uuid
+  companyId       String       @map("company_id") @db.Uuid
+  branchId        String       @map("branch_id") @db.Uuid
   code            Int // SIN point-of-sale code
   name            String
   cuis            String?
-  cuisExpiresAt   DateTime? @map("cuis_expires_at") @db.Timestamptz(3)
+  cuisExpiresAt   DateTime?    @map("cuis_expires_at") @db.Timestamptz(3)
   cufd            String?
-  cufdControlCode String?   @map("cufd_control_code")
-  cufdAddress     String?   @map("cufd_address")
-  cufdExpiresAt   DateTime? @map("cufd_expires_at") @db.Timestamptz(3)
-  lastSyncedAt    DateTime? @map("last_synced_at") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cufdControlCode String?      @map("cufd_control_code")
+  cufdAddress     String?      @map("cufd_address")
+  cufdExpiresAt   DateTime?    @map("cufd_expires_at") @db.Timestamptz(3)
+  lastSyncedAt    DateTime?    @map("last_synced_at") @db.Timestamptz(3)
+  /// a deactivated point of sale keeps its history but issues nothing (HU-FAC-24)
+  status          RecordStatus @default(ACTIVE)
+  /// SIN point-of-sale type (catalogue POINT_OF_SALE_TYPE)
+  typeCode        Int?         @map("type_code")
+  deactivatedAt   DateTime?    @map("deactivated_at") @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company Company @relation(fields: [companyId], references: [id])
-  branch  Branch  @relation(fields: [branchId], references: [id])
+  company      Company       @relation(fields: [companyId], references: [id])
+  branch       Branch        @relation(fields: [branchId], references: [id])
+  cashRegister CashRegister?
+  invoices     Invoice[]
+  creditNotes  CreditNote[]
 
   @@unique([companyId, branchId, code])
   @@map("siat_points_of_sale")
@@ -356,9 +495,10 @@ model Country {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company  Company   @relation(fields: [companyId], references: [id])
-  brands   Brand[]
-  products Product[]
+  company   Company    @relation(fields: [companyId], references: [id])
+  brands    Brand[]
+  products  Product[]
+  suppliers Supplier[]
 
   @@unique([companyId, code])
   @@map("countries")
@@ -460,6 +600,10 @@ model Product {
   /// set while the product is INACTIVE (HU-INV-09); cleared on reactivation
   deactivatedAt    DateTime?     @map("deactivated_at") @db.Timestamptz(3)
   deactivatedById  String?       @map("deactivated_by_id") @db.Uuid
+  /// SIN product/service code (catalogue PRODUCT_SERVICE), its economic activity and unit of measure; null = not homologated (HU-FAC-26)
+  sinProductCode   String?       @map("sin_product_code")
+  sinActivityCode  String?       @map("sin_activity_code")
+  sinUnitCode      Int?          @map("sin_unit_code")
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -475,9 +619,17 @@ model Product {
   equivalencesAsB      Equivalence[]         @relation("EquivalenceProductB")
   transferItems        TransferItem[]
   stockAdjustmentItems StockAdjustmentItem[]
+  posCheckoutItems     PosCheckoutItem[]
+  saleItems            SaleItem[]
+  quoteItems           QuoteItem[]
+  purchaseOrderItems   PurchaseOrderItem[]
+  salesOrderItems      SalesOrderItem[]
+  priceChanges         PriceChange[]
   createdBy            User?                 @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy            User?                 @relation("ProductUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   deactivatedBy        User?                 @relation("ProductDeactivatedBy", fields: [deactivatedById], references: [id], onDelete: Restrict)
+  goodsReceiptItems    GoodsReceiptItem[]
+  importFileItems      ImportFileItem[]
 
   @@unique([companyId, sku])
   @@unique([companyId, brandId, manufacturerCode])
@@ -486,6 +638,7 @@ model Product {
   @@index([companyId, categoryId])
   @@index([companyId, countryId])
   @@index([companyId, createdAt(sort: Desc), id])
+  @@index([companyId, sinProductCode])
   @@map("products")
 }
 
@@ -556,6 +709,8 @@ enum StockMovementType {
   ADJUSTMENT_OUT
   INITIAL
   RETURN
+  /// the goods of a cancelled sale going back to its warehouse (HU-VEN-15)
+  SALE_CANCELLATION
 }
 
 /// Immutable history of stock changes (design-notes rule 3): a database trigger rejects UPDATE and DELETE, so a
@@ -740,6 +895,8 @@ enum StockAdjustmentStatus {
 enum StockAdjustmentSource {
   MANUAL
   TRANSFER
+  /// the shortfall of a goods receipt (HU-COM-14)
+  PURCHASE_RECEIPT
 }
 
 /// SHORTAGE and SURPLUS come from a transfer receipt; IN, OUT and COUNT are the lines of a manual adjustment (HU-INV-22).
@@ -758,32 +915,35 @@ enum StockAdjustmentItemKind {
 /// writes the loss off, because those pieces never entered any warehouse. `number` shares the `AJ-` series with the quick
 /// adjustments of HU-INV-16 (see `nextAdjustmentNumber`).
 model StockAdjustment {
-  id           String                @id @default(uuid(7)) @db.Uuid
-  companyId    String                @map("company_id") @db.Uuid
+  id             String                @id @default(uuid(7)) @db.Uuid
+  companyId      String                @map("company_id") @db.Uuid
   /// `AJ-000123`
-  number       String
-  status       StockAdjustmentStatus @default(PENDING_APPROVAL)
-  source       StockAdjustmentSource
-  transferId   String?               @unique @map("transfer_id") @db.Uuid
-  warehouseId  String                @map("warehouse_id") @db.Uuid
+  number         String
+  status         StockAdjustmentStatus @default(PENDING_APPROVAL)
+  source         StockAdjustmentSource
+  transferId     String?               @unique @map("transfer_id") @db.Uuid
+  /// the receipt whose shortfall opened this adjustment (HU-COM-14)
+  goodsReceiptId String?               @unique @map("goods_receipt_id") @db.Uuid
+  warehouseId    String                @map("warehouse_id") @db.Uuid
   /// a manual adjustment stores the reason code (`SHRINKAGE`); a transfer difference stores its own text
-  reason       String
+  reason         String
   /// free text of a manual adjustment; required when the reason is `OTHER`
-  note         String?
+  note           String?
   /// sum of the absolute values of the lines
-  totalValue   Decimal               @default(0) @map("total_value") @db.Decimal(14, 2)
-  createdById  String?               @map("created_by_id") @db.Uuid
-  approvedById String?               @map("approved_by_id") @db.Uuid
-  approvedAt   DateTime?             @map("approved_at") @db.Timestamptz(3)
-  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  totalValue     Decimal               @default(0) @map("total_value") @db.Decimal(14, 2)
+  createdById    String?               @map("created_by_id") @db.Uuid
+  approvedById   String?               @map("approved_by_id") @db.Uuid
+  approvedAt     DateTime?             @map("approved_at") @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company    Company               @relation(fields: [companyId], references: [id])
-  transfer   Transfer?             @relation(fields: [transferId], references: [id], onDelete: SetNull)
-  warehouse  Warehouse             @relation(fields: [warehouseId], references: [id])
-  createdBy  User?                 @relation("StockAdjustmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  approvedBy User?                 @relation("StockAdjustmentApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
-  items      StockAdjustmentItem[]
+  company      Company               @relation(fields: [companyId], references: [id])
+  transfer     Transfer?             @relation(fields: [transferId], references: [id], onDelete: SetNull)
+  goodsReceipt GoodsReceipt?         @relation(fields: [goodsReceiptId], references: [id], onDelete: SetNull)
+  warehouse    Warehouse             @relation(fields: [warehouseId], references: [id])
+  createdBy    User?                 @relation("StockAdjustmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy   User?                 @relation("StockAdjustmentApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  items        StockAdjustmentItem[]
 
   @@unique([companyId, number])
   @@index([companyId, status, createdAt])
@@ -828,6 +988,1077 @@ model CompanySetting {
   @@map("company_settings")
 }
 
+// ── Sales and POS (HU-VEN-00, docs/sales/design-notes.md) ───────────────────
+// Business queries go through `prisma.tenant`. Document states mirror the `libs/domain` unions and change only through
+// their machines in state-machine.ts. User references (`*_by_id`, `cashier_id`, `user_id`) are plain uuid columns: the
+// audit log records who did what, and users are never deleted.
+
+/// Discount held by the customer record (decision #5): a percent of the sale or a fixed Bs amount per sale.
+enum CustomerDiscountType {
+  NONE
+  PERCENT
+  AMOUNT
+}
+
+enum CashShiftStatus {
+  OPEN
+  CLOSED
+  APPROVED
+  OBSERVED
+}
+
+enum CashMovementType {
+  INCOME
+  EXPENSE
+  SALE_PAYMENT
+  REFUND
+}
+
+/// A manual cash movement is posted at once, unless it is an expense above `sales.cashExpenseApprovalLimit` (HU-VEN-22): that
+/// waits as PENDING for Management and does not count in the expected cash until it is POSTED. Same values as `CashMovementStatus`
+/// in libs/domain.
+enum CashMovementStatus {
+  PENDING
+  POSTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum PosCheckoutStatus {
+  OPEN
+  PAYING
+  COMPLETED
+  ON_HOLD
+  ABANDONED
+}
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLATION_PENDING
+  CANCELLED
+}
+
+/// Where a sale comes from: the POS (paid at a register) or the dispatch of an order (HU-VEN-20, invoiced without a payment).
+enum SaleOrigin {
+  POS
+  ORDER
+}
+
+enum PaymentMethod {
+  CASH
+  QR
+  CARD
+  TRANSFER
+  CREDIT
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  CANCELLED
+}
+
+/// Why the card terminal declined a payment (HU-VEN-10); the cashier picks it. Same values as `CARD_DECLINE_REASONS` in libs/domain.
+enum PaymentDeclineReason {
+  INSUFFICIENT_FUNDS
+  CARD_DECLINED
+  TERMINAL_ERROR
+  OTHER
+}
+
+/// Same values as `InvoiceStatus` in libs/domain (`invoiceMachine`); a sale writes it as PENDING.
+enum InvoiceStatus {
+  PENDING
+  SENDING
+  VALID
+  REJECTED
+  CANCELLATION_PENDING
+  CANCELLED
+}
+
+/// What the last health check saw of the SIAT (HU-FAC-01). `UNKNOWN` until the first check.
+enum SiatConnectionStatus {
+  UNKNOWN
+  ONLINE
+  OFFLINE
+}
+
+enum ApprovalType {
+  CANCELLATION
+  CASH_DIFFERENCE
+  RETURN
+  CASH_EXPENSE
+  NIT_EXCEPTION
+  /// a purchase order that waits for Management (HU-COM-02; decided by HU-COM-11)
+  PURCHASE_ORDER
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  /// the requester took the request back before anyone decided (HU-VEN-14)
+  WITHDRAWN
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  EXPIRED
+  REJECTED
+}
+
+enum SalesOrderStatus {
+  OPEN
+  PARTIALLY_DISPATCHED
+  DISPATCHED
+  CANCELLED
+}
+
+enum RefundMethod {
+  CASH
+  /// credit kept for the customer; only recorded until a customer balance exists (HU-CON-03)
+  STORE_CREDIT
+  TRANSFER
+}
+
+enum SaleReturnStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum ReturnItemCondition {
+  /// the piece goes back to the stock of the sale's warehouse
+  RESTOCK
+  /// the piece is scrap: no stock movement
+  SCRAP
+}
+
+/// Minimal customer (HU-CRM-01 extends it). `documentType` holds the `IdentityDocumentType` code of nit.ts. The discount
+/// applies automatically to every sale, quote and order of the customer (HU-VEN-37); the migration adds the CHECKs
+/// `discount_value >= 0` and `<= 100` when PERCENT.
+model Customer {
+  id                String               @id @default(uuid(7)) @db.Uuid
+  companyId         String               @map("company_id") @db.Uuid
+  /// `CL-001`, assigned by the trigger `customers_assign_code` when it is left empty (HU-CRM-06); same counter as the other series
+  code              String               @default("")
+  name              String
+  documentType      Int                  @map("document_type")
+  documentNumber    String               @map("document_number")
+  complement        String?
+  email             String?
+  phone             String?
+  city              String?
+  address           String?
+  sectorId          String?              @map("sector_id") @db.Uuid
+  /// the seller in charge of the customer (HU-CRM-06); decision #62 can limit what each seller sees to these
+  assignedUserId    String?              @map("assigned_user_id") @db.Uuid
+  /// decision #53: credit is a yes/no flag, no amount limit. Enabled means exactly one of `creditTermDays` / `creditUntil` is set
+  creditEnabled     Boolean              @default(false) @map("credit_enabled")
+  /// fixed term in days (1-365)
+  creditTermDays    Int?                 @map("credit_term_days")
+  /// "Fecha personalizada": the credit ends on this La Paz day
+  creditUntil       DateTime?            @map("credit_until") @db.Date
+  creditChangedAt   DateTime?            @map("credit_changed_at") @db.Timestamptz(3)
+  creditChangedById String?              @map("credit_changed_by_id") @db.Uuid
+  discountType      CustomerDiscountType @default(NONE) @map("discount_type")
+  discountValue     Decimal              @default(0) @map("discount_value") @db.Decimal(14, 2)
+  status            RecordStatus         @default(ACTIVE)
+  createdById       String?              @map("created_by_id") @db.Uuid
+  updatedById       String?              @map("updated_by_id") @db.Uuid
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company            Company             @relation(fields: [companyId], references: [id])
+  sector             CustomerSector?     @relation(fields: [sectorId], references: [id])
+  assignedUser       User?               @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  checkouts          PosCheckout[]
+  sales              Sale[]
+  quotes             Quote[]
+  salesOrders        SalesOrder[]
+  contacts           CustomerContact[]
+  documents          CustomerDocument[]
+  opportunities      Opportunity[]
+  activities         CrmActivity[]
+  collections        Collection[]
+  storeCreditRefunds StoreCreditRefund[]
+
+  @@unique([companyId, documentType, documentNumber])
+  @@unique([companyId, code])
+  @@index([companyId, name])
+  @@index([companyId, documentNumber])
+  @@index([companyId, assignedUserId])
+  @@index([companyId, sectorId])
+  @@map("customers")
+}
+
+/// A physical register. One per SIAT point of sale (decision #3); its sales leave stock from `warehouseId`.
+model CashRegister {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  companyId     String       @map("company_id") @db.Uuid
+  branchId      String       @map("branch_id") @db.Uuid
+  pointOfSaleId String       @unique @map("point_of_sale_id") @db.Uuid
+  warehouseId   String       @map("warehouse_id") @db.Uuid
+  name          String
+  status        RecordStatus @default(ACTIVE)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company         @relation(fields: [companyId], references: [id])
+  branch      Branch          @relation(fields: [branchId], references: [id])
+  pointOfSale SiatPointOfSale @relation(fields: [pointOfSaleId], references: [id])
+  warehouse   Warehouse       @relation(fields: [warehouseId], references: [id])
+  shifts      CashShift[]
+
+  @@index([companyId, branchId])
+  @@map("cash_registers")
+}
+
+/// One open→close period of a register. The migration adds a partial unique index: one OPEN shift per register.
+model CashShift {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  companyId        String          @map("company_id") @db.Uuid
+  registerId       String          @map("register_id") @db.Uuid
+  /// `T-0142`, from the `CASH_SHIFT` document sequence when the shift opens (HU-VEN-25)
+  number           String
+  status           CashShiftStatus @default(OPEN)
+  openingFloat     Decimal         @map("opening_float") @db.Decimal(14, 2)
+  openedById       String          @map("opened_by_id") @db.Uuid
+  openedAt         DateTime        @default(now()) @map("opened_at") @db.Timestamptz(3)
+  closedById       String?         @map("closed_by_id") @db.Uuid
+  closedAt         DateTime?       @map("closed_at") @db.Timestamptz(3)
+  expectedAmount   Decimal?        @map("expected_amount") @db.Decimal(14, 2)
+  countedAmount    Decimal?        @map("counted_amount") @db.Decimal(14, 2)
+  differenceAmount Decimal?        @map("difference_amount") @db.Decimal(14, 2)
+  /// Cash left in the register when the shift closed (filled by HU-VEN-23); the next opening compares its float with it.
+  closingFloat     Decimal?        @map("closing_float") @db.Decimal(14, 2)
+  /// What the cashier wrote to justify a difference at closing (HU-VEN-23); `reviewNote` is the reviewer's (HU-VEN-24).
+  closingComment   String?         @map("closing_comment")
+  reviewedById     String?         @map("reviewed_by_id") @db.Uuid
+  reviewedAt       DateTime?       @map("reviewed_at") @db.Timestamptz(3)
+  reviewNote       String?         @map("review_note")
+
+  company            Company                @relation(fields: [companyId], references: [id])
+  register           CashRegister           @relation(fields: [registerId], references: [id])
+  movements          CashMovement[]
+  counts             CashCount[]
+  methodTotals       CashShiftMethodTotal[]
+  checkouts          PosCheckout[]
+  sales              Sale[]
+  collections        Collection[]
+  storeCreditRefunds StoreCreditRefund[]
+
+  @@unique([companyId, number])
+  @@index([companyId, registerId, status])
+  @@index([companyId, openedAt(sort: Desc)])
+  @@index([companyId, status, closedAt(sort: Desc)])
+  @@map("cash_shifts")
+}
+
+/// Manual income/expense with a reason; sale payments also post here (`refType` "SALE", `refId` the sale).
+/// The migration adds CHECK `amount > 0`.
+model CashMovement {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  companyId      String             @map("company_id") @db.Uuid
+  shiftId        String             @map("shift_id") @db.Uuid
+  type           CashMovementType
+  /// always positive: the type says whether the money comes in (INCOME, SALE_PAYMENT) or goes out (EXPENSE, REFUND)
+  amount         Decimal            @db.Decimal(14, 2)
+  /// the free "Detalle" the cashier wrote (required for the concept OTHER)
+  reason         String?
+  /// code from `CASH_MOVEMENT_CONCEPTS` in libs/domain; null for the movements the system writes (sales, refunds)
+  concept        String?
+  /// only an expense above the approval limit is ever not POSTED (HU-VEN-22)
+  status         CashMovementStatus @default(POSTED)
+  /// storage key of the optional receipt photo or PDF
+  receiptKey     String?            @map("receipt_key")
+  idempotencyKey String?            @map("idempotency_key")
+  refType        String?            @map("ref_type")
+  refId          String?            @map("ref_id") @db.Uuid
+  userId         String             @map("user_id") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company   @relation(fields: [companyId], references: [id])
+  shift   CashShift @relation(fields: [shiftId], references: [id])
+
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, shiftId, createdAt])
+  @@index([companyId, shiftId, status])
+  @@map("cash_movements")
+}
+
+/// Closing count of a shift by denomination.
+model CashCount {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  companyId    String  @map("company_id") @db.Uuid
+  shiftId      String  @map("shift_id") @db.Uuid
+  denomination Decimal @db.Decimal(14, 2)
+  quantity     Int
+
+  company Company   @relation(fields: [companyId], references: [id])
+  shift   CashShift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@unique([shiftId, denomination])
+  @@index([companyId])
+  @@map("cash_counts")
+}
+
+/// What the system says and what the cashier declared for each payment method of a closed shift (HU-VEN-23). Cash is declared
+/// through the count; QR, card and transfer are typed. The migration adds CHECK `declared_amount >= 0`.
+model CashShiftMethodTotal {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  companyId        String        @map("company_id") @db.Uuid
+  shiftId          String        @map("shift_id") @db.Uuid
+  method           PaymentMethod
+  systemAmount     Decimal       @map("system_amount") @db.Decimal(14, 2)
+  declaredAmount   Decimal       @map("declared_amount") @db.Decimal(14, 2)
+  differenceAmount Decimal       @map("difference_amount") @db.Decimal(14, 2)
+
+  company Company   @relation(fields: [companyId], references: [id])
+  shift   CashShift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@unique([shiftId, method])
+  @@index([companyId])
+  @@map("cash_shift_method_totals")
+}
+
+/// Server-side cart before the sale exists (backs QR payments awaiting confirmation, cart recovery and held sales).
+/// Completing it creates the `Sale` in the same transaction.
+model PosCheckout {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  companyId  String            @map("company_id") @db.Uuid
+  cashierId  String            @map("cashier_id") @db.Uuid
+  shiftId    String            @map("shift_id") @db.Uuid
+  customerId String?           @map("customer_id") @db.Uuid
+  status     PosCheckoutStatus @default(OPEN)
+  holdLabel  String?           @map("hold_label")
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company  Company              @relation(fields: [companyId], references: [id])
+  shift    CashShift            @relation(fields: [shiftId], references: [id])
+  customer Customer?            @relation(fields: [customerId], references: [id])
+  items    PosCheckoutItem[]
+  payments PosCheckoutPayment[]
+  sale     Sale?
+
+  /// partial unique index `pos_checkouts_one_open_per_cashier` on (company_id, cashier_id) WHERE status = 'OPEN', raw SQL in
+  /// the migration `pos_checkout_cart` (HU-VEN-02): a cashier has a single sale in progress
+  @@index([companyId, cashierId, status])
+  @@index([companyId, shiftId])
+  @@map("pos_checkouts")
+}
+
+model PosCheckoutItem {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  companyId  String  @map("company_id") @db.Uuid
+  checkoutId String  @map("checkout_id") @db.Uuid
+  productId  String  @map("product_id") @db.Uuid
+  quantity   Int
+  unitPrice  Decimal @map("unit_price") @db.Decimal(14, 2)
+  sortOrder  Int     @default(0) @map("sort_order")
+
+  company  Company     @relation(fields: [companyId], references: [id])
+  checkout PosCheckout @relation(fields: [checkoutId], references: [id], onDelete: Cascade)
+  product  Product     @relation(fields: [productId], references: [id])
+
+  /// one line per product: adding it again raises the quantity of its line (HU-VEN-02)
+  @@unique([checkoutId, productId], map: "pos_checkout_items_checkout_product_key")
+  @@index([companyId, checkoutId])
+  @@map("pos_checkout_items")
+}
+
+/// A payment attempt of a checkout. `idempotencyKey` is unique per company, so a repeated charge or webhook finds the
+/// stored row instead of charging twice.
+model PosCheckoutPayment {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  companyId      String                @map("company_id") @db.Uuid
+  checkoutId     String                @map("checkout_id") @db.Uuid
+  method         PaymentMethod
+  amount         Decimal               @db.Decimal(14, 2)
+  idempotencyKey String                @map("idempotency_key")
+  providerRef    String?               @map("provider_ref")
+  /// cash given back (HU-VEN-07); only CASH may have it. The received amount is `amount + change`
+  change         Decimal               @default(0) @db.Decimal(14, 2)
+  status         PaymentStatus         @default(PENDING)
+  /// card: the authorization code of the terminal voucher (HU-VEN-10); required once a card payment is CONFIRMED
+  reference      String?
+  /// card payments only (HU-VEN-10): why the terminal declined; set only while the payment is DECLINED
+  declineReason  PaymentDeclineReason? @map("decline_reason")
+  /// QR payments only (HU-VEN-08): what the QR encodes, kept so a refresh can draw it again
+  qrPayload      String?               @map("qr_payload")
+  /// QR payments only: after this moment a still-pending QR is cancelled by the server (`sales.qrConfirmTimeoutSeconds`)
+  expiresAt      DateTime?             @map("expires_at") @db.Timestamptz(3)
+  /// credit payments only (HU-VEN-34)
+  dueDate        DateTime?             @map("due_date") @db.Date
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company  Company     @relation(fields: [companyId], references: [id])
+  checkout PosCheckout @relation(fields: [checkoutId], references: [id], onDelete: Cascade)
+
+  /// partial unique index `pos_checkout_payments_one_live_qr` on (checkout_id) WHERE method = 'QR' AND status IN ('PENDING', 'CONFIRMED'),
+  /// raw SQL in the migration `pos_mixed_payment` (HU-VEN-09, it replaced the HU-VEN-08 index): a checkout holds a single live QR
+  /// partial unique index `pos_checkout_payments_one_live_card` on (checkout_id) WHERE method = 'CARD' AND status IN ('PENDING', 'CONFIRMED'),
+  /// raw SQL in the migration `pos_card_payment` (HU-VEN-10): a checkout holds a single live card payment. A card and a QR never
+  /// live together; the services check that under the cart row lock
+
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, checkoutId])
+  @@map("pos_checkout_payments")
+}
+
+/// A paid sale. The customer discount is copied here at sale time, so a later change of the customer does not alter it.
+model Sale {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  companyId      String               @map("company_id") @db.Uuid
+  /// `V-000231`, row-locked counter per company (`document_sequences`)
+  number         String
+  origin         SaleOrigin           @default(POS)
+  /// null for a sale born from an order dispatch; the check `sales_pos_origin_ck` keeps both set for POS sales
+  checkoutId     String?              @unique @map("checkout_id") @db.Uuid
+  customerId     String?              @map("customer_id") @db.Uuid
+  branchId       String               @map("branch_id") @db.Uuid
+  warehouseId    String               @map("warehouse_id") @db.Uuid
+  shiftId        String?              @map("shift_id") @db.Uuid
+  status         SaleStatus           @default(COMPLETED)
+  subtotal       Decimal              @db.Decimal(14, 2)
+  discountType   CustomerDiscountType @default(NONE) @map("discount_type")
+  discountValue  Decimal              @default(0) @map("discount_value") @db.Decimal(14, 2)
+  discountAmount Decimal              @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  roundingAmount Decimal              @default(0) @map("rounding_amount") @db.Decimal(14, 2)
+  total          Decimal              @db.Decimal(14, 2)
+  createdById    String               @map("created_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company   Company       @relation(fields: [companyId], references: [id])
+  checkout  PosCheckout?  @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
+  customer  Customer?     @relation(fields: [customerId], references: [id])
+  branch    Branch        @relation(fields: [branchId], references: [id])
+  warehouse Warehouse     @relation(fields: [warehouseId], references: [id])
+  shift     CashShift?    @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  items     SaleItem[]
+  payments  SalePayment[]
+  invoice   Invoice?
+  returns   SaleReturn[]
+  dispatch  Dispatch?
+
+  @@unique([companyId, number])
+  @@index([companyId, status, createdAt(sort: Desc)])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([companyId, createdById, createdAt(sort: Desc)])
+  @@index([companyId, shiftId])
+  @@index([companyId, customerId])
+  @@map("sales")
+}
+
+model SaleItem {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
+  saleId    String  @map("sale_id") @db.Uuid
+  productId String  @map("product_id") @db.Uuid
+  quantity  Int
+  unitPrice Decimal @map("unit_price") @db.Decimal(14, 2)
+  lineTotal Decimal @map("line_total") @db.Decimal(14, 2)
+  sortOrder Int     @default(0) @map("sort_order")
+
+  company         Company          @relation(fields: [companyId], references: [id])
+  sale            Sale             @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product         Product          @relation(fields: [productId], references: [id])
+  returnItems     SaleReturnItem[]
+  creditNoteItems CreditNoteItem[]
+
+  @@index([companyId, saleId])
+  @@index([companyId, productId])
+  @@map("sale_items")
+}
+
+model SalePayment {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  companyId      String         @map("company_id") @db.Uuid
+  saleId         String         @map("sale_id") @db.Uuid
+  method         PaymentMethod
+  amount         Decimal        @db.Decimal(14, 2)
+  /// cash given back; only CASH may have it
+  change         Decimal        @default(0) @db.Decimal(14, 2)
+  reference      String?
+  providerStatus PaymentStatus? @map("provider_status")
+  /// credit payments only: the unpaid amount waits for accounts receivable until this date. A CHECK in the database
+  /// (`sale_payments_credit_due_date_check`, raw SQL) keeps it set exactly when the method is CREDIT.
+  dueDate        DateTime?      @map("due_date") @db.Date
+
+  company               Company                @relation(fields: [companyId], references: [id])
+  sale                  Sale                   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  collectionAllocations CollectionAllocation[]
+
+  @@index([companyId, saleId])
+  @@map("sale_payments")
+}
+
+/// Minimal invoice record written by a completed sale in status PENDING; the SIAT epic (HU-FAC) issues it. `number` stays
+/// null until then. The customer tax data is copied at sale time.
+model Invoice {
+  id                     String        @id @default(uuid(7)) @db.Uuid
+  companyId              String        @map("company_id") @db.Uuid
+  saleId                 String        @unique @map("sale_id") @db.Uuid
+  branchId               String        @map("branch_id") @db.Uuid
+  /// null only when the company has no SIAT point of sale yet: the first attempt then fails with `POINT_OF_SALE_MISSING`
+  pointOfSaleId          String?       @map("point_of_sale_id") @db.Uuid
+  /// taken at the first send from the `INV-<branch>-<pos>` sequence and kept on later attempts
+  number                 Int?
+  status                 InvoiceStatus @default(PENDING)
+  total                  Decimal       @db.Decimal(14, 2)
+  customerTaxName        String        @map("customer_tax_name")
+  customerDocumentType   Int           @map("customer_document_type")
+  customerDocumentNumber String        @map("customer_document_number")
+  customerComplement     String?       @map("customer_complement")
+  cuf                    String?
+  /// real emission time of the last attempt; the CUF is built from it
+  issuedAt               DateTime?     @map("issued_at") @db.Timestamptz(3)
+  siatReceptionCode      String?       @map("siat_reception_code")
+  rejectionCode          Int?          @map("rejection_code")
+  rejectionMessage       String?       @map("rejection_message")
+  lastAttemptAt          DateTime?     @map("last_attempt_at") @db.Timestamptz(3)
+  lastError              String?       @map("last_error")
+  nitVerifiedAt          DateTime?     @map("nit_verified_at") @db.Timestamptz(3)
+  nitException           Boolean       @default(false) @map("nit_exception")
+  cancellationReasonCode Int?          @map("cancellation_reason_code")
+  cancelledAt            DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  /// the legend and the SIN activity printed on the invoice, fixed at the first send so a reprint never changes (HU-FAC-25)
+  legend                 String?
+  activityCode           String?       @map("activity_code")
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company          @relation(fields: [companyId], references: [id])
+  sale        Sale             @relation(fields: [saleId], references: [id])
+  branch      Branch           @relation(fields: [branchId], references: [id])
+  pointOfSale SiatPointOfSale? @relation(fields: [pointOfSaleId], references: [id])
+  document    InvoiceDocument?
+  creditNotes CreditNote[]
+
+  @@unique([companyId, pointOfSaleId, number])
+  @@index([companyId, status])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([companyId, issuedAt])
+  @@map("invoices")
+}
+
+/// The signed XML of an issued invoice, apart from `invoices` so listing never drags it (HU-FAC-05).
+model InvoiceDocument {
+  invoiceId String   @id @map("invoice_id") @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  signedXml String   @map("signed_xml")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@map("invoice_documents")
+}
+
+/// What the simulated SIN accepted and cancelled, shared by the API and the worker (the real SIN keeps this itself). Development only.
+model SimulatedSiatRecord {
+  cuf           String    @id
+  companyId     String    @map("company_id") @db.Uuid
+  receptionCode String    @map("reception_code")
+  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("simulated_siat_records")
+}
+
+model Quote {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  companyId      String               @map("company_id") @db.Uuid
+  /// `COT-000012`
+  number         String
+  customerId     String               @map("customer_id") @db.Uuid
+  status         QuoteStatus          @default(DRAFT)
+  validUntil     DateTime             @map("valid_until") @db.Date
+  subtotal       Decimal              @db.Decimal(14, 2)
+  discountType   CustomerDiscountType @default(NONE) @map("discount_type")
+  discountValue  Decimal              @default(0) @map("discount_value") @db.Decimal(14, 2)
+  discountAmount Decimal              @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  roundingAmount Decimal              @default(0) @map("rounding_amount") @db.Decimal(14, 2)
+  total          Decimal              @db.Decimal(14, 2)
+  /// one entry per time the quote was sent (channel, date, user)
+  sendLog        Json                 @default("[]") @map("send_log")
+  createdById    String               @map("created_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company       Company       @relation(fields: [companyId], references: [id])
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  items         QuoteItem[]
+  salesOrders   SalesOrder[]
+  opportunities Opportunity[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status, createdAt(sort: Desc)])
+  @@index([companyId, customerId])
+  @@map("quotes")
+}
+
+model QuoteItem {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
+  quoteId   String  @map("quote_id") @db.Uuid
+  productId String  @map("product_id") @db.Uuid
+  quantity  Int
+  unitPrice Decimal @map("unit_price") @db.Decimal(14, 2)
+  lineTotal Decimal @map("line_total") @db.Decimal(14, 2)
+  sortOrder Int     @default(0) @map("sort_order")
+
+  company Company @relation(fields: [companyId], references: [id])
+  quote   Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([companyId, quoteId])
+  @@map("quote_items")
+}
+
+/// Reserves stock in `warehouseId` (`StockLevel.reserved`); a dispatch turns the reservation into a movement.
+model SalesOrder {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  companyId      String               @map("company_id") @db.Uuid
+  /// `PED-000012`
+  number         String
+  customerId     String               @map("customer_id") @db.Uuid
+  quoteId        String?              @map("quote_id") @db.Uuid
+  branchId       String               @map("branch_id") @db.Uuid
+  warehouseId    String               @map("warehouse_id") @db.Uuid
+  status         SalesOrderStatus     @default(OPEN)
+  subtotal       Decimal              @db.Decimal(14, 2)
+  discountType   CustomerDiscountType @default(NONE) @map("discount_type")
+  discountValue  Decimal              @default(0) @map("discount_value") @db.Decimal(14, 2)
+  discountAmount Decimal              @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  roundingAmount Decimal              @default(0) @map("rounding_amount") @db.Decimal(14, 2)
+  total          Decimal              @db.Decimal(14, 2)
+  cancelledAt    DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  createdById    String               @map("created_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company          @relation(fields: [companyId], references: [id])
+  customer   Customer         @relation(fields: [customerId], references: [id])
+  quote      Quote?           @relation(fields: [quoteId], references: [id])
+  branch     Branch           @relation(fields: [branchId], references: [id])
+  warehouse  Warehouse        @relation(fields: [warehouseId], references: [id])
+  items      SalesOrderItem[]
+  dispatches Dispatch[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status, createdAt(sort: Desc)])
+  @@index([companyId, customerId])
+  @@index([companyId, quoteId])
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id                 String  @id @default(uuid(7)) @db.Uuid
+  companyId          String  @map("company_id") @db.Uuid
+  orderId            String  @map("order_id") @db.Uuid
+  productId          String  @map("product_id") @db.Uuid
+  quantity           Int
+  unitPrice          Decimal @map("unit_price") @db.Decimal(14, 2)
+  lineTotal          Decimal @map("line_total") @db.Decimal(14, 2)
+  sortOrder          Int     @default(0) @map("sort_order")
+  reservedQuantity   Int     @default(0) @map("reserved_quantity")
+  dispatchedQuantity Int     @default(0) @map("dispatched_quantity")
+
+  company       Company        @relation(fields: [companyId], references: [id])
+  order         SalesOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product       Product        @relation(fields: [productId], references: [id])
+  dispatchItems DispatchItem[]
+
+  @@index([companyId, orderId])
+  @@index([companyId, productId])
+  @@map("sales_order_items")
+}
+
+model Dispatch {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  orderId        String   @map("order_id") @db.Uuid
+  /// `DSP-000012`
+  number         String
+  /// the sale that invoiced this dispatch, once it is invoiced
+  saleId         String?  @unique @map("sale_id") @db.Uuid
+  /// the `Idempotency-Key` of the request, so a repeated request returns this dispatch instead of making another
+  idempotencyKey String?  @map("idempotency_key")
+  createdById    String   @map("created_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company        @relation(fields: [companyId], references: [id])
+  order   SalesOrder     @relation(fields: [orderId], references: [id])
+  sale    Sale?          @relation(fields: [saleId], references: [id])
+  items   DispatchItem[]
+
+  @@unique([companyId, number])
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, orderId])
+  @@map("dispatches")
+}
+
+model DispatchItem {
+  id          String @id @default(uuid(7)) @db.Uuid
+  companyId   String @map("company_id") @db.Uuid
+  dispatchId  String @map("dispatch_id") @db.Uuid
+  orderItemId String @map("order_item_id") @db.Uuid
+  quantity    Int
+
+  company   Company        @relation(fields: [companyId], references: [id])
+  dispatch  Dispatch       @relation(fields: [dispatchId], references: [id], onDelete: Cascade)
+  orderItem SalesOrderItem @relation(fields: [orderItemId], references: [id])
+
+  @@index([companyId, dispatchId])
+  @@index([companyId, orderItemId])
+  @@map("dispatch_items")
+}
+
+/// A return of part of a sale (HU-VEN-21). Under the approval limit it is born `APPROVED` and does everything at once; above it
+/// it waits as `PENDING_APPROVAL` with an `ApprovalRequest` of type RETURN. The migration adds the CHECKs `total >= 0`.
+model SaleReturn {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  companyId       String           @map("company_id") @db.Uuid
+  saleId          String           @map("sale_id") @db.Uuid
+  /// `DEV-000012`
+  number          String
+  status          SaleReturnStatus @default(APPROVED)
+  /// a `RETURN_REASONS` code
+  reason          String
+  comment         String?
+  refundMethod    RefundMethod     @map("refund_method")
+  /// the transfer reference, required for TRANSFER
+  refundReference String?          @map("refund_reference")
+  total           Decimal          @db.Decimal(14, 2)
+  /// the register of the requesting cashier: a cash refund approved later leaves from its open shift
+  registerId      String?          @map("register_id") @db.Uuid
+  /// the shift that paid the cash refund
+  shiftId         String?          @map("shift_id") @db.Uuid
+  idempotencyKey  String?          @map("idempotency_key")
+  createdById     String           @map("created_by_id") @db.Uuid
+  approvedAt      DateTime?        @map("approved_at") @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company    Company          @relation(fields: [companyId], references: [id])
+  sale       Sale             @relation(fields: [saleId], references: [id])
+  items      SaleReturnItem[]
+  creditNote CreditNote?
+
+  @@unique([companyId, number])
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, saleId])
+  @@index([companyId, status, createdAt(sort: Desc)])
+  @@map("sale_returns")
+}
+
+/// The migration adds the CHECKs `quantity > 0` and `refund_amount >= 0`.
+model SaleReturnItem {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  companyId    String              @map("company_id") @db.Uuid
+  returnId     String              @map("return_id") @db.Uuid
+  saleItemId   String              @map("sale_item_id") @db.Uuid
+  quantity     Int
+  condition    ReturnItemCondition
+  /// what the customer gets back for these pieces
+  refundAmount Decimal             @map("refund_amount") @db.Decimal(14, 2)
+
+  company  Company    @relation(fields: [companyId], references: [id])
+  return   SaleReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  saleItem SaleItem   @relation(fields: [saleItemId], references: [id])
+
+  @@index([companyId, returnId])
+  @@index([companyId, saleItemId])
+  @@map("sale_return_items")
+}
+
+/// Credit and debit note of an invoice (HU-FAC-11, HU-FAC-12). An approved return writes one in `PENDING`; a price-adjustment note
+/// (`invoicing.allowPriceAdjustmentNotes`) has no return. `number` is taken at the first send from the `NC-<branch>-<pos>`
+/// sequence. The status uses the invoice enum, restricted by `creditNoteMachine` to PENDING, SENDING, VALID, REJECTED, CANCELLED.
+model CreditNote {
+  id                     String        @id @default(uuid(7)) @db.Uuid
+  companyId              String        @map("company_id") @db.Uuid
+  /// null for a price-adjustment note
+  returnId               String?       @unique @map("return_id") @db.Uuid
+  invoiceId              String        @map("invoice_id") @db.Uuid
+  branchId               String        @map("branch_id") @db.Uuid
+  /// null only when the invoice has none: the first send then fails with `POINT_OF_SALE_MISSING`
+  pointOfSaleId          String?       @map("point_of_sale_id") @db.Uuid
+  number                 Int?
+  status                 InvoiceStatus @default(PENDING)
+  total                  Decimal       @db.Decimal(14, 2)
+  /// the fiscal debit this note takes back: 13 % of `total`
+  vatAdjusted            Decimal       @map("vat_adjusted") @db.Decimal(14, 2)
+  /// a `SIAT_CREDIT_NOTE_REASONS` code
+  reasonCode             Int           @map("reason_code")
+  customerTaxName        String        @map("customer_tax_name")
+  customerDocumentType   Int           @map("customer_document_type")
+  customerDocumentNumber String        @map("customer_document_number")
+  cuf                    String?
+  issuedAt               DateTime?     @map("issued_at") @db.Timestamptz(3)
+  siatReceptionCode      String?       @map("siat_reception_code")
+  rejectionCode          Int?          @map("rejection_code")
+  rejectionMessage       String?       @map("rejection_message")
+  lastAttemptAt          DateTime?     @map("last_attempt_at") @db.Timestamptz(3)
+  lastError              String?       @map("last_error")
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company             @relation(fields: [companyId], references: [id])
+  return      SaleReturn?         @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  invoice     Invoice             @relation(fields: [invoiceId], references: [id])
+  branch      Branch              @relation(fields: [branchId], references: [id])
+  pointOfSale SiatPointOfSale?    @relation(fields: [pointOfSaleId], references: [id])
+  items       CreditNoteItem[]
+  document    CreditNoteDocument?
+
+  @@unique([companyId, pointOfSaleId, number])
+  @@index([companyId, status])
+  @@index([companyId, invoiceId])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([companyId, issuedAt])
+  @@map("credit_notes")
+}
+
+/// What a credit note takes back of one invoiced line. A price adjustment credits money and no pieces (`quantity` 0). The
+/// migration adds the CHECKs `quantity >= 0` and `amount > 0`.
+model CreditNoteItem {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  companyId    String  @map("company_id") @db.Uuid
+  creditNoteId String  @map("credit_note_id") @db.Uuid
+  saleItemId   String  @map("sale_item_id") @db.Uuid
+  description  String
+  quantity     Int
+  unitPrice    Decimal @map("unit_price") @db.Decimal(14, 2)
+  amount       Decimal @db.Decimal(14, 2)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  creditNote CreditNote @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  saleItem   SaleItem   @relation(fields: [saleItemId], references: [id])
+
+  @@index([companyId, creditNoteId])
+  @@index([companyId, saleItemId])
+  @@map("credit_note_items")
+}
+
+/// The XML of an issued credit note, apart from `credit_notes` so listing never drags it.
+model CreditNoteDocument {
+  creditNoteId String   @id @map("credit_note_id") @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  signedXml    String   @map("signed_xml")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  creditNote CreditNote @relation(fields: [creditNoteId], references: [id])
+
+  @@map("credit_note_documents")
+}
+
+enum PurchaseBookStatus {
+  VALID
+  /// the SIN does not know the supplier's NIT: the entry is listed but adds no tax credit until it is verified
+  OBSERVED
+}
+
+/// One purchase invoice of the VAT purchases book (HU-FAC-19). Seeded with demo data until the purchasing module writes it:
+/// this table is the contract that module must fill. The migration adds the CHECKs `total >= 0` and `vat_credit >= 0`.
+model PurchaseBookEntry {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  companyId         String             @map("company_id") @db.Uuid
+  /// `YYYY-MM`, the La Paz month of `date`
+  period            String
+  date              DateTime           @db.Date
+  supplierNit       String             @map("supplier_nit")
+  supplierName      String             @map("supplier_name")
+  authorizationCode String             @map("authorization_code")
+  invoiceNumber     String             @map("invoice_number")
+  total             Decimal            @db.Decimal(14, 2)
+  vatCredit         Decimal            @map("vat_credit") @db.Decimal(14, 2)
+  status            PurchaseBookStatus @default(VALID)
+  observation       String?
+  nitVerifiedAt     DateTime?          @map("nit_verified_at") @db.Timestamptz(3)
+  /// where the entry came from: `SEED` for the demo rows, `PURCHASE_INVOICE` when a purchase invoice wrote it (HU-COM-05)
+  source            String
+  /// the purchase invoice that wrote this entry; null for a seed row
+  purchaseInvoiceId String?            @unique @map("purchase_invoice_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company         Company          @relation(fields: [companyId], references: [id])
+  purchaseInvoice PurchaseInvoice? @relation(fields: [purchaseInvoiceId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, period])
+  @@map("purchase_book_entries")
+}
+
+/// State of a VAT period (HU-FAC-21). A month without a row is OPEN.
+enum VatPeriodStatus {
+  OPEN
+  CLOSED
+  FILED
+}
+
+/// One La Paz month of the VAT books (HU-FAC-21). Closing freezes its books and its cancellations and keeps a snapshot of the totals.
+/// The migration adds CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$').
+model VatPeriod {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  companyId      String          @map("company_id") @db.Uuid
+  /// `YYYY-MM`
+  period         String
+  status         VatPeriodStatus @default(OPEN)
+  closedAt       DateTime?       @map("closed_at") @db.Timestamptz(3)
+  closedById     String?         @map("closed_by_id") @db.Uuid
+  filedAt        DateTime?       @map("filed_at") @db.Timestamptz(3)
+  filedById      String?         @map("filed_by_id") @db.Uuid
+  reopenedAt     DateTime?       @map("reopened_at") @db.Timestamptz(3)
+  reopenedById   String?         @map("reopened_by_id") @db.Uuid
+  reopenReason   String?         @map("reopen_reason")
+  /// snapshot taken at the close; null while the period is open
+  salesTotal     Decimal?        @map("sales_total") @db.Decimal(14, 2)
+  fiscalDebit    Decimal?        @map("fiscal_debit") @db.Decimal(14, 2)
+  purchasesTotal Decimal?        @map("purchases_total") @db.Decimal(14, 2)
+  vatCredit      Decimal?        @map("vat_credit") @db.Decimal(14, 2)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, period])
+  @@map("vat_periods")
+}
+
+/// The SIN parametric tables the ERP syncs (HU-FAC-25).
+enum SiatCatalog {
+  ACTIVITY
+  LEGEND
+  PRODUCT_SERVICE
+  UNIT_OF_MEASURE
+  CANCELLATION_REASON
+  CREDIT_NOTE_REASON
+  POINT_OF_SALE_TYPE
+}
+
+/// A row of a SIN catalogue. A sync replaces the rows; one that disappeared from the SIN stays as inactive. `activityCode` is "" when the
+/// row does not belong to an activity (a legend or a product does).
+model SiatCatalogEntry {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  companyId    String      @map("company_id") @db.Uuid
+  catalog      SiatCatalog
+  code         String
+  description  String
+  activityCode String      @default("") @map("activity_code")
+  active       Boolean     @default(true)
+  syncedAt     DateTime    @map("synced_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, catalog, activityCode, code])
+  @@index([companyId, catalog])
+  @@map("siat_catalog_entries")
+}
+
+/// When each catalogue was last synced.
+model SiatCatalogSync {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  companyId  String      @map("company_id") @db.Uuid
+  catalog    SiatCatalog
+  syncedAt   DateTime    @map("synced_at") @db.Timestamptz(3)
+  entryCount Int         @map("entry_count")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, catalog])
+  @@map("siat_catalog_syncs")
+}
+
+/// Where a price change came from: the Precios screen, the inventory product form, the Excel import or a bulk update (HU-VEN-27).
+enum PriceChangeSource {
+  MANUAL
+  PRODUCT_FORM
+  IMPORT
+  BULK
+}
+
+/// Append-only audit of single and bulk price edits (`batchId` groups a bulk update). The migration adds CHECKs
+/// `new_price >= 0` and `old_price <> new_price`.
+model PriceChange {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  companyId String            @map("company_id") @db.Uuid
+  productId String            @map("product_id") @db.Uuid
+  oldPrice  Decimal           @map("old_price") @db.Decimal(14, 2)
+  newPrice  Decimal           @map("new_price") @db.Decimal(14, 2)
+  userId    String            @map("user_id") @db.Uuid
+  batchId   String?           @map("batch_id") @db.Uuid
+  source    PriceChangeSource @default(MANUAL)
+  /// the optional "Motivo" of a manual edit
+  reason    String?
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([companyId, productId, createdAt(sort: Desc)])
+  @@index([companyId, batchId])
+  @@map("price_changes")
+}
+
+/// Generic approval inbox entry: the cancellation of a sale, a cash difference or a return. `subjectId` points at the
+/// sale, shift or return, depending on `type`. A partial unique index (see the HU-VEN-14 migration) allows one PENDING
+/// request per subject and type.
+model ApprovalRequest {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  companyId        String         @map("company_id") @db.Uuid
+  type             ApprovalType
+  subjectId        String         @map("subject_id") @db.Uuid
+  status           ApprovalStatus @default(PENDING)
+  requestedById    String         @map("requested_by_id") @db.Uuid
+  /// a reason code (`CANCELLATION_REASONS` for a cancellation)
+  reason           String?
+  /// what the requester wrote when asking
+  requesterComment String?        @map("requester_comment")
+  /// set when the request is decided or withdrawn
+  decidedById      String?        @map("decided_by_id") @db.Uuid
+  decidedAt        DateTime?      @map("decided_at") @db.Timestamptz(3)
+  /// the decider's reply (HU-VEN-15)
+  comment          String?
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, status, type])
+  @@index([companyId, type, subjectId])
+  @@map("approval_requests")
+}
+
+/// Row-locked counter behind the document numbers (`V-`, `COT-`, `PED-`, `DSP-`, `DEV-`): see `nextDocumentNumber`. One row per
+/// company, document type (`key`) and branch; `branchId` null is the company-wide series (quotes, suppliers, CRM…) and the fallback of
+/// documents with no branch. Uniqueness is two partial indexes in the migration (one for null, one for set branch).
+model DocumentSequence {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
+  key       String
+  branchId  String? @map("branch_id") @db.Uuid
+  last      BigInt  @default(0)
+  /// printed prefix and least digits chosen in Settings → Numeración (HU-CFG-04); null: the series default
+  prefix    String?
+  padding   Int?
+
+  company Company @relation(fields: [companyId], references: [id])
+  branch  Branch? @relation(fields: [branchId], references: [id])
+
+  @@index([companyId, key, branchId])
+  @@map("document_sequences")
+}
+
 // ── Cross-cutting ───────────────────────────────────────────────────────────
 
 /// Audit log: who did what, on which entity, before and after.
@@ -856,7 +2087,7 @@ model AuditLog {
 model OutboxEvent {
   id             BigInt    @id @default(autoincrement())
   companyId      String?   @map("company_id") @db.Uuid
-  type           String // sale.confirmed, invoice.issue, auth.password-reset…
+  type           String // sale.completed, invoice.issue, auth.password-reset…
   payload        Json
   /// key to deduplicate consumers (e.g. invoice:<id>:issue)
   idempotencyKey String?   @unique @map("idempotency_key")
@@ -870,4 +2101,1155 @@ model OutboxEvent {
 
   @@index([processedAt, availableAt])
   @@map("outbox_events")
+}
+
+// ── Purchasing (HU-COM) ─────────────────────────────────────────────────────
+
+enum Currency {
+  BOB
+  USD
+}
+
+enum SupplierOrigin {
+  DOMESTIC
+  FOREIGN
+}
+
+/// A foreign supplier has no NIT; a domestic one is `VERIFIED` when the SIN knows it and `OBSERVED` when it does not (or the SIAT was down).
+enum SupplierNitStatus {
+  VERIFIED
+  OBSERVED
+  NOT_APPLICABLE
+}
+
+enum SupplierDocumentKind {
+  CONTRACT
+  OTHER
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SENT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  INVOICED
+  IN_IMPORT
+  REJECTED
+  CANCELLED
+}
+
+enum PurchaseOrderSendVia {
+  EMAIL
+  PRINT
+  BOTH
+}
+
+model Supplier {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  companyId       String            @map("company_id") @db.Uuid
+  /// `PR-001`
+  code            String
+  name            String
+  origin          SupplierOrigin
+  /// null for a foreign supplier ("Sin NIT (exterior)"); Postgres allows several nulls in the unique index
+  nit             String?
+  nitStatus       SupplierNitStatus @map("nit_status")
+  nitVerifiedAt   DateTime?         @map("nit_verified_at") @db.Timestamptz(3)
+  nitVerifiedById String?           @map("nit_verified_by_id") @db.Uuid
+  countryId       String?           @map("country_id") @db.Uuid
+  currency        Currency
+  paymentTermDays Int               @map("payment_term_days")
+  /// "50 % anticipo" of a foreign supplier
+  advancePercent  Decimal?          @map("advance_percent") @db.Decimal(5, 2)
+  address         String?
+  phone           String?
+  email           String?
+  contactName     String?           @map("contact_name")
+  categories      String[]
+  notes           String?
+  status          RecordStatus      @default(ACTIVE)
+  createdById     String            @map("created_by_id") @db.Uuid
+  updatedById     String?           @map("updated_by_id") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company          Company            @relation(fields: [companyId], references: [id])
+  country          Country?           @relation(fields: [countryId], references: [id])
+  documents        SupplierDocument[]
+  orders           PurchaseOrder[]
+  purchaseInvoices PurchaseInvoice[]
+  supplierPayments SupplierPayment[]
+  importFiles      ImportFile[]
+
+  @@unique([companyId, code])
+  @@unique([companyId, nit])
+  @@index([companyId, status])
+  @@map("suppliers")
+}
+
+model SupplierDocument {
+  id           String               @id @default(uuid(7)) @db.Uuid
+  companyId    String               @map("company_id") @db.Uuid
+  supplierId   String               @map("supplier_id") @db.Uuid
+  kind         SupplierDocumentKind
+  name         String
+  /// storage key of the file (`<company>/supplier-document/<code>_v1.pdf`)
+  fileKey      String               @map("file_key")
+  sizeBytes    Int                  @map("size_bytes")
+  uploadedById String               @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, supplierId])
+  @@map("supplier_documents")
+}
+
+model PurchaseOrder {
+  id              String                @id @default(uuid(7)) @db.Uuid
+  companyId       String                @map("company_id") @db.Uuid
+  /// `OC-0034`, assigned when the draft is saved
+  number          String
+  supplierId      String                @map("supplier_id") @db.Uuid
+  /// receiving branch and its main warehouse
+  branchId        String                @map("branch_id") @db.Uuid
+  warehouseId     String                @map("warehouse_id") @db.Uuid
+  currency        Currency
+  /// the day's rate when the order was saved; `1` for Bs
+  exchangeRate    Decimal               @map("exchange_rate") @db.Decimal(14, 4)
+  paymentTermDays Int                   @map("payment_term_days")
+  advancePercent  Decimal?              @map("advance_percent") @db.Decimal(5, 2)
+  expectedAt      DateTime              @map("expected_at") @db.Date
+  notes           String?
+  status          PurchaseOrderStatus   @default(DRAFT)
+  total           Decimal               @db.Decimal(14, 2)
+  submittedAt     DateTime?             @map("submitted_at") @db.Timestamptz(3)
+  approvedAt      DateTime?             @map("approved_at") @db.Timestamptz(3)
+  rejectedAt      DateTime?             @map("rejected_at") @db.Timestamptz(3)
+  sentAt          DateTime?             @map("sent_at") @db.Timestamptz(3)
+  /// how it was sent to the supplier (CO-08) and the e-mail it went to
+  sendVia         PurchaseOrderSendVia? @map("send_via")
+  sentToEmail     String?               @map("sent_to_email")
+  receivedAt      DateTime?             @map("received_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?             @map("cancelled_at") @db.Timestamptz(3)
+  createdById     String                @map("created_by_id") @db.Uuid
+  updatedById     String?               @map("updated_by_id") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company          Company             @relation(fields: [companyId], references: [id])
+  supplier         Supplier            @relation(fields: [supplierId], references: [id])
+  branch           Branch              @relation(fields: [branchId], references: [id])
+  warehouse        Warehouse           @relation(fields: [warehouseId], references: [id])
+  items            PurchaseOrderItem[]
+  goodsReceipts    GoodsReceipt[]
+  purchaseInvoices PurchaseInvoice[]
+  importFile       ImportFile?
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  companyId        String  @map("company_id") @db.Uuid
+  purchaseOrderId  String  @map("purchase_order_id") @db.Uuid
+  productId        String  @map("product_id") @db.Uuid
+  position         Int
+  quantity         Int
+  unitCost         Decimal @map("unit_cost") @db.Decimal(14, 4)
+  subtotal         Decimal @db.Decimal(14, 2)
+  receivedQuantity Int     @default(0) @map("received_quantity")
+
+  company         Company            @relation(fields: [companyId], references: [id])
+  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product         Product            @relation(fields: [productId], references: [id])
+  receiptItems    GoodsReceiptItem[]
+  importFileItems ImportFileItem[]
+
+  @@index([companyId, purchaseOrderId])
+  @@map("purchase_order_items")
+}
+
+enum GoodsReceiptStatus {
+  PARTIAL
+  CONFIRMED
+}
+
+/// What arrived against a sent purchase order (HU-COM-03, 13, 14). Confirmed in one shot: it is created already `PARTIAL` or `CONFIRMED`.
+model GoodsReceipt {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  companyId       String             @map("company_id") @db.Uuid
+  /// `RC-0012`
+  number          String
+  purchaseOrderId String             @map("purchase_order_id") @db.Uuid
+  /// the import file this receipt belongs to (an order to a foreign supplier)
+  importFileId    String?            @map("import_file_id") @db.Uuid
+  /// the branch and warehouse of the order: the client cannot choose them
+  branchId        String             @map("branch_id") @db.Uuid
+  warehouseId     String             @map("warehouse_id") @db.Uuid
+  currency        Currency
+  exchangeRate    Decimal            @map("exchange_rate") @db.Decimal(14, 4)
+  /// value received, in the currency of the order
+  total           Decimal            @db.Decimal(14, 2)
+  status          GoodsReceiptStatus
+  notes           String?
+  confirmedAt     DateTime           @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById   String             @map("confirmed_by_id") @db.Uuid
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company          Company            @relation(fields: [companyId], references: [id])
+  purchaseOrder    PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  importFile       ImportFile?        @relation(fields: [importFileId], references: [id])
+  branch           Branch             @relation(fields: [branchId], references: [id])
+  warehouse        Warehouse          @relation(fields: [warehouseId], references: [id])
+  items            GoodsReceiptItem[]
+  adjustment       StockAdjustment?
+  purchaseInvoices PurchaseInvoice[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, purchaseOrderId])
+  @@map("goods_receipts")
+}
+
+enum PurchaseInvoiceStatus {
+  DRAFT
+  REGISTERED
+  /// the NIT of the supplier is observed: the invoice is kept but its tax credit is 0 until the NIT is fixed (HU-COM-19)
+  OBSERVED
+  VOIDED
+}
+
+/// The invoice a supplier issued for what was bought (HU-COM-05, 18, 19). A registered one writes the purchases VAT book (`PurchaseBookEntry`) and opens
+/// a payable that is due `paymentTermDays` after `date`. The migration adds CHECK (total > 0).
+model PurchaseInvoice {
+  id                String                @id @default(uuid(7)) @db.Uuid
+  companyId         String                @map("company_id") @db.Uuid
+  supplierId        String                @map("supplier_id") @db.Uuid
+  invoiceNumber     String                @map("invoice_number")
+  /// empty for a foreign supplier
+  authorizationCode String                @default("") @map("authorization_code")
+  /// La Paz calendar day of the invoice
+  date              DateTime              @db.Date
+  purchaseOrderId   String?               @map("purchase_order_id") @db.Uuid
+  goodsReceiptId    String?               @map("goods_receipt_id") @db.Uuid
+  currency          Currency
+  /// Bs per unit of the currency when it was registered; 1 for Bs
+  exchangeRate      Decimal               @map("exchange_rate") @db.Decimal(14, 4)
+  total             Decimal               @db.Decimal(14, 2)
+  /// "con crédito fiscal" as the user asked for it
+  withVatCredit     Boolean               @map("with_vat_credit")
+  /// the credit that counts now, in the currency of the invoice: 0 without credit and while the NIT is observed
+  vatCredit         Decimal               @map("vat_credit") @db.Decimal(14, 2)
+  status            PurchaseInvoiceStatus @default(DRAFT)
+  dueDate           DateTime              @map("due_date") @db.Date
+  paymentTermDays   Int                   @map("payment_term_days")
+  notes             String?
+  registeredAt      DateTime?             @map("registered_at") @db.Timestamptz(3)
+  createdById       String                @map("created_by_id") @db.Uuid
+  updatedById       String?               @map("updated_by_id") @db.Uuid
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company                    Company                     @relation(fields: [companyId], references: [id])
+  supplier                   Supplier                    @relation(fields: [supplierId], references: [id])
+  purchaseOrder              PurchaseOrder?              @relation(fields: [purchaseOrderId], references: [id])
+  goodsReceipt               GoodsReceipt?               @relation(fields: [goodsReceiptId], references: [id])
+  bookEntry                  PurchaseBookEntry?
+  supplierPaymentAllocations SupplierPaymentAllocation[]
+
+  @@unique([companyId, supplierId, invoiceNumber, authorizationCode])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@index([companyId, date])
+  @@map("purchase_invoices")
+}
+
+enum SupplierPaymentStatus {
+  /// agreed but not paid: it lowers no balance until it is paid
+  SCHEDULED
+  PAID
+  CANCELLED
+}
+
+enum SupplierPaymentMethod {
+  TRANSFER
+  CHEQUE
+}
+
+/// A bank account the company pays suppliers from (HU-COM-06). Managed in Settings later; seeded for the demo.
+model PaymentAccount {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  companyId     String       @map("company_id") @db.Uuid
+  name          String
+  bankName      String       @map("bank_name")
+  accountNumber String       @map("account_number")
+  currency      Currency
+  status        RecordStatus @default(ACTIVE)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company            Company             @relation(fields: [companyId], references: [id])
+  payments           SupplierPayment[]
+  collectionTenders  CollectionTender[]
+  storeCreditRefunds StoreCreditRefund[]
+
+  @@index([companyId, status])
+  @@map("payment_accounts")
+}
+
+/// A payment to a supplier (HU-COM-06): `PG-0009`, in the currency of the documents it pays, applied to one or several invoices.
+/// The migration adds CHECK (total > 0).
+model SupplierPayment {
+  id               String                @id @default(uuid(7)) @db.Uuid
+  companyId        String                @map("company_id") @db.Uuid
+  number           String
+  supplierId       String                @map("supplier_id") @db.Uuid
+  /// La Paz calendar day of the payment
+  date             DateTime              @db.Date
+  currency         Currency
+  exchangeRate     Decimal               @map("exchange_rate") @db.Decimal(14, 4)
+  paymentAccountId String                @map("payment_account_id") @db.Uuid
+  method           SupplierPaymentMethod
+  reference        String?
+  total            Decimal               @db.Decimal(14, 2)
+  status           SupplierPaymentStatus
+  paidAt           DateTime?             @map("paid_at") @db.Timestamptz(3)
+  paidById         String?               @map("paid_by_id") @db.Uuid
+  cancelledAt      DateTime?             @map("cancelled_at") @db.Timestamptz(3)
+  createdById      String                @map("created_by_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company        Company                     @relation(fields: [companyId], references: [id])
+  supplier       Supplier                    @relation(fields: [supplierId], references: [id])
+  paymentAccount PaymentAccount              @relation(fields: [paymentAccountId], references: [id])
+  allocations    SupplierPaymentAllocation[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@map("supplier_payments")
+}
+
+/// How much of a payment goes to each invoice (decision #59). The migration adds CHECK (amount > 0).
+model SupplierPaymentAllocation {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
+  paymentId String  @map("payment_id") @db.Uuid
+  invoiceId String  @map("invoice_id") @db.Uuid
+  amount    Decimal @db.Decimal(14, 2)
+
+  company Company         @relation(fields: [companyId], references: [id])
+  payment SupplierPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice PurchaseInvoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([companyId, invoiceId])
+  @@index([paymentId])
+  @@map("supplier_payment_allocations")
+}
+
+enum ImportFileStatus {
+  ORDERED
+  SHIPPED
+  IN_CUSTOMS
+  RECEIVED
+  CLOSED
+  CANCELLED
+}
+
+enum ImportCostType {
+  FOB
+  FREIGHT
+  INSURANCE
+  DUTY
+  CUSTOMS_AGENT
+  LOCAL
+}
+
+enum ApportionmentBasis {
+  FOB_VALUE
+  WEIGHT
+  QUANTITY
+}
+
+enum ApportionmentScope {
+  ALL_PRODUCTS
+  RECEIVED_ONLY
+}
+
+enum CostDecision {
+  /// revalue the weighted average cost of the products
+  UPDATE
+  /// keep the current cost
+  KEEP
+}
+
+/// The file of an order to a foreign supplier (HU-COM-15 to 17): `IMP-007`. Opened when the order is sent. Stock enters through the goods
+/// receipts of the order; confirming the file only revalues cost and closes it for good.
+model ImportFile {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  companyId       String              @map("company_id") @db.Uuid
+  number          String
+  purchaseOrderId String              @unique @map("purchase_order_id") @db.Uuid
+  supplierId      String              @map("supplier_id") @db.Uuid
+  currency        Currency
+  /// Bs per unit of the currency of the order; starts as the rate of the order and is set again when the costs are saved
+  exchangeRate    Decimal             @map("exchange_rate") @db.Decimal(14, 4)
+  /// customs declaration; required before the costs are final
+  dui             String?
+  /// free text: there is no customs agents model
+  customsAgent    String?             @map("customs_agent")
+  status          ImportFileStatus    @default(ORDERED)
+  /// the branch CO-16 shows the stock of; set when confirmed
+  branchId        String?             @map("branch_id") @db.Uuid
+  basis           ApportionmentBasis?
+  scope           ApportionmentScope?
+  /// expenses over FOB at the confirmation (`0.239788` is 23,98 %)
+  factor          Decimal?            @db.Decimal(10, 6)
+  costDecision    CostDecision?       @map("cost_decision")
+  comment         String?
+  shippedAt       DateTime?           @map("shipped_at") @db.Timestamptz(3)
+  arrivedAt       DateTime?           @map("arrived_at") @db.Timestamptz(3)
+  receivedAt      DateTime?           @map("received_at") @db.Timestamptz(3)
+  confirmedAt     DateTime?           @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById   String?             @map("confirmed_by_id") @db.Uuid
+  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  createdById     String              @map("created_by_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company       Company          @relation(fields: [companyId], references: [id])
+  purchaseOrder PurchaseOrder    @relation(fields: [purchaseOrderId], references: [id])
+  supplier      Supplier         @relation(fields: [supplierId], references: [id])
+  branch        Branch?          @relation(fields: [branchId], references: [id])
+  items         ImportFileItem[]
+  costs         ImportCost[]
+  receipts      GoodsReceipt[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@map("import_files")
+}
+
+/// A line of the file: a snapshot of the order line when the file opens (quantity, FOB unit, weight of the product). `expensesBob` and
+/// `finalUnitCost` are filled when the file is confirmed.
+model ImportFileItem {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  importFileId  String   @map("import_file_id") @db.Uuid
+  orderItemId   String   @map("order_item_id") @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  position      Int
+  quantity      Int
+  /// unit FOB in the currency of the order
+  fobUnit       Decimal  @map("fob_unit") @db.Decimal(14, 4)
+  weightKg      Decimal? @map("weight_kg") @db.Decimal(10, 3)
+  expensesBob   Decimal? @map("expenses_bob") @db.Decimal(14, 2)
+  finalUnitCost Decimal? @map("final_unit_cost") @db.Decimal(14, 4)
+
+  company    Company           @relation(fields: [companyId], references: [id])
+  importFile ImportFile        @relation(fields: [importFileId], references: [id], onDelete: Cascade)
+  orderItem  PurchaseOrderItem @relation(fields: [orderItemId], references: [id])
+  product    Product           @relation(fields: [productId], references: [id])
+
+  @@index([companyId, importFileId])
+  @@map("import_file_items")
+}
+
+/// An expense of the file (CO-15); the FOB line is derived from the items, not stored. The migration adds CHECK (amount > 0).
+model ImportCost {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  companyId    String         @map("company_id") @db.Uuid
+  importFileId String         @map("import_file_id") @db.Uuid
+  position     Int
+  type         ImportCostType
+  concept      String
+  currency     Currency
+  amount       Decimal        @db.Decimal(14, 2)
+  /// Bs per unit of the currency; `1` for Bs
+  exchangeRate Decimal        @map("exchange_rate") @db.Decimal(14, 4)
+  amountBob    Decimal        @map("amount_bob") @db.Decimal(14, 2)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  importFile ImportFile @relation(fields: [importFileId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, importFileId])
+  @@map("import_costs")
+}
+
+model GoodsReceiptItem {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  companyId      String  @map("company_id") @db.Uuid
+  goodsReceiptId String  @map("goods_receipt_id") @db.Uuid
+  orderItemId    String  @map("order_item_id") @db.Uuid
+  productId      String  @map("product_id") @db.Uuid
+  position       Int
+  /// pieces still pending on the order line before this receipt
+  pending        Int
+  received       Int
+  /// `received − pending`
+  difference     Int
+  /// unit cost of the order, in its currency
+  unitCost       Decimal @map("unit_cost") @db.Decimal(14, 4)
+  subtotal       Decimal @db.Decimal(14, 2)
+
+  company      Company           @relation(fields: [companyId], references: [id])
+  goodsReceipt GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  orderItem    PurchaseOrderItem @relation(fields: [orderItemId], references: [id])
+  product      Product           @relation(fields: [productId], references: [id])
+
+  @@index([companyId, goodsReceiptId])
+  @@map("goods_receipt_items")
+}
+
+// -- CRM (HU-CRM-01...12) ----------------------------------------------------
+
+enum OpportunityStage {
+  PROSPECT
+  QUOTED
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum OpportunityLostReason {
+  PRICE
+  DELIVERY_TIME
+  OTHER_BRAND
+  OTHER
+}
+
+enum CrmActivityType {
+  CALL
+  VISIT
+  WHATSAPP
+  EMAIL
+}
+
+enum SegmentStatus {
+  DRAFT
+  ACTIVE
+}
+
+/// Per-company catalog of customer sectors (decision #63).
+model CustomerSector {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  companyId String       @map("company_id") @db.Uuid
+  name      String
+  position  Int          @default(0)
+  status    RecordStatus @default(ACTIVE)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company   Company    @relation(fields: [companyId], references: [id])
+  customers Customer[]
+
+  @@unique([companyId, name])
+  @@map("customer_sectors")
+}
+
+model CustomerContact {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  customerId String   @map("customer_id") @db.Uuid
+  name       String
+  role       String?
+  phone      String?
+  whatsapp   String?
+  email      String?
+  note       String?
+  /// one primary contact per customer (partial unique index `customer_contacts_one_primary`)
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company       @relation(fields: [companyId], references: [id])
+  customer   Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  activities CrmActivity[]
+
+  @@index([companyId, customerId])
+  @@map("customer_contacts")
+}
+
+model CustomerDocument {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  customerId   String   @map("customer_id") @db.Uuid
+  name         String
+  /// storage key of the file (`<company>/customer-document/<code>_v1.pdf`)
+  fileKey      String   @map("file_key")
+  sizeBytes    Int      @map("size_bytes")
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, customerId])
+  @@map("customer_documents")
+}
+
+model Opportunity {
+  id                String                 @id @default(uuid(7)) @db.Uuid
+  companyId         String                 @map("company_id") @db.Uuid
+  /// `OP-0001`
+  number            String
+  customerId        String                 @map("customer_id") @db.Uuid
+  quoteId           String?                @map("quote_id") @db.Uuid
+  amount            Decimal                @db.Decimal(14, 2)
+  expectedCloseDate DateTime               @map("expected_close_date") @db.Date
+  ownerId           String                 @map("owner_id") @db.Uuid
+  stage             OpportunityStage       @default(PROSPECT)
+  /// the open stage it had before closing: a reopened opportunity goes back to it
+  lastOpenStage     OpportunityStage       @default(PROSPECT) @map("last_open_stage")
+  lostReason        OpportunityLostReason? @map("lost_reason")
+  lostComment       String?                @map("lost_comment")
+  closedAt          DateTime?              @map("closed_at") @db.Timestamptz(3)
+  createdById       String                 @map("created_by_id") @db.Uuid
+  updatedById       String?                @map("updated_by_id") @db.Uuid
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company       @relation(fields: [companyId], references: [id])
+  customer   Customer      @relation(fields: [customerId], references: [id])
+  quote      Quote?        @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  owner      User          @relation("OpportunityOwner", fields: [ownerId], references: [id])
+  activities CrmActivity[]
+
+  @@unique([companyId, number])
+  @@index([companyId, stage])
+  @@index([companyId, ownerId])
+  @@index([companyId, customerId])
+  @@map("opportunities")
+}
+
+model CrmActivity {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  companyId          String          @map("company_id") @db.Uuid
+  type               CrmActivityType
+  customerId         String          @map("customer_id") @db.Uuid
+  contactId          String?         @map("contact_id") @db.Uuid
+  opportunityId      String?         @map("opportunity_id") @db.Uuid
+  ownerId            String          @map("owner_id") @db.Uuid
+  scheduledAt        DateTime        @map("scheduled_at") @db.Timestamptz(3)
+  completedAt        DateTime?       @map("completed_at") @db.Timestamptz(3)
+  note               String?
+  result             String?
+  /// the activity this one was scheduled from when the previous one was completed
+  previousActivityId String?         @map("previous_activity_id") @db.Uuid
+  /// set when the reminder went out, so it goes out once
+  reminderSentAt     DateTime?       @map("reminder_sent_at") @db.Timestamptz(3)
+  createdById        String          @map("created_by_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company          @relation(fields: [companyId], references: [id])
+  customer    Customer         @relation(fields: [customerId], references: [id])
+  contact     CustomerContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  opportunity Opportunity?     @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  owner       User             @relation("CrmActivityOwner", fields: [ownerId], references: [id])
+
+  @@index([companyId, ownerId, completedAt, scheduledAt])
+  @@index([companyId, customerId])
+  @@index([companyId, opportunityId])
+  @@map("crm_activities")
+}
+
+model CustomerSegment {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  companyId   String        @map("company_id") @db.Uuid
+  /// `SG-01`
+  code        String
+  name        String
+  rules       Json          @default("{}")
+  status      SegmentStatus @default(DRAFT)
+  ownerId     String        @map("owner_id") @db.Uuid
+  createdById String        @map("created_by_id") @db.Uuid
+  updatedById String?       @map("updated_by_id") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+  owner   User    @relation("SegmentOwner", fields: [ownerId], references: [id])
+
+  @@unique([companyId, code])
+  @@map("customer_segments")
+}
+
+// ── Accounting foundations (HU-CON-01, 07, 08, 09; docs/accounting/design-notes.md) ──
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum AccountNature {
+  DEBIT
+  CREDIT
+}
+
+enum CashFlowClass {
+  OPERATING
+  INVESTING
+  FINANCING
+  CASH
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum FiscalYearStatus {
+  OPEN
+  CLOSED
+}
+
+enum AccountingPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum JournalEntryType {
+  INCOME
+  EXPENSE
+  TRANSFER
+  OPENING
+  ADJUSTMENT
+  CLOSING
+}
+
+enum JournalEntryStatus {
+  DRAFT
+  POSTED
+  REVERSED
+  VOID
+}
+
+enum JournalEntryOrigin {
+  MANUAL
+  AUTOMATIC
+}
+
+enum JournalPartyType {
+  CUSTOMER
+  SUPPLIER
+  EMPLOYEE
+}
+
+/// One account of the chart (hierarchical code, up to 5 levels). `is_postable` is true only for leaves.
+model Account {
+  id                 String         @id @default(uuid(7)) @db.Uuid
+  companyId          String         @map("company_id") @db.Uuid
+  code               String
+  name               String
+  level              Int
+  parentId           String?        @map("parent_id") @db.Uuid
+  type               AccountType
+  nature             AccountNature
+  isPostable         Boolean        @default(true) @map("is_postable")
+  currency           Currency       @default(BOB)
+  requiresParty      Boolean        @default(false) @map("requires_party")
+  requiresCostCenter Boolean        @default(false) @map("requires_cost_center")
+  cashFlowClass      CashFlowClass? @map("cash_flow_class")
+  status             AccountStatus  @default(ACTIVE)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company  Company          @relation(fields: [companyId], references: [id])
+  parent   Account?         @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Account[]        @relation("AccountTree")
+  mappings AccountMapping[]
+  lines    JournalLine[]
+
+  @@unique([companyId, code])
+  @@index([companyId, parentId])
+  @@map("accounts")
+}
+
+/// A fiscal year, named after the calendar year in which it ends. Its 12 periods are created with it.
+model FiscalYear {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  companyId  String           @map("company_id") @db.Uuid
+  year       Int
+  startDate  DateTime         @map("start_date") @db.Date
+  endDate    DateTime         @map("end_date") @db.Date
+  status     FiscalYearStatus @default(OPEN)
+  closedAt   DateTime?        @map("closed_at") @db.Timestamptz(3)
+  closedById String?          @map("closed_by_id") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company            @relation(fields: [companyId], references: [id])
+  periods AccountingPeriod[]
+  entries JournalEntry[]
+
+  @@unique([companyId, year])
+  @@map("fiscal_years")
+}
+
+model AccountingPeriod {
+  id           String                 @id @default(uuid(7)) @db.Uuid
+  companyId    String                 @map("company_id") @db.Uuid
+  fiscalYearId String                 @map("fiscal_year_id") @db.Uuid
+  /// `YYYY-MM`
+  period       String                 @db.Char(7)
+  startDate    DateTime               @map("start_date") @db.Date
+  endDate      DateTime               @map("end_date") @db.Date
+  status       AccountingPeriodStatus @default(OPEN)
+  closedAt     DateTime?              @map("closed_at") @db.Timestamptz(3)
+  closedById   String?                @map("closed_by_id") @db.Uuid
+  reopenedAt   DateTime?              @map("reopened_at") @db.Timestamptz(3)
+  reopenedById String?                @map("reopened_by_id") @db.Uuid
+  reopenReason String?                @map("reopen_reason")
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id])
+
+  @@unique([companyId, period])
+  @@index([fiscalYearId])
+  @@map("accounting_periods")
+}
+
+/// A cost center; one per branch is created with the company (decision #68). The migration adds a partial unique index on (company_id, branch_id).
+model CostCenter {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  companyId String        @map("company_id") @db.Uuid
+  code      String
+  name      String
+  branchId  String?       @map("branch_id") @db.Uuid
+  status    AccountStatus @default(ACTIVE)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company       @relation(fields: [companyId], references: [id])
+  branch  Branch?       @relation(fields: [branchId], references: [id])
+  lines   JournalLine[]
+
+  @@unique([companyId, code])
+  @@map("cost_centers")
+}
+
+/// The account a posting role uses (`sales.revenue`, `cash.register:<id>`, `bank:<id>`...).
+model AccountMapping {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  role        String
+  accountId   String?  @map("account_id") @db.Uuid
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company  @relation(fields: [companyId], references: [id])
+  account Account? @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([companyId, role])
+  @@map("account_mappings")
+}
+
+/// Bs per unit of foreign currency on a day. The migration adds CHECK (rate > 0).
+model ExchangeRate {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  date        DateTime @db.Date
+  currency    Currency
+  rate        Decimal  @db.Decimal(14, 4)
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, currency, date])
+  @@map("exchange_rates")
+}
+
+/// A voucher. Drafts have no number and may have no fiscal year; posting assigns both. The migration adds the unique index on the source key
+/// (idempotent automatic entries), CHECK (a POSTED or REVERSED entry has number and fiscal year) and the `next_journal_number` function.
+model JournalEntry {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  companyId      String             @map("company_id") @db.Uuid
+  fiscalYearId   String?            @map("fiscal_year_id") @db.Uuid
+  number         Int?
+  type           JournalEntryType
+  date           DateTime           @db.Date
+  /// `YYYY-MM`
+  period         String             @db.Char(7)
+  gloss          String
+  status         JournalEntryStatus @default(DRAFT)
+  origin         JournalEntryOrigin @default(MANUAL)
+  /// Sum of the debits, kept for the lists.
+  total          Decimal            @default(0) @db.Decimal(14, 2)
+  sourceType     String?            @map("source_type")
+  sourceId       String?            @map("source_id") @db.Uuid
+  sourceEvent    String?            @map("source_event")
+  /// Id of the outbox event (a bigint, kept as text).
+  outboxId       String?            @map("outbox_id")
+  reversalOfId   String?            @map("reversal_of_id") @db.Uuid
+  reversalReason String?            @map("reversal_reason")
+  voidReason     String?            @map("void_reason")
+  voidedAt       DateTime?          @map("voided_at") @db.Timestamptz(3)
+  voidedById     String?            @map("voided_by_id") @db.Uuid
+  createdById    String?            @map("created_by_id") @db.Uuid
+  postedAt       DateTime?          @map("posted_at") @db.Timestamptz(3)
+  postedById     String?            @map("posted_by_id") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company             @relation(fields: [companyId], references: [id])
+  fiscalYear  FiscalYear?         @relation(fields: [fiscalYearId], references: [id])
+  reversalOf  JournalEntry?       @relation("EntryReversal", fields: [reversalOfId], references: [id])
+  reversals   JournalEntry[]      @relation("EntryReversal")
+  lines       JournalLine[]
+  attachments JournalAttachment[]
+
+  @@unique([companyId, fiscalYearId, type, number])
+  @@index([companyId, status])
+  @@index([companyId, period])
+  @@index([companyId, date])
+  @@map("journal_entries")
+}
+
+/// The migration adds CHECK ((debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)).
+model JournalLine {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  companyId     String            @map("company_id") @db.Uuid
+  entryId       String            @map("entry_id") @db.Uuid
+  lineNo        Int               @map("line_no")
+  accountId     String            @map("account_id") @db.Uuid
+  debit         Decimal           @default(0) @db.Decimal(14, 2)
+  credit        Decimal           @default(0) @db.Decimal(14, 2)
+  currency      Currency          @default(BOB)
+  foreignAmount Decimal?          @map("foreign_amount") @db.Decimal(14, 2)
+  exchangeRate  Decimal?          @map("exchange_rate") @db.Decimal(14, 4)
+  partyType     JournalPartyType? @map("party_type")
+  partyId       String?           @map("party_id") @db.Uuid
+  costCenterId  String?           @map("cost_center_id") @db.Uuid
+  gloss         String?
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company               Company                @relation(fields: [companyId], references: [id])
+  entry                 JournalEntry           @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account               Account                @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  costCenter            CostCenter?            @relation(fields: [costCenterId], references: [id])
+  collectionAllocations CollectionAllocation[]
+
+  @@unique([entryId, lineNo])
+  @@index([companyId, accountId])
+  @@index([companyId, partyType, partyId])
+  @@map("journal_lines")
+}
+
+/// Last number given per company, fiscal year and type. Only `next_journal_number` writes it, inside the posting transaction, so a number is never lost.
+model JournalSequence {
+  companyId  String           @map("company_id") @db.Uuid
+  fiscalYear Int              @map("fiscal_year")
+  type       JournalEntryType
+  lastNumber Int              @default(0) @map("last_number")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@id([companyId, fiscalYear, type])
+  @@map("journal_sequences")
+}
+
+/// A PDF or image kept with a draft voucher (HU-CON-10).
+model JournalAttachment {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  entryId      String   @map("entry_id") @db.Uuid
+  fileKey      String   @map("file_key")
+  name         String
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company      @relation(fields: [companyId], references: [id])
+  entry   JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, entryId])
+  @@map("journal_attachments")
+}
+
+enum PendingPostingStatus {
+  WAITING
+  RESOLVED
+  DISMISSED
+}
+
+/// An event that could not become an entry yet (missing mapping, closed period...): it waits here with its reason (HU-CON-02, decision #70).
+model PendingPosting {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  companyId       String               @map("company_id") @db.Uuid
+  /// Id of the outbox event (a bigint, kept as text); unique, so the same event never waits twice.
+  outboxId        String               @unique @map("outbox_id")
+  event           String
+  payload         Json
+  sourceType      String               @map("source_type")
+  sourceId        String               @map("source_id") @db.Uuid
+  /// Number of the source document, for the list.
+  sourceNumber    String?              @map("source_number")
+  sourceDate      DateTime?            @map("source_date") @db.Date
+  reasonCode      String               @map("reason_code")
+  reasonDetail    String?              @map("reason_detail")
+  status          PendingPostingStatus @default(WAITING)
+  attempts        Int                  @default(1)
+  lastAttemptAt   DateTime             @default(now()) @map("last_attempt_at") @db.Timestamptz(3)
+  resolvedEntryId String?              @map("resolved_entry_id") @db.Uuid
+  resolvedAt      DateTime?            @map("resolved_at") @db.Timestamptz(3)
+  dismissedById   String?              @map("dismissed_by_id") @db.Uuid
+  dismissedAt     DateTime?            @map("dismissed_at") @db.Timestamptz(3)
+  dismissReason   String?              @map("dismiss_reason")
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, status])
+  @@index([companyId, sourceType, sourceId])
+  @@map("pending_postings")
+}
+
+// ── Receivables (HU-CON-03, 14, 15) ──
+
+enum CollectionStatus {
+  REGISTERED
+  CANCELLED
+}
+
+/// How a customer paid a collection; `STORE_CREDIT` applies the customer's balance in favour (HU-CON-15).
+enum CollectionTenderMethod {
+  CASH
+  TRANSFER
+  DEPOSIT
+  CHEQUE
+  QR
+  STORE_CREDIT
+}
+
+enum StoreCreditRefundStatus {
+  REFUNDED
+  CANCELLED
+}
+
+enum StoreCreditRefundMethod {
+  CASH
+  TRANSFER
+  QR
+}
+
+/// A collection from a customer (HU-CON-03): `CB-0001`, applied to one or several open items. The migration adds CHECK (total > 0).
+model Collection {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  companyId     String           @map("company_id") @db.Uuid
+  number        String
+  customerId    String           @map("customer_id") @db.Uuid
+  /// La Paz calendar day of the collection
+  date          DateTime         @db.Date
+  total         Decimal          @db.Decimal(14, 2)
+  status        CollectionStatus @default(REGISTERED)
+  cancelReason  String?          @map("cancel_reason")
+  cancelledAt   DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById String?          @map("cancelled_by_id") @db.Uuid
+  /// the open cash shift of the collector when the cash went through a register
+  shiftId       String?          @map("shift_id") @db.Uuid
+  createdById   String           @map("created_by_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company                @relation(fields: [companyId], references: [id])
+  customer    Customer               @relation(fields: [customerId], references: [id])
+  shift       CashShift?             @relation(fields: [shiftId], references: [id])
+  tenders     CollectionTender[]
+  allocations CollectionAllocation[]
+
+  @@unique([companyId, number])
+  @@index([companyId, customerId, date(sort: Desc)])
+  @@index([companyId, status])
+  @@map("collections")
+}
+
+/// One way the customer paid. The migration adds CHECK (amount > 0) and CHECK (bank methods have a payment account).
+model CollectionTender {
+  id               String                 @id @default(uuid(7)) @db.Uuid
+  companyId        String                 @map("company_id") @db.Uuid
+  collectionId     String                 @map("collection_id") @db.Uuid
+  method           CollectionTenderMethod
+  amount           Decimal                @db.Decimal(14, 2)
+  paymentAccountId String?                @map("payment_account_id") @db.Uuid
+  reference        String?
+
+  company        Company         @relation(fields: [companyId], references: [id])
+  collection     Collection      @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  paymentAccount PaymentAccount? @relation(fields: [paymentAccountId], references: [id])
+
+  @@index([collectionId])
+  @@map("collection_tenders")
+}
+
+/// How much of a collection pays each open item: a credit payment of a sale or a receivable line of the opening entry (exactly one, by CHECK).
+/// The migration adds CHECK (amount > 0).
+model CollectionAllocation {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  companyId     String  @map("company_id") @db.Uuid
+  collectionId  String  @map("collection_id") @db.Uuid
+  salePaymentId String? @map("sale_payment_id") @db.Uuid
+  openingLineId String? @map("opening_line_id") @db.Uuid
+  amount        Decimal @db.Decimal(14, 2)
+
+  company     Company      @relation(fields: [companyId], references: [id])
+  collection  Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  salePayment SalePayment? @relation(fields: [salePaymentId], references: [id])
+  openingLine JournalLine? @relation(fields: [openingLineId], references: [id])
+
+  @@index([collectionId])
+  @@index([companyId, salePaymentId])
+  @@index([companyId, openingLineId])
+  @@map("collection_allocations")
+}
+
+/// Gives a customer's store credit back as money (HU-CON-15): `DS-0001`. The migration adds CHECK (amount > 0).
+model StoreCreditRefund {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  companyId        String                  @map("company_id") @db.Uuid
+  number           String
+  customerId       String                  @map("customer_id") @db.Uuid
+  date             DateTime                @db.Date
+  amount           Decimal                 @db.Decimal(14, 2)
+  method           StoreCreditRefundMethod
+  paymentAccountId String?                 @map("payment_account_id") @db.Uuid
+  reference        String?
+  shiftId          String?                 @map("shift_id") @db.Uuid
+  status           StoreCreditRefundStatus @default(REFUNDED)
+  cancelReason     String?                 @map("cancel_reason")
+  cancelledAt      DateTime?               @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById    String?                 @map("cancelled_by_id") @db.Uuid
+  createdById      String                  @map("created_by_id") @db.Uuid
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company        Company         @relation(fields: [companyId], references: [id])
+  customer       Customer        @relation(fields: [customerId], references: [id])
+  paymentAccount PaymentAccount? @relation(fields: [paymentAccountId], references: [id])
+  shift          CashShift?      @relation(fields: [shiftId], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, customerId, date(sort: Desc)])
+  @@map("store_credit_refunds")
 }

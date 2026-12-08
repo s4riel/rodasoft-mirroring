@@ -1,0 +1,89 @@
+<rs-modal
+  variant="form"
+  closeLabel="Cerrar"
+  [heading]="step() === 'upload' ? 'Importar plan de cuentas' : 'Revisa la importación'"
+  [size]="step() === 'upload' ? 'default' : 'wide'"
+  [(open)]="open"
+>
+  @if (step() === 'upload') {
+    <div class="step">
+      <p class="subtitle">Sube tu plan de cuentas en Excel. Antes de guardar nada revisarás el resultado; al confirmar, reemplaza el plan actual.</p>
+
+      <rs-file-dropzone
+        title="Arrastra tu archivo aquí"
+        formatsLabel="Formato admitido:"
+        formats="XLSX"
+        limit="Máx. 5 MB"
+        buttonLabel="Seleccionar archivo"
+        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        [invalid]="!!fileError()"
+        [disabled]="busy()"
+        (filesSelected)="onFiles($event)"
+      >
+        <rs-icon name="document" [size]="24" />
+      </rs-file-dropzone>
+
+      @if (fileError(); as message) {
+        <rs-note type="danger">{{ message }}</rs-note>
+      }
+
+      @if (file(); as selected) {
+        <rs-file-item [name]="selected.name" [detail]="fileDetail(selected)" status="done" removeLabel="Quitar archivo" (removed)="removeFile()">
+          <rs-icon name="document" [size]="20" />
+        </rs-file-item>
+      }
+
+      <button rsButton variant="ghost" class="template" type="button" data-testid="import-template" [disabled]="downloading()" (click)="downloadTemplate()">
+        <rs-icon name="export" [size]="16" /> Descargar plantilla
+      </button>
+
+      @if (submitError(); as message) {
+        <rs-note type="danger" data-testid="import-error">{{ message }}</rs-note>
+      }
+    </div>
+  } @else {
+    @if (summary(); as s) {
+      <div class="step">
+        <div class="kpis">
+          <rs-kpi-card label="Filas" [value]="'' + s.total" />
+          <rs-kpi-card label="Cuentas válidas" [value]="'' + s.valid" />
+          <rs-kpi-card label="Con error" [value]="'' + s.errors.length" />
+        </div>
+
+        @if (s.locked) {
+          <rs-note type="danger" title="El plan está bloqueado" data-testid="import-locked">Ya hay asientos contabilizados: el plan de cuentas no se puede reemplazar.</rs-note>
+        }
+
+        @if (s.errors.length > 0) {
+          <rs-doc-table size="md" tableLabel="Errores del archivo" [columns]="columns" [rows]="errorRows()" />
+          @if (hiddenErrors() > 0) {
+            <p class="subtitle">Y {{ hiddenErrors() }} errores más. Corrige el archivo y vuelve a revisarlo.</p>
+          }
+          <rs-note type="danger" title="El archivo tiene errores">No se importa nada hasta que el archivo no tenga errores.</rs-note>
+        } @else if (!s.locked) {
+          <rs-note type="warning" title="Reemplaza el plan actual">Se reemplazarán todas las cuentas por las {{ s.valid }} del archivo.</rs-note>
+        }
+
+        @if (s.clearedMappings.length > 0) {
+          <rs-note type="warning" title="Cuentas por operación que quedarán sin cuenta" data-testid="import-cleared">{{ clearedRoles() }}. Vuelve a elegirlas en Configuración.</rs-note>
+        }
+
+        @if (submitError(); as message) {
+          <rs-note type="danger" data-testid="import-error">{{ message }}</rs-note>
+        }
+      </div>
+    }
+  }
+
+  <div slot="footer" class="actions">
+    @if (step() === 'upload') {
+      <button rsButton variant="secondary" type="button" [disabled]="busy()" (click)="cancel()">Cancelar</button>
+      <button rsButton variant="brand" type="button" data-testid="import-review" [disabled]="!file()" [loading]="loading()" (click)="review()">Revisar</button>
+    } @else {
+      <button rsButton variant="secondary" type="button" [disabled]="committing()" (click)="back()">Volver</button>
+      <button rsButton variant="brand" type="button" data-testid="import-confirm" [disabled]="!canConfirm()" [loading]="committing()" (click)="confirm()">
+        Reemplazar el plan de cuentas
+      </button>
+    }
+  </div>
+</rs-modal>

@@ -1,0 +1,186 @@
+<rs-page-header
+  [title]="title()"
+  subtitle="Con el IVA incluido: el crédito fiscal es el 13 % del total."
+  type="form"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="card" role="status" aria-busy="true" aria-label="Preparando la factura">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para registrar facturas de compra"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <rs-note type="danger" title="No pudimos preparar la factura" role="alert" data-testid="invoice-load-error">
+      {{ errorMessage() }}
+      <button rsButton variant="secondary" size="sm" type="button" (click)="load()">Reintentar</button>
+    </rs-note>
+  }
+  @default {
+    @if (existing() && !existing()!.canEdit) {
+      <rs-note type="warning" title="Esta factura ya no es un borrador" data-testid="invoice-not-draft">Solo se puede editar una factura en borrador.</rs-note>
+    }
+    <div class="layout">
+      <div class="main">
+        @if (observed()) {
+          <rs-note type="warning" title="El NIT de este proveedor está observado" data-testid="invoice-observed-note">
+            La factura se puede registrar, pero sin crédito fiscal (Bs 0,00) hasta que corrijas el NIT del proveedor desde la factura.
+          </rs-note>
+        }
+
+        <section class="card">
+          <h2 class="card-title">Datos de la factura</h2>
+          <rs-field label="Proveedor" forId="invoice-supplier" required [error]="errors()['supplier']">
+            <rs-select
+              id="invoice-supplier"
+              placeholder="Elige el proveedor"
+              ariaLabel="Proveedor"
+              [options]="supplierOptions()"
+              [value]="supplierId()"
+              [disabled]="!!existing()"
+              (valueChange)="setSupplier($event)"
+            />
+          </rs-field>
+          <div class="row">
+            <rs-field label="N.º de factura" forId="invoice-number" required [error]="errors()['invoiceNumber']">
+              <input
+                #numberBox
+                rsInput
+                id="invoice-number"
+                autocomplete="off"
+                data-testid="invoice-number"
+                [attr.maxlength]="numberMax"
+                [invalid]="!!errors()['invoiceNumber']"
+                [value]="invoiceNumber()"
+                (input)="invoiceNumber.set(numberBox.value)"
+              />
+            </rs-field>
+            @if (!foreign()) {
+              <rs-field label="Autorización" forId="invoice-authorization" required [error]="errors()['authorizationCode']">
+                <input
+                  #authorizationBox
+                  rsInput
+                  id="invoice-authorization"
+                  autocomplete="off"
+                  data-testid="invoice-authorization"
+                  [attr.maxlength]="authorizationMax"
+                  [invalid]="!!errors()['authorizationCode']"
+                  [value]="authorizationCode()"
+                  (input)="authorizationCode.set(authorizationBox.value)"
+                />
+              </rs-field>
+            }
+            <rs-field label="Fecha" forId="invoice-date" required [error]="errors()['date']">
+              <input
+                #dateBox
+                rsInput
+                id="invoice-date"
+                type="date"
+                data-testid="invoice-date"
+                [invalid]="!!errors()['date']"
+                [value]="date()"
+                (input)="date.set(dateBox.value)"
+              />
+            </rs-field>
+          </div>
+          @if (context()?.order || existing()?.order) {
+            <p class="muted" data-testid="invoice-links">
+              Orden {{ existing()?.order?.number ?? context()?.order?.number }}
+              @if (existing()?.receipt ?? context()?.receipt; as receipt) {
+                · Recepción {{ receipt.number }}
+              }
+            </p>
+          }
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">Importe</h2>
+          <rs-field label="Moneda" forId="invoice-currency">
+            <rs-radio-card-group class="currencies" aria-label="Moneda de la factura" [value]="currency()" (valueChange)="setCurrency($event)">
+              <rs-radio-card value="BOB" label="Bolivianos (Bs)" />
+              <rs-radio-card value="USD" label="Dólares (USD)" />
+            </rs-radio-card-group>
+          </rs-field>
+          <div class="row">
+            <rs-field label="Total (IVA incluido)" forId="invoice-total" required [error]="errors()['total']">
+              <input
+                #totalBox
+                rsInput
+                rsNumeric="decimal"
+                id="invoice-total"
+                inputmode="decimal"
+                data-testid="invoice-total"
+                [invalid]="!!errors()['total']"
+                [value]="total()"
+                (input)="total.set(totalBox.value)"
+              />
+            </rs-field>
+            <rs-field label="Tipo de cambio" forId="invoice-rate">
+              <input rsInput id="invoice-rate" data-testid="invoice-rate" readonly [value]="rateText()" />
+            </rs-field>
+          </div>
+          <rs-switch
+            inputId="invoice-credit"
+            onText="Sí"
+            offText="No"
+            [checked]="creditDisabled() ? false : withVatCredit()"
+            [disabled]="creditDisabled()"
+            (checkedChange)="withVatCredit.set($event)"
+          >
+            Con crédito fiscal
+          </rs-switch>
+          @if (foreign()) {
+            <p class="muted">Un proveedor del exterior no emite factura con crédito fiscal.</p>
+          }
+        </section>
+
+        <section class="card">
+          <rs-field label="Notas" forId="invoice-notes" hint="Opcional.">
+            <textarea #notesBox rsTextarea id="invoice-notes" rows="3" [attr.maxlength]="notesMax" [value]="notes()" (input)="notes.set(notesBox.value)"></textarea>
+          </rs-field>
+        </section>
+      </div>
+
+      <aside class="side">
+        <section class="card" aria-label="Resumen de la factura">
+          <h2 class="card-title">Resumen</h2>
+          <dl class="summary">
+            <div><dt>Vence</dt><dd data-testid="invoice-due">{{ dueDateText() }}</dd></div>
+            <div><dt>Crédito fiscal</dt><dd data-testid="invoice-credit">{{ creditText() }}</dd></div>
+            @if (bookTotalText()) {
+              <div><dt>En el libro de compras</dt><dd>{{ bookTotalText() }}</dd></div>
+            }
+          </dl>
+          @if (foreign()) {
+            <rs-note type="info">Esta factura no entra al libro de compras: el proveedor es del exterior.</rs-note>
+          }
+        </section>
+      </aside>
+    </div>
+
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar la factura" role="alert" data-testid="invoice-error">{{ message }}</rs-note>
+    }
+
+    <div class="actions">
+      <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+      <button rsButton variant="secondary" type="button" data-testid="invoice-save-draft" [disabled]="saving() || (existing() && !existing()!.canEdit)" (click)="save(true)">Guardar borrador</button>
+      <button rsButton variant="primary" type="button" data-testid="invoice-register" [loading]="saving()" [disabled]="saving() || (existing() && !existing()!.canEdit)" (click)="save(false)">Registrar factura</button>
+    </div>
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

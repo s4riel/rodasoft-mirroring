@@ -1,0 +1,109 @@
+<rs-page-header
+  title="Registrar cobro"
+  [description]="context() ? 'Cliente: ' + context()!.customer.code + ' · ' + context()!.customer.name : 'Cobro a un cliente.'"
+  type="form"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los documentos del cliente">
+      <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para registrar cobros" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar al cliente" [description]="errorMessage()" [showAction]="false" />
+    </section>
+  }
+  @default {
+    @if (context(); as ctx) {
+      @if (ctx.openItems.length === 0) {
+        <section class="state" data-testid="collection-nothing-owed">
+          <rs-empty-state-illustrated illustration="empty-catalog" heading="Este cliente no debe nada" description="No tiene documentos con saldo pendiente." [showAction]="false">
+            <a rsButton variant="secondary" routerLink="/accounting/receivables">Volver a Cobranzas</a>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else {
+        <rs-note type="info" data-testid="collection-cash-note">{{ cashNote() }}</rs-note>
+
+        <section class="card" aria-label="Documentos con saldo">
+          <div class="section-actions">
+            <h2>Documentos con saldo</h2>
+            <button rsButton variant="secondary" type="button" data-testid="collection-apply-oldest" [disabled]="tenderedTotal() === '0.00'" (click)="applyOldest()">Aplicar a los más antiguos</button>
+          </div>
+          <rs-doc-table size="md" tableLabel="Documentos con saldo" [columns]="itemColumns" [rows]="itemRows()">
+            <ng-template rsDocCell="collect" let-row>
+              <rs-money-input [ariaLabel]="'Importe a cobrar de ' + row.label" [ngModel]="allocations()[row.id] ?? null" (ngModelChange)="setAllocation(row.id, $event)" />
+            </ng-template>
+            <ng-template rsDocCell="all" let-row>
+              <button rsButton variant="ghost" type="button" [attr.aria-label]="'Cobrar todo el saldo de ' + row.label" (click)="fill(row.id)">Todo</button>
+            </ng-template>
+          </rs-doc-table>
+        </section>
+
+        <section class="card" aria-label="Forma de pago">
+          <div class="section-actions">
+            <h2>Forma de pago</h2>
+            <div class="header-actions">
+              @if (hasStoreCredit()) {
+                <button rsButton variant="secondary" type="button" data-testid="collection-use-credit" (click)="useStoreCredit()">Usar saldo a favor ({{ money(ctx.storeCredit) }})</button>
+              }
+              <button rsButton variant="secondary" type="button" data-testid="collection-add-tender" (click)="addTender()">Agregar forma de pago</button>
+            </div>
+          </div>
+          @for (tender of tenders(); track tender.key; let i = $index) {
+            <div class="tender-line" [attr.data-testid]="'collection-tender-' + i">
+              <rs-field label="Forma" [forId]="'tender-method-' + tender.key">
+                <rs-select [inputId]="'tender-method-' + tender.key" ariaLabel="Forma de pago" [options]="methodOptions" [value]="tender.method" (valueChange)="setMethod(tender.key, $event)" />
+              </rs-field>
+              <rs-field label="Importe (Bs)" [forId]="'tender-amount-' + tender.key">
+                <rs-money-input [inputId]="'tender-amount-' + tender.key" ariaLabel="Importe de la forma de pago" [ngModel]="tender.amount" (ngModelChange)="patchTender(tender.key, { amount: $event })" />
+              </rs-field>
+              @if (isBank(tender.method)) {
+                <rs-field label="Cuenta" [forId]="'tender-account-' + tender.key">
+                  <rs-select [inputId]="'tender-account-' + tender.key" ariaLabel="Cuenta donde entró el pago" placeholder="Elige la cuenta" [options]="accountOptions()" [value]="tender.paymentAccountId" (valueChange)="patchTender(tender.key, { paymentAccountId: $any($event) })" />
+                </rs-field>
+              } @else {
+                <span aria-hidden="true"></span>
+              }
+              <button rsButton variant="ghost" type="button" [disabled]="tenders().length === 1" [attr.aria-label]="'Quitar la forma de pago ' + (i + 1)" (click)="removeTender(tender.key)">Quitar</button>
+            </div>
+          }
+        </section>
+
+        <rs-field label="Fecha del cobro" forId="collection-date">
+          <input rsInput id="collection-date" data-testid="collection-date" type="date" [max]="maxDate" [value]="date()" (change)="date.set($any($event.target).value)" />
+        </rs-field>
+
+        @if (submitError(); as message) {
+          <rs-note type="danger" role="alert" data-testid="collection-error">{{ message }}</rs-note>
+        } @else if (problem(); as message) {
+          @if (allocatedTotal() !== '0.00' || tenderedTotal() !== '0.00') {
+            <rs-note type="warning" data-testid="collection-problem">{{ message }}</rs-note>
+          }
+        }
+
+        <div class="footer-bar">
+          <div class="footer-totals" aria-live="polite">
+            <span>Debe en total <strong>{{ money(owedTotal()) }}</strong></span>
+            <span>Aplicado <strong data-testid="collection-allocated">{{ money(allocatedTotal()) || '0,00' }}</strong></span>
+            <span>Pagado <strong data-testid="collection-tendered">{{ money(tenderedTotal()) || '0,00' }}</strong></span>
+            <span>Diferencia <strong data-testid="collection-difference">{{ money(difference()) || '0,00' }}</strong></span>
+          </div>
+          <div class="dialog-actions">
+            <a rsButton variant="ghost" routerLink="/accounting/receivables">Cancelar</a>
+            <button rsButton variant="primary" type="button" data-testid="collection-save" [disabled]="!canSave()" [loading]="saving()" (click)="save()">Registrar cobro</button>
+          </div>
+        </div>
+      }
+    }
+  }
+}

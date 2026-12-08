@@ -1,0 +1,226 @@
+<rs-page-header
+  [title]="customer()?.name ?? 'Cliente'"
+  [description]="subtitle()"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    @if (customer(); as c) {
+      <rs-status-pill [status]="c.status === 'ACTIVE' ? 'success' : 'idle'">{{ c.status === 'ACTIVE' ? 'Activo' : 'Inactivo' }}</rs-status-pill>
+      <button *rsCan="'crm.activities.manage'" rsButton variant="secondary" type="button" data-testid="customer-new-activity" (click)="activityOpen.set(true)">
+        <rs-icon name="phone" [size]="16" /> Registrar actividad
+      </button>
+      <button *rsCan="'crm.customers.manage'" rsButton variant="secondary" type="button" data-testid="customer-edit" (click)="edit()">
+        <rs-icon name="edit" [size]="16" /> Editar
+      </button>
+      <button *rsCan="'accounting.receivables.view'" rsButton variant="secondary" type="button" data-testid="customer-statement" (click)="openStatement()">
+        <rs-icon name="document" [size]="16" /> Estado de cuenta
+      </button>
+      <button *rsCan="'sales.quotes.manage'" rsButton variant="primary" type="button" data-testid="customer-new-quote" (click)="newQuote()">
+        <rs-icon name="document" [size]="16" /> Nueva cotización
+      </button>
+    }
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="card" role="status" aria-busy="true" aria-label="Cargando el cliente">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este cliente" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el cliente" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (overview(); as o) {
+      <rs-tabs label="Secciones del cliente" [selected]="tab()" (selectedChange)="setTab($event)">
+        <rs-tab value="summary" label="Resumen">
+          <div class="stack">
+            <div class="kpis">
+              <rs-kpi-card [label]="'Compras de ' + o.year" [value]="formatBs(o.purchasesYear)" />
+              <rs-kpi-card label="Saldo por cobrar" [value]="formatBs(o.balance)" [note]="o.openCreditSales + (o.openCreditSales === 1 ? ' venta a crédito' : ' ventas a crédito')" />
+              <rs-kpi-card label="Última compra" [value]="formatDay(o.lastPurchaseDay)" [note]="o.nextDueDay ? 'Próximo vencimiento ' + formatDay(o.nextDueDay) : 'Sin vencimientos'" />
+            </div>
+
+            <div class="grid">
+              <section class="card">
+                <h2 class="card-title">Datos fiscales</h2>
+                <rs-data-field label="Razón social">{{ o.customer.name }}</rs-data-field>
+                <rs-data-field label="NIT">{{ o.customer.documentNumber }}</rs-data-field>
+                <rs-data-field label="Ciudad">{{ o.customer.city ?? '—' }}</rs-data-field>
+                <rs-data-field label="Dirección">{{ o.customer.address ?? '—' }}</rs-data-field>
+                <rs-data-field label="Correo">{{ o.customer.email ?? '—' }}</rs-data-field>
+                <rs-data-field label="Teléfono">{{ o.customer.phone ?? '—' }}</rs-data-field>
+              </section>
+              <section class="card">
+                <h2 class="card-title">Condiciones comerciales</h2>
+                <rs-data-field label="Plazo de crédito">{{ termText(o.term) }}</rs-data-field>
+                <rs-data-field label="Descuento">{{ discountText(o.customer.discount) }}</rs-data-field>
+                <rs-data-field label="Estado de crédito"><rs-status-pill [status]="pills[o.creditStatus].status">{{ pills[o.creditStatus].label }}</rs-status-pill></rs-data-field>
+                <rs-data-field label="Vendedor asignado">{{ o.customer.assignedUserName ?? '—' }}</rs-data-field>
+                <rs-data-field label="Oportunidades abiertas">{{ o.openOpportunities }}</rs-data-field>
+                <rs-data-field label="Próxima actividad">
+                  {{ o.nextActivity ? activityLabels[o.nextActivity.type] + ' · ' + formatDateTime(o.nextActivity.scheduledAt) : 'Sin actividades pendientes' }}
+                </rs-data-field>
+              </section>
+            </div>
+
+            <section class="card">
+              <h2 class="card-title">Documentos recientes</h2>
+              <rs-doc-table size="md" tableLabel="Documentos recientes" emptyLabel="Todavía no hay documentos." [columns]="documentColumns" [rows]="recentRows()" />
+            </section>
+
+            <section class="card" data-testid="customer-activities">
+              <h2 class="card-title">Actividad reciente</h2>
+              @for (activity of activities(); track activity.id) {
+                <p class="activity">
+                  <strong>{{ activityLabels[activity.type] }}</strong>
+                  · {{ formatDateTime(activity.scheduledAt) }}
+                  @if (activity.completedAt) {
+                    · {{ activity.result }}
+                  } @else {
+                    · pendiente
+                  }
+                </p>
+              } @empty {
+                <p class="muted">Aún no hay actividades con este cliente.</p>
+              }
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">Documentos del cliente</h2>
+              @for (file of o.files; track file.id) {
+                <rs-file-item [name]="file.name" [detail]="fileSize(file.sizeBytes)" status="done" removeLabel="Eliminar archivo" (removed)="removeFile(file.id)">
+                  <rs-icon name="document" [size]="20" />
+                </rs-file-item>
+                <button rsButton variant="ghost" size="sm" type="button" (click)="download(file.id, file.name)">Descargar {{ file.name }}</button>
+              }
+              <rs-file-dropzone
+                *rsCan="'crm.customers.manage'"
+                title="Sube un archivo del cliente"
+                formatsLabel="Formatos admitidos:"
+                formats="PDF, JPG, PNG"
+                limit="Máx. 10 MB"
+                buttonLabel="Seleccionar archivo"
+                accept=".pdf,.jpg,.jpeg,.png"
+                [disabled]="uploading()"
+                (filesSelected)="upload($event)"
+              >
+                <rs-icon name="document" [size]="24" />
+              </rs-file-dropzone>
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">Registro</h2>
+              <rs-data-field label="Creado">{{ formatDateTime(o.customer.createdAt) }} · {{ o.customer.createdByName ?? '—' }}</rs-data-field>
+              <rs-data-field label="Última edición">{{ formatDateTime(o.customer.updatedAt) }} · {{ o.customer.updatedByName ?? '—' }}</rs-data-field>
+              <div class="actions">
+                <button *rsCan="'crm.customers.manage'" rsButton variant="secondary" type="button" data-testid="customer-status" (click)="statusOpen.set(true)">
+                  {{ o.customer.status === 'ACTIVE' ? 'Desactivar cliente' : 'Reactivar cliente' }}
+                </button>
+              </div>
+            </section>
+          </div>
+        </rs-tab>
+
+        <rs-tab value="documents" label="Compras y documentos">
+          <rs-doc-table size="md" tableLabel="Compras y documentos" emptyLabel="Todavía no hay documentos." [columns]="documentColumns" [rows]="historyRows()">
+            <div slot="footer" class="footer">
+              <span class="muted">{{ history()?.total ?? 0 }} documentos</span>
+              <rs-pagination
+                label="Paginación"
+                previousLabel="Anterior"
+                nextLabel="Siguiente"
+                [showLabels]="true"
+                [page]="historyPage()"
+                [pageCount]="historyPageCount()"
+                (pageChange)="loadHistory($event)"
+              />
+            </div>
+          </rs-doc-table>
+        </rs-tab>
+
+        <rs-tab value="credit" label="Saldo y crédito">
+          <div class="stack">
+            <div class="kpis">
+              <rs-kpi-card label="Plazo de crédito" [value]="termText(o.term)" />
+              <rs-kpi-card label="Descuento" [value]="discountText(o.customer.discount)" />
+              <rs-kpi-card label="Saldo por cobrar" [value]="formatBs(o.balance)" [note]="'Vencido: ' + formatBs(o.overdue)" />
+            </div>
+            @if (o.creditStatus === 'OVERDUE') {
+              <rs-note type="warning" title="Saldo vencido">El cliente tiene un saldo vencido. El punto de venta no ofrece crédito mientras no lo regularice; puede comprar al contado.</rs-note>
+            }
+            <div class="actions">
+              <button *rsCan="'crm.credit.approve'" rsButton variant="primary" type="button" data-testid="customer-edit-credit" (click)="editCredit()">Cambiar plazo y descuento</button>
+            </div>
+          </div>
+        </rs-tab>
+
+        <rs-tab value="contacts" label="Contactos">
+          <div class="stack">
+            <div class="actions">
+              <button *rsCan="'crm.customers.manage'" rsButton variant="primary" type="button" data-testid="contact-new" (click)="newContact()">
+                <rs-icon name="plus" [size]="16" /> Nuevo contacto
+              </button>
+            </div>
+            @for (contact of contacts(); track contact.id) {
+              <article class="contact" data-testid="contact-row">
+                <rs-avatar size="md" [initials]="initials(contact.name)" [name]="contact.name" />
+                <div class="contact-main">
+                  <p class="contact-name">
+                    {{ contact.name }}
+                    @if (contact.isPrimary) {
+                      <rs-status-pill status="info">Principal</rs-status-pill>
+                    }
+                  </p>
+                  <p class="muted">{{ contact.role ?? 'Sin cargo' }} · {{ contact.phone ?? 'Sin teléfono' }} · {{ contact.email ?? 'Sin correo' }}</p>
+                  @if (contact.note) {
+                    <p class="muted">{{ contact.note }}</p>
+                  }
+                </div>
+                <rs-row-action [label]="'Acciones de ' + contact.name" [items]="contactMenu(contact)" (selected)="onContactAction(contact, $event)" />
+              </article>
+            } @empty {
+              <section class="card">
+                <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay contactos" description="Registra a quién llamar y escribir en este cliente." [showAction]="false" />
+              </section>
+            }
+          </div>
+        </rs-tab>
+      </rs-tabs>
+    }
+  }
+}
+
+<rs-contact-form-dialog [(open)]="contactOpen" [customerId]="customerId" [contact]="editingContact()" (saved)="contactSaved()" />
+<rs-activity-dialog [(open)]="activityOpen" [customerId]="customerId" (saved)="activitySaved()" />
+
+<rs-modal variant="confirmation" size="default" closeLabel="Cerrar" [heading]="customer()?.status === 'ACTIVE' ? 'Desactivar cliente' : 'Reactivar cliente'" [(open)]="statusOpen">
+  <p>
+    @if (customer()?.status === 'ACTIVE') {
+      {{ customer()?.name }} conserva sus ventas, cotizaciones y oportunidades, pero ya no aparecerá en el punto de venta.
+    } @else {
+      {{ customer()?.name }} volverá a aparecer en el punto de venta.
+    }
+  </p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="changingStatus()" (click)="statusOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="customer-status-confirm" [loading]="changingStatus()" (click)="confirmStatus()">
+      {{ customer()?.status === 'ACTIVE' ? 'Desactivar' : 'Reactivar' }}
+    </button>
+  </div>
+</rs-modal>
+
+<rs-toast-outlet closeLabel="Cerrar" />

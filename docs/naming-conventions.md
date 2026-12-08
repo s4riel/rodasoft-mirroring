@@ -37,6 +37,11 @@ Official Bolivian/SIAT terms stay as they are because they are proper nouns, not
 | invitado por | `invitedBy` | |
 | descuento máximo | `maxDiscount` | |
 | transferencia / factura | transfer / invoice | |
+| proveedor / orden de compra / recepción | supplier / purchase order / goods receipt | `Supplier`, `PurchaseOrder`, `GoodsReceipt` |
+| expediente de importación / prorrateo / costo final | import file / cost apportionment / final unit cost | `ImportFile`, `ImportCost`, `apportionmentBasis`, `finalUnitCost` |
+| factura de compra / crédito fiscal / cuentas por pagar | purchase invoice / VAT credit / accounts payable | `PurchaseInvoice`, `vatCredit`, payables |
+| pago a proveedor / programado / pagado | supplier payment / scheduled / paid | `SupplierPayment` (`SCHEDULED`, `PAID`), `SupplierPaymentAllocation` |
+| tipo de cambio | exchange rate | `exchangeRate` |
 | compras / ventas / facturación / inventario / contabilidad / tienda / reportes / configuración | purchasing / sales / invoicing / inventory / accounting / store / reports / settings | module names, permission prefixes, routes, folders |
 | inicio | home | |
 
@@ -73,8 +78,8 @@ Official Bolivian/SIAT terms stay as they are because they are proper nouns, not
 
 - `TransferStatus`: `DRAFT, PENDING_APPROVAL, APPROVED, IN_TRANSIT, PARTIALLY_RECEIVED, RECEIVED, REJECTED, CANCELLED`
   events `send, requestApproval, approve, reject, dispatch, receivePartial, receiveAll, cancel`; `transferMachine`.
-- `InvoiceStatus`: `PENDING, SENDING, VALID, REJECTED, CONTINGENCY, OBSERVED, CANCELLATION_PENDING, CANCELLED`
-  events `send, accept, reject, offline, packageValidated, packageObserved, fix, requestCancellation, approveCancellation, rejectCancellation`; `invoiceMachine`.
+- `InvoiceStatus`: `PENDING, SENDING, VALID, REJECTED, CANCELLATION_PENDING, CANCELLED` (no contingency: client rule)
+  events `send, accept, reject, unavailable, fix, void, requestCancellation, approveCancellation, rejectCancellation`; `invoiceMachine`.
 
 ## Exported names that changed in `@rodasoft/domain`
 
@@ -91,5 +96,5 @@ Official Bolivian/SIAT terms stay as they are because they are proper nouns, not
 ## UI (Angular)
 
 - Selector prefix `rs-`; component class names English (`LoginPage`, `ForgotPasswordPage`, `HomePage`).
-- Inputs/outputs of `libs/ui` components are English and mirror the Figma component properties (see `docs/ui-library.md`).
-- Visible text (labels, buttons, placeholders, messages) is Spanish, exactly as in the Figma design.
+- Inputs/outputs of `libs/ui` components are English (see `docs/ui-library.md`).
+- Visible text (labels, buttons, placeholders, messages) is Spanish (Bolivia).

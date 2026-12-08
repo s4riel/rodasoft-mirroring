@@ -1,0 +1,92 @@
+<rs-page-header
+  title="Empresa"
+  description="Los datos legales y de contacto que salen en tus documentos."
+  type="form"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver la empresa" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los datos de la empresa">
+      <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la empresa" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (company(); as current) {
+      <form class="card" novalidate (submit)="$event.preventDefault(); submit()">
+        <div class="form-grid">
+          <rs-field label="Razón social" forId="company-legal" required [error]="errors().legalName">
+            <input rsInput id="company-legal" data-testid="company-legal" [value]="draft().legalName" [invalid]="!!errors().legalName" (input)="set('legalName', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Nombre comercial" forId="company-trade" required [error]="errors().tradeName">
+            <input rsInput id="company-trade" data-testid="company-trade" [value]="draft().tradeName" [invalid]="!!errors().tradeName" (input)="set('tradeName', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="NIT" forId="company-nit" required [error]="errors().nit" [hint]="current.nitLocked ? 'No se puede cambiar: la facturación ya está en producción.' : ''">
+            <input
+              rsInput
+              id="company-nit"
+              data-testid="company-nit"
+              inputmode="numeric"
+              [disabled]="current.nitLocked"
+              [value]="draft().nit"
+              [invalid]="!!errors().nit"
+              (input)="set('nit', $any($event.target).value)"
+            />
+          </rs-field>
+          <rs-field label="Teléfono" forId="company-phone">
+            <input rsInput id="company-phone" data-testid="company-phone" inputmode="tel" [value]="draft().phone" (input)="set('phone', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Correo" forId="company-email" [error]="errors().email">
+            <input rsInput id="company-email" data-testid="company-email" type="email" [value]="draft().email" [invalid]="!!errors().email" (input)="set('email', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Dirección" forId="company-address">
+            <input rsInput id="company-address" data-testid="company-address" [value]="draft().address" (input)="set('address', $any($event.target).value)" />
+          </rs-field>
+        </div>
+        <p class="subtitle">Dirección web de tu ERP: <strong>{{ current.slug }}</strong> · Marca: <strong>{{ current.brand }}</strong> (no se editan aquí).</p>
+        @if (submitError(); as message) {
+          <rs-note type="danger" title="No se pudieron guardar los datos" role="alert" data-testid="company-error">{{ message }}</rs-note>
+        }
+        <div *rsCan="'settings.company.edit'" class="row-actions">
+          <button rsButton variant="primary" type="submit" data-testid="company-save" [loading]="saving()">Guardar cambios</button>
+        </div>
+      </form>
+
+      <section class="card">
+        <h2 class="group-title">Logo</h2>
+        @if (logoUrl(); as url) {
+          <img class="logo" [src]="url" alt="Logo de la empresa" data-testid="company-logo" />
+        } @else {
+          <p class="subtitle">Aún no subiste un logo.</p>
+        }
+        @if (logoError(); as message) {
+          <rs-note type="danger" role="alert" data-testid="logo-error">{{ message }}</rs-note>
+        }
+        <div *rsCan="'settings.company.edit'">
+          <rs-file-dropzone
+            title="Sube el logo de la empresa"
+            formats="PNG, JPG o WEBP"
+            buttonLabel="Elegir archivo"
+            accept="image/png,image/jpeg,image/webp"
+            [invalid]="!!logoError()"
+            (filesSelected)="pickLogo($event)"
+          />
+        </div>
+      </section>
+    }
+  }
+}

@@ -104,11 +104,41 @@ Railway tiene 4 regiones: **US West (California), US East (Virginia), EU West (�
 | `SECRETS_KEY` | clave de cifrado de credenciales SIAT. **Guárdala fuera de Railway** (gestor de contraseñas): si se pierde no se pueden descifrar |
 | `SMTP_URL` / `MAIL_FROM` | proveedor de correo (ver §2.9) |
 
-**Worker:** `NODE_ENV`, `DATABASE_URL`, `REDIS_URL`, `SMTP_URL`, `MAIL_FROM`, `OUTBOX_BATCH` (y `SECRETS_KEY` cuando use SIAT).
+**Worker:** `NODE_ENV`, `DATABASE_URL`, `REDIS_URL`, `SMTP_URL`, `MAIL_FROM`, `OUTBOX_BATCH` (y `SECRETS_KEY`, la misma que la API: el worker la usa para abrir el token de las invitaciones de usuario y, cuando use SIAT, las credenciales).
 
 ### 3.5 Seed de producción
 
 El seed actual crea las empresas de ejemplo y al administrador con la contraseña por defecto `Rodalaser.2026`. **No uses eso en producción.** Define `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` fuertes, o crea un seed de producción aparte con los datos reales (NIT, sucursales, almacenes). Ejecútalo una vez, con `railway run` o desde una máquina con acceso a la base, y cambia la contraseña en el primer ingreso.
+
+### 3.5.1 Contabilidad: plan de cuentas inicial (HU-CON-01, 07, 08, 09)
+
+Las empresas nuevas reciben su plan de cuentas boliviano, la gestión vigente, un centro de costo por sucursal y las cuentas por operación al crearse con el seed. Las empresas que ya existen antes de este módulo necesitan correr **una vez** el relleno, que es idempotente (si ya tienen plan de cuentas o gestión no los toca, y solo crea lo que falta):
+
+```
+pnpm accounting:provision            # base de datos del entorno actual
+pnpm staging:accounting:provision    # base de staging
+```
+
+Después de la migración `20261202120000_accounting_foundations` hay que volver a correr el seed de roles (`pnpm db:seed` en desarrollo) para que los roles reciban los permisos `accounting.accounts.*` y `accounting.settings.manage`.
+
+### 3.5.2 Permisos nuevos en bases existentes
+
+Las migraciones no crean permisos: el catálogo vive en `libs/domain/src/lib/permissions.ts`. Cuando un despliegue trae permisos nuevos (por ejemplo `settings.taxes.manage` y `settings.numbering.manage` del módulo Configuración, HU-CFG), corre **una vez**, después de que la migración se aplicó:
+
+```
+pnpm db:sync-permissions            # base de datos del entorno actual
+pnpm staging:db:sync-permissions    # base de staging local
+```
+
+En Railway, desde tu PC contra la URL pública de la base, igual que el seed de producción:
+
+```
+pnpm tsx --tsconfig tsconfig.base.json --env-file=.env.production apps/api/prisma/sync-permissions.ts
+```
+
+Solo agrega al catálogo las claves que faltan y se las da a los roles de sistema que las tienen por defecto (`DEFAULT_ROLES`). **No** toca empresas, sucursales, almacenes ni parámetros, y **no** quita ni vuelve a dar permisos que ya existían: lo que un administrador cambió en Configuración › Roles y permisos se respeta. Correrlo dos veces no cambia nada.
+
+**No uses `pnpm db:seed` en una base con datos reales:** sobrescribe la razón social, el nombre comercial y la marca de la empresa y los nombres de sucursales y almacenes con los valores del seed, y rehace los permisos de los roles de sistema, borrando lo que se haya editado en Configuración.
 
 ### 3.6 Respaldos
 

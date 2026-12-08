@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ContextBarComponent, IconComponent, SidebarComponent, StatusPillComponent } from '@rodasoft/ui';
+import { ContextBarComponent, IconComponent, NavGroup, SidebarComponent, StatusPillComponent } from '@rodasoft/ui';
 import { AuthService } from '../core/auth/auth.service';
 import { ContextStore } from '../core/context.store';
+import { InvoicingStatusStore } from '../core/invoicing-status.store';
 import { TenantService } from '../core/tenant.service';
-import { ERP_NAV } from './navigation';
+import { CrmPendingBadgeService } from '../features/crm/activities/crm-pending-badge.service';
+import { ERP_NAV, navItemVisible } from './navigation';
 
 /** Base template 1 · Shell: Sidebar 248 px + ContextBar + content (max 1440 px). */
 @Component({
@@ -12,11 +14,10 @@ import { ERP_NAV } from './navigation';
   imports: [RouterOutlet, SidebarComponent, ContextBarComponent, IconComponent, StatusPillComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rs-sidebar [groups]="nav" [brandName]="tenant.name()" navLabel="Módulos">
+    <rs-sidebar [groups]="navGroups()" [brandName]="tenant.name()" navLabel="Módulos">
       <div rsSidebarFooter class="siat">
         <span class="rs-eyebrow">SIAT</span>
-        <!-- S2: real status (online / contingency) from /invoicing/status -->
-        <rs-status-pill status="idle">Sin configurar</rs-status-pill>
+        <rs-status-pill [status]="siat().status" [tooltip]="siat().hint" data-testid="siat-pill">{{ siat().label }}</rs-status-pill>
       </div>
     </rs-sidebar>
     <div class="main">
@@ -51,9 +52,9 @@ import { ERP_NAV } from './navigation';
     </div>
   `,
   styles: `
-    :host { display: grid; grid-template-columns: var(--sidebar-width) 1fr; height: 100vh; }
-    .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; overflow: hidden; }
-    .content { overflow: auto; padding: var(--space-8); }
+    :host { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); height: 100vh; overflow: clip; }
+    .main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; overflow: clip; }
+    .content { position: relative; overflow: auto; padding: var(--space-8); }
     .content > * { max-width: var(--content-max); }
     .siat { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg-surface-2); }
     .actions { display: flex; align-items: center; gap: var(--space-2); }
@@ -71,10 +72,54 @@ import { ERP_NAV } from './navigation';
   `,
 })
 export class ShellComponent {
-  protected readonly nav = ERP_NAV;
   protected readonly auth = inject(AuthService);
   protected readonly ctx = inject(ContextStore);
   protected readonly tenant = inject(TenantService);
+  private readonly invoicingStatus = inject(InvoicingStatusStore);
+  private readonly crmPending = inject(CrmPendingBadgeService);
+
+  /** The "Facturación" item carries the count of invoices the SIAT has not accepted (not issued + rejected). */
+  protected readonly navGroups = computed<NavGroup[]>(() => {
+    const s = this.invoicingStatus.status();
+    const pending = s ? s.notIssued + s.rejected : 0;
+    // the "CRM" item carries the activities that are due today or late (HU-CRM-10)
+    const due = this.crmPending.count()?.total ?? 0;
+    // each item shows only to a role that holds some permission of its module (HU-CFG-02)
+    const permissions = this.ctx.context() ? this.ctx.permissions() : null;
+    return ERP_NAV.map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => navItemVisible(item.key, permissions))
+        .map((item) => {
+          if (item.key === 'invoicing' && pending > 0) return { ...item, badge: pending };
+          if (item.key === 'crm' && due > 0) return { ...item, badge: due };
+          return item;
+        }),
+    })).filter((group) => group.items.length > 0);
+  });
+
+  protected readonly siat = computed(() => {
+    const s = this.invoicingStatus.status();
+    if (!s || s.connection === 'UNKNOWN') return { status: 'idle' as const, label: 'Sin configurar', hint: null };
+    if (s.connection === 'ONLINE') return { status: 'success' as const, label: 'SIAT en línea', hint: null };
+    const n = s.notIssued;
+    return {
+      status: 'danger' as const,
+      label: 'SIAT sin conexión',
+      hint: n > 0 ? `${n} ${n === 1 ? 'factura queda' : 'facturas quedan'} sin emitir hasta que vuelva` : 'Las ventas se facturan cuando vuelva',
+    };
+  });
+
+  constructor() {
+    this.invoicingStatus.start();
+    this.crmPending.start();
+    // the shell goes away with the session (logout), and the polling with it
+    inject(DestroyRef).onDestroy(() => {
+      this.invoicingStatus.stop();
+      this.crmPending.stop();
+    });
+  }
+
   protected readonly initials = computed(() =>
     (this.auth.user()?.name ?? '?')
       .split(/\s+/)

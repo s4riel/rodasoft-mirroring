@@ -1,0 +1,79 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="completing() ? 'Completar actividad' : 'Registrar actividad'" [(open)]="open">
+  <form id="activity-form" class="body" novalidate (submit)="$event.preventDefault(); submit()">
+    @if (completing()) {
+      <p class="summary" data-testid="activity-summary">{{ typeLabels[type()] }} · {{ activity()?.customerName }}</p>
+    } @else {
+      <div class="chips" role="group" aria-label="Tipo de actividad">
+        @for (option of types; track option.value) {
+          <rs-filter-chip [label]="option.label" [showMedia]="false" [selected]="type() === option.value" (selectedChange)="type.set(option.value)" />
+        }
+      </div>
+      @if (type() === 'WHATSAPP') {
+        <rs-note type="warning" title="Chat individual">
+          Se abre el chat de WhatsApp de tu contacto: tú escribes el mensaje. El sistema no envía mensajes ni campañas desde WhatsApp.
+        </rs-note>
+      }
+
+      @if (!fixedCustomer()) {
+        <rs-field label="Cliente" forId="activity-customer" required [error]="errors()['customer']">
+          <rs-select inputId="activity-customer" ariaLabel="Cliente" placeholder="Elige un cliente" [options]="customers()" [value]="customer()" [invalid]="!!errors()['customer']" (valueChange)="setCustomer($event)" />
+        </rs-field>
+      }
+      <rs-field label="Contacto" forId="activity-contact">
+        <rs-select inputId="activity-contact" ariaLabel="Contacto" placeholder="Sin contacto" [options]="contactOptions()" [value]="contact()" (valueChange)="contact.set($event ? '' + $event : null)" />
+      </rs-field>
+
+      <div class="chips" role="group" aria-label="Cuándo">
+        <rs-filter-chip label="Ya la hice" [showMedia]="false" [selected]="when() === 'DONE'" (selectedChange)="setWhen('DONE')" />
+        <rs-filter-chip label="Programarla" [showMedia]="false" [selected]="when() === 'SCHEDULED'" (selectedChange)="setWhen('SCHEDULED')" />
+      </div>
+      @if (when() === 'SCHEDULED') {
+        <div class="row">
+          <rs-field label="Día" forId="activity-day" required [error]="errors()['day']">
+            <input rsInput id="activity-day" type="date" [attr.min]="minDay" [value]="day()" [invalid]="!!errors()['day']" (input)="day.set($any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Hora" forId="activity-time">
+            <input rsInput id="activity-time" type="time" [value]="time()" (input)="time.set($any($event.target).value)" />
+          </rs-field>
+        </div>
+      }
+      <rs-field label="Nota" forId="activity-note">
+        <textarea rsTextarea id="activity-note" rows="2" [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+      </rs-field>
+    }
+
+    @if (needsResult()) {
+      <rs-field label="Resultado" forId="activity-result" required [error]="errors()['result']">
+        <textarea rsTextarea id="activity-result" rows="3" data-testid="activity-result" [value]="result()" [attr.aria-invalid]="errors()['result'] ? 'true' : null" (input)="result.set($any($event.target).value)"></textarea>
+      </rs-field>
+    }
+
+    <div class="next-switch">
+      <rs-switch inputId="activity-plan-next" [checked]="planNext()" (checkedChange)="planNext.set($event)" />
+      <label for="activity-plan-next">Programar siguiente</label>
+    </div>
+    @if (planNext()) {
+      <div class="row">
+        <rs-field label="Día" forId="next-day" required [error]="errors()['nextDay']">
+          <input rsInput id="next-day" type="date" data-testid="next-day" [attr.min]="minDay" [value]="nextDay()" [invalid]="!!errors()['nextDay']" (input)="nextDay.set($any($event.target).value)" />
+        </rs-field>
+        <rs-field label="Hora" forId="next-time">
+          <input rsInput id="next-time" type="time" [value]="nextTime()" (input)="nextTime.set($any($event.target).value)" />
+        </rs-field>
+      </div>
+      <rs-field label="Nota de la siguiente" forId="next-note">
+        <input rsInput id="next-note" [value]="nextNote()" (input)="nextNote.set($any($event.target).value)" />
+      </rs-field>
+    }
+
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar la actividad" role="alert" data-testid="activity-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="activity-form" data-testid="activity-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">
+      {{ completing() ? 'Completar' : when() === 'SCHEDULED' ? 'Programar' : 'Guardar actividad' }}
+    </button>
+  </div>
+</rs-modal>

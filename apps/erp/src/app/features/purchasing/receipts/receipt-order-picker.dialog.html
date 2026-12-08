@@ -1,0 +1,40 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Nueva recepción" [(open)]="open">
+  <div class="body">
+    <p class="intro">Elige la orden enviada cuya mercadería llegó.</p>
+    @switch (state()) {
+      @case ('loading') {
+        <div role="status" aria-busy="true" aria-label="Cargando órdenes">
+          <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+        </div>
+      }
+      @case ('error') {
+        <rs-note type="danger" title="No pudimos cargar las órdenes" role="alert">
+          {{ errorMessage() }}
+          <button rsButton variant="secondary" size="sm" type="button" (click)="load()">Reintentar</button>
+        </rs-note>
+      }
+      @default {
+        @if (orders().length === 0) {
+          <rs-empty-state heading="No hay órdenes por recibir" description="Una orden aparece aquí cuando se envía al proveedor y mientras le queden piezas pendientes." />
+        } @else {
+          <ul class="orders" aria-label="Órdenes por recibir">
+            @for (order of orders(); track order.id) {
+              <li>
+                <button type="button" class="order" [attr.data-testid]="'picker-order-' + order.number" (click)="pick(order)">
+                  <span class="number">{{ order.number }}</span>
+                  <span class="supplier">{{ order.supplierName }}</span>
+                  <span class="muted">{{ order.branchName }} · entrega {{ formatDay(order.expectedAt) }}</span>
+                  <span class="muted">{{ order.pendingPieces }} {{ order.pendingPieces === 1 ? 'pieza pendiente' : 'piezas pendientes' }}</span>
+                  <rs-status-pill [status]="pills[order.status].status">{{ pills[order.status].label }}</rs-status-pill>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </div>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" (click)="open.set(false)">Cancelar</button>
+  </div>
+</rs-modal>

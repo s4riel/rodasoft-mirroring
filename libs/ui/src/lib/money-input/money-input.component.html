@@ -1,0 +1,18 @@
+<input
+  #field
+  type="text"
+  inputmode="decimal"
+  autocomplete="off"
+  class="field"
+  [class.invalid]="invalid()"
+  [attr.id]="inputId()"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-invalid]="invalid() ? 'true' : null"
+  [attr.placeholder]="placeholder() || null"
+  [disabled]="isDisabled()"
+  [value]="shown()"
+  (focus)="onFocus()"
+  (blur)="onBlur()"
+  (input)="onInput($any($event.target).value)"
+  (keydown)="onKeydown($event)"
+/>

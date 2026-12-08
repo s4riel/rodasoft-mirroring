@@ -1,0 +1,190 @@
+<rs-page-header
+  [title]="detail() ? 'Cotización ' + detail()!.number : 'Cotización'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (detail(); as d) {
+    <div rsActions class="header-actions">
+      @if (d.canReject) {
+        <button rsButton variant="ghost" type="button" data-testid="quote-reject" (click)="rejectOpen.set(true)">Marcar como rechazada</button>
+      }
+      @if (d.canSend) {
+        <button rsButton [variant]="d.convertible ? 'secondary' : 'primary'" type="button" data-testid="quote-send" (click)="openSend()">
+          {{ d.sendLog.length ? 'Reenviar' : 'Enviar' }}
+        </button>
+      }
+      @if (d.canRenew) {
+        <button rsButton variant="primary" type="button" data-testid="quote-renew" (click)="openRenew()">Renovar validez</button>
+      }
+      @if (d.suggestOpportunity) {
+        <a *rsCan="'crm.opportunities.manage'" rsButton variant="secondary" data-testid="quote-create-opportunity" routerLink="/crm/opportunities/new" [queryParams]="{ quoteId: d.id, customerId: d.customer.id }">
+          Crear oportunidad
+        </a>
+      }
+      @if (d.opportunity; as opportunity) {
+        <a *rsCan="'crm.opportunities.view'" rsButton variant="ghost" data-testid="quote-opportunity" [routerLink]="['/crm/opportunities', opportunity.id]">{{ opportunity.number }}</a>
+      }
+      @if (d.convertible) {
+        <button *rsCan="'sales.orders.manage'" rsButton variant="primary" type="button" data-testid="quote-convert" (click)="openConvert()">
+          Convertir en pedido
+        </button>
+      }
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la cotización">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver esta cotización"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la cotización" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as d) {
+      @if (d.status === 'EXPIRED') {
+        <rs-note type="warning" title="La cotización venció">
+          Su validez terminó el {{ formatDay(d.validUntil) }} y los precios pudieron cambiar. Renueva la validez para actualizar los precios antes de convertirla.
+        </rs-note>
+      }
+      @if (summary(); as s) {
+        <section class="kpis" aria-label="Resumen de la cotización">
+          <rs-kpi-card label="Total" [value]="formatBs(d.total)" />
+          <rs-kpi-card label="Ítems" [value]="'' + s.units" [note]="'en ' + s.products + (s.products === 1 ? ' producto' : ' productos')" />
+          <rs-kpi-card [label]="s.expired ? 'Venció' : 'Válida'" [value]="formatDay(d.validUntil)" [trend]="s.expired ? 'negative' : 'neutral'" />
+          <rs-kpi-card
+            label="Stock disponible"
+            [value]="s.short ? s.short + (s.short === 1 ? ' ítem sin existencia' : ' ítems sin existencia') : 'Todo disponible'"
+            [trend]="s.short ? 'negative' : 'neutral'"
+          />
+        </section>
+      }
+      <section class="card">
+        <rs-status-timeline [steps]="timeline()" label="Estados de la cotización" />
+        <div class="head">
+          @if (pill(); as p) {
+            <rs-status-pill [status]="p.status">{{ p.label }}</rs-status-pill>
+          }
+          <dl class="facts">
+            <div><dt>Cliente</dt><dd>{{ d.customer.name }}</dd></div>
+            <div><dt>Documento</dt><dd>{{ d.customer.documentNumber }}</dd></div>
+            <div><dt>Creada</dt><dd>{{ formatDateTime(d.createdAt) }}@if (d.createdByName) { · {{ d.createdByName }} }</dd></div>
+            <div><dt>Válida hasta</dt><dd>{{ formatDay(d.validUntil) }}</dd></div>
+            @if (d.order) {
+              <div><dt>Pedido</dt><dd><a class="link" [routerLink]="['/sales/orders', d.order.id]">{{ d.order.number }}</a></dd></div>
+            }
+          </dl>
+        </div>
+        <rs-doc-table size="md" tableLabel="Productos de la cotización" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="name" let-row>
+            @if (lineOf(row.id); as line) {
+              <span class="line-name">{{ line.name }}</span>
+              @if (specText(line); as spec) {
+                <span class="line-spec" [title]="spec">{{ spec }}</span>
+              }
+            }
+          </ng-template>
+        </rs-doc-table>
+        <dl class="totals">
+          <div><dt>Subtotal</dt><dd>{{ formatBs(d.subtotal) }}</dd></div>
+          @if (hasDiscount()) {
+            <div><dt>Descuento del cliente</dt><dd>− {{ formatBs(d.discountAmount) }}</dd></div>
+          }
+          @if (hasRounding()) {
+            <div><dt>Redondeo</dt><dd>{{ formatBs(d.roundingAmount) }}</dd></div>
+          }
+          <div class="grand"><dt>Total</dt><dd>{{ formatBs(d.total) }}</dd></div>
+        </dl>
+      </section>
+      <section class="card" aria-labelledby="send-log-title">
+        <h2 id="send-log-title" class="section-title">Envíos</h2>
+        @if (d.sendLog.length === 0) {
+          <p class="muted">Todavía no se envió al cliente.</p>
+        } @else {
+          <ul class="log">
+            @for (entry of d.sendLog; track $index) {
+              <li>
+                <span class="log-channel">{{ channelLabels[entry.channel] }}</span>
+                @if (entry.to) {
+                  <span class="log-to">{{ entry.to }}</span>
+                }
+                <span class="muted">{{ formatDateTime(entry.at) }}@if (entry.userName) { · {{ entry.userName }} }</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+}
+
+@if (detail(); as d) {
+  <rs-quote-send-dialog [(open)]="sendOpen" [quote]="d" (sent)="onSent($event)" />
+}
+
+<rs-modal variant="form" heading="Renovar validez" closeLabel="Cerrar" [open]="renewOpen()" (closed)="renewOpen.set(false)">
+  <p>La cotización vuelve a estar enviada, con los precios de hoy y el descuento actual del cliente. El total puede cambiar.</p>
+  <rs-field label="Válida hasta" forId="renew-date">
+    <input rsInput id="renew-date" type="date" [value]="renewDate()" (input)="renewDate.set(renewBox.value)" #renewBox />
+  </rs-field>
+  @if (renewError()) {
+    <rs-note type="danger" title="No se pudo renovar">{{ renewError() }}</rs-note>
+  }
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="secondary" type="button" [disabled]="renewing()" (click)="renewOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="quote-renew-confirm" [loading]="renewing()" (click)="renew()">Renovar validez</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" heading="Marcar como rechazada" closeLabel="Cerrar" [open]="rejectOpen()" (closed)="rejectOpen.set(false)">
+  <p>La cotización queda cerrada como rechazada por el cliente. Ya no se podrá enviar, renovar ni convertir.</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="secondary" type="button" [disabled]="rejecting()" (click)="rejectOpen.set(false)">Volver</button>
+    <button rsButton variant="danger" type="button" data-testid="quote-reject-confirm" [loading]="rejecting()" (click)="reject()">Marcar como rechazada</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" heading="Convertir en pedido" closeLabel="Cerrar" [open]="convertOpen()" (closed)="closeConvert()">
+  <p>El pedido reserva el stock de todos los productos en el almacén que elijas. Nadie más podrá venderlo mientras tanto.</p>
+  <rs-field label="Almacén" forId="convert-warehouse">
+    <rs-select inputId="convert-warehouse" [options]="warehouseOptions()" [value]="warehouseId()" (valueChange)="warehouseId.set($event ? '' + $event : null)" />
+  </rs-field>
+  @if (convertError()) {
+    <rs-note type="danger" title="No se pudo crear el pedido">
+      {{ convertError() }}
+      @if (shortfalls().length > 0) {
+        <ul class="shortfalls">
+          @for (s of shortfalls(); track s.productId) {
+            <li>{{ nameOf(s.productId) }}: pides {{ s.requested }}, disponible {{ s.available }}</li>
+          }
+        </ul>
+      }
+    </rs-note>
+  }
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="secondary" type="button" [disabled]="converting()" (click)="closeConvert()">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="quote-convert-confirm" [disabled]="!warehouseId()" [loading]="converting()" (click)="convert()">
+      Crear pedido y reservar
+    </button>
+  </div>
+</rs-modal>
+
+<rs-toast-outlet closeLabel="Cerrar" />

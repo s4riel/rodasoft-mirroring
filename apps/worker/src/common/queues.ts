@@ -13,8 +13,36 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'auth.password-reset': QUEUE.mail,
   'auth.invitation': QUEUE.mail,
   'invoice.issue': QUEUE.siat,
-  'invoice.cancel': QUEUE.siat,
-  'sale.confirmed': QUEUE.accounting,
+  'credit-note.issue': QUEUE.siat,
+  'invoice.email': QUEUE.mail,
+  // HU-FAC-08: no consumer yet; accounting just logs them
+  'invoicing.nit-exception.requested': QUEUE.accounting,
+  'invoicing.nit-exception.decided': QUEUE.accounting,
+  'sale.completed': QUEUE.accounting,
+  'sale.receipt-email': QUEUE.mail,
+  'sales.quote-email': QUEUE.mail,
+  'sales.cash-shift.opened': QUEUE.accounting,
+  'sales.cash-shift.float-mismatch': QUEUE.accounting,
+  // HU-VEN-22 and 23: no consumer yet either; Accounting reviews differences and Management approves expenses in HU-VEN-24 and 29
+  'sales.cash-shift.closed': QUEUE.accounting,
+  'sales.cash-shift.difference': QUEUE.accounting,
+  // HU-VEN-24 and 26: no consumer yet; accounting just logs them
+  'sales.cash-shift.reviewed': QUEUE.accounting,
+  'sales.price.changed': QUEUE.accounting,
+  // HU-VEN-27: one event per bulk update, not one per product; no consumer yet
+  'sales.prices.bulk-changed': QUEUE.accounting,
+  'sales.cash-movement.created': QUEUE.accounting,
+  'sales.cash-expense.requested': QUEUE.accounting,
+  'sales.cash-expense.decided': QUEUE.accounting,
+  // no consumer yet: the approvals inbox (HU-VEN-29) reads the approval_requests table, it consumes no event
+  'sales.cancellation.requested': QUEUE.accounting,
+  'sales.cancellation.withdrawn': QUEUE.accounting,
+  'sales.cancellation.approved': QUEUE.accounting,
+  'sales.cancellation.rejected': QUEUE.accounting,
+  // the credit note of a return is issued by its own `credit-note.issue` event (HU-FAC-12); accounting just logs these
+  'sales.return.requested': QUEUE.accounting,
+  'sales.return.completed': QUEUE.accounting,
+  'sales.return.rejected': QUEUE.accounting,
   'entry.generate': QUEUE.accounting,
   'inventory.product-created': QUEUE.inventory,
   'inventory.product-updated': QUEUE.inventory,
@@ -26,6 +54,21 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'inventory.transfer.received_partial': QUEUE.inventory,
   'inventory.transfer.received': QUEUE.inventory,
   'inventory.adjustment.pending': QUEUE.inventory,
+  // HU-CRM-10: a reminder of a due activity, only for companies whose `crm.reminderChannels` has EMAIL (decision #65)
+  'crm.activity.reminder': QUEUE.mail,
+  // HU-COM-12: the order PDF travels in the payload; the worker only delivers it
+  'purchase-order.email': QUEUE.mail,
+  // HU-COM: no consumer yet; accounting just logs them until the HU-CON epic generates the entries
+  'goods-receipt.confirmed': QUEUE.accounting,
+  'purchase-invoice.registered': QUEUE.accounting,
+  'supplier-payment.paid': QUEUE.accounting,
+  // HU-CON-03, 15: collections and store-credit refunds become entries; HU-CON-14: the statement PDF travels in the payload
+  'collection.registered': QUEUE.accounting,
+  'collection.cancelled': QUEUE.accounting,
+  'store-credit.refunded': QUEUE.accounting,
+  'store-credit.refund-cancelled': QUEUE.accounting,
+  'customer-statement.email': QUEUE.mail,
+  'import-file.confirmed': QUEUE.accounting,
 };
 
 export const DEFAULT_JOB_OPTS = {

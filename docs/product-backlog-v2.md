@@ -18,6 +18,27 @@
 - **Decisions:** new row 52 "Real list of categories and subcategories (currently examples) and which technical fields each one requires" (HU-INV-01, HU-INV-06); the brand-logos row also depends on them.
 - Links of the other epics (Common base, Sales, Invoicing, Web) were copied as-is from v1 and not re-verified.
 
+## Changes (Compras epic, 19 Nov 2026)
+
+- The 6 placeholder stories HU-COM-01…06 were rewritten from the Figma design (page `11 Compras`) and HU-COM-07…20 were added right after them: 20 stories, all "Diseñado", Wave 2. Repo copy: [`backlog/purchasing.md`](backlog/purchasing.md); design notes: [`purchasing/design-notes.md`](purchasing/design-notes.md).
+- Config row 10, "Enlace 9", points to the prototype page `14 Prototipo · Compras` (172:5587); prototype links start at "Índice · Compras" (172:13725). Design links use "Enlace 2".
+- Pantallas: 26 rows CO-01…CO-24, CO-03b, CO-04b. Decisiones: #55–60 (apportionment, approval amount, partial receipt, exchange rate, partial payments, "Por vencer" threshold).
+- Summary after the change: 167 stories, 128 designed, 39 to be designed.
+
+## Changes (CRM epic, 24 Nov 2026)
+
+- The 5 placeholder stories HU-CRM-01…05 were detailed and HU-CRM-06…12 were added right after them (Backlog rows 144–155): 12 stories, Wave 2, all still "Por diseñar". The Figma CRM frames were not reachable from the connector, so the stories were written from the current `Customer` model, decision #53 and the reusable `libs/ui` components. Repo copy: [`backlog/crm.md`](backlog/crm.md); design notes: [`crm/design-notes.md`](crm/design-notes.md).
+- HU-CRM-01 is now the customer list and the 360° view moved to HU-CRM-08. HU-CRM-05 is "credit conditions" (flag + default term, decision #53), not credit limits.
+- Pantallas: 10 provisional rows CR-01…CR-10 with no prototype or design links; link them when the Figma frames are available. Decisiones: #61–65.
+- Summary after the change: 174 stories, 128 designed, 46 to be designed.
+
+## Changes (Contabilidad epic, 2 Dec 2026)
+
+- The 6 placeholder stories HU-CON-01…06 were detailed (same IDs and meaning) and HU-CON-07…35 were added right after them: 35 stories, all "Por diseñar". The product owner added taxes (IVA/IT/IUE), withholdings, fixed assets and payroll to the scope. Repo copy: [`backlog/accounting.md`](backlog/accounting.md); design notes with the Bolivian legal framework, data model and event → entry matrix: [`accounting/design-notes.md`](accounting/design-notes.md).
+- Pantallas: 39 provisional rows CN-01…CN-39 with no prototype or design links. Decisiones: #66–76.
+- Payroll (HU-CON-31…34) is P2 / "Por acordar": confirm with the client that it is in the contract (decision #76).
+- Summary after the change: 203 stories, 128 designed, 75 to be designed.
+
 ## Contents (v2)
 
 - 154 stories in 12 epics as of 3 Nov 2026 (Summary total), of which 7 are withdrawn (Inventory: HU-INV-14, 15, 19, 20, 23, 25, 26). 109 designed and 45 to be designed.

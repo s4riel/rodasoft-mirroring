@@ -1,0 +1,206 @@
+<rs-page-header
+  [title]="detail() ? 'Venta ' + detail()!.number : 'Detalle de venta'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (detail()) {
+    <div rsActions class="header-actions">
+      <button rsButton variant="secondary" type="button" [attr.aria-expanded]="emailOpen()" (click)="toggleEmail()">
+        <rs-icon name="mail" [size]="16" /> Enviar por correo
+      </button>
+      @if (canRequestCancellation()) {
+        <button *rsCan="'sales.cancellations.request'" rsButton variant="ghost" type="button" data-testid="sale-cancel-request" (click)="cancelOpen.set(true)">
+          Solicitar anulación
+        </button>
+      }
+      @if (canReturn()) {
+        <button *rsCan="'sales.returns.manage'" rsButton variant="secondary" type="button" data-testid="sale-return" (click)="registerReturn()">
+          Registrar devolución
+        </button>
+      }
+      @if (pending()) {
+        <button *rsCan="'sales.cancellations.approve'" rsButton variant="secondary" type="button" data-testid="sale-cancel-review" (click)="reviewRequest()">
+          Ver solicitud (Gerencia)
+        </button>
+      }
+      @if (pending(); as p) {
+        @if (p.canWithdraw) {
+          <button rsButton variant="ghost" type="button" data-testid="sale-cancel-withdraw" (click)="withdrawOpen.set(true)">Retirar solicitud</button>
+        }
+      }
+      <button rsButton variant="primary" type="button" data-testid="sale-reprint" (click)="reprint()">
+        <rs-icon name="document" [size]="16" /> Reimprimir
+      </button>
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la venta">
+      @for (i of skeletonRows; track i) {
+        <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      }
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="status">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver esta venta"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la venta" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        <button rsButton variant="secondary" type="button" (click)="back()">Volver a ventas</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as d) {
+      <div class="meta">
+        @if (pill(); as p) {
+          <rs-status-pill [status]="p.status" [icon]="p.icon ?? null">{{ p.label }}</rs-status-pill>
+        }
+        <span class="meta-item"><rs-icon name="calendar" [size]="16" /> {{ createdText() }}</span>
+        <span class="meta-item"><rs-icon name="branch" [size]="16" /> {{ d.branch.name }}</span>
+        @if (d.order; as order) {
+          <span class="meta-item" data-testid="sale-order">
+            <rs-icon name="document" [size]="16" /> Pedido
+            <a class="meta-link" [routerLink]="['/sales/orders', order.id]">{{ order.number }}</a>
+          </span>
+        }
+        <span class="meta-item"><rs-icon name="user" [size]="16" /> Cajero: {{ d.cashier.name }}</span>
+      </div>
+
+      @if (pending(); as p) {
+        <rs-note type="warning" title="Anulación pendiente de aprobación" data-testid="sale-cancel-pending">
+          {{ p.text }}
+          @if (p.comment) {
+            <span class="note-comment">Comentario: {{ p.comment }}</span>
+          }
+        </rs-note>
+      }
+
+      @if (decision(); as dec) {
+        <rs-note [type]="dec.approved ? 'info' : 'warning'" [title]="dec.title" data-testid="sale-cancel-decision">
+          {{ dec.text }}
+          @if (dec.by) {
+            <span class="note-comment">{{ dec.by }}</span>
+          }
+          @if (dec.comment) {
+            <span class="note-comment">Respuesta: {{ dec.comment }}</span>
+          }
+        </rs-note>
+      }
+
+      @if (emailOpen()) {
+        <div class="card email" id="sale-email-row">
+          <rs-field label="Enviar el comprobante a" forId="sale-detail-email">
+            <input
+              #emailInput
+              rsInput
+              id="sale-detail-email"
+              type="email"
+              autocomplete="off"
+              placeholder="cliente@correo.com"
+              [value]="email()"
+              (input)="email.set(emailInput.value)"
+            />
+          </rs-field>
+          <button rsButton variant="primary" type="button" [disabled]="!canSend()" [loading]="emailSending()" (click)="submitEmail()">Enviar</button>
+        </div>
+      }
+
+      <section class="card" aria-labelledby="sale-customer">
+        <h2 class="card-title" id="sale-customer">Cliente</h2>
+        <p class="line">{{ d.customer.name }}</p>
+        <p class="muted">{{ customerDocument() }}</p>
+      </section>
+
+      <section class="card" aria-labelledby="sale-lines">
+        <h2 class="card-title" id="sale-lines">Productos</h2>
+        <rs-doc-table size="md" tableLabel="Productos de la venta" [columns]="lineColumns" [rows]="lineRows()" [totals]="lineTotals()">
+          <ng-template rsDocCell="name" let-row>
+            @if (lineOf(row.id); as line) {
+              <span class="line-name">{{ line.name }}</span>
+              @if (specText(line); as spec) {
+                <span class="line-spec" [title]="spec">{{ spec }}</span>
+              }
+            }
+          </ng-template>
+        </rs-doc-table>
+        <dl class="amounts">
+          @for (row of adjustments(); track row.label) {
+            <div class="amount"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+          }
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="sale-payments">
+        <h2 class="card-title" id="sale-payments">Pago</h2>
+        <ul class="plain">
+          @for (p of payments(); track $index) {
+            <li class="payment">
+              <span>{{ p.method }}@if (p.reference) { <span class="muted"> · {{ p.reference }}</span> }</span>
+              <span class="value">{{ p.amount }}@if (p.change) { <span class="muted"> · cambio {{ p.change }}</span> }</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (returns().length > 0) {
+        <section class="card" aria-labelledby="sale-returns" data-testid="sale-returns">
+          <h2 class="card-title" id="sale-returns">Devoluciones</h2>
+          <ul class="plain">
+            @for (r of returns(); track r.id) {
+              <li class="payment">
+                <span><a [routerLink]="['/sales/returns', r.id]">{{ r.number }}</a><span class="muted"> · {{ r.status }} · {{ r.when }}</span></span>
+                <span class="value">{{ r.total }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="card" aria-labelledby="sale-invoice">
+        <h2 class="card-title" id="sale-invoice">Factura</h2>
+        @if (invoicePending()) {
+          <rs-note type="info" title="Pendiente de emisión SIAT">La factura se emitirá cuando el módulo de facturación esté activo.</rs-note>
+        } @else {
+          <p class="line">{{ invoiceText() }}</p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="sale-history">
+        <h2 class="card-title" id="sale-history">Historial</h2>
+        <ol class="history">
+          @for (h of history(); track $index) {
+            <li class="history-item">
+              <span class="history-label">{{ h.label }}</span>
+              <span class="muted">{{ h.at }}@if (h.by) { · {{ h.by }} }</span>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <rs-sale-cancellation-dialog [(open)]="cancelOpen" [sale]="d" (requested)="onRequested()" />
+    }
+  }
+}
+
+<rs-modal variant="confirmation" heading="¿Retirar la solicitud de anulación?" closeLabel="Cerrar" [open]="withdrawOpen()" (closed)="withdrawOpen.set(false)">
+  <p>La venta vuelve a quedar pagada y Gerencia ya no verá la solicitud. Puedes pedir la anulación otra vez.</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="secondary" type="button" [disabled]="withdrawing()" (click)="withdrawOpen.set(false)">Volver</button>
+    <button rsButton variant="danger" type="button" data-testid="sale-cancel-withdraw-confirm" [loading]="withdrawing()" (click)="withdraw()">Retirar solicitud</button>
+  </div>
+</rs-modal>
+
+<rs-toast-outlet closeLabel="Cerrar" />

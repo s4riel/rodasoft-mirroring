@@ -1,0 +1,31 @@
+import type { Permission } from '@rodasoft/domain';
+
+/** One tab of the accounting section: its route and who sees it. */
+export interface AccountingTab {
+  key: string;
+  /** Tab label (Spanish, UI content). */
+  label: string;
+  /** Child route of `/accounting`. */
+  path: string;
+  /** The tab is for whoever holds at least one of these permissions. */
+  permissions: readonly Permission[];
+}
+
+/** The tabs of the section; later blocks add theirs (books, closes). */
+export const ACCOUNTING_TABS: readonly AccountingTab[] = [
+  { key: 'accounts', label: 'Plan de cuentas', path: 'accounts', permissions: ['accounting.accounts.view', 'accounting.entries.view'] },
+  { key: 'fiscal-years', label: 'Gestiones', path: 'fiscal-years', permissions: ['accounting.settings.manage', 'accounting.entries.view'] },
+  { key: 'settings', label: 'Configuración', path: 'settings', permissions: ['accounting.settings.manage'] },
+  { key: 'entries', label: 'Libro diario', path: 'entries', permissions: ['accounting.entries.view'] },
+  { key: 'pending', label: 'En espera', path: 'pending', permissions: ['accounting.entries.view'] },
+  { key: 'ledger', label: 'Libro mayor', path: 'ledger', permissions: ['accounting.reports.view'] },
+  { key: 'trial-balance', label: 'Sumas y saldos', path: 'trial-balance', permissions: ['accounting.reports.view'] },
+  { key: 'opening', label: 'Apertura', path: 'opening', permissions: ['accounting.entries.view', 'accounting.entries.create'] },
+  { key: 'receivables', label: 'Cobranzas', path: 'receivables', permissions: ['accounting.receivables.view'] },
+];
+
+/** The screens of receivables that are not tabs, guarded by the same tab: seeing them needs the view permission, collecting needs the collect one. */
+export const COLLECT_TAB: AccountingTab = { key: 'collect', label: 'Registrar cobro', path: 'receivables', permissions: ['accounting.receivables.collect'] };
+export const RECEIVABLES_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'receivables') as AccountingTab;
+
+export const canSeeAccountingTab = (tab: AccountingTab, can: (permission: string) => boolean): boolean => tab.permissions.some(can);

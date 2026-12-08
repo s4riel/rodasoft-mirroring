@@ -1,0 +1,98 @@
+/* Styles shared by the ledger and the trial balance (HU-CON-05, 18). The lists reuse ../accounting-list.scss and the voucher filters ../vouchers/vouchers.scss. */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.filter-row rs-field {
+  flex: 0 1 var(--size-filter);
+  min-width: var(--size-filter);
+}
+/* the account and the dates need more room than a select */
+.filter-row .wide {
+  flex: 1 1 var(--size-card-md);
+  min-width: var(--size-card-md);
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+.summary strong {
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+.balance-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-family: var(--font-family-mono);
+  font-weight: var(--body-md-strong-weight);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-button:hover {
+  color: var(--text-muted);
+}
+.link-button:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-control);
+  outline-offset: var(--focus-offset);
+}
+.link-button.plain {
+  font-family: inherit;
+  font-weight: inherit;
+}
+.tree-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.switch-field {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control-md);
+}
+.origin {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-filter), 1fr));
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+.facts dt {
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}
+.facts dd {
+  margin: var(--space-1) 0 0;
+  color: var(--text-primary);
+}
+.facts .wide {
+  grid-column: 1 / -1;
+}
+.drawer-stack {
+  display: grid;
+  gap: var(--space-4);
+}

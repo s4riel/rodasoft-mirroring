@@ -1,0 +1,121 @@
+/* Styles shared by the voucher screens (journal, editor, detail, "En espera" and opening entry). The lists reuse ../accounting-list.scss. */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.filter-row rs-field {
+  flex: 0 1 var(--size-filter);
+  min-width: var(--size-filter);
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+.summary strong {
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+.row-link {
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-weight: var(--body-md-strong-weight);
+  text-decoration: underline;
+}
+.row-link:hover {
+  color: var(--text-muted);
+}
+.row-link:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-control);
+  outline-offset: var(--focus-offset);
+}
+.head-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card-md), 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.head-form .wide {
+  grid-column: 1 / -1;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card-md), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.facts dt {
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}
+.facts dd {
+  margin: var(--space-1) 0 0;
+  color: var(--text-primary);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+}
+.attachments {
+  display: grid;
+  gap: var(--space-2);
+}
+.attachment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-sm);
+}
+.attachment-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-meta {
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}
+.reason {
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}
+.pending-source {
+  display: grid;
+  gap: var(--space-1);
+}
+.errors {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+.upload-input {
+  display: none;
+}
+
+.facts .wide {
+  grid-column: 1 / -1;
+}

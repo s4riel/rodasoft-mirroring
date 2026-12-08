@@ -1,0 +1,327 @@
+<ng-template #header>
+  <header class="header">
+    <div class="title">
+      <h1 class="title-text">Punto de venta</h1>
+      <p class="title-description">{{ description() }}</p>
+    </div>
+    <button rsButton variant="secondary" type="button" (click)="leave()">Salir del POS</button>
+  </header>
+</ng-template>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <div class="column">
+      <ng-container *ngTemplateOutlet="header" />
+      <section class="state" aria-live="polite">
+        <rs-empty-state-illustrated
+          illustration="no-access"
+          heading="No tienes permiso para usar el punto de venta"
+          description="Pide acceso al administrador de tu empresa."
+          [showAction]="false"
+        />
+      </section>
+    </div>
+  }
+  @case ('loading') {
+    <div class="column">
+      <ng-container *ngTemplateOutlet="header" />
+      <section class="card" role="status" aria-busy="true" aria-label="Cargando el punto de venta">
+        <rs-skeleton shape="rect" width="100%" height="var(--space-10)" />
+        <rs-skeleton shape="rect" width="100%" height="var(--space-16)" />
+      </section>
+    </div>
+  }
+  @case ('error') {
+    <div class="column">
+      <ng-container *ngTemplateOutlet="header" />
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el punto de venta" description="Revisa tu conexión e inténtalo de nuevo.">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    </div>
+  }
+  @default {
+    <div class="pos" [attr.inert]="closed() ? '' : null" [attr.aria-hidden]="closed() ? 'true' : null">
+      <section class="column products" aria-label="Productos">
+        <ng-container *ngTemplateOutlet="header" />
+
+        <rs-input-group class="search">
+          <rs-icon rsInputLeading name="search" [size]="16" />
+          <input
+            #searchBox
+            rsInput
+            type="search"
+            autocomplete="off"
+            aria-label="Buscar producto"
+            placeholder="busca por código, medida o marca (F2)"
+            [value]="query()"
+            (input)="onQuery(searchBox.value)"
+            (keydown.enter)="$event.preventDefault(); addFirst()"
+            (keydown.escape)="$event.preventDefault(); clearSearch()"
+          />
+        </rs-input-group>
+
+        <div class="chips" role="group" aria-label="Categorías">
+          <rs-filter-chip #allChip [selected]="categoryId() === null" (selectedChange)="selectAll($event)" label="Todos">
+            <rs-chip-media type="icon"><rs-icon name="category" [size]="20" /></rs-chip-media>
+          </rs-filter-chip>
+          @for (category of categories(); track category.id) {
+            <rs-filter-chip
+              [selected]="categoryId() === category.id"
+              (selectedChange)="selectCategory(category.id, $event)"
+              [label]="category.name"
+              [removeLabel]="'Quitar filtro: ' + category.name"
+            >
+              <rs-chip-media type="icon"><rs-icon [name]="categoryIcon(category.icon)" [size]="20" /></rs-chip-media>
+            </rs-filter-chip>
+          }
+        </div>
+
+        <div class="results" aria-live="polite">
+          @switch (searchState()) {
+            @case ('idle') {
+              <rs-empty-state heading="Busca un producto" description="Escribe un código, una medida (25x52x15) o una marca.">
+                <rs-icon slot="icon" name="search" [size]="24" />
+              </rs-empty-state>
+            }
+            @case ('loading') {
+              <div class="results-card" role="status" aria-busy="true" aria-label="Buscando productos">
+                @for (row of [1, 2, 3]; track row) {
+                  <div class="skeleton-row"><rs-skeleton shape="rect" width="100%" height="var(--space-10)" /></div>
+                }
+              </div>
+            }
+            @case ('error') {
+              <rs-empty-state heading="No pudimos buscar" description="Revisa tu conexión e inténtalo de nuevo." role="alert">
+                <rs-icon slot="icon" name="alert" [size]="24" />
+              </rs-empty-state>
+            }
+            @default {
+              @if (results().length === 0) {
+                <rs-empty-state
+                  [heading]="resultsQuery() ? 'Sin resultados para «' + resultsQuery() + '»' : 'Sin productos en esta categoría'"
+                  description="Prueba con otro código, otra medida u otra marca."
+                >
+                  <rs-icon slot="icon" name="search" [size]="24" />
+                </rs-empty-state>
+              } @else {
+                <div class="results-card" role="list" aria-label="Resultados">
+                  @for (product of results(); track product.id) {
+                    <rs-pos-result-row
+                      role="listitem"
+                      [code]="product.code"
+                      [description]="product.name + ' · ' + product.brand.name"
+                      [brandInitials]="product.brand.initials"
+                      [stockLabel]="stockLabel(product)"
+                      [stockLevel]="product.stockStatus"
+                      [price]="price(product.salePrice)"
+                      addLabel="Agregar"
+                      [addAriaLabel]="'Agregar ' + product.code"
+                      [addDisabled]="isAdding(product.id)"
+                      (add)="add(product)"
+                      showDetail
+                      detailLabel="Ver ficha técnica"
+                      (detail)="openSheet(product.id)"
+                      showEquivalents
+                      equivalentsLabel="Equivalentes"
+                      (equivalents)="toggleEquivalents(product)"
+                    />
+                    @if (equivalentsOpenId() === product.id) {
+                      <div role="listitem">
+                        <rs-pos-equivalents-panel
+                          [productId]="product.id"
+                          [code]="product.code"
+                          [warehouseName]="product.warehouse.name"
+                          [adding]="adding()"
+                          (add)="addEquivalent($event)"
+                          (detail)="openSheet($event)"
+                          (loadFailed)="equivalentsFailed($event)"
+                        />
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            }
+          }
+        </div>
+
+        <p class="shortcuts" data-testid="pos-shortcuts">F2 Buscar · F4 Cliente · F9 Cobrar · Enter Agregar · Espacio Ficha · Esc Limpiar · <span aria-hidden="true">⠿</span> Arrastrar para reordenar</p>
+      </section>
+
+      <aside class="sale" aria-labelledby="pos-sale-title">
+        <div class="sale-header">
+          <h2 id="pos-sale-title" class="sale-title">Venta actual</h2>
+        </div>
+
+        <rs-pos-customer
+          [type]="customer() ? 'identified' : 'final'"
+          [name]="customerName()"
+          [detail]="customerDetail()"
+          [actionLabel]="customer() ? 'Cambiar' : 'Agregar NIT'"
+          [actionAriaLabel]="customer() ? 'Cambiar cliente' : 'Agregar NIT o cliente'"
+          [disabled]="!shift()"
+          (action)="openCustomer()"
+        />
+
+        <div class="lines">
+          @switch (cartState()) {
+            @case ('loading') {
+              <div role="status" aria-busy="true" aria-label="Cargando la venta" class="lines-loading">
+                <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+                <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+              </div>
+            }
+            @case ('error') {
+              <rs-empty-state heading="No pudimos cargar la venta" description="Revisa tu conexión e inténtalo de nuevo." role="alert">
+                <rs-icon slot="icon" name="alert" [size]="24" />
+                <button rsButton variant="secondary" type="button" (click)="loadCart()">Reintentar</button>
+              </rs-empty-state>
+            }
+            @default {
+              @if (lines().length === 0) {
+                <rs-empty-state heading="Agrega productos para empezar la venta" description="Busca un producto y presiona Enter o Agregar.">
+                  <rs-icon slot="icon" name="cart" [size]="24" />
+                </rs-empty-state>
+              } @else {
+                <ul
+                  class="line-list"
+                  cdkDropList
+                  cdkDropListLockAxis="y"
+                  [cdkDropListDisabled]="reorderDisabled()"
+                  (cdkDropListDropped)="drop($event)"
+                  aria-label="Productos de la venta"
+                >
+                  @for (line of lines(); track line.id; let i = $index) {
+                    <li class="line" cdkDrag cdkDragLockAxis="y" cdkDragPreviewContainer="parent">
+                      <rs-drag-handle
+                        cdkDragHandle
+                        [label]="'Arrastrar ' + line.code"
+                        [disabled]="reorderDisabled()"
+                        (moveUp)="moveTo(i, i - 1)"
+                        (moveDown)="moveTo(i, i + 1)"
+                      />
+                      <rs-pos-cart-line
+                        [title]="line.code + ' · ' + line.brandName"
+                        [unitPrice]="lineUnit(line)"
+                        [quantity]="line.quantity"
+                        (quantityChange)="changeQuantity(line, $event)"
+                        [max]="line.maxQuantity"
+                        [total]="lineTotalText(line)"
+                        [removeLabel]="'Quitar ' + line.code"
+                        [quantityLabel]="'Cantidad de ' + line.code"
+                        decrementLabel="Restar uno"
+                        incrementLabel="Sumar uno"
+                        (remove)="remove(line)"
+                      />
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          }
+        </div>
+
+        <dl class="totals">
+          <div class="totals-row">
+            <dt>Subtotal</dt>
+            <dd class="amount" data-testid="pos-subtotal">{{ subtotalText() }}</dd>
+          </div>
+          @if (adjustment(); as adjustment) {
+            <div class="totals-row">
+              <dt data-testid="pos-adjustment-label">{{ adjustment.label }}</dt>
+              <dd class="amount" data-testid="pos-adjustment">{{ adjustment.text }}</dd>
+            </div>
+          }
+          <div class="totals-row total">
+            <dt>Total</dt>
+            <dd data-testid="pos-total">{{ totalText() }}</dd>
+          </div>
+        </dl>
+
+        <button rsButton variant="primary" type="button" fill data-testid="pos-charge" [disabled]="!canCharge()" (click)="startPayment()">
+          Cobrar {{ totalText() }} (F9)
+        </button>
+      </aside>
+    </div>
+
+    @if (closed()) {
+      <div class="backdrop">
+        <div
+          #dialog
+          class="dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pos-closed-title"
+          aria-describedby="pos-closed-text"
+          (keydown)="onKeydown($event)"
+        >
+          <rs-illustration name="cash-closed" />
+          <div class="dialog-text">
+            <h2 id="pos-closed-title" class="dialog-title">Caja cerrada</h2>
+            <p id="pos-closed-text" class="dialog-description">{{ closedText() }}</p>
+          </div>
+          <div class="dialog-actions">
+            <button rsButton variant="secondary" type="button" [attr.data-autofocus]="canOpenRegister() ? null : ''" (click)="leave()">
+              Salir del POS
+            </button>
+            @if (canOpenRegister()) {
+              <button rsButton variant="primary" type="button" data-autofocus (click)="openRegister()">Abrir caja</button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+}
+
+<rs-pos-product-sheet-dialog
+  [(open)]="sheetOpen"
+  [productId]="sheetProductId()"
+  [adding]="sheetAdding()"
+  (add)="addFromSheet($event)"
+  (loadFailed)="equivalentsFailed($event)"
+/>
+
+<rs-pos-customer-dialog
+  [(open)]="customerOpen"
+  [current]="customer()"
+  [saving]="customerSaving()"
+  (choose)="chooseCustomer($event)"
+  (failed)="equivalentsFailed($event)"
+/>
+
+<rs-pos-payment-dialog
+  [open]="paymentOpen()"
+  [total]="payTotal()"
+  [suggested]="paySuggested()"
+  [busy]="paying()"
+  [resumeQr]="resumeQr()"
+  [allowMixed]="payAllowMixed()"
+  [cardEnabled]="payCardEnabled()"
+  [resumeCard]="resumeCard()"
+  [credit]="payCredit()"
+  [customerName]="customerName()"
+  (confirm)="confirmPayment($event)"
+  (creditConfirmed)="confirmCreditPayment($event)"
+  (mixedConfirmed)="confirmMixedPayment($event)"
+  (qrConfirmed)="confirmQrPayment($event)"
+  (cardConfirmed)="confirmCardPayment($event)"
+  (qrProblem)="qrProblem($event)"
+  (cancelled)="cancelPayment()"
+/>
+
+<rs-pos-sale-completed-dialog
+  [open]="completedOpen()"
+  [sale]="completedSale()"
+  [registerName]="shift()?.register?.name ?? ''"
+  [emailSending]="emailSending()"
+  (print)="printReceipt()"
+  (whatsapp)="shareWhatsapp()"
+  (sendEmail)="emailReceipt($event)"
+  (viewSale)="viewSale()"
+  (newSale)="newSale()"
+/>
+
+<rs-toast-outlet closeLabel="Cerrar" />

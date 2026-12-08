@@ -1,0 +1,126 @@
+<rs-page-header
+  title="Prorrateo de gastos"
+  [subtitle]="file() ? 'Expediente ' + file()!.number + ' · ' + file()!.supplier.name : ''"
+  type="form"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="card" role="status" aria-busy="true" aria-label="Cargando el prorrateo">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para prorratear importaciones"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <rs-note type="danger" title="No pudimos cargar el expediente" role="alert" data-testid="apportion-load-error">
+      {{ errorMessage() }}
+      <button rsButton variant="secondary" size="sm" type="button" (click)="load()">Reintentar</button>
+    </rs-note>
+  }
+  @default {
+    @if (file(); as f) {
+      @if (!f.canConfirm) {
+        <rs-note type="warning" title="Este expediente no se puede confirmar" data-testid="apportion-not-confirmable">
+          Está cerrado, cancelado o todavía no recibió ninguna pieza.
+        </rs-note>
+      }
+
+      <section class="card">
+        <h2 class="card-title">Cómo prorratear</h2>
+        <div class="group" role="group" aria-label="Base del prorrateo">
+          <span class="group-label">Base</span>
+          @for (option of bases; track option) {
+            <rs-filter-chip [label]="basisLabels[option]" [selected]="basis() === option" [attr.data-testid]="'basis-' + option" (selectedChange)="setBasis(option)" />
+          }
+        </div>
+        <div class="group" role="group" aria-label="Alcance del prorrateo">
+          <span class="group-label">Productos</span>
+          @for (option of scopes; track option) {
+            <rs-filter-chip [label]="scopeLabels[option]" [selected]="scope() === option" [attr.data-testid]="'scope-' + option" (selectedChange)="setScope(option)" />
+          }
+        </div>
+        <rs-field label="Sucursal" forId="apportion-branch" required [error]="branchError()" hint="Muestra el stock de esa sucursal.">
+          <rs-select id="apportion-branch" placeholder="Elige la sucursal" ariaLabel="Sucursal" [options]="branchOptions()" [value]="branchId()" (valueChange)="setBranch($event)" />
+        </rs-field>
+      </section>
+
+      @if (previewError(); as message) {
+        <rs-note type="danger" title="No se pudo calcular el prorrateo" role="alert" data-testid="apportion-error">{{ message }}</rs-note>
+      }
+
+      @if (preview(); as p) {
+        <section class="kpis" aria-label="Resultado del prorrateo">
+          <rs-kpi-card label="FOB" [value]="fobText()" />
+          <rs-kpi-card label="Gastos" [value]="expensesText()" data-testid="apportion-expenses" />
+          <rs-kpi-card label="Factor" [value]="factorText()" note="Gastos sobre FOB" data-testid="apportion-factor" />
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">Costo final por producto</h2>
+          <div class="table-wrap">
+            <table class="lines" data-testid="apportion-lines">
+              <thead>
+                <tr>
+                  <th scope="col">Producto</th>
+                  <th scope="col" class="num">Cantidad</th>
+                  <th scope="col" class="num">FOB unitario (Bs)</th>
+                  <th scope="col" class="num">Gastos (Bs)</th>
+                  <th scope="col" class="num">Costo final (Bs)</th>
+                  <th scope="col" class="num">Stock</th>
+                  @if (p.canViewCosts) {
+                    <th scope="col" class="num">Costo actual</th>
+                    <th scope="col" class="num">Nuevo promedio</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of p.items; track item.id) {
+                  <tr [attr.data-testid]="'apportion-row-' + item.code">
+                    <td><span class="mono">{{ item.code }}</span><span class="name">{{ item.name }}</span></td>
+                    <td class="num">{{ item.quantity }}</td>
+                    <td class="num">{{ item.fobUnitBob }}</td>
+                    <td class="num">{{ item.expensesBob }}</td>
+                    <td class="num strong">{{ item.finalUnitCost }}</td>
+                    <td class="num">{{ item.stock }}</td>
+                    @if (p.canViewCosts) {
+                      <td class="num">{{ item.currentCost ?? '—' }}</td>
+                      <td class="num">{{ item.newAverage ?? '—' }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!p.canViewCosts) {
+            <p class="muted">Tu rol no ve los costos: el costo actual y el nuevo promedio no se muestran.</p>
+          }
+        </section>
+      }
+
+      <div class="actions">
+        <button rsButton variant="ghost" type="button" (click)="back()">Volver al expediente</button>
+        <button rsButton variant="primary" type="button" data-testid="apportion-confirm" [disabled]="!canConfirm()" (click)="openConfirm()">Confirmar prorrateo</button>
+      </div>
+
+      @if (preview(); as p) {
+        @if (branchId()) {
+          <rs-import-confirm-dialog [(open)]="confirmOpen" [file]="f" [preview]="p" [basis]="basis()" [scope]="scope()" [branchId]="branchId()!" (confirmed)="onConfirmed($event)" />
+        }
+      }
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

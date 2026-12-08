@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  width: 100%;
+}
+.field {
+  width: 100%;
+  box-sizing: border-box;
+  /* same 45 px control as rs-select */
+  padding: calc(var(--space-3) - var(--stroke-default));
+  border: var(--stroke-default) solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--mono-md-size);
+  line-height: var(--body-md-line-height);
+  letter-spacing: var(--mono-md-tracking);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  transition: background var(--motion-fast) var(--ease-out);
+}
+.field::placeholder {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+.field:hover:not(:disabled) {
+  background: var(--bg-surface-2);
+}
+.field:focus {
+  outline: var(--stroke-focus) solid var(--focus-control);
+  outline-offset: var(--focus-offset);
+}
+.field:disabled {
+  background: var(--action-primary-soft);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.field.invalid,
+:host-context(.has-error) .field {
+  border-color: var(--status-danger);
+  box-shadow: inset 0 0 0 var(--stroke-default) var(--status-danger);
+}

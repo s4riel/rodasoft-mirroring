@@ -1,0 +1,165 @@
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el comprobante">
+      <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="50%" height="var(--space-4)" /></div>
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este comprobante" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-note type="danger" title="No pudimos cargar el comprobante">{{ errorMessage() }}</rs-note>
+      <a rsButton variant="secondary" routerLink="/accounting/entries">Volver al libro diario</a>
+    </section>
+  }
+  @default {
+    @if (entry(); as entry) {
+      <rs-page-header
+        [title]="title()"
+        [description]="entry.gloss"
+        type="detail"
+        [breadcrumbs]="breadcrumbs()"
+        breadcrumbLabel="Ruta de navegación"
+      >
+        <div rsActions class="header-actions">
+          <button rsButton variant="ghost" type="button" data-testid="detail-print" (click)="print()"><rs-icon name="document" [size]="16" /> Imprimir</button>
+          <button *rsCan="'accounting.entries.create'" rsButton variant="secondary" type="button" data-testid="detail-copy" [disabled]="busy()" (click)="copy()">
+            <rs-icon name="copy" [size]="16" /> Copiar
+          </button>
+          @if (entry.status === 'DRAFT') {
+            <a *rsCan="'accounting.entries.create'" rsButton variant="secondary" data-testid="detail-edit" [routerLink]="['/accounting/entries', entry.id, 'edit']"><rs-icon name="edit" [size]="16" /> Editar</a>
+            <button *rsCan="'accounting.entries.create'" rsButton variant="danger" type="button" data-testid="detail-void" [disabled]="busy()" (click)="voidOpen.set(true)">Anular borrador</button>
+          }
+          @if (entry.status === 'POSTED') {
+            <button *rsCan="'accounting.entries.reverse'" rsButton variant="danger" type="button" data-testid="detail-reverse" [disabled]="busy()" (click)="openReverse()">Revertir</button>
+          }
+        </div>
+      </rs-page-header>
+
+      @if (actionError(); as message) {
+        <rs-note type="danger" role="alert" data-testid="detail-error">{{ message }}</rs-note>
+      }
+
+      <dl class="facts">
+        <div>
+          <dt>Estado</dt>
+          <dd>@if (pill(); as p) { <rs-status-pill [status]="p.status">{{ p.label }}</rs-status-pill> }</dd>
+        </div>
+        <div>
+          <dt>Fecha</dt>
+          <dd data-testid="detail-date">{{ formatDay(entry.date) }}</dd>
+        </div>
+        <div>
+          <dt>Tipo</dt>
+          <dd>{{ typeLabel(entry.type) }}</dd>
+        </div>
+        <div>
+          <dt>Origen</dt>
+          <dd data-testid="detail-origin">
+            {{ originLabels[entry.origin] }}
+            @if (entry.source; as source) {
+              ·
+              @if (source.route) {
+                <a class="row-link" data-testid="detail-source" [routerLink]="source.route">{{ sourceLabels[source.type] }}{{ source.number ? ' ' + source.number : '' }}</a>
+              } @else {
+                {{ sourceLabels[source.type] }}{{ source.number ? ' ' + source.number : '' }}
+              }
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Gestión</dt>
+          <dd>{{ entry.fiscalYear ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Registrado por</dt>
+          <dd>{{ entry.createdByName ?? 'Sistema' }}</dd>
+        </div>
+        <div>
+          <dt>Contabilizado</dt>
+          <dd>{{ entry.postedAt ? formatInstant(entry.postedAt) + (entry.postedByName ? ' · ' + entry.postedByName : '') : '—' }}</dd>
+        </div>
+        @if (entry.reversalOf; as original) {
+          <div class="wide">
+            <dt>Revierte a</dt>
+            <dd>
+              <a class="row-link" data-testid="detail-reversal-of" [routerLink]="['/accounting/entries', original.id]">{{ original.number }}</a>
+              @if (entry.reversalReason) { <span class="reason"> · {{ entry.reversalReason }}</span> }
+            </dd>
+          </div>
+        }
+        @if (entry.reversedBy; as mirror) {
+          <div class="wide">
+            <dt>Revertido por</dt>
+            <dd><a class="row-link" data-testid="detail-reversed-by" [routerLink]="['/accounting/entries', mirror.id]">{{ mirror.number }}</a></dd>
+          </div>
+        }
+        @if (entry.voidReason) {
+          <div class="wide">
+            <dt>Motivo de la anulación</dt>
+            <dd>{{ entry.voidReason }}</dd>
+          </div>
+        }
+      </dl>
+
+      <rs-doc-table size="md" tableLabel="Líneas del comprobante" [columns]="columns" [rows]="rows()" [totals]="totalsRow()" />
+
+      @if (entry.attachments.length > 0) {
+        <section class="stack" aria-label="Documentos de respaldo">
+          <h2 class="group-title">Documentos de respaldo</h2>
+          <div class="attachments">
+            @for (item of entry.attachments; track item.id) {
+              <div class="attachment">
+                <span class="attachment-name">{{ item.name }}</span>
+                <span class="attachment-meta">{{ fileSize(item.sizeBytes) }}</span>
+                <button rsButton variant="ghost" size="sm" type="button" [attr.aria-label]="'Descargar ' + item.name" (click)="download(item)">Descargar</button>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Revertir el comprobante" [(open)]="reverseOpen">
+        <div class="stack">
+          <p class="subtitle">Se contabiliza un comprobante con los lados invertidos y el original queda como revertido. Esto no se puede deshacer.</p>
+          <rs-field label="Fecha de la reversión" forId="reverse-date">
+            <input rsInput id="reverse-date" data-testid="reverse-date" type="date" [value]="reverseDate()" (input)="reverseDate.set($any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Motivo" forId="reverse-reason" required [hint]="'Entre ' + reasonMin + ' y ' + reasonMax + ' caracteres'" [error]="reverseError()">
+            <textarea
+              rsTextarea
+              id="reverse-reason"
+              data-testid="reverse-reason"
+              rows="3"
+              [attr.maxlength]="reasonMax"
+              [value]="reverseReason()"
+              (input)="reverseReason.set($any($event.target).value)"
+            ></textarea>
+          </rs-field>
+        </div>
+        <div slot="footer" class="dialog-actions">
+          <button rsButton variant="ghost" type="button" [disabled]="busy()" (click)="reverseOpen.set(false)">Cancelar</button>
+          <button rsButton variant="danger" type="button" data-testid="reverse-confirm" [loading]="busy()" (click)="reverse()">Revertir comprobante</button>
+        </div>
+      </rs-modal>
+
+      <rs-modal variant="confirmation" size="default" closeLabel="Cerrar" heading="Anular el borrador" [(open)]="voidOpen">
+        <div class="stack">
+          <p>El borrador deja de poder contabilizarse. No tiene número, así que no deja huecos en la numeración.</p>
+          <rs-field label="Motivo (opcional)" forId="void-reason">
+            <input rsInput id="void-reason" data-testid="void-reason" autocomplete="off" maxlength="500" [value]="voidReason()" (input)="voidReason.set($any($event.target).value)" />
+          </rs-field>
+        </div>
+        <div slot="footer" class="dialog-actions">
+          <button rsButton variant="ghost" type="button" [disabled]="busy()" (click)="voidOpen.set(false)">Cancelar</button>
+          <button rsButton variant="danger" type="button" data-testid="void-confirm" [loading]="busy()" (click)="voidDraft()">Anular borrador</button>
+        </div>
+      </rs-modal>
+    }
+  }
+}

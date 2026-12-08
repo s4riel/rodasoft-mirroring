@@ -9,7 +9,7 @@ You are going to implement story **$ARGUMENTS** from the Rodasoft backlog.
 
 0. If `$ARGUMENTS` is empty or the ID does not exist in `docs/backlog/`, stop and ask me which story to implement.
 1. `CLAUDE.md`, `docs/naming-conventions.md`, `docs/ui-library.md`.
-2. The story in `docs/backlog/` (grep for the ID). Also the epic's design notes (`docs/inventory/design-notes.md` for HU-INV, `docs/sales/design-notes.md` for HU-VEN) and `docs/backlog/decisions.md`.
+2. The story in `docs/backlog/` (grep for the ID). Also the epic's design notes (`docs/inventory/design-notes.md` for HU-INV, `docs/sales/design-notes.md` for HU-VEN, `docs/invoicing/design-notes.md` for HU-FAC, `docs/purchasing/design-notes.md` for HU-COM) and `docs/backlog/decisions.md`.
 3. If the story is marked RETIRED, stop and tell me.
 4. If it depends on an open decision, use the default value from `decisions.md` and make it **configurable** (per-company setting), never hardcoded.
 5. Check what already exists in the repo (Prisma models, modules, `libs/ui` components) and reuse it.
@@ -35,7 +35,7 @@ Before changing anything, check the current branch with `git branch --show-curre
 2. **Domain:** pure rules and state machines in `libs/domain` (money always with `Decimal`).
 3. **API:** module in `apps/api/src/modules/<module>`: service with `prisma.tenant`, controller with `@RequirePermissions`, validated DTOs, audit with `AuditService`, effects with `OutboxService.publish(..., { tx })`. Errors `{ status, code, message, details }` with an English `code` that the ERP translates into Spanish.
 4. **API tests:** unit and integration (real Postgres for stock, transfers and adjustments, including concurrency).
-5. **ERP:** screens in `apps/erp/src/app/features/<module>`, standalone, `OnPush`, signals, only `libs/ui` components and tokens. UI texts in Spanish according to Figma (the story's `IN-xx`/`VE-xx`… screens). Loading, empty, error and no-permission states. ERP routes in English. Permissions with `*rsCan`.
+5. **ERP:** screens in `apps/erp/src/app/features/<module>`, standalone, `OnPush`, signals, only `libs/ui` components and tokens. UI texts in Spanish (Bolivia), following the story's `IN-xx`/`VE-xx`… screens as described in the backlog. Loading, empty, error and no-permission states. ERP routes in English. Permissions with `*rsCan`.
 6. **E2E:** Playwright for the story's main flow.
 
 ## 3. Non-negotiable rules

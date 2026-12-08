@@ -1,0 +1,65 @@
+import { Module } from '@nestjs/common';
+import { StorageService } from '../../common/storage/storage.service';
+import { AccountsController } from './accounts/accounts.controller';
+import { AccountsImportService } from './accounts/accounts-import.service';
+import { AccountsService } from './accounts/accounts.service';
+import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
+import { FiscalYearsService } from './fiscal-years/fiscal-years.service';
+import { BooksController } from './books/books.controller';
+import { BooksExportService } from './books/books-export.service';
+import { LedgerService } from './books/ledger.service';
+import { TrialBalanceService } from './books/trial-balance.service';
+import { EntriesController } from './entries/entries.controller';
+import { EntriesService } from './entries/entries.service';
+import { EntryAttachmentsService } from './entries/entry-attachments.service';
+import { EntryPostingService } from './entries/entry-posting.service';
+import { EntrySourcesService } from './entries/entry-sources.service';
+import { JournalExportService } from './entries/journal-export.service';
+import { OpeningEntryController } from './opening/opening-entry.controller';
+import { OpeningEntryService } from './opening/opening-entry.service';
+import { PendingPostingsController } from './pending-postings/pending-postings.controller';
+import { PendingPostingsService } from './pending-postings/pending-postings.service';
+import { AccountingProvisioningService } from './provisioning/accounting-provisioning.service';
+import { CostCentersService } from './setup/cost-centers.service';
+import { ExchangeRatesService } from './setup/exchange-rates.service';
+import { MappingsService } from './setup/mappings.service';
+import { SetupController } from './setup/setup.controller';
+import { CollectionsService } from './receivables/collections.service';
+import { ReceivablesController } from './receivables/receivables.controller';
+import { ReceivablesService } from './receivables/receivables.service';
+import { StatementService } from './receivables/statement.service';
+import { StoreCreditService } from './receivables/store-credit.service';
+
+/**
+ * Accounting foundations (HU-CON-01, 07, 08, 09) and the vouchers (HU-CON-02, 10, 11, 12, 13): the chart of accounts, fiscal years and periods, the setup,
+ * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
+ */
+@Module({
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, ReceivablesController],
+  providers: [
+    AccountsService,
+    AccountsImportService,
+    FiscalYearsService,
+    MappingsService,
+    CostCentersService,
+    ExchangeRatesService,
+    AccountingProvisioningService,
+    EntriesService,
+    EntryPostingService,
+    EntryAttachmentsService,
+    EntrySourcesService,
+    JournalExportService,
+    OpeningEntryService,
+    PendingPostingsService,
+    LedgerService,
+    TrialBalanceService,
+    BooksExportService,
+    CollectionsService,
+    ReceivablesService,
+    StatementService,
+    StoreCreditService,
+    StorageService,
+  ],
+  exports: [AccountingProvisioningService, ExchangeRatesService],
+})
+export class AccountingModule {}

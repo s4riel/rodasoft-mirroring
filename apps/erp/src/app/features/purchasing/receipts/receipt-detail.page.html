@@ -1,0 +1,89 @@
+<rs-page-header
+  [title]="detail() ? 'Recepción ' + detail()!.number : 'Recepción'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (detail()) {
+    <div rsActions class="header-actions">
+      <button rsButton variant="secondary" type="button" data-testid="receipt-kardex" (click)="viewKardex()">Ver kardex</button>
+      <button *rsCan="'purchasing.invoices.record'" rsButton variant="primary" type="button" data-testid="receipt-register-invoice" (click)="registerInvoice()">
+        Registrar factura de compra
+      </button>
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la recepción">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para ver esta recepción"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la recepción" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as d) {
+      @if (d.shortfallPieces > 0) {
+        <rs-note type="warning" [title]="d.shortfallPieces + (d.shortfallPieces === 1 ? ' pieza no llegó' : ' piezas no llegaron')" data-testid="receipt-shortfall">
+          @if (d.adjustment; as adjustment) {
+            Quedó el ajuste {{ adjustment.number }} pendiente de aprobación por Bs {{ adjustment.totalValue }}. No movió stock.
+          } @else {
+            El faltante quedó pendiente.
+          }
+        </rs-note>
+      } @else {
+        <rs-note type="success" title="Todo coincide con la orden">Cada producto llegó en la cantidad pedida.</rs-note>
+      }
+
+      <section class="kpis" aria-label="Resumen de la recepción">
+        <rs-kpi-card label="Valor recibido" [value]="totalText()" [note]="pieces() + (pieces() === 1 ? ' pieza' : ' piezas')" data-testid="receipt-kpi-total" />
+        <rs-kpi-card label="Proveedor" [value]="d.supplier.name" [note]="'Orden ' + d.order.number" />
+        <rs-kpi-card label="Destino" [value]="d.warehouse.name" [note]="d.branch.name" />
+        <rs-kpi-card label="Confirmada" [value]="formatInstantDay(d.confirmedAt)" [note]="d.confirmedBy ?? ''" />
+      </section>
+
+      <section class="card">
+        <div class="head">
+          @if (pill(); as p) {
+            <rs-status-pill [status]="p.status" [icon]="p.icon ?? null" data-testid="receipt-status">{{ p.label }}</rs-status-pill>
+          }
+          <dl class="facts">
+            <div>
+              <dt>Orden</dt>
+              <dd>
+                <a class="link" [routerLink]="['/purchasing/orders', d.order.id]">{{ d.order.number }}</a>
+                @if (orderPill(); as o) {
+                  <rs-status-pill [status]="o.status">{{ o.label }}</rs-status-pill>
+                }
+              </dd>
+            </div>
+            <div><dt>Tipo de cambio</dt><dd>{{ d.currency === 'USD' ? 'Bs ' + d.exchangeRate.replace('.', ',') + ' por USD' : 'No aplica en bolivianos' }}</dd></div>
+          </dl>
+        </div>
+        <rs-doc-table size="md" tableLabel="Productos recibidos" [columns]="columns" [rows]="rows()" />
+        @if (d.notes) {
+          <p class="notes"><strong>Notas:</strong> {{ d.notes }}</p>
+        }
+      </section>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

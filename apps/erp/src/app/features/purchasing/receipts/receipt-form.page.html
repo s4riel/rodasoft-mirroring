@@ -1,0 +1,103 @@
+<rs-page-header
+  title="Nueva recepción"
+  [subtitle]="context() ? 'Orden ' + context()!.order.number + ' · ' + context()!.order.supplier.name : 'El número RC se asigna al confirmar.'"
+  type="form"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="card" role="status" aria-busy="true" aria-label="Preparando la recepción">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+      <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="card" role="alert">
+      <rs-empty-state-illustrated
+        illustration="no-access"
+        heading="No tienes permiso para registrar recepciones"
+        description="Pide acceso al administrador de tu empresa."
+        [showAction]="false"
+      />
+    </section>
+  }
+  @case ('error') {
+    <rs-note type="danger" title="No pudimos preparar la recepción" role="alert" data-testid="receipt-load-error">
+      {{ errorMessage() }}
+      <a rsButton variant="secondary" size="sm" routerLink="/purchasing/receipts">Volver a recepciones</a>
+    </rs-note>
+  }
+  @default {
+    @if (context(); as c) {
+      <section class="card">
+        <dl class="facts">
+          <div><dt>Orden</dt><dd><a class="link" [routerLink]="['/purchasing/orders', c.order.id]">{{ c.order.number }}</a></dd></div>
+          <div><dt>Proveedor</dt><dd>{{ c.order.supplier.name }}</dd></div>
+          <div><dt>Destino</dt><dd data-testid="receipt-destination">{{ c.order.branch.name }} · {{ c.order.warehouse.name }}</dd></div>
+          <div><dt>Entrega esperada</dt><dd>{{ formatDay(c.order.expectedAt) }}</dd></div>
+        </dl>
+      </section>
+
+      @if (differences().matches) {
+        <rs-note type="success" title="Todo coincide con la orden" data-testid="receipt-matches">Cada producto llegó en la cantidad pedida.</rs-note>
+      }
+      @if (partialRefused()) {
+        <rs-note type="danger" title="No hay recepciones parciales" role="alert" data-testid="receipt-partial-refused">La recepción trae toda la orden: confirma cuando lleguen todas las piezas pendientes.</rs-note>
+      }
+
+      <section class="card">
+        <h2 class="card-title">Productos de la orden ({{ c.lines.length }})</h2>
+        <rs-doc-table size="md" tableLabel="Productos por recibir" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="received" let-row let-index="index">
+            <input
+              rsInput
+              rsNumeric="integer"
+              class="qty"
+              inputmode="numeric"
+              [attr.aria-label]="'Piezas recibidas de ' + row.label"
+              [attr.data-testid]="'received-' + row.id"
+              [value]="typedOf(row.id)"
+              [invalid]="invalidOf(row.id)"
+              (input)="setReceived(row.id, $any($event.target).value)"
+            />
+          </ng-template>
+        </rs-doc-table>
+        @if (anyInvalid()) {
+          <p class="error" role="alert">Revisa las cantidades: enteros desde 0 y sin pasar de lo pendiente.</p>
+        }
+        <dl class="totals">
+          <div class="grand"><dt>Valor recibido</dt><dd data-testid="receipt-total">{{ totalText() }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <rs-field label="Notas" forId="receipt-notes" hint="Opcional. Quedan en la recepción.">
+          <textarea
+            #notesBox
+            rsTextarea
+            id="receipt-notes"
+            rows="3"
+            [attr.maxlength]="notesMax"
+            [value]="notes()"
+            (input)="notes.set(notesBox.value)"
+          ></textarea>
+        </rs-field>
+      </section>
+
+      @if (submitError(); as message) {
+        <rs-note type="danger" title="No se pudo confirmar la recepción" role="alert" data-testid="receipt-error">{{ message }}</rs-note>
+      }
+
+      <div class="actions">
+        <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+        <button rsButton variant="primary" type="button" data-testid="receipt-confirm" [disabled]="!canConfirm()" [loading]="saving()" (click)="confirm()">
+          Confirmar recepción
+        </button>
+      </div>
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

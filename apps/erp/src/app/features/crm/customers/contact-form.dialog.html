@@ -1,0 +1,37 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="contact() ? 'Editar contacto' : 'Nuevo contacto'" [(open)]="open">
+  <form id="contact-form" class="body" novalidate (submit)="$event.preventDefault(); submit()">
+    <rs-field label="Nombre" forId="contact-name" required [error]="nameError()">
+      <input rsInput id="contact-name" data-testid="contact-name" autocomplete="off" [value]="form().name" [invalid]="!!nameError()" (input)="set('name', $any($event.target).value)" />
+    </rs-field>
+    <div class="row">
+      <rs-field label="Cargo" forId="contact-role">
+        <input rsInput id="contact-role" [value]="form().role" (input)="set('role', $any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Teléfono" forId="contact-phone">
+        <input rsInput id="contact-phone" inputmode="tel" [value]="form().phone" (input)="set('phone', $any($event.target).value)" />
+      </rs-field>
+    </div>
+    <div class="row">
+      <rs-field label="WhatsApp" forId="contact-whatsapp">
+        <input rsInput id="contact-whatsapp" inputmode="tel" [value]="form().whatsapp" (input)="set('whatsapp', $any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Correo" forId="contact-email" [error]="emailError()">
+        <input rsInput id="contact-email" type="email" [value]="form().email" [invalid]="!!emailError()" (input)="set('email', $any($event.target).value)" />
+      </rs-field>
+    </div>
+    <rs-field label="Nota" forId="contact-note">
+      <textarea rsTextarea id="contact-note" rows="2" [value]="form().note" (input)="set('note', $any($event.target).value)"></textarea>
+    </rs-field>
+    <div class="primary">
+      <rs-switch inputId="contact-primary" [checked]="form().isPrimary" [disabled]="contact()?.isPrimary === true" (checkedChange)="set('isPrimary', $event)" />
+      <label for="contact-primary">Contacto principal</label>
+    </div>
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar el contacto" role="alert" data-testid="contact-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="open.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="contact-form" data-testid="contact-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">Guardar</button>
+  </div>
+</rs-modal>

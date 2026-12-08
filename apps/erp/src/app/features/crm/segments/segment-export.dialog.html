@@ -1,0 +1,20 @@
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Exportar segmento" [(open)]="open">
+  <div class="body">
+    <p class="summary" data-testid="export-summary">{{ code() }} · {{ name() }}</p>
+    <rs-radio-card-group aria-label="Cómo exportar" [value]="way()" (valueChange)="setWay($event)">
+      <rs-radio-card value="xlsx" label="Excel (.xlsx)" description="Una hoja con los clientes activos del segmento." />
+      <rs-radio-card value="csv" label="CSV" description="Texto separado por comas, para otros programas." />
+      <rs-radio-card value="whatsapp" label="Chats de WhatsApp uno por uno" description="Abre cada chat para escribirle tú al cliente." />
+      <rs-radio-card value="mail" label="Correo" description="Abre tu correo con los clientes en copia oculta." />
+    </rs-radio-card-group>
+    <rs-note type="info">No se envían mensajes desde el sistema: tú los envías desde tu WhatsApp o tu correo.</rs-note>
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo exportar" role="alert" data-testid="export-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="export-confirm" [loading]="busy()" (click)="run()">{{ way() === 'xlsx' || way() === 'csv' ? 'Descargar' : 'Continuar' }}</button>
+  </div>
+</rs-modal>
+<rs-whatsapp-chats-dialog [(open)]="chatsOpen" [members]="members()" />

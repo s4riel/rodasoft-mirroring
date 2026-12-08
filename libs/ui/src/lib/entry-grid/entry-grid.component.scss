@@ -1,0 +1,104 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+}
+.scroll {
+  overflow-x: auto;
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.grid {
+  width: 100%;
+  min-width: calc(var(--size-card-md) * 3);
+  border-collapse: collapse;
+}
+th {
+  padding: var(--space-3);
+  background: var(--bg-surface-2);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  font-weight: var(--body-md-strong-weight);
+  text-align: start;
+  white-space: nowrap;
+}
+td {
+  padding: var(--space-2) var(--space-1);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+  vertical-align: top;
+}
+tr.invalid td {
+  background: var(--status-danger-soft);
+}
+.num {
+  white-space: nowrap;
+  width: var(--size-control-md);
+  color: var(--text-muted);
+  text-align: center;
+}
+.account {
+  min-width: var(--size-card-md);
+}
+.party,
+.center {
+  min-width: calc(var(--size-card-sm) * 0.75);
+}
+.gloss {
+  min-width: calc(var(--size-card-sm) * 0.75);
+}
+th.amount {
+  text-align: end;
+}
+.amount {
+  min-width: calc(var(--size-card-sm) * 0.75);
+}
+.actions {
+  width: var(--size-control-lg);
+  text-align: center;
+}
+/* the totals stay in sight while a long voucher scrolls */
+.footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.totals {
+  display: flex;
+  gap: var(--space-6);
+  margin: 0;
+}
+.total {
+  display: grid;
+  gap: var(--space-1);
+  text-align: end;
+}
+.total dt {
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}
+.total dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--mono-md-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--body-md-strong-weight);
+}
+.difference.balanced dd {
+  color: var(--status-success);
+}
+.difference.unbalanced dd {
+  color: var(--status-danger);
+}
+.state {
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}

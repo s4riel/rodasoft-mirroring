@@ -8,10 +8,10 @@ You are going to IMPLEMENT story **$ARGUMENTS** from the Rodasoft backlog, follo
 ## 0. Preconditions (stop and tell me if any fails)
 
 1. `$ARGUMENTS` is not empty and the story exists in `docs/backlog/`.
-2. The approved plan exists at `docs/plans/$ARGUMENTS.md`. If it does not, tell me to run `/story-plan $ARGUMENTS` first.
+2. The approved plan exists at `docs/plans/$ARGUMENTS.md`. In a worktree it may only exist, uncommitted, in the main checkout that planned it: then copy it here to the same path. If it exists nowhere, tell me to run `/story-plan $ARGUMENTS` first. The plan travels with the code: keep it in the change set so it is committed together with the story.
 3. The story is not marked RETIRED.
-4. Run `git branch --show-current`. If the branch is `main`, stop and ask me to create a branch (suggested name: `feat/<hu-id-in-lowercase>`).
-5. Read `CLAUDE.md`, `docs/naming-conventions.md`, `docs/ui-library.md`, the story, the plan, the epic's design notes (`docs/inventory/design-notes.md` for HU-INV, `docs/sales/design-notes.md` for HU-VEN) and `docs/backlog/decisions.md`.
+4. Run `git branch --show-current`. If the branch is `main` or `develop`, stop and ask me to create a branch (suggested name: `feat/<hu-id-in-lowercase>`).
+5. Read `CLAUDE.md`, `docs/naming-conventions.md`, `docs/ui-library.md`, the story, the plan, the epic's design notes (`docs/inventory/design-notes.md` for HU-INV, `docs/sales/design-notes.md` for HU-VEN, `docs/invoicing/design-notes.md` for HU-FAC, `docs/purchasing/design-notes.md` for HU-COM) and `docs/backlog/decisions.md`.
 
 If the code contradicts the plan (for example a model changed since), stop and tell me instead of improvising.
 
@@ -21,7 +21,7 @@ If the code contradicts the plan (for example a model changed since), stop and t
 2. **Domain:** pure rules and state machines in `libs/domain` (money always with `Decimal`).
 3. **API:** module in `apps/api/src/modules/<module>`: service with `prisma.tenant`, controller with `@RequirePermissions`, validated DTOs, audit with `AuditService`, effects with `OutboxService.publish(..., { tx })`. Errors `{ status, code, message, details }` with an English `code` that the ERP translates into Spanish.
 4. **API tests:** unit and integration (real Postgres for stock, transfers and adjustments, including concurrency).
-5. **ERP:** screens in `apps/erp/src/app/features/<module>`, standalone, `OnPush`, signals, only `libs/ui` components and tokens. UI texts in Spanish according to Figma. Loading, empty, error and no-permission states. ERP routes in English. Permissions with `*rsCan`.
+5. **ERP:** screens in `apps/erp/src/app/features/<module>`, standalone, `OnPush`, signals, only `libs/ui` components and tokens. UI texts in Spanish (Bolivia). Loading, empty, error and no-permission states. ERP routes in English. Permissions with `*rsCan`.
 6. **E2E:** Playwright for the story's main flow.
 
 ## 2. Non-negotiable rules
@@ -39,4 +39,4 @@ If the code contradicts the plan (for example a model changed since), stop and t
 2. Run the `reviewer`, `stock-auditor` (if it touches stock), `refactor` and `ui-checker` (if it touches screens) subagents on the diff and fix what they report.
 3. Walk through the acceptance criteria one by one and mark which are covered and by which test.
 4. Do NOT commit. Propose the commit message `feat(<module>): <summary> (<HU-ID>)` and wait for my approval.
-5. Reply with: what was done, which tests cover each criterion, open decisions you used with a default value, what you could NOT verify (for example Figma fidelity or tests you could not run), and what is missing. Report real command results, not assumptions.
+5. Reply with: what was done, which tests cover each criterion, open decisions you used with a default value, what you could NOT verify (for example tests you could not run), and what is missing. Report real command results, not assumptions.

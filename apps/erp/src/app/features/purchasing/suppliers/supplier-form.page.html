@@ -1,0 +1,187 @@
+<rs-page-header
+  [title]="editing ? 'Editar proveedor' : 'Nuevo proveedor'"
+  type="form"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@if (forbidden()) {
+  <section class="card" role="alert">
+    <rs-empty-state-illustrated
+      illustration="no-access"
+      heading="No tienes permiso para gestionar proveedores"
+      description="Pide acceso al administrador de tu empresa."
+      [showAction]="false"
+    />
+  </section>
+} @else if (loadFailed()) {
+  <rs-note type="danger" title="No pudimos cargar el proveedor">
+    {{ loadFailed() }}
+    <button rsButton variant="secondary" size="sm" type="button" (click)="load(supplierId!)">Reintentar</button>
+  </rs-note>
+} @else if (loading()) {
+  <section class="card" role="status" aria-busy="true" aria-label="Cargando el proveedor">
+    <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+    <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+  </section>
+} @else {
+  <div class="layout">
+    <form class="main" novalidate (submit)="$event.preventDefault(); save()">
+      <section class="card">
+        <h2 class="card-title">Tipo de proveedor</h2>
+        <rs-radio-card-group class="origins" aria-label="Origen del proveedor" [value]="origin()" (valueChange)="setOrigin($event)">
+          <rs-radio-card value="DOMESTIC" label="Nacional" description="Con NIT verificado en el SIAT. Paga en bolivianos y genera crédito fiscal." [disabled]="editing && !domestic()" />
+          <rs-radio-card value="FOREIGN" label="Exterior" description="Sin NIT (exterior). Paga en dólares y no genera crédito fiscal." [disabled]="editing && domestic()" />
+        </rs-radio-card-group>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Datos del proveedor</h2>
+        <rs-field label="Nombre o razón social" forId="supplier-name" required [error]="errors()['name'] ?? ''">
+          <input
+            rsInput
+            id="supplier-name"
+            autocomplete="off"
+            [value]="form().name"
+            [invalid]="!!errors()['name']"
+            (input)="set('name', $any($event.target).value)"
+          />
+        </rs-field>
+
+        @if (domestic()) {
+          <rs-field label="NIT" forId="supplier-nit" required [error]="errors()['nit'] ?? ''" hint="Se verifica con el SIAT al guardar.">
+            <div class="nit-row">
+              <input
+                rsInput
+                id="supplier-nit"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="form().nit"
+                [invalid]="!!errors()['nit']"
+                (input)="set('nit', $any($event.target).value)"
+              />
+              <button rsButton variant="secondary" type="button" data-testid="supplier-check-nit" [loading]="nitCheck().state === 'checking'" (click)="checkNit()">
+                Verificar con el SIAT
+              </button>
+            </div>
+          </rs-field>
+          @switch (nitCheck().state) {
+            @case ('verified') {
+              <rs-note type="success" title="NIT verificado">{{ nitCheck().text }}</rs-note>
+            }
+            @case ('observed') {
+              <rs-note type="warning" title="NIT observado">{{ nitCheck().text }}</rs-note>
+            }
+            @case ('unavailable') {
+              <rs-note type="warning" title="El SIAT no responde">
+                {{ nitCheck().text }} Puedes guardar el proveedor: quedará como NIT observado y lo verificas después.
+              </rs-note>
+            }
+            @case ('invalid') {
+              <rs-note type="danger">{{ nitCheck().text }}</rs-note>
+            }
+          }
+        } @else {
+          <rs-field label="Identificación" forId="supplier-ident">
+            <input rsInput id="supplier-ident" value="Sin NIT (exterior)" readonly />
+          </rs-field>
+          <rs-note type="info" title="Sin crédito fiscal">Las compras a un proveedor del exterior no generan crédito fiscal del IVA.</rs-note>
+          <rs-field label="País de origen" forId="supplier-country" required [error]="errors()['countryId'] ?? ''">
+            <rs-select
+              inputId="supplier-country"
+              placeholder="Elige un país"
+              [options]="countryOptions()"
+              [value]="form().countryId"
+              [invalid]="!!errors()['countryId']"
+              (valueChange)="set('countryId', $event ? '' + $event : null)"
+            />
+          </rs-field>
+        }
+
+        <div class="row">
+          <rs-field label="Moneda" forId="supplier-currency" hint="Depende del tipo de proveedor.">
+            <input rsInput id="supplier-currency" [value]="currencyLabel()" readonly />
+          </rs-field>
+          <rs-field label="Plazo de pago (días)" forId="supplier-term" required [error]="errors()['paymentTermDays'] ?? ''" hint="0 = al contado.">
+            <input
+              rsInput
+              id="supplier-term"
+              inputmode="numeric"
+              [value]="form().paymentTermDays"
+              [invalid]="!!errors()['paymentTermDays']"
+              (input)="set('paymentTermDays', $any($event.target).value)"
+            />
+          </rs-field>
+          @if (!domestic()) {
+            <rs-field label="Anticipo (%)" forId="supplier-advance" [error]="errors()['advancePercent'] ?? ''" hint="Por ejemplo 50 para «50 % anticipo».">
+              <input
+                rsInput
+                id="supplier-advance"
+                inputmode="decimal"
+                [value]="form().advancePercent"
+                [invalid]="!!errors()['advancePercent']"
+                (input)="set('advancePercent', $any($event.target).value)"
+              />
+            </rs-field>
+          }
+        </div>
+
+        <rs-field label="Dirección" forId="supplier-address">
+          <input rsInput id="supplier-address" autocomplete="off" [value]="form().address" (input)="set('address', $any($event.target).value)" />
+        </rs-field>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Contacto <span class="optional">(opcional)</span></h2>
+        <div class="row">
+          <rs-field label="Teléfono" forId="supplier-phone">
+            <input rsInput id="supplier-phone" inputmode="tel" [value]="form().phone" (input)="set('phone', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Correo" forId="supplier-email">
+            <input rsInput id="supplier-email" type="email" [value]="form().email" (input)="set('email', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Persona de contacto" forId="supplier-contact">
+            <input rsInput id="supplier-contact" [value]="form().contactName" (input)="set('contactName', $any($event.target).value)" />
+          </rs-field>
+        </div>
+        <rs-field label="Categorías" forId="supplier-categories" hint="Separadas por comas, por ejemplo: Rodamientos, Retenes.">
+          <input rsInput id="supplier-categories" [value]="form().categories" (input)="set('categories', $any($event.target).value)" />
+        </rs-field>
+        <rs-field label="Notas" forId="supplier-notes">
+          <textarea rsTextarea id="supplier-notes" rows="3" [value]="form().notes" (input)="set('notes', $any($event.target).value)"></textarea>
+        </rs-field>
+      </section>
+
+      <rs-note type="info">Un proveedor con compras no se elimina, solo se desactiva, para conservar el historial y el libro de compras.</rs-note>
+
+      <div class="actions">
+        <button rsButton variant="secondary" type="button" (click)="cancel()">Cancelar</button>
+        @if (!editing) {
+          <button rsButton variant="secondary" type="button" data-testid="supplier-save-another" [disabled]="saving()" (click)="save(true)">Guardar y crear otro</button>
+        }
+        <button rsButton variant="primary" type="submit" data-testid="supplier-save" [loading]="saving()">Guardar</button>
+      </div>
+    </form>
+
+    <aside class="side">
+      <section class="card preview" aria-labelledby="preview-title">
+        <h2 id="preview-title" class="kicker">Vista previa</h2>
+        <p class="preview-name" data-testid="preview-name">{{ preview().name }}</p>
+        <dl class="facts">
+          <div><dt>{{ domestic() ? 'NIT' : 'Identificación' }}</dt><dd data-testid="preview-identification">{{ preview().identification }}</dd></div>
+          @if (preview().country) {
+            <div><dt>País</dt><dd>{{ preview().country }}</dd></div>
+          }
+          <div><dt>Moneda</dt><dd data-testid="preview-currency">{{ preview().currency }}</dd></div>
+          <div><dt>Condición</dt><dd data-testid="preview-term">{{ preview().term }}</dd></div>
+          <div><dt>Saldo por pagar</dt><dd data-testid="preview-balance">{{ preview().balance }}</dd></div>
+        </dl>
+        @if (!domestic()) {
+          <rs-status-pill status="idle">Sin NIT (exterior)</rs-status-pill>
+        }
+      </section>
+    </aside>
+  </div>
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

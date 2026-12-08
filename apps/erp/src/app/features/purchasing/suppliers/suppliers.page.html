@@ -1,0 +1,127 @@
+<rs-page-header
+  title="Proveedores"
+  description="Consulta a quién le compras, su saldo por pagar y sus condiciones."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button rsButton variant="secondary" type="button" data-testid="suppliers-export" [loading]="exporting()" (click)="export()">
+      <rs-icon name="export" [size]="16" /> Exportar
+    </button>
+    <button *rsCan="'purchasing.suppliers.manage'" rsButton variant="primary" type="button" data-testid="suppliers-new" (click)="openNewSupplier()">
+      <rs-icon name="plus" [size]="16" /> Nuevo proveedor
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated
+      illustration="no-access"
+      heading="No tienes permiso para ver los proveedores"
+      description="Pide acceso al administrador de tu empresa."
+      [showAction]="false"
+    />
+  </section>
+} @else {
+  <rs-filter-bar-products
+    inline
+    searchPlaceholder="Buscar por código, nombre o NIT"
+    searchLabel="Buscar proveedores"
+    clearLabel="Limpiar"
+    [clearDisabled]="!hasFilters()"
+    [search]="searchText()"
+    (searchChange)="onSearch($event)"
+    (cleared)="clearAll()"
+  >
+    <div rsFilters class="filters">
+      <rs-select placeholder="Origen" ariaLabel="Origen" [options]="originOptions" [value]="filters().values['origin']" (valueChange)="setFilter('origin', $event)" />
+      <rs-select placeholder="Moneda" ariaLabel="Moneda" [options]="currencyOptions" [value]="filters().values['currency']" (valueChange)="setFilter('currency', $event)" />
+      <rs-select placeholder="Condición" ariaLabel="Condición" [options]="conditionOptions" [value]="filters().values['condition']" (valueChange)="setFilter('condition', $event)" />
+    </div>
+  </rs-filter-bar-products>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando proveedores">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="8%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los proveedores" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="retry()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (showEmpty()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="empty-catalog"
+            heading="Aún no hay proveedores"
+            description="Registra el primero para empezar a comprar."
+          >
+            <button *rsCan="'purchasing.suppliers.manage'" rsButton variant="primary" type="button" (click)="openNewSupplier()">Nuevo proveedor</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else if (showNoResults()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="no-results"
+            heading="No encontramos proveedores"
+            description="Prueba con otros filtros o con otro nombre o NIT."
+          >
+            <button rsButton variant="secondary" type="button" (click)="clearAll()">Limpiar filtros</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else {
+        <rs-doc-table size="lg" tableLabel="Proveedores" [columns]="columns" [rows]="rows()" [totals]="totals()">
+          <ng-template rsDocCell="code" let-row>
+            @if (itemOf(row.id); as item) {
+              <a class="number" [routerLink]="['/purchasing/suppliers', item.id]">{{ item.code }}</a>
+            }
+          </ng-template>
+          <ng-template rsDocCell="supplier" let-row>
+            @if (itemOf(row.id); as item) {
+              <span class="name">{{ item.name }}</span>
+              @if (item.nitStatus === 'OBSERVED') {
+                <span class="observed"><rs-status-pill status="warning" icon="alert">{{ nitPills.OBSERVED.label }}</rs-status-pill></span>
+              }
+              @if (item.status === 'INACTIVE') {
+                <span class="observed"><rs-status-pill status="idle">Inactivo</rs-status-pill></span>
+              }
+            }
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            @if (itemOf(row.id); as item) {
+              <rs-row-action [label]="menuLabel(item)" [items]="menuFor(item)" (selected)="onAction(item, $event)" />
+            }
+          </ng-template>
+          <div slot="footer" class="footer">
+            <span class="range">{{ rangeText() }}</span>
+            <rs-pagination
+              label="Paginación"
+              previousLabel="Anterior"
+              nextLabel="Siguiente"
+              [showLabels]="true"
+              [page]="filters().page"
+              [pageCount]="pageCount()"
+              (pageChange)="goToPage($event)"
+            />
+          </div>
+        </rs-doc-table>
+      }
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

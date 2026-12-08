@@ -12,6 +12,8 @@ export const PERMISSIONS = {
   'settings.users.manage': 'Invitar, desactivar y asignar roles',
   'settings.roles.manage': 'Crear y editar roles',
   'settings.branches.manage': 'Gestionar sucursales y almacenes',
+  'settings.taxes.manage': 'Gestionar impuestos y tipo de cambio',
+  'settings.numbering.manage': 'Gestionar numeración de documentos',
   'audit.view': 'Ver registro de auditoría',
 
   // Inventory
@@ -34,8 +36,10 @@ export const PERMISSIONS = {
 
   // Sales and POS
   'sales.pos.use': 'Vender en el punto de venta',
+  'sales.history.view-all': 'Ver todas las ventas realizadas',
   'sales.cash-register.open': 'Abrir y cerrar caja',
   'sales.cash-register.review': 'Revisar diferencias de caja',
+  'sales.cash-expenses.approve': 'Aprobar egresos de caja',
   'sales.quotes.manage': 'Gestionar cotizaciones',
   'sales.orders.manage': 'Gestionar pedidos',
   'sales.discounts.apply': 'Aplicar descuentos dentro del límite del rol',
@@ -43,7 +47,9 @@ export const PERMISSIONS = {
   'sales.cancellations.request': 'Solicitar anulación de una venta',
   'sales.cancellations.approve': 'Aprobar anulaciones',
   'sales.returns.manage': 'Registrar devoluciones',
+  'sales.returns.approve': 'Aprobar devoluciones',
   'sales.prices.edit': 'Editar precios',
+  'sales.customers.manage': 'Gestionar clientes del POS, su descuento y su crédito',
 
   // SIAT invoicing
   'invoicing.invoices.view': 'Ver facturas',
@@ -54,33 +60,68 @@ export const PERMISSIONS = {
   'invoicing.settings.manage': 'Firma, credenciales, puntos de venta y homologación',
   'invoicing.vat-books.view': 'Ver libros IVA',
   'invoicing.vat-books.close': 'Cerrar períodos',
+  'invoicing.production.enable': 'Pasar a producción',
 
   // Purchasing
+  'purchasing.suppliers.view': 'Ver proveedores',
   'purchasing.suppliers.manage': 'Gestionar proveedores',
+  'purchasing.orders.view': 'Ver órdenes de compra',
   'purchasing.orders.create': 'Crear órdenes de compra',
   'purchasing.orders.approve': 'Aprobar órdenes de compra',
+  'purchasing.receipts.view': 'Ver recepciones',
   'purchasing.receipts.record': 'Registrar recepciones',
+  'purchasing.imports.view': 'Ver expedientes de importación',
   'purchasing.imports.manage': 'Gestionar importaciones y prorrateo',
+  'purchasing.invoices.view': 'Ver facturas de compra',
   'purchasing.invoices.record': 'Registrar facturas de compra',
+  'purchasing.payables.view': 'Ver cuentas por pagar',
   'purchasing.payments.manage': 'Programar y registrar pagos',
 
   // CRM
   'crm.customers.view': 'Ver clientes',
   'crm.customers.manage': 'Crear y editar clientes',
-  'crm.credit.approve': 'Aprobar líneas de crédito',
-  'crm.opportunities.manage': 'Gestionar oportunidades y seguimiento',
+  'crm.customers.view-all': 'Ver los clientes de todos los vendedores',
+  'crm.customers.import': 'Importar clientes desde Excel',
+  'crm.credit.approve': 'Definir plazo de crédito y descuento de un cliente',
+  'crm.opportunities.view': 'Ver oportunidades',
+  'crm.opportunities.manage': 'Gestionar oportunidades',
+  'crm.activities.manage': 'Registrar y gestionar actividades de seguimiento',
+  'crm.activities.view-all': 'Ver el seguimiento de todos los vendedores',
+  'crm.segments.manage': 'Gestionar y exportar segmentos de clientes',
 
   // Accounting
   'accounting.entries.view': 'Ver asientos y libros',
   'accounting.entries.create': 'Registrar asientos manuales',
+  'accounting.entries.post': 'Contabilizar comprobantes',
+  'accounting.entries.reverse': 'Revertir comprobantes',
+  'accounting.reports.view': 'Ver libros y reportes contables',
+  'accounting.receivables.view': 'Ver cuentas por cobrar',
+  'accounting.receivables.collect': 'Registrar cobros',
   'accounting.banks.reconcile': 'Conciliar bancos',
   'accounting.closings.manage': 'Cerrar períodos contables',
+  'accounting.accounts.view': 'Ver plan de cuentas',
+  'accounting.accounts.manage': 'Gestionar plan de cuentas',
+  'accounting.settings.manage': 'Configuración contable',
 
   // Store and reports
   'store.orders.manage': 'Gestionar pedidos en línea',
   'store.content.manage': 'Gestionar catálogo y contenido web',
   'reports.view': 'Ver reportes',
 } as const;
+
+/** Spanish label of each permission module (first segment of the key), as the Roles matrix groups them. */
+export const PERMISSION_MODULE_LABELS: Readonly<Record<string, string>> = {
+  settings: 'Configuración',
+  audit: 'Auditoría',
+  inventory: 'Inventario',
+  sales: 'Ventas y POS',
+  invoicing: 'Facturación',
+  purchasing: 'Compras',
+  crm: 'CRM',
+  accounting: 'Contabilidad',
+  store: 'Tienda en línea',
+  reports: 'Reportes',
+};
 
 export type Permission = keyof typeof PERMISSIONS;
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
@@ -103,7 +144,6 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
       'sales.cash-register.open',
       'sales.quotes.manage',
       'sales.orders.manage',
-      'sales.discounts.apply',
       'sales.cancellations.request',
       'sales.returns.manage',
       'invoicing.invoices.view',
@@ -111,17 +151,47 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
       'crm.customers.view',
     ],
   },
+  seller: {
+    name: 'Vendedor',
+    permissions: [
+      'inventory.products.view',
+      'sales.pos.use',
+      'sales.quotes.manage',
+      'sales.orders.manage',
+      'crm.customers.view',
+      'crm.customers.manage',
+      'crm.opportunities.view',
+      'crm.opportunities.manage',
+      'crm.activities.manage',
+    ],
+  },
   warehouse: {
     name: 'Almacén',
-    permissions: ([...byPrefix('inventory.'), 'purchasing.receipts.record'] as Permission[]).filter(
+    // the story role "Almacén / Compras" also prepares purchase orders; approving them is Management's
+    permissions: ([
+      ...byPrefix('inventory.'),
+      'purchasing.receipts.view',
+      'purchasing.receipts.record',
+      'purchasing.imports.view',
+      'purchasing.suppliers.view',
+      'purchasing.orders.view',
+      'purchasing.orders.create',
+    ] as Permission[]).filter(
       (p) => !['inventory.costs.view', 'inventory.adjustments.approve', 'inventory.transfers.approve', 'inventory.equivalences.approve', 'inventory.warehouses.manage'].includes(p),
     ),
   },
   accountant: {
     name: 'Contador',
     permissions: [
-      ...byPrefix('accounting.', 'invoicing.'),
+      ...byPrefix('accounting.', 'invoicing.').filter((p) => p !== 'invoicing.production.enable'),
+      'purchasing.suppliers.view',
+      'purchasing.orders.view',
+      'purchasing.receipts.view',
+      'purchasing.imports.view',
+      'purchasing.imports.manage',
+      'purchasing.invoices.view',
       'purchasing.invoices.record',
+      'purchasing.payables.view',
       'purchasing.payments.manage',
       'sales.cash-register.review',
       'inventory.products.view',
@@ -131,6 +201,9 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
     ],
   },
 };
+
+/** A role holding both can manage people and roles: the company must always keep at least one active user with it (`LAST_ADMIN`). */
+export const ADMIN_PERMISSIONS: readonly Permission[] = ['settings.users.manage', 'settings.roles.manage'];
 
 export function hasAll(granted: Iterable<string>, required: Permission[]): boolean {
   const set = new Set(granted);

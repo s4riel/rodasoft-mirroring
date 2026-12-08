@@ -18,6 +18,9 @@ import { ClientMeta, TokensService } from './tokens.service';
 export const AuthErrors = {
   invalidCredentials: () => new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Incorrect e-mail or password' }),
   noAccess: () => new ForbiddenException({ code: 'NO_ACCESS', message: 'Your account has no access to this company' }),
+  /** Google sign-in only lets in the e-mails somebody invited from Settings → Users (HU-CFG-02). */
+  notInvited: () => new ForbiddenException({ code: 'NOT_INVITED', message: 'This Google account was not invited to the company' }),
+  invitationPending: () => new ForbiddenException({ code: 'INVITATION_PENDING', message: 'Accept the invitation from your e-mail first' }),
   accountDisabled: () => new ForbiddenException({ code: 'ACCOUNT_DISABLED', message: 'Your account is disabled. Contact the administrator.' }),
 };
 
@@ -54,11 +57,17 @@ export class AuthService {
     const hd = this.config.get('GOOGLE_ALLOWED_HD');
     if (hd && g.hd !== hd) throw AuthErrors.noAccess();
 
-    // Only e-mails invited from Settings → Users get in (pending confirmation with the client).
+    // Only e-mails invited from Settings → Users get in: the person needs a membership in this company
     const user =
       (await this.prisma.user.findUnique({ where: { googleSub: g.sub } })) ??
       (await this.prisma.user.findUnique({ where: { email: g.email } }));
-    if (!user) throw AuthErrors.noAccess();
+    if (!user) throw AuthErrors.notInvited();
+    const membership = await this.prisma.membership.findUnique({ where: { companyId_userId: { companyId, userId: user.id } } });
+    if (!membership) throw AuthErrors.notInvited();
+    // Google has verified the e-mail the invitation was sent to, so signing in with it accepts a pending invitation.
+    // Nothing is linked to the person before this passes: without a valid invitation or an active membership the account stays untouched.
+    if (membership.status === 'INVITED') await this.acceptPendingInvitation(membership.id, companyId, user.id);
+    else if (membership.status !== 'ACTIVE') throw AuthErrors.accountDisabled();
     if (!user.googleSub || !user.avatarUrl) {
       await this.prisma.user.update({
         where: { id: user.id },
@@ -120,6 +129,16 @@ export class AuthService {
     await this.audit.log({ action: 'auth.password.reset', userId: reset.userId, companyId: null });
   }
 
+  private async acceptPendingInvitation(membershipId: string, companyId: string, userId: string) {
+    const open = await this.prisma.invitation.findFirst({ where: { membershipId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
+    if (!open) throw AuthErrors.notInvited();
+    await this.prisma.$transaction([
+      this.prisma.invitation.update({ where: { id: open.id }, data: { acceptedAt: new Date() } }),
+      this.prisma.membership.update({ where: { id: membershipId }, data: { status: 'ACTIVE' } }),
+    ]);
+    await this.audit.log({ action: 'settings.invitation.accept', entity: 'Membership', entityId: membershipId, companyId, userId, after: { via: 'google' } });
+  }
+
   private async authorize(userId: string, companyId: string, action: string): Promise<JwtUser> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.status !== RecordStatus.ACTIVE) throw AuthErrors.accountDisabled();
@@ -127,6 +146,7 @@ export class AuthService {
       where: { companyId_userId: { companyId, userId } },
     });
     if (!membership) throw AuthErrors.noAccess();
+    if (membership.status === 'INVITED') throw AuthErrors.invitationPending();
     if (membership.status !== RecordStatus.ACTIVE) throw AuthErrors.accountDisabled();
 
     await this.prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });

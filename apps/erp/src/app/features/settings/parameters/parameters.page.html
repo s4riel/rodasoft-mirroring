@@ -1,0 +1,105 @@
+<rs-page-header
+  title="Parámetros"
+  description="Las reglas de operación de cada módulo. Cada valor tiene un valor por defecto al que puedes volver."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los parámetros" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los parámetros">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los parámetros" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @for (section of response().sections; track section.prefix) {
+      <rs-accordion [title]="section.title" [open]="$first">
+        <div class="stack" [attr.data-testid]="'section-' + section.prefix">
+          @for (item of section.items; track item.key) {
+            <div class="param" [attr.data-testid]="'param-' + item.key">
+              @switch (item.control) {
+                @case ('switch') {
+                  <rs-switch [checked]="flag(item)" (checkedChange)="setDraft(item, $event)" onText="Sí" offText="No">{{ item.label }}</rs-switch>
+                  <span class="subtitle">{{ item.help }}</span>
+                }
+                @case ('readonly') {
+                  <strong>{{ item.label }}</strong>
+                  <span class="subtitle">{{ item.help }}</span>
+                  @if (item.managedIn; as owner) {
+                    <a [routerLink]="owner.route">Se cambia en {{ owner.label }}</a>
+                  }
+                }
+                @case ('select') {
+                  <rs-field [label]="item.label" [forId]="'p-' + item.key" [hint]="item.help">
+                    <rs-select [inputId]="'p-' + item.key" [options]="optionsOf(item)" [value]="text(item)" (valueChange)="setDraft(item, $any($event))" />
+                  </rs-field>
+                }
+                @case ('multi') {
+                  <fieldset class="stack">
+                    <legend>{{ item.label }}</legend>
+                    <span class="subtitle">{{ item.help }}</span>
+                    @for (option of item.options; track option.value) {
+                      <rs-checkbox [checked]="has(item, option.value)" (checkedChange)="toggleOption(item, option.value, $event)">{{ option.label }}</rs-checkbox>
+                    }
+                  </fieldset>
+                }
+                @case ('integer') {
+                  <rs-field [label]="item.label" [forId]="'p-' + item.key" [hint]="item.help">
+                    <input rsInput rsNumeric="integer" [id]="'p-' + item.key" inputmode="numeric" [placeholder]="item.nullable ? 'Sin límite' : ''" [value]="text(item)" (input)="setDraft(item, $any($event.target).value)" />
+                  </rs-field>
+                }
+                @case ('money') {
+                  <rs-field [label]="item.label" [forId]="'p-' + item.key" [hint]="item.help">
+                    <input rsInput rsNumeric="decimal" [decimals]="2" [id]="'p-' + item.key" inputmode="decimal" [placeholder]="item.nullable ? 'Sin límite' : ''" [value]="text(item)" (input)="setDraft(item, $any($event.target).value)" />
+                  </rs-field>
+                }
+                @default {
+                  <rs-field [label]="item.label" [forId]="'p-' + item.key" [hint]="item.help">
+                    <input rsInput [id]="'p-' + item.key" [value]="text(item)" (input)="setDraft(item, $any($event.target).value)" />
+                  </rs-field>
+                }
+              }
+              @if (item.control !== 'readonly' && !item.isDefault) {
+                <span class="subtitle">
+                  Por defecto: {{ defaultText(item) }}
+                  <button *rsCan="'settings.company.edit'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'restore-' + item.key" (click)="restore(item)">Restablecer</button>
+                </span>
+              }
+            </div>
+          }
+          @if (sectionError()[section.prefix]; as message) {
+            <rs-note type="danger" title="No se pudieron guardar los parámetros" role="alert" [attr.data-testid]="'error-' + section.prefix">{{ message }}</rs-note>
+          }
+          <div *rsCan="'settings.company.edit'" class="row-actions">
+            <button
+              rsButton
+              variant="primary"
+              type="button"
+              [attr.data-testid]="'save-' + section.prefix"
+              [disabled]="changedIn(section).length === 0"
+              [loading]="savingSection() === section.prefix"
+              (click)="saveSection(section)"
+            >
+              Guardar sección
+            </button>
+          </div>
+        </div>
+      </rs-accordion>
+    }
+  }
+}

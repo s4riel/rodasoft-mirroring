@@ -1,0 +1,122 @@
+<div class="scroll">
+  <table class="grid">
+    <caption class="rs-visually-hidden">Líneas del comprobante</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="num">N.°</th>
+        <th scope="col" class="account">Cuenta</th>
+        <th scope="col" class="party">Cliente o proveedor</th>
+        <th scope="col" class="center">Centro de costo</th>
+        <th scope="col" class="gloss">Glosa</th>
+        <th scope="col" class="amount">Debe</th>
+        <th scope="col" class="amount">Haber</th>
+        <th scope="col" class="actions"><span class="rs-visually-hidden">Acciones</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (line of lines(); track line.key; let i = $index) {
+        <tr [attr.data-line]="line.key" [class.invalid]="isInvalid(line)">
+          <td class="num">{{ i + 1 }}</td>
+          <td class="account">
+            <rs-account-picker
+              [accounts]="accounts()"
+              [ngModel]="line.accountId"
+              (ngModelChange)="patch(line.key, { accountId: $event })"
+              [disabled]="readonly()"
+              [invalid]="isInvalid(line) && !line.accountId"
+              [ariaLabel]="'Cuenta de la línea ' + (i + 1)"
+              placeholder="Elige una cuenta"
+              searchPlaceholder="Código o nombre"
+              emptyLabel="No hay cuentas que coincidan"
+            />
+          </td>
+          <td class="party">
+            <rs-select
+              [floating]="true"
+              [options]="parties()"
+              [value]="line.partyKey"
+              (valueChange)="patch(line.key, { partyKey: $any($event) })"
+              [disabled]="readonly()"
+              [invalid]="isInvalid(line) && requiresParty(line) && !line.partyKey"
+              [placeholder]="requiresParty(line) ? 'Obligatorio' : '—'"
+              [inputId]="'entry-party-' + line.key"
+            />
+          </td>
+          <td class="center">
+            <rs-select
+              [floating]="true"
+              [options]="costCenters()"
+              [value]="line.costCenterId"
+              (valueChange)="patch(line.key, { costCenterId: $any($event) })"
+              [disabled]="readonly()"
+              [invalid]="isInvalid(line) && requiresCostCenter(line) && !line.costCenterId"
+              [placeholder]="requiresCostCenter(line) ? 'Obligatorio' : '—'"
+              [inputId]="'entry-center-' + line.key"
+            />
+          </td>
+          <td class="gloss">
+            <input
+              rsInput
+              type="text"
+              maxlength="200"
+              [ngModel]="line.gloss"
+              (ngModelChange)="patch(line.key, { gloss: $event })"
+              [disabled]="readonly()"
+              [attr.aria-label]="'Glosa de la línea ' + (i + 1)"
+            />
+          </td>
+          <td class="amount">
+            <rs-money-input
+              [ngModel]="line.debit"
+              (ngModelChange)="setAmount(line.key, 'debit', $event)"
+              (balance)="balanceLine(line.key, 'debit')"
+              (keydown.enter)="enterIn(line.key)"
+              [disabled]="readonly()"
+              [ariaLabel]="'Debe de la línea ' + (i + 1)"
+              placeholder="0,00"
+            />
+          </td>
+          <td class="amount">
+            <rs-money-input
+              [ngModel]="line.credit"
+              (ngModelChange)="setAmount(line.key, 'credit', $event)"
+              (balance)="balanceLine(line.key, 'credit')"
+              (keydown.enter)="enterIn(line.key)"
+              [disabled]="readonly()"
+              [ariaLabel]="'Haber de la línea ' + (i + 1)"
+              placeholder="0,00"
+            />
+          </td>
+          <td class="actions">
+            @if (!readonly()) {
+              <button rsIconButton size="sm" type="button" [label]="'Quitar la línea ' + (i + 1)" [attr.data-testid]="'entry-remove-' + i" (click)="remove(line.key)">
+                <rs-icon name="trash" [size]="16" />
+              </button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<div class="footer">
+  @if (!readonly()) {
+    <button rsButton variant="ghost" type="button" data-testid="entry-add-line" (click)="addLine()"><rs-icon name="plus" [size]="16" /> Agregar línea</button>
+  }
+  <dl class="totals" role="status" aria-live="polite">
+    <div class="total">
+      <dt>Debe</dt>
+      <dd data-testid="entry-total-debit">{{ debitTotal() }}</dd>
+    </div>
+    <div class="total">
+      <dt>Haber</dt>
+      <dd data-testid="entry-total-credit">{{ creditTotal() }}</dd>
+    </div>
+    <div class="total difference" [class.balanced]="balanced()" [class.unbalanced]="!balanced()">
+      <dt>Diferencia</dt>
+      <dd data-testid="entry-difference">{{ difference() }}</dd>
+      <span class="state">{{ balanced() ? 'Cuadrado' : 'Descuadrado' }}</span>
+    </div>
+  </dl>
+</div>

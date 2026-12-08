@@ -6,6 +6,8 @@ export const workerEnvSchema = z.object({
   REDIS_URL: z.string().default('redis://localhost:6379'),
   SMTP_URL: z.string().default('smtp://localhost:1025'),
   MAIL_FROM: z.string().default('Rodalaser ERP <no-reply@rodalaser.com.bo>'),
+  /** Same key as the API: the invitation e-mail opens the sealed token with it. */
+  SECRETS_KEY: z.string().default(''),
   OUTBOX_BATCH: z.coerce.number().int().positive().default(50),
 });
 

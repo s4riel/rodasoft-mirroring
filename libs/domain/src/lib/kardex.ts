@@ -2,6 +2,7 @@ import { COST_SCALE, Decimal, MONEY_SCALE } from './money';
 import type { StockMovementType } from './stock';
 import { TRANSFER_RECEIPT_REF_TYPE, TRANSFER_REF_TYPE } from './transfer';
 import { ADJUSTMENT_REF_TYPE } from './stock-adjustment';
+import { GOODS_RECEIPT_REF_TYPE } from './purchasing-receipts';
 
 /** Spanish display labels of the movement types in the kardex (user-facing text). */
 export const STOCK_MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
@@ -13,6 +14,7 @@ export const STOCK_MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
   ADJUSTMENT_OUT: 'Ajuste (−)',
   INITIAL: 'Inventario inicial',
   RETURN: 'Devolución',
+  SALE_CANCELLATION: 'Anulación de venta',
 };
 
 /** Longest date range one kardex request may cover. */
@@ -166,7 +168,7 @@ export function kardexCounterpartText(c: KardexCounterpart): string {
 }
 
 /** Which document screen a movement can open. */
-export type KardexDocumentLink = { kind: 'TRANSFER' | 'ADJUSTMENT'; id: string };
+export type KardexDocumentLink = { kind: 'TRANSFER' | 'ADJUSTMENT' | 'GOODS_RECEIPT'; id: string };
 
 /**
  * The document a movement came from, when the ERP has a screen for it: a transfer (its dispatch or its receipt) or an
@@ -175,11 +177,13 @@ export type KardexDocumentLink = { kind: 'TRANSFER' | 'ADJUSTMENT'; id: string }
 export function kardexDocumentLink(refType: string | null, transferId: string | null, refId: string | null): KardexDocumentLink | null {
   if ((refType === TRANSFER_REF_TYPE || refType === TRANSFER_RECEIPT_REF_TYPE) && transferId) return { kind: 'TRANSFER', id: transferId };
   if (refType === ADJUSTMENT_REF_TYPE && refId) return { kind: 'ADJUSTMENT', id: refId };
+  if (refType === GOODS_RECEIPT_REF_TYPE && refId) return { kind: 'GOODS_RECEIPT', id: refId };
   return null;
 }
 
 /** The ERP route of a document link. */
 export function kardexDocumentRoute(link: KardexDocumentLink): string {
+  if (link.kind === 'GOODS_RECEIPT') return `/purchasing/receipts/${link.id}`;
   return link.kind === 'TRANSFER' ? `/inventory/transfers/${link.id}` : `/inventory/adjustments/${link.id}`;
 }
 

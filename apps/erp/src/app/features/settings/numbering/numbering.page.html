@@ -1,0 +1,76 @@
+<rs-page-header
+  title="Numeración de documentos"
+  description="El prefijo, los dígitos y el siguiente número de cada documento, por sucursal. La numeración nunca retrocede."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+<div class="section-actions">
+  <div class="filters">
+    <rs-select inputId="numbering-branch" ariaLabel="Sucursal" [options]="branchOptions()" [(value)]="branchFilter" />
+  </div>
+</div>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver la numeración" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la numeración">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la numeración" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    <rs-doc-table size="md" tableLabel="Numeración" emptyLabel="No hay documentos numerados." [columns]="columns" [rows]="rows()">
+      <ng-template rsDocCell="actions" let-row>
+        @if (seriesOf(row.id); as item) {
+          <div class="row-actions">
+            @if (item.readOnly) {
+              @if (item.link) {
+                <a rsButton variant="ghost" size="sm" [routerLink]="item.link">Se numera en su módulo</a>
+              }
+            } @else {
+              <button *rsCan="'settings.numbering.manage'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'numbering-edit-' + item.key + (item.branchShortCode ? '-' + item.branchShortCode : '')" (click)="openEdit(item)">Editar</button>
+            }
+          </div>
+        }
+      </ng-template>
+    </rs-doc-table>
+  }
+}
+
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="'Numeración: ' + (editing()?.label ?? '') + (editing()?.branchName ? ' · ' + editing()?.branchName : '')" [(open)]="formOpen">
+  <form id="numbering-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
+    <rs-field label="Prefijo" forId="numbering-prefix" required [error]="prefixError()" hint="Por ejemplo VT- o OC-. Va tal cual antes del número.">
+      <input rsInput id="numbering-prefix" data-testid="numbering-prefix" maxlength="8" [value]="prefix()" [invalid]="!!prefixError()" (input)="prefix.set($any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Dígitos" forId="numbering-padding" required [error]="paddingError()">
+      <input rsInput rsNumeric="integer" id="numbering-padding" data-testid="numbering-padding" inputmode="numeric" [value]="padding()" [invalid]="!!paddingError()" (input)="padding.set($any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Siguiente número" forId="numbering-next" required [error]="nextError()" [hint]="'Último emitido: ' + (editing()?.last ?? 0)">
+      <input rsInput rsNumeric="integer" id="numbering-next" data-testid="numbering-next" inputmode="numeric" [value]="next()" [invalid]="!!nextError()" (input)="next.set($any($event.target).value)" />
+    </rs-field>
+    @if (preview(); as example) {
+      <p class="subtitle" data-testid="numbering-preview">El próximo documento se llamará <strong>{{ example }}</strong>.</p>
+    }
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar la numeración" role="alert" data-testid="numbering-error">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="formOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="submit" form="numbering-form" data-testid="numbering-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">Guardar</button>
+  </div>
+</rs-modal>

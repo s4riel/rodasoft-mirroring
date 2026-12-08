@@ -1,0 +1,76 @@
+<rs-page-header
+  title="Actividades vencidas"
+  description="Lo que quedó pendiente de días anteriores. Reprograma lo que todavía sirve."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button rsButton variant="primary" type="button" data-testid="overdue-reschedule" [disabled]="selected().length === 0" (click)="rescheduleOpen.set(true)">
+      <rs-icon name="calendar" [size]="16" /> Reprogramar
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el seguimiento" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <div class="filters filters-row">
+    <rs-select placeholder="Tipo" ariaLabel="Tipo" [options]="typeOptions" [value]="filters().values['type']" (valueChange)="setFilter('type', $event)" />
+    <rs-select placeholder="Antigüedad" ariaLabel="Antigüedad" [options]="ageOptions" [value]="filters().values['age']" (valueChange)="setFilter('age', $event)" />
+    @if (canSeeAll()) {
+      <rs-select placeholder="Vendedor" ariaLabel="Vendedor" [options]="sellerOptions()" [value]="filters().values['owner']" (valueChange)="setFilter('owner', $event)" />
+    }
+    <button rsButton variant="ghost" size="sm" type="button" [disabled]="!hasFilters()" (click)="clearAll()">Limpiar</button>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando actividades vencidas">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="12%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="12%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las actividades vencidas" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="retry()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (total() === 0) {
+        <section class="state" data-testid="overdue-empty">
+          <rs-empty-state-illustrated
+            illustration="no-results"
+            [heading]="hasFilters() ? 'No encontramos actividades vencidas' : 'No tienes actividades vencidas'"
+            description="Todo está al día."
+            [showAction]="false"
+          />
+        </section>
+      } @else {
+        <rs-doc-table size="lg" tableLabel="Actividades vencidas" selectable [(selectedIds)]="selected" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="customer" let-row>
+            @if (itemOf(row.id); as item) {
+              <a class="number" [routerLink]="['/crm/customers', item.customerId]">{{ item.customerName }}</a>
+            }
+          </ng-template>
+          <div slot="footer" class="footer">
+            <span class="range">{{ rangeText() }}</span>
+            <rs-pagination label="Paginación" previousLabel="Anterior" nextLabel="Siguiente" [showLabels]="true" [page]="filters().page" [pageCount]="pageCount()" (pageChange)="goToPage($event)" />
+          </div>
+        </rs-doc-table>
+      }
+    }
+  }
+}
+
+<rs-reschedule-dialog [(open)]="rescheduleOpen" [ids]="selected()" (rescheduled)="rescheduled($event)" />
+<rs-toast-outlet closeLabel="Cerrar" />

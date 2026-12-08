@@ -9,7 +9,7 @@ You are going to PLAN story **$ARGUMENTS** from the Rodasoft backlog. This comma
 
 1. If `$ARGUMENTS` is empty or the ID does not exist in `docs/backlog/`, stop and ask me which story to plan.
 2. Read `CLAUDE.md`, `docs/naming-conventions.md` and `docs/ui-library.md`.
-3. Read the story in `docs/backlog/` (grep for the ID). Also read the epic's design notes (`docs/inventory/design-notes.md` for HU-INV, `docs/sales/design-notes.md` for HU-VEN) and `docs/backlog/decisions.md`. If several IDs are given, plan them together as one branch.
+3. Read the story in `docs/backlog/` (grep for the ID). Also read the epic's design notes (`docs/inventory/design-notes.md` for HU-INV, `docs/sales/design-notes.md` for HU-VEN, `docs/invoicing/design-notes.md` for HU-FAC, `docs/purchasing/design-notes.md` for HU-COM) and `docs/backlog/decisions.md`. If several IDs are given, plan them together as one branch.
 4. If the story is marked RETIRED, stop and tell me.
 5. If it depends on an open decision, use the default value from `decisions.md` and make it **configurable** (per-company setting), never hardcoded.
 6. Check what already exists in the repo (Prisma models, modules, `libs/ui` components, permissions, existing tests) and reuse it.
@@ -33,4 +33,4 @@ Do not write application code. Do not run `git add`, `git commit` or `git push`.
 
 ## 2. Save the approved plan
 
-Wait for my feedback. When I approve, save the final plan to `docs/plans/$ARGUMENTS.md` (create the folder if needed) and tell me to run `/story-build $ARGUMENTS`, preferably in a fresh session. Leave the file uncommitted.
+Wait for my feedback. When I approve, save the final plan to `docs/plans/$ARGUMENTS.md` (create the folder if needed) and tell me to run `/story-build $ARGUMENTS`, preferably in a fresh session. Leave the file uncommitted: `/story-build` commits it together with the code. If the build will run in a separate worktree, give it this file's absolute path so it can copy it.

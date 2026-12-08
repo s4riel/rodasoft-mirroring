@@ -1,0 +1,86 @@
+<rs-page-header
+  title="Gestiones"
+  description="Las gestiones fiscales de tu empresa y sus 12 períodos mensuales."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'accounting.settings.manage'" rsButton variant="primary" type="button" data-testid="years-new" [disabled]="state() !== 'ready'" (click)="askCreate()">
+      <rs-icon name="plus" [size]="16" /> Nueva gestión
+    </button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver las gestiones" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando las gestiones">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row">
+          <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+          <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+        </div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las gestiones" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (years().length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay gestiones" description="Crea la primera gestión para empezar a registrar asientos." [showAction]="false">
+          <button *rsCan="'accounting.settings.manage'" rsButton variant="primary" type="button" (click)="askCreate()">Nueva gestión</button>
+        </rs-empty-state-illustrated>
+      </section>
+    } @else {
+      <rs-doc-table size="md" tableLabel="Gestiones" [columns]="yearColumns" [rows]="yearRows()">
+        <ng-template rsDocCell="actions" let-row>
+          @if (yearOf(row.id); as year) {
+            <button rsButton variant="ghost" type="button" [attr.data-testid]="'year-periods-' + year.year" [attr.aria-pressed]="selectedId() === year.id" (click)="openPeriods(year.id)">
+              Ver períodos
+            </button>
+          }
+        </ng-template>
+      </rs-doc-table>
+
+      @if (selected(); as year) {
+        <section class="stack" aria-live="polite">
+          <h2 class="group-title">Períodos de la gestión {{ year.year }}</h2>
+          @if (periodsError(); as message) {
+            <rs-note type="danger" role="alert">{{ message }}</rs-note>
+          } @else if (periodsLoading()) {
+            <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los períodos">
+              @for (i of skeletonRows; track i) {
+                <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+              }
+            </section>
+          } @else {
+            <rs-doc-table size="md" tableLabel="Períodos" [columns]="periodColumns" [rows]="periodRows()" />
+          }
+        </section>
+      }
+    }
+  }
+}
+
+<rs-modal variant="confirmation" size="default" closeLabel="Cerrar" heading="Nueva gestión" [(open)]="confirmOpen">
+  <p>Se creará la gestión {{ nextYear() }} con sus 12 períodos mensuales abiertos.</p>
+  @if (createError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="years-create-error">{{ message }}</rs-note>
+  }
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="creating()" (click)="confirmOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="years-create-confirm" [loading]="creating()" (click)="create()">Crear gestión {{ nextYear() }}</button>
+  </div>
+</rs-modal>
+

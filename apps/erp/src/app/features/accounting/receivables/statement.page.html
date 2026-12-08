@@ -1,0 +1,122 @@
+<rs-page-header
+  title="Estado de cuenta"
+  [description]="report() ? report()!.customer.code + ' · ' + report()!.customer.name : 'Movimientos del cliente.'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button rsButton variant="secondary" type="button" data-testid="statement-pdf" [disabled]="state() !== 'ready'" [loading]="downloading()" (click)="downloadPdf()">
+      <rs-icon name="export" [size]="16" /> Descargar PDF
+    </button>
+    <button rsButton variant="secondary" type="button" data-testid="statement-email" [disabled]="state() !== 'ready'" (click)="openEmail()">Enviar por correo</button>
+    @if (hasCredit()) {
+      <button *rsCan="'accounting.receivables.collect'" rsButton variant="secondary" type="button" data-testid="statement-refund" (click)="openRefund()">Devolver saldo a favor</button>
+    }
+    @if (hasBalance()) {
+      <a *rsCan="'accounting.receivables.collect'" rsButton variant="primary" data-testid="statement-collect" [routerLink]="['/accounting/customers', customerId, 'collect']">Registrar cobro</a>
+    }
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state" role="alert">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el estado de cuenta" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Rango del estado de cuenta">
+    <rs-field label="Desde" forId="statement-from">
+      <input rsInput id="statement-from" data-testid="statement-from" type="date" [max]="to() || null" [value]="from()" (change)="from.set($any($event.target).value); load()" />
+    </rs-field>
+    <rs-field label="Hasta" forId="statement-to">
+      <input rsInput id="statement-to" data-testid="statement-to" type="date" [min]="from() || null" [value]="to()" (change)="to.set($any($event.target).value); load()" />
+    </rs-field>
+  </section>
+
+  @if (actionError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="statement-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el estado de cuenta">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="12%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el estado de cuenta" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (report(); as r) {
+        <section class="kpis" aria-label="Situación del cliente hoy">
+          <rs-kpi-card variant="stat" label="Debe hoy (Bs)" [value]="money(r.balance) || '0,00'" data-testid="statement-balance" />
+          <rs-kpi-card variant="stat" label="Vencido (Bs)" [value]="money(r.overdue) || '0,00'" data-testid="statement-overdue" />
+          <rs-kpi-card variant="stat" label="Saldo a favor (Bs)" [value]="money(r.storeCredit) || '0,00'" data-testid="statement-credit" />
+        </section>
+
+        @if (rows().length === 0) {
+          <section class="state" data-testid="statement-empty">
+            <rs-empty-state-illustrated illustration="empty-catalog" heading="Sin movimientos en el rango" description="No hay ventas a crédito, cobros ni devoluciones entre estas fechas." [showAction]="false" />
+          </section>
+        } @else {
+          <rs-doc-table size="md" tableLabel="Estado de cuenta" [columns]="columns" [rows]="rows()" />
+        }
+        <div class="summary" data-testid="statement-totals">
+          <span>Saldo inicial <strong>{{ money(r.statement.openingBalance) || '0,00' }}</strong></span>
+          <span>Cargos <strong>{{ money(r.statement.totalCharges) || '0,00' }}</strong></span>
+          <span>Abonos <strong>{{ money(r.statement.totalPayments) || '0,00' }}</strong></span>
+          <span>Saldo final <strong data-testid="statement-closing">{{ money(r.statement.closingBalance) || '0,00' }}</strong></span>
+        </div>
+      }
+    }
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Enviar el estado de cuenta por correo" [(open)]="emailOpen">
+  <div class="stack">
+    <p class="subtitle">Se envía el PDF del rango elegido. Si el cliente no tiene correo, escribe uno.</p>
+    <rs-field label="Correo" forId="statement-email-to">
+      <input rsInput id="statement-email-to" data-testid="statement-email-to" type="email" [ngModel]="emailTo()" (ngModelChange)="emailTo.set($event)" />
+    </rs-field>
+    @if (emailError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="statement-email-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="sending()" (click)="emailOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="statement-email-confirm" [loading]="sending()" (click)="sendEmail()">Enviar</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Devolver saldo a favor" [(open)]="refundOpen">
+  <div class="stack">
+    <p class="subtitle">Se le devuelve al cliente como dinero. El efectivo sale de tu turno de caja abierto.</p>
+    <rs-field label="Importe (Bs)" forId="refund-amount">
+      <rs-money-input inputId="refund-amount" ariaLabel="Importe a devolver" [ngModel]="refundAmount()" (ngModelChange)="refundAmount.set($event)" />
+    </rs-field>
+    <rs-field label="Forma" forId="refund-method">
+      <rs-select inputId="refund-method" ariaLabel="Forma de devolución" [options]="refundMethods" [value]="refundMethod()" (valueChange)="setRefundMethod($event)" />
+    </rs-field>
+    @if (refundBank()) {
+      <rs-field label="Cuenta" forId="refund-account">
+        <rs-select inputId="refund-account" ariaLabel="Cuenta de donde sale el dinero" placeholder="Elige la cuenta" [options]="accountOptions()" [value]="refundAccountId()" (valueChange)="refundAccountId.set($any($event))" />
+      </rs-field>
+    }
+    @if (refundError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="refund-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="refunding()" (click)="refundOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="refund-confirm" [disabled]="!refundValid()" [loading]="refunding()" (click)="confirmRefund()">Devolver</button>
+  </div>
+</rs-modal>

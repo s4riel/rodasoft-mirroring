@@ -1,0 +1,122 @@
+<rs-page-header
+  title="Cuentas por pagar"
+  description="Controla lo que debes a tus proveedores y cuándo vence."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button rsButton variant="secondary" type="button" data-testid="payables-export" [loading]="exporting()" (click)="export()">
+      <rs-icon name="export" [size]="16" /> Exportar
+    </button>
+    <button *rsCan="'purchasing.payments.manage'" rsButton variant="primary" type="button" data-testid="payables-new-payment" (click)="openNewPayment()">
+      <rs-icon name="plus" [size]="16" /> Registrar pago
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated
+      illustration="no-access"
+      heading="No tienes permiso para ver las cuentas por pagar"
+      description="Pide acceso al administrador de tu empresa."
+      [showAction]="false"
+    />
+  </section>
+} @else {
+  <section class="aging" aria-label="Antigüedad de la deuda en bolivianos" data-testid="payables-aging">
+    @for (bucket of buckets(); track bucket.key) {
+      <rs-kpi-card [label]="bucket.label" [value]="bucket.value" [attr.data-testid]="'aging-' + bucket.key" />
+    }
+    <rs-kpi-card label="Total adeudado" [value]="agingTotal()" note="En bolivianos, con el tipo de cambio de cada documento" data-testid="aging-total" />
+  </section>
+
+  <rs-filter-bar-products
+    inline
+    searchPlaceholder="Buscar por documento o proveedor"
+    searchLabel="Buscar cuentas por pagar"
+    clearLabel="Limpiar"
+    [clearDisabled]="!hasFilters()"
+    [search]="searchText()"
+    (searchChange)="onSearch($event)"
+    (cleared)="clearAll()"
+  >
+    <div rsFilters class="filters">
+      <rs-select placeholder="Proveedor" ariaLabel="Proveedor" [options]="supplierOptions()" [value]="filters().values['supplierId']" (valueChange)="setFilter('supplierId', $event)" />
+      <rs-select placeholder="Moneda" ariaLabel="Moneda" [options]="currencyOptions" [value]="filters().values['currency']" (valueChange)="setFilter('currency', $event)" />
+      <rs-select placeholder="Estado" ariaLabel="Estado" [options]="statusOptions" [value]="filters().values['status']" (valueChange)="setFilter('status', $event)" />
+    </div>
+  </rs-filter-bar-products>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando cuentas por pagar">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las cuentas por pagar" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="retry()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (showEmpty()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="all-clear"
+            heading="No debes nada por ahora"
+            description="Las facturas de compra registradas aparecen aquí hasta que las pagues."
+            [showAction]="false"
+          />
+        </section>
+      } @else if (showNoResults()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="no-results"
+            heading="No encontramos documentos"
+            description="Prueba con otros filtros o con otro número."
+          >
+            <button rsButton variant="secondary" type="button" (click)="clearAll()">Limpiar filtros</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else {
+        <rs-doc-table size="lg" tableLabel="Documentos por pagar" [columns]="columns" [rows]="rows()" [totals]="totals()">
+          <ng-template rsDocCell="document" let-row>
+            @if (itemOf(row.id); as item) {
+              <a class="number" [routerLink]="['/purchasing/invoices', item.invoiceId]">{{ item.invoiceNumber }}</a>
+            }
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            @if (itemOf(row.id); as item) {
+              <rs-row-action [label]="menuLabel(item)" [items]="menuFor(item)" (selected)="onAction(item, $event)" />
+            }
+          </ng-template>
+          <div slot="footer" class="footer">
+            <span class="range">{{ rangeText() }}</span>
+            <rs-pagination
+              label="Paginación"
+              previousLabel="Anterior"
+              nextLabel="Siguiente"
+              [showLabels]="true"
+              [page]="filters().page"
+              [pageCount]="pageCount()"
+              (pageChange)="goToPage($event)"
+            />
+          </div>
+        </rs-doc-table>
+      }
+    }
+  }
+}
+
+<rs-toast-outlet closeLabel="Cerrar" />

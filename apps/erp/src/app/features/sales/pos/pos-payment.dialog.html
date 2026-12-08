@@ -1,0 +1,126 @@
+<rs-modal [open]="open()" (openChange)="onOpenChange($event)" variant="form" size="large" heading="Cobrar venta" closeLabel="Cerrar" [closeOnBackdrop]="false">
+  <div class="content">
+    <div class="total-row">
+      <span class="total-label">Total a cobrar</span>
+      <span class="total-value" data-testid="pay-total">{{ totalText() }}</span>
+    </div>
+
+    <div class="methods" role="group" aria-label="Forma de pago">
+      <!-- cash, QR, both together, card and credit; transfer is not available yet -->
+      <rs-filter-chip #cash [selected]="method() === 'CASH'" [disabled]="cashChipDisabled()" (selectedChange)="pickMethod('CASH', $event, cash)" label="Efectivo">
+        <rs-chip-media type="icon"><rs-icon name="currency" [size]="20" /></rs-chip-media>
+      </rs-filter-chip>
+      <rs-filter-chip #qr [selected]="method() === 'QR'" [disabled]="qrChipDisabled()" (selectedChange)="pickMethod('QR', $event, qr)" label="QR">
+        <rs-chip-media type="icon"><rs-icon name="barcode" [size]="20" /></rs-chip-media>
+      </rs-filter-chip>
+      <rs-filter-chip
+        #card
+        [selected]="method() === 'CARD'"
+        [disabled]="cardChipDisabled()"
+        [attr.title]="cardEnabled() ? null : 'No habilitado para esta empresa'"
+        (selectedChange)="pickMethod('CARD', $event, card)"
+        label="Tarjeta"
+      >
+        <rs-chip-media type="icon"><rs-icon name="wallet" [size]="20" /></rs-chip-media>
+      </rs-filter-chip>
+      <rs-filter-chip disabled title="Disponible próximamente" label="Transferencia"><rs-chip-media type="icon"><rs-icon name="transfer" [size]="20" /></rs-chip-media></rs-filter-chip>
+      <rs-filter-chip
+        #creditChip
+        [selected]="method() === 'CREDIT'"
+        [disabled]="creditChipDisabled()"
+        [attr.title]="creditHint()"
+        (selectedChange)="pickMethod('CREDIT', $event, creditChip)"
+        label="Crédito"
+      >
+        <rs-chip-media type="icon"><rs-icon name="document" [size]="20" /></rs-chip-media>
+      </rs-filter-chip>
+      @if (allowMixed()) {
+        <rs-filter-chip #mixed [selected]="method() === 'MIXED'" [disabled]="mixedChipDisabled()" (selectedChange)="pickMethod('MIXED', $event, mixed)" label="Mixto">
+          <rs-chip-media type="icon"><rs-icon name="adjust" [size]="20" /></rs-chip-media>
+        </rs-filter-chip>
+      }
+    </div>
+
+    @if (method() === 'MIXED') {
+      <rs-pos-mixed-panel
+        [total]="total()"
+        [resume]="resume()"
+        [busy]="busy()"
+        (confirmed)="mixedConfirmed.emit($event)"
+        (changeMethod)="backToCash()"
+        (lockedChange)="locked.set($event)"
+        (problem)="qrProblem.emit($event)"
+      />
+    } @else if (method() === 'CREDIT' && credit(); as creditInfo) {
+      <rs-pos-credit-panel [total]="total()" [info]="creditInfo" [customerName]="customerName()" [busy]="busy()" (confirmed)="creditConfirmed.emit($event)" />
+    } @else if (method() === 'CARD') {
+      <rs-pos-card-panel
+        [total]="total()"
+        [resume]="resumeCardPayment()"
+        [busy]="busy()"
+        (confirmed)="cardConfirmed.emit($event)"
+        (changeMethod)="backToCash()"
+        (lockedChange)="locked.set($event)"
+        (problem)="qrProblem.emit($event)"
+      />
+    } @else if (method() === 'QR') {
+      <rs-pos-qr-panel
+        [total]="total()"
+        [resume]="resume()"
+        [busy]="busy()"
+        (confirmed)="qrConfirmed.emit($event)"
+        (changeMethod)="backToCash()"
+        (lockedChange)="locked.set($event)"
+        (problem)="qrProblem.emit($event)"
+      />
+    } @else {
+    <div class="body">
+      <div class="summary">
+        <p class="section">Montos rápidos</p>
+        <div class="quick" role="group" aria-label="Montos rápidos">
+          @for (amount of quickAmounts(); track amount.key) {
+            <rs-filter-chip
+              [selected]="isSelected(amount.typed)"
+              (selectedChange)="pickAmount(amount.typed, $event)"
+              [label]="amount.label"
+              [removeLabel]="'Quitar ' + amount.label"
+            />
+          }
+        </div>
+
+        <dl class="change-card" aria-live="polite">
+          <div class="change-row">
+            <dt>Recibido</dt>
+            <dd data-testid="pay-received">{{ receivedText() }}</dd>
+          </div>
+          <div class="change-row">
+            <dt>Cambio a devolver</dt>
+            <dd class="change" data-testid="pay-change">{{ changeText() }}</dd>
+          </div>
+          @if (shortfallText(); as shortfall) {
+            <div class="change-row short">
+              <dt>Faltan</dt>
+              <dd data-testid="pay-shortfall">{{ shortfall }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+
+      <rs-numpad type="amount" label="Monto recibido" prefix="Bs " [(value)]="received" backspaceLabel="Borrar" decimalLabel="Coma decimal" />
+    </div>
+    }
+  </div>
+
+  <div slot="footer" class="footer">
+    <button rsButton variant="ghost" type="button" data-cancel [disabled]="busy() || locked()" (click)="cancelled.emit()">Cancelar</button>
+    @if (method() === 'CASH') {
+      <button rsButton variant="primary" type="button" data-testid="pay-confirm" [disabled]="!canConfirm()" (click)="doConfirm()">Confirmar cobro (Enter)</button>
+    } @else if (method() === 'CREDIT') {
+      <button rsButton variant="primary" type="button" data-testid="credit-confirm" [disabled]="!creditPanel()?.canSubmit()" (click)="creditPanel()?.submit()">Confirmar venta a crédito</button>
+    } @else if (method() === 'CARD' && cardDeclined()) {
+      <button rsButton variant="primary" type="button" data-testid="card-new" data-autofocus [disabled]="busy()" (click)="cardPanel()?.start()">Reintentar cobro</button>
+    } @else if (method() === 'MIXED' && mixedPanel()?.showSubmit()) {
+      <button rsButton variant="primary" type="button" data-testid="mix-confirm" [disabled]="!mixedPanel()?.canSubmit()" (click)="mixedPanel()?.submit()">Confirmar cobro</button>
+    }
+  </div>
+</rs-modal>
