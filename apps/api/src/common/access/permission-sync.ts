@@ -23,32 +23,46 @@ export async function syncPermissions(
   catalog: Record<string, string> = PERMISSIONS,
   roleDefaults: RoleDefaults = DEFAULT_ROLES,
 ): Promise<PermissionSyncResult> {
-  return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    const keys = Object.keys(catalog);
-    const existing = new Set((await tx.permission.findMany({ where: { key: { in: keys } }, select: { key: true } })).map((p) => p.key));
-    const addedKeys = keys.filter((key) => !existing.has(key));
+  const keys = Object.keys(catalog);
+  const rowOf = (key: string) => ({ key, description: catalog[key] as string, module: key.split('.')[0] as string });
 
-    // the catalog: new keys are created, existing ones get their current label and module
-    for (const key of keys) {
-      const data = { description: catalog[key] as string, module: key.split('.')[0] as string };
-      await tx.permission.upsert({ where: { key }, update: data, create: { key, ...data } });
-    }
+  return prisma.$transaction(
+    async (tx: Prisma.TransactionClient) => {
+      // few round trips on purpose: run from a PC against a remote database each query costs a network hop
+      const existing = await tx.permission.findMany({ where: { key: { in: keys } }, select: { key: true, description: true, module: true } });
+      const byKey = new Map(existing.map((p) => [p.key, p]));
+      const addedKeys = keys.filter((key) => !byKey.has(key));
 
-    const grants: Record<string, number> = {};
-    if (addedKeys.length === 0) return { addedKeys, grants };
+      // the catalog: new keys are created, existing ones get their current label and module only when it changed
+      if (addedKeys.length > 0) await tx.permission.createMany({ data: addedKeys.map(rowOf), skipDuplicates: true });
+      for (const key of keys) {
+        const current = byKey.get(key);
+        const wanted = rowOf(key);
+        if (current && (current.description !== wanted.description || current.module !== wanted.module)) {
+          await tx.permission.update({ where: { key }, data: { description: wanted.description, module: wanted.module } });
+        }
+      }
 
-    const added = new Set(addedKeys);
-    for (const [roleKey, def] of Object.entries(roleDefaults)) {
-      const toGrant = def.permissions.filter((p) => added.has(p));
-      if (toGrant.length === 0) continue;
-      const roles = await tx.role.findMany({ where: { key: roleKey, isSystem: true }, select: { id: true } });
-      if (roles.length === 0) continue;
-      const { count } = await tx.rolePermission.createMany({
-        data: roles.flatMap((role) => toGrant.map((permissionKey) => ({ roleId: role.id, permissionKey }))),
-        skipDuplicates: true,
-      });
-      grants[roleKey] = count;
-    }
-    return { addedKeys, grants };
-  });
+      const grants: Record<string, number> = {};
+      if (addedKeys.length === 0) return { addedKeys, grants };
+
+      const added = new Set(addedKeys);
+      const defaults = Object.entries(roleDefaults)
+        .map(([roleKey, def]) => [roleKey, def.permissions.filter((p) => added.has(p))] as const)
+        .filter(([, toGrant]) => toGrant.length > 0);
+      const roles = await tx.role.findMany({ where: { key: { in: defaults.map(([roleKey]) => roleKey) }, isSystem: true }, select: { id: true, key: true } });
+      for (const [roleKey, toGrant] of defaults) {
+        const ids = roles.filter((role) => role.key === roleKey).map((role) => role.id);
+        if (ids.length === 0) continue;
+        const { count } = await tx.rolePermission.createMany({
+          data: ids.flatMap((roleId) => toGrant.map((permissionKey) => ({ roleId, permissionKey }))),
+          skipDuplicates: true,
+        });
+        grants[roleKey] = count;
+      }
+      return { addedKeys, grants };
+    },
+    // a remote database (Railway) is far slower than the local one: the default 5 s closed the transaction halfway
+    { maxWait: 15_000, timeout: 120_000 },
+  );
 }
