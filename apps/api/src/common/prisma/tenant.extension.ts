@@ -31,6 +31,7 @@ export const TENANT_MODELS = new Set<Prisma.ModelName>([
   'Invitation',
   'Role',
   'SiatPointOfSale',
+  'MailSettings',
   'Country',
   'Brand',
   'Category',

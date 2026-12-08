@@ -1,0 +1,116 @@
+<rs-page-header
+  title="Integraciones"
+  description="El estado de los servicios externos: SIAT, correo, WhatsApp y pasarela de pago."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver las integraciones" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando las integraciones">
+      <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="35%" height="var(--space-4)" /></div>
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las integraciones" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @case ('ready') {
+    @if (siat(); as s) {
+      @if (mail(); as m) {
+        <div class="cards">
+          <section class="card integration" data-testid="integration-siat" aria-labelledby="integration-siat-title">
+            <header class="integration-head">
+              <h2 id="integration-siat-title" class="group-title">Facturación SIAT</h2>
+              @if (siatPill(); as pill) {
+                <rs-status-pill [status]="pill.status">{{ pill.label }}</rs-status-pill>
+              }
+            </header>
+            <div class="facts">
+              <rs-data-field label="Ambiente" icon="seal">{{ s.environment === 'PRODUCTION' ? 'Producción' : 'Pruebas' }}</rs-data-field>
+              <rs-data-field label="Firma digital" icon="document">{{ signatureText(s) }}</rs-data-field>
+              <rs-data-field label="Conexión con el SIAT" icon="globe">
+                {{ connection().label }}
+                @if (s.connection.checkedAt) {
+                  · {{ formatMoment(s.connection.checkedAt) }}
+                }
+              </rs-data-field>
+            </div>
+            <footer class="integration-actions">
+              <a rsLink routerLink="/invoicing/settings" data-testid="integration-siat-link">Ir a la configuración fiscal</a>
+            </footer>
+          </section>
+
+          <section class="card integration" data-testid="integration-mail" aria-labelledby="integration-mail-title">
+            <header class="integration-head">
+              <h2 id="integration-mail-title" class="group-title">Correo</h2>
+              @if (mailPill(); as pill) {
+                <rs-status-pill [status]="pill.status" data-testid="integration-mail-state">{{ pill.label }}</rs-status-pill>
+              }
+            </header>
+            <div class="facts">
+              <rs-data-field label="Proveedor" icon="mail">{{ providerLabel() }}</rs-data-field>
+              @if (m.enabled) {
+                <rs-data-field label="Remitente" icon="user" data-testid="integration-mail-sender">{{ sender() }}</rs-data-field>
+              }
+              <rs-data-field label="Última prueba" icon="check" data-testid="integration-mail-test">
+                @if (m.enabled && m.lastTest; as t) {
+                  {{ results[t.status].label }} · {{ formatMoment(t.at) }}
+                  @if (t.error) {
+                    <span class="problem">{{ mailErrorText(t.error) }}</span>
+                  }
+                } @else {
+                  Sin pruebas
+                }
+              </rs-data-field>
+              <rs-data-field label="Último envío" icon="calendar" data-testid="integration-mail-delivery">
+                @if (m.enabled && m.lastDelivery; as d) {
+                  {{ results[d.status].label }} · {{ formatMoment(d.at) }}
+                  @if (d.error) {
+                    <span class="problem">{{ mailErrorText(d.error) }}</span>
+                  }
+                } @else {
+                  Sin envíos con esta configuración
+                }
+              </rs-data-field>
+            </div>
+            <footer class="integration-actions">
+              <button *rsCan="'settings.integrations.manage'" rsButton variant="secondary" type="button" data-testid="integration-mail-configure" (click)="configOpen.set(true)">Configurar</button>
+              <button *rsCan="'settings.integrations.manage'" rsButton variant="primary" type="button" data-testid="integration-mail-test-open" [disabled]="!m.enabled" (click)="testOpen.set(true)">Enviar correo de prueba</button>
+            </footer>
+          </section>
+
+          <section class="card integration" data-testid="integration-whatsapp" aria-labelledby="integration-whatsapp-title">
+            <header class="integration-head">
+              <h2 id="integration-whatsapp-title" class="group-title">WhatsApp</h2>
+              <rs-status-pill status="idle">Pendiente de proveedor</rs-status-pill>
+            </header>
+            <p class="subtitle">Todavía no hay un proveedor elegido. Mientras tanto, los chats con clientes se abren con enlaces de WhatsApp (wa.me) desde el ERP.</p>
+          </section>
+
+          <section class="card integration" data-testid="integration-gateway" aria-labelledby="integration-gateway-title">
+            <header class="integration-head">
+              <h2 id="integration-gateway-title" class="group-title">Pasarela de pago</h2>
+              <rs-status-pill status="idle">Pendiente de proveedor</rs-status-pill>
+            </header>
+            <p class="subtitle">Todavía no hay un proveedor elegido. Los pagos con QR y tarjeta se confirman a mano en caja.</p>
+          </section>
+        </div>
+
+        <rs-mail-settings-dialog [(open)]="configOpen" [mail]="m" (changed)="refresh()" />
+        <rs-mail-test-dialog [(open)]="testOpen" [mail]="m" (finished)="refresh()" />
+      }
+    }
+  }
+}

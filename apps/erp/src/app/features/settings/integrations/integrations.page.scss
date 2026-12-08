@@ -1,0 +1,26 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card-lg), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.integration-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.facts {
+  display: grid;
+  gap: var(--space-3);
+}
+.integration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.problem {
+  display: block;
+  color: var(--status-danger);
+}

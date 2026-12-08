@@ -50,7 +50,7 @@ Pídele a Claude Code que los haga en una rama (ver el prompt al final).
 6. **ERP: URL de la API.** `apps/erp/src/environments/environment.prod.ts` tiene `apiPublicUrl: 'https://api.rodalaser.com.bo'` con un `TODO`. Poner el dominio real (se usa para el login con Google).
 7. **Archivo `vercel.json` del ERP** con el rewrite de `/api/*` hacia la API (§4.2).
 8. **Worker y `SECRETS_KEY`.** El esquema de variables del worker no incluye `SECRETS_KEY`. Cuando `siat.processor` descifre credenciales SIAT, el worker la necesitará.
-9. **Correo.** **[VERIFICAR]** si Railway permite SMTP saliente en tu plan (se ha reportado que algunos planes lo bloquean). Si no, usar un proveedor de correo por API HTTP; eso exige cambiar `mail.processor.ts`.
+9. **Correo.** **[VERIFICAR]** si Railway permite SMTP saliente en tu plan (se ha reportado que algunos planes lo bloquean). Si lo bloquea, cada empresa puede configurar su correo en **Configuración › Integraciones** con la API HTTP de Resend (HU-CFG-05; exige verificar el dominio del remitente en Resend, y hasta entonces solo envía desde su dominio de pruebas). Sin configuración guardada, el worker sigue usando `SMTP_URL` y `MAIL_FROM`; el restablecimiento de contraseña, que no tiene empresa, siempre las usa. Las credenciales de cada empresa se guardan cifradas con `SECRETS_KEY`, que el worker debe tener igual que la API.
 
 ---
 
@@ -123,7 +123,7 @@ Después de la migración `20261202120000_accounting_foundations` hay que volver
 
 ### 3.5.2 Permisos nuevos en bases existentes
 
-Las migraciones no crean permisos: el catálogo vive en `libs/domain/src/lib/permissions.ts`. Cuando un despliegue trae permisos nuevos (por ejemplo `settings.taxes.manage` y `settings.numbering.manage` del módulo Configuración, HU-CFG), corre **una vez**, después de que la migración se aplicó:
+Las migraciones no crean permisos: el catálogo vive en `libs/domain/src/lib/permissions.ts`. Cuando un despliegue trae permisos nuevos (por ejemplo `settings.taxes.manage`, `settings.numbering.manage` y `settings.integrations.manage` del módulo Configuración, HU-CFG), corre **una vez**, después de que la migración se aplicó:
 
 ```
 pnpm db:sync-permissions            # base de datos del entorno actual

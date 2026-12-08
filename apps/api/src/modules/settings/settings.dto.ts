@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import type { AcceptInvitationInput, InviteUserInput, SaveBranchInput, SaveRoleInput, UpdateBranchInput, UpdateCompanyInput, UpdateMembershipInput, UpdateNumberingInput, UpdateRoleInput } from '@rodasoft/domain';
+import type { AcceptInvitationInput, MailProvider, MailTestInput, SaveMailSettings, InviteUserInput, SaveBranchInput, SaveRoleInput, UpdateBranchInput, UpdateCompanyInput, UpdateMembershipInput, UpdateNumberingInput, UpdateRoleInput } from '@rodasoft/domain';
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { blankToNull, lower, trim } from './settings-validation';
 
 const nullable = () => ValidateIf((_, value) => value !== null && value !== undefined);
@@ -80,4 +80,23 @@ export class UpdateNumberingDto implements UpdateNumberingInput {
 export class UpdateParametersDto {
   @ApiPropertyOptional() @IsOptional() @IsObject() values?: Record<string, unknown>;
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) reset?: string[];
+}
+
+export class SaveMailSettingsDto implements SaveMailSettings {
+  @ApiProperty({ enum: ['SMTP', 'RESEND'] }) @IsIn(['SMTP', 'RESEND']) provider!: MailProvider;
+  @ApiProperty() @Transform(trim) @IsString() @MaxLength(120) fromName!: string;
+  @ApiProperty() @Transform(trim) @IsString() @MaxLength(160) fromEmail!: string;
+  @ApiPropertyOptional({ nullable: true }) @nullable() @Transform(blankToNull) @IsString() @MaxLength(160) replyTo?: string | null;
+  @ApiPropertyOptional({ nullable: true }) @nullable() @Transform(blankToNull) @IsString() @MaxLength(255) smtpHost?: string | null;
+  @ApiPropertyOptional({ nullable: true }) @nullable() @IsInt() smtpPort?: number | null;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() smtpSecure?: boolean;
+  @ApiPropertyOptional({ nullable: true }) @nullable() @Transform(blankToNull) @IsString() @MaxLength(255) smtpUser?: string | null;
+  /** Empty or missing keeps the stored password. */
+  @ApiPropertyOptional({ nullable: true }) @nullable() @IsString() @MaxLength(500) smtpPassword?: string | null;
+  /** Empty or missing keeps the stored API key. */
+  @ApiPropertyOptional({ nullable: true }) @nullable() @IsString() @MaxLength(500) apiKey?: string | null;
+}
+
+export class MailTestDto implements MailTestInput {
+  @ApiProperty() @Transform(lower) @IsEmail() @MaxLength(160) to!: string;
 }

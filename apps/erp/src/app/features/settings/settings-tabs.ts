@@ -11,7 +11,7 @@ export interface SettingsTab {
   permissions: readonly Permission[];
 }
 
-/** The tabs of the section, in order. Phase 2 adds integrations, imports and backups. */
+/** The tabs of the section, in order. Phase 2 adds imports and backups. */
 export const SETTINGS_TABS: readonly SettingsTab[] = [
   { key: 'overview', label: 'Resumen', path: 'overview', permissions: ['settings.company.view'] },
   { key: 'company', label: 'Empresa', path: 'company', permissions: ['settings.company.view'] },
@@ -20,6 +20,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   { key: 'roles', label: 'Roles y permisos', path: 'roles', permissions: ['settings.roles.manage'] },
   { key: 'taxes', label: 'Impuestos y monedas', path: 'taxes', permissions: ['settings.taxes.manage'] },
   { key: 'numbering', label: 'Numeración', path: 'numbering', permissions: ['settings.numbering.manage'] },
+  { key: 'integrations', label: 'Integraciones', path: 'integrations', permissions: ['settings.integrations.manage'] },
   { key: 'parameters', label: 'Parámetros', path: 'parameters', permissions: ['settings.company.edit'] },
 ];
 
