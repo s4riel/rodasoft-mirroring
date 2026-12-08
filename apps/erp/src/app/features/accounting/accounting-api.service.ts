@@ -17,6 +17,8 @@ import type {
   EntryListResponse,
   ExchangeRateItem,
   FiscalYearItem,
+  MonthCloseDetail,
+  MonthCloseListResponse,
   LedgerQuery,
   LedgerResponse,
   OpeningEntryResponse,
@@ -90,6 +92,20 @@ export class AccountingApi {
   }
   createFiscalYear(year: number): Observable<FiscalYearItem> {
     return this.http.post<FiscalYearItem>(`${BASE}/fiscal-years`, { year });
+  }
+
+  // ── Monthly close (HU-CON-06) ──
+  closings(fiscalYearId?: string): Observable<MonthCloseListResponse> {
+    return this.http.get<MonthCloseListResponse>(`${BASE}/closings`, { params: fiscalYearId ? new HttpParams().set('fiscalYearId', fiscalYearId) : undefined });
+  }
+  closing(period: string): Observable<MonthCloseDetail> {
+    return this.http.get<MonthCloseDetail>(`${BASE}/closings/${period}`);
+  }
+  closeMonth(period: string, expectedUpdatedAt: string): Observable<MonthCloseDetail> {
+    return this.http.post<MonthCloseDetail>(`${BASE}/closings/${period}/close`, { expectedUpdatedAt });
+  }
+  reopenMonth(period: string, reason: string, expectedUpdatedAt: string): Observable<MonthCloseDetail> {
+    return this.http.post<MonthCloseDetail>(`${BASE}/closings/${period}/reopen`, { reason, expectedUpdatedAt });
   }
 
   // ── Setup ──

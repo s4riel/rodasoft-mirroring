@@ -125,6 +125,25 @@ describe('AccountingPostingService (integration, real Postgres)', () => {
     expect((await service.retry(s.company.id, waiting.id)).status).toBe('POSTED');
   });
 
+  it('parks the event of a closed month with the month it belongs to, so reopening it can republish it (HU-CON-06)', async () => {
+    const s = await seed('closed-month');
+    await prisma.accountingPeriod.update({ where: { id: s.period.id }, data: { status: 'CLOSED', closedAt: new Date() } });
+    const sale = await newSale(s, 'V-1');
+    const id = nextOutbox();
+    await service.handle('sale.completed', s.company.id, id, event(sale.id));
+    const waiting = await prisma.pendingPosting.findFirstOrThrow({ where: { companyId: s.company.id, outboxId: id } });
+    expect(waiting).toMatchObject({ status: 'WAITING', reasonCode: 'ACCOUNTING_PERIOD_CLOSED' });
+    expect(waiting.sourceDate?.toISOString().slice(0, 7)).toBe(s.period.period);
+    // still closed: retrying keeps it waiting and counts the attempt
+    expect((await service.retry(s.company.id, waiting.id)).status).toBe('PENDING');
+    expect(await entriesOf(s)).toHaveLength(0);
+    // reopened: the republished `entry.generate` books it once, and a second delivery does nothing
+    await prisma.accountingPeriod.update({ where: { id: s.period.id }, data: { status: 'OPEN', closedAt: null } });
+    expect((await service.retry(s.company.id, waiting.id)).status).toBe('POSTED');
+    expect((await service.retry(s.company.id, waiting.id)).status).toBe('SKIPPED');
+    expect(await entriesOf(s)).toHaveLength(1);
+  });
+
   it('parks an inactive account and a document that is not there', async () => {
     const s = await seed('inactive');
     await prisma.account.update({ where: { id: s.accounts.get('cash.default') as string }, data: { status: 'INACTIVE' } });

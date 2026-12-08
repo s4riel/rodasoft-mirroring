@@ -1,0 +1,142 @@
+<rs-page-header
+  title="Cierres"
+  description="Cierra cada mes cuando sus libros estén completos: un mes cerrado no admite comprobantes."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <rs-select
+      inputId="closings-year"
+      ariaLabel="Gestión"
+      [options]="yearOptions()"
+      [value]="yearId()"
+      [disabled]="state() !== 'ready' && state() !== 'loading'"
+      (valueChange)="onYear($event)"
+    />
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los cierres" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los cierres">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row">
+          <rs-skeleton shape="text" width="15%" height="var(--space-4)" />
+          <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+        </div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los cierres" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if ((data()?.items ?? []).length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay gestiones" description="Crea una gestión para poder cerrar sus meses." [showAction]="false">
+          <a *rsCan="'accounting.settings.manage'" rsButton variant="primary" routerLink="/accounting/fiscal-years">Ir a Gestiones</a>
+        </rs-empty-state-illustrated>
+      </section>
+    } @else {
+      <rs-doc-table size="md" tableLabel="Meses de la gestión" [columns]="columns" [rows]="rows()">
+        <ng-template rsDocCell="actions" let-row>
+          <button rsButton variant="ghost" type="button" [attr.data-testid]="'closing-open-' + row.id" (click)="open(row.id)">
+            {{ rowOf(row.id)?.status === 'OPEN' ? 'Revisar' : 'Ver' }}
+          </button>
+        </ng-template>
+      </rs-doc-table>
+    }
+  }
+}
+
+<rs-drawer [(open)]="drawerOpen" size="wide" closeLabel="Cerrar" [heading]="detail() ? 'Cierre de ' + periodLabel(detail()!.period) : 'Cierre mensual'">
+  @if (detailError(); as message) {
+    <rs-note type="danger" role="alert">{{ message }}</rs-note>
+  } @else if (detailLoading() && !detail()) {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el mes">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      }
+    </section>
+  } @else if (detail(); as month) {
+    <div class="stack" data-testid="closing-detail">
+      @if (month.status === 'CLOSED') {
+        <rs-note type="info">
+          Cerrado por {{ month.closedByName ?? '—' }} el {{ formatInstant(month.closedAt) }}.
+          @if (month.waitingCount > 0) {
+            {{ month.waitingCount }} {{ month.waitingCount === 1 ? 'evento espera' : 'eventos esperan' }} que este mes se reabra.
+          }
+        </rs-note>
+      }
+      @if (month.reopenReason) {
+        <p class="subtitle" data-testid="closing-last-reopen">Última reapertura ({{ month.reopenedByName ?? '—' }}, {{ formatInstant(month.reopenedAt) }}): {{ month.reopenReason }}</p>
+      }
+      <h2 class="group-title">Lista de verificación</h2>
+      <rs-checklist label="Lista de verificación del cierre" [stateLabels]="stateLabels" [items]="checklistItems()" />
+      @if (!confirmCloseOpen() && !reopenOpen() && actionError(); as message) {
+        <rs-note type="danger" role="alert" data-testid="closing-error">{{ message }}</rs-note>
+      }
+    </div>
+  }
+  <div slot="footer" class="dialog-actions">
+    @if (detail(); as month) {
+      @if (month.status === 'OPEN') {
+        <button *rsCan="'accounting.closings.manage'" rsButton variant="primary" type="button" data-testid="closing-close" [disabled]="!canClose() || busy()" (click)="askClose()">Cerrar mes</button>
+      } @else {
+        <button *rsCan="'accounting.closings.manage'" rsButton variant="secondary" type="button" data-testid="closing-reopen" [disabled]="busy()" (click)="askReopen()">Reabrir</button>
+      }
+    }
+  </div>
+</rs-drawer>
+
+<rs-modal variant="confirmation" size="default" closeLabel="Cerrar" heading="Cerrar el mes" [(open)]="confirmCloseOpen">
+  @if (detail(); as month) {
+    <p>
+      Se cerrará {{ periodLabel(month.period) }}. Después no se podrá contabilizar ni revertir ningún comprobante en ese mes, y los eventos automáticos de sus fechas quedarán en espera.
+    </p>
+    @if (month.checklist.warnings.length > 0) {
+      <rs-note type="warning">El mes tiene avisos: puedes cerrarlo igual.</rs-note>
+    }
+  }
+  @if (actionError(); as message) {
+    <rs-note type="danger" role="alert">{{ message }}</rs-note>
+  }
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="busy()" (click)="confirmCloseOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="closing-close-confirm" [loading]="busy()" (click)="close()">Cerrar mes</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Reabrir el mes" [(open)]="reopenOpen">
+  <div class="stack">
+    <p class="subtitle">El mes vuelve a admitir comprobantes y los eventos que esperaban se vuelven a procesar solos. Queda registrado quién lo reabrió y por qué.</p>
+    <rs-field label="Motivo" forId="reopen-reason" required [hint]="'Entre ' + reasonMin + ' y ' + reasonMax + ' caracteres'" [error]="reasonError()">
+      <textarea
+        rsTextarea
+        id="reopen-reason"
+        data-testid="reopen-reason"
+        rows="3"
+        [attr.maxlength]="reasonMax"
+        [value]="reopenReason()"
+        (input)="reopenReason.set($any($event.target).value)"
+      ></textarea>
+    </rs-field>
+    @if (actionError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="reopen-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="busy()" (click)="reopenOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="reopen-confirm" [loading]="busy()" (click)="reopen()">Reabrir mes</button>
+  </div>
+</rs-modal>
