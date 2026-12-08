@@ -1,0 +1,59 @@
+<rs-page-header
+  title="Cobros registrados"
+  description="Los cobros a clientes, del más reciente al más antiguo."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@if (state() === 'forbidden') {
+  <section class="state" role="alert">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los cobros" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros de cobros">
+    <rs-field label="Desde" forId="collections-from">
+      <input rsInput id="collections-from" data-testid="collections-from" type="date" [max]="to() || null" [value]="from()" (change)="from.set($any($event.target).value); filter()" />
+    </rs-field>
+    <rs-field label="Hasta" forId="collections-to">
+      <input rsInput id="collections-to" data-testid="collections-to" type="date" [min]="from() || null" [value]="to()" (change)="to.set($any($event.target).value); filter()" />
+    </rs-field>
+    <button rsButton variant="ghost" type="button" [disabled]="!hasFilters()" (click)="clearFilters()">Limpiar filtros</button>
+  </section>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando cobros">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los cobros" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (total() === 0) {
+        <section class="state" data-testid="collections-empty">
+          <rs-empty-state-illustrated illustration="empty-catalog" [heading]="hasFilters() ? 'Ningún cobro coincide' : 'Aún no hay cobros'" [description]="hasFilters() ? 'Cambia o limpia los filtros para ver más.' : 'Registra un cobro desde Cobranzas.'" [showAction]="false" />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Cobros registrados" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="number" let-row>
+            <a class="row-link mono" [routerLink]="['/accounting/collections', row.id]" [attr.data-testid]="'collection-link-' + row.cells.number">{{ row.cells.number }}</a>
+          </ng-template>
+        </rs-doc-table>
+        @if (pageCount() > 1) {
+          <rs-pagination [page]="page()" [pageCount]="pageCount()" (pageChange)="setPage($event)" />
+        }
+      }
+    }
+  }
+}

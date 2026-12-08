@@ -24,13 +24,18 @@ import { CostCentersService } from './setup/cost-centers.service';
 import { ExchangeRatesService } from './setup/exchange-rates.service';
 import { MappingsService } from './setup/mappings.service';
 import { SetupController } from './setup/setup.controller';
+import { CollectionsService } from './receivables/collections.service';
+import { ReceivablesController } from './receivables/receivables.controller';
+import { ReceivablesService } from './receivables/receivables.service';
+import { StatementService } from './receivables/statement.service';
+import { StoreCreditService } from './receivables/store-credit.service';
 
 /**
  * Accounting foundations (HU-CON-01, 07, 08, 09) and the vouchers (HU-CON-02, 10, 11, 12, 13): the chart of accounts, fiscal years and periods, the setup,
- * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry. The worker writes the automatic entries.
+ * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, ReceivablesController],
   providers: [
     AccountsService,
     AccountsImportService,
@@ -49,6 +54,10 @@ import { SetupController } from './setup/setup.controller';
     LedgerService,
     TrialBalanceService,
     BooksExportService,
+    CollectionsService,
+    ReceivablesService,
+    StatementService,
+    StoreCreditService,
     StorageService,
   ],
   exports: [AccountingProvisioningService, ExchangeRatesService],

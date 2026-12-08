@@ -23,6 +23,8 @@ export * from './lib/cash-shift';
 export * from './lib/pos-cart';
 export * from './lib/credit-sale';
 export * from './lib/credit-balance';
+export * from './lib/receivables';
+export * from './lib/receivables-contracts';
 export * from './lib/sales-line-spec';
 export * from './lib/card-payment';
 export * from './lib/cash-payment';

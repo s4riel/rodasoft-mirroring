@@ -2,12 +2,15 @@ import { entryTotals, isBalanced } from './accounting-entries';
 import {
   cashMovementEntry,
   cashShiftDifferenceEntry,
+  cancellationWithStoreCredit,
+  collectionEntry,
   costOfMovements,
   goodsReceiptEntry,
   importFileEntry,
   purchaseInvoiceEntry,
   saleEntry,
   saleReturnEntry,
+  storeCreditRefundEntry,
   supplierPaymentEntry,
   type BuildResult,
   type RoleResolver,
@@ -201,5 +204,103 @@ describe('entry totals of a built entry', () => {
     if (!result.ok) throw new Error('not built');
     const totals = entryTotals(result.entry.lines);
     expect(totals.difference).toBe('0.00');
+  });
+});
+
+describe('collectionEntry', () => {
+  const base = { number: 'CB-0001', customerId: 'cust', registerId: REGISTER };
+
+  it('cash from a shift and bank money come in, the receivable goes down by the sum', () => {
+    const result = collectionEntry(
+      {
+        ...base,
+        applied: '150.00',
+        tenders: [
+          { method: 'CASH', amount: '100.00', bankRoles: [] },
+          { method: 'QR', amount: '50.00', bankRoles: ['bank:acc1', 'bank.bob'] },
+        ],
+      },
+      resolver(),
+    );
+    expect(lines(result)).toEqual([`cash.register:${REGISTER} D100.00 C0.00`, 'bank:acc1 D50.00 C0.00', 'ar.customers D0.00 C150.00']);
+  });
+
+  it('cash without a shift goes to the general cash and store credit debits the liability', () => {
+    const result = collectionEntry(
+      { ...base, registerId: null, applied: '80.00', tenders: [{ method: 'CASH', amount: '50.00', bankRoles: [] }, { method: 'STORE_CREDIT', amount: '30.00', bankRoles: [] }] },
+      resolver(),
+    );
+    expect(lines(result)).toEqual(['cash.default D50.00 C0.00', 'customer.store-credit D30.00 C0.00', 'ar.customers D0.00 C80.00']);
+    if (result.ok) expect(result.entry.lines.filter((l) => l.partyId === 'cust')).toHaveLength(2);
+  });
+
+  it('falls back to the default bank account and reports a role with no account', () => {
+    const result = collectionEntry({ ...base, applied: '10.00', tenders: [{ method: 'TRANSFER', amount: '10.00', bankRoles: ['bank:acc1', 'bank.bob'] }] }, resolver(['bank:acc1']));
+    expect(lines(result)).toEqual(['bank.bob D10.00 C0.00', 'ar.customers D0.00 C10.00']);
+    const missing = collectionEntry({ ...base, applied: '10.00', tenders: [{ method: 'CASH', amount: '10.00', bankRoles: [] }] }, resolver(['ar.customers']));
+    expect(missing).toMatchObject({ ok: false, missingRoles: ['ar.customers'] });
+  });
+
+  it('refuses tenders that do not match what the collection applies', () => {
+    expect(collectionEntry({ ...base, applied: '99.00', tenders: [{ method: 'CASH', amount: '100.00', bankRoles: [] }] }, resolver())).toMatchObject({ ok: false, problem: 'PAYMENTS_MISMATCH' });
+  });
+});
+
+describe('storeCreditRefundEntry', () => {
+  it('debits the liability against cash or the bank', () => {
+    expect(lines(storeCreditRefundEntry({ number: 'DS-0001', customerId: 'c', amount: '40.00', method: 'CASH', registerId: REGISTER, bankRoles: [] }, resolver()))).toEqual([
+      'customer.store-credit D40.00 C0.00',
+      `cash.register:${REGISTER} D0.00 C40.00`,
+    ]);
+    expect(lines(storeCreditRefundEntry({ number: 'DS-0002', customerId: 'c', amount: '40.00', method: 'TRANSFER', registerId: null, bankRoles: ['bank:a', 'bank.bob'] }, resolver()))).toEqual([
+      'customer.store-credit D40.00 C0.00',
+      'bank:a D0.00 C40.00',
+    ]);
+  });
+});
+
+describe('conversion to store credit', () => {
+  const base = { number: 'D-0001', saleNumber: 'V-0001', itRate: '3', customerId: 'cust', registerId: REGISTER, costCenterId: 'cc', returnedCost: '0.00' };
+
+  it('a return of a collected credit: the converted part credits store credit and only the rest lowers the receivable', () => {
+    // 100 returned: 60 paid out, 40 reduces the credit, 25 of that was already collected
+    const result = saleReturnEntry({ ...base, total: '100.00', refundMethod: 'CASH', paidOut: '60.00', creditReduction: '40.00', creditConverted: '25.00' }, resolver());
+    expect(lines(result)).toEqual(expect.arrayContaining(['ar.customers D0.00 C15.00', 'customer.store-credit D0.00 C25.00']));
+    if (result.ok) expect(result.entry.lines.find((entry) => entry.accountId === 'acc:customer.store-credit')).toMatchObject({ partyType: 'CUSTOMER', partyId: 'cust' });
+  });
+
+  it('a return whose whole credit reduction was collected leaves the receivable untouched', () => {
+    const result = saleReturnEntry({ ...base, total: '40.00', refundMethod: 'CASH', paidOut: '0.00', creditReduction: '40.00', creditConverted: '40.00' }, resolver());
+    const text = lines(result);
+    expect(text).toContain('customer.store-credit D0.00 C40.00');
+    expect(text.some((line) => line.startsWith('ar.customers'))).toBe(false);
+  });
+
+  describe('cancellationWithStoreCredit', () => {
+    const line = (accountId: string, debit: string, credit: string, partyId: string | null = null) =>
+      ({ accountId, debit, credit, currency: 'BOB', partyType: partyId ? 'CUSTOMER' : null, partyId, gloss: null }) as never;
+    // the mirror of a sale of 100 on credit: receivable credited, revenue debited
+    const mirrored = [line('acc:sales.revenue', '100.00', '0.00'), line('acc:ar.customers', '0.00', '100.00', 'cust')];
+
+    it('moves the collected part of the receivable credit to store credit and keeps the rest', () => {
+      const result = cancellationWithStoreCredit('Anulación', mirrored, '60.00', 'cust', resolver());
+      expect(lines(result)).toEqual(['sales.revenue D100.00 C0.00', 'ar.customers D0.00 C40.00', 'customer.store-credit D0.00 C60.00']);
+    });
+
+    it('a fully collected sale leaves no receivable line at all', () => {
+      const result = cancellationWithStoreCredit('Anulación', mirrored, '100.00', 'cust', resolver());
+      expect(lines(result)).toEqual(['sales.revenue D100.00 C0.00', 'customer.store-credit D0.00 C100.00']);
+    });
+
+    it('nothing collected returns the mirror as it is', () => {
+      const result = cancellationWithStoreCredit('Anulación', mirrored, '0.00', 'cust', resolver());
+      expect(lines(result)).toEqual(['sales.revenue D100.00 C0.00', 'ar.customers D0.00 C100.00']);
+    });
+
+    it('refuses a conversion without a customer, a missing account and a conversion above the receivable', () => {
+      expect(cancellationWithStoreCredit('Anulación', mirrored, '10.00', null, resolver())).toMatchObject({ ok: false, problem: 'REFUND_MISMATCH' });
+      expect(cancellationWithStoreCredit('Anulación', mirrored, '10.00', 'cust', resolver(['customer.store-credit']))).toMatchObject({ ok: false, missingRoles: ['customer.store-credit'] });
+      expect(cancellationWithStoreCredit('Anulación', mirrored, '150.00', 'cust', resolver())).toMatchObject({ ok: false, problem: 'REFUND_MISMATCH' });
+    });
   });
 });

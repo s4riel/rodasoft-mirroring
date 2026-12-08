@@ -119,6 +119,10 @@ export async function cleanup(): Promise<void> {
   await prisma.journalEntry.updateMany({ where, data: { reversalOfId: null } });
   await prisma.journalEntry.deleteMany({ where });
   await prisma.journalSequence.deleteMany({ where });
+  await prisma.collectionAllocation.deleteMany({ where });
+  await prisma.collectionTender.deleteMany({ where });
+  await prisma.collection.deleteMany({ where });
+  await prisma.storeCreditRefund.deleteMany({ where });
   await prisma.supplierPaymentAllocation.deleteMany({ where });
   await prisma.supplierPayment.deleteMany({ where });
   await prisma.paymentAccount.deleteMany({ where });
@@ -140,6 +144,8 @@ export async function cleanup(): Promise<void> {
   await prisma.salePayment.deleteMany({ where });
   await prisma.sale.deleteMany({ where });
   await prisma.posCheckout.deleteMany({ where });
+  await prisma.customer.deleteMany({ where });
+  await prisma.documentSequence.deleteMany({ where });
   await prisma.cashShift.deleteMany({ where });
   await prisma.cashRegister.deleteMany({ where });
   await prisma.siatPointOfSale.deleteMany({ where });

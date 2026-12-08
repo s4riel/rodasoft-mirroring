@@ -27,6 +27,10 @@ import { provisionAccounting } from './provisioning/provision-accounting';
 import { CostCentersService } from './setup/cost-centers.service';
 import { ExchangeRatesService } from './setup/exchange-rates.service';
 import { MappingsService } from './setup/mappings.service';
+import { CollectionsService } from './receivables/collections.service';
+import { ReceivablesService } from './receivables/receivables.service';
+import { StatementService } from './receivables/statement.service';
+import { StoreCreditService } from './receivables/store-credit.service';
 
 export function createAccountingFixture(prefix: string) {
   const pos = createPosFixture(prefix);
@@ -46,7 +50,12 @@ export function createAccountingFixture(prefix: string) {
     const posting = new EntryPostingService(prisma, cls, audit, guard, entries);
     const ledger = new LedgerService(prisma, cls, sources);
     const trialBalance = new TrialBalanceService(prisma, cls);
+    const outbox = new OutboxService(prisma, cls);
     return {
+      collections: new CollectionsService(prisma, cls, settings, audit, outbox),
+      receivables: new ReceivablesService(prisma, cls, audit),
+      statement: new StatementService(prisma, cls, audit, outbox, settings),
+      storeCredit: new StoreCreditService(prisma, cls, audit, outbox),
       ledger,
       trialBalance,
       bookExporter: new BooksExportService(prisma, cls, ledger, trialBalance, audit),
@@ -105,6 +114,10 @@ export function createAccountingFixture(prefix: string) {
   async function clean() {
     const companies = [state.companyId, state.otherCompanyId];
     const where = { companyId: { in: companies } };
+    await state.base.collectionAllocation.deleteMany({ where });
+    await state.base.collectionTender.deleteMany({ where });
+    await state.base.collection.deleteMany({ where });
+    await state.base.storeCreditRefund.deleteMany({ where });
     await state.base.journalAttachment.deleteMany({ where });
     await state.base.pendingPosting.deleteMany({ where });
     await state.base.journalLine.deleteMany({ where });

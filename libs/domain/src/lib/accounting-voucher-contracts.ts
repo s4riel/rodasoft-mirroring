@@ -20,6 +20,8 @@ export const ENTRY_SOURCE_ROUTES: Record<string, string> = {
   PURCHASE_INVOICE: '/purchasing/invoices/:id',
   SUPPLIER_PAYMENT: '/purchasing/payables/payments/:id',
   IMPORT_FILE: '/purchasing/imports/:id',
+  COLLECTION: '/accounting/receivables/collections/:id',
+  STORE_CREDIT_REFUND: '/accounting/receivables/customers/:id',
 };
 
 /** Spanish display names (UI content). */
@@ -32,6 +34,8 @@ export const ENTRY_SOURCE_LABELS: Record<string, string> = {
   PURCHASE_INVOICE: 'Factura de compra',
   SUPPLIER_PAYMENT: 'Pago a proveedor',
   IMPORT_FILE: 'Importación',
+  COLLECTION: 'Cobro',
+  STORE_CREDIT_REFUND: 'Devolución de saldo a favor',
 };
 
 export interface EntryListQuery {

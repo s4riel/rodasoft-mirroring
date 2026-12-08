@@ -95,6 +95,8 @@ export const PERMISSIONS = {
   'accounting.entries.post': 'Contabilizar comprobantes',
   'accounting.entries.reverse': 'Revertir comprobantes',
   'accounting.reports.view': 'Ver libros y reportes contables',
+  'accounting.receivables.view': 'Ver cuentas por cobrar',
+  'accounting.receivables.collect': 'Registrar cobros',
   'accounting.banks.reconcile': 'Conciliar bancos',
   'accounting.closings.manage': 'Cerrar períodos contables',
   'accounting.accounts.view': 'Ver plan de cuentas',

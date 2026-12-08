@@ -14,6 +14,9 @@
       <button *rsCan="'crm.customers.manage'" rsButton variant="secondary" type="button" data-testid="customer-edit" (click)="edit()">
         <rs-icon name="edit" [size]="16" /> Editar
       </button>
+      <button *rsCan="'accounting.receivables.view'" rsButton variant="secondary" type="button" data-testid="customer-statement" (click)="openStatement()">
+        <rs-icon name="document" [size]="16" /> Estado de cuenta
+      </button>
       <button *rsCan="'sales.quotes.manage'" rsButton variant="primary" type="button" data-testid="customer-new-quote" (click)="newQuote()">
         <rs-icon name="document" [size]="16" /> Nueva cotización
       </button>

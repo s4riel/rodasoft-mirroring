@@ -179,6 +179,10 @@ export interface CompanySettings {
   'accounting.itRate': string;
   /** Hours an invitation link stays valid (HU-CFG-02). */
   'settings.invitationTtlHours': number;
+  /** A collection may pay only part of an open item (HU-CON-03). */
+  'accounting.receivables.allowPartial': boolean;
+  /** Subject of the e-mail that carries the customer statement (HU-CON-14). */
+  'accounting.statement.emailSubject': string;
   /** Whether the year-end close restates non-monetary items by UFV (decision #75). Suspended by CTNAC 03/2020. */
   'accounting.inflationAdjustment': boolean;
 }
@@ -243,6 +247,8 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'accounting.startDate': null,
   'accounting.itRate': '3',
   'settings.invitationTtlHours': 72,
+  'accounting.receivables.allowPartial': true,
+  'accounting.statement.emailSubject': 'Estado de cuenta',
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */

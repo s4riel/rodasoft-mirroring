@@ -3,7 +3,7 @@ import type { RoleResolver } from '@rodasoft/domain';
 
 /** The document an event books, and the key that makes the booking happen once (`company, source type, source id, source event`). */
 export interface SourceSpec {
-  sourceType: 'SALE' | 'SALE_RETURN' | 'CASH_SHIFT' | 'CASH_MOVEMENT' | 'GOODS_RECEIPT' | 'PURCHASE_INVOICE' | 'SUPPLIER_PAYMENT' | 'IMPORT_FILE';
+  sourceType: 'SALE' | 'SALE_RETURN' | 'CASH_SHIFT' | 'CASH_MOVEMENT' | 'GOODS_RECEIPT' | 'PURCHASE_INVOICE' | 'SUPPLIER_PAYMENT' | 'IMPORT_FILE' | 'COLLECTION' | 'STORE_CREDIT_REFUND';
   sourceId: string;
   /** Events that book the same thing (a shift closed, then reviewed) share the key, so the second one finds the entry already there. */
   sourceEvent: string;
@@ -39,6 +39,14 @@ export function sourceOf(event: string, payload: Payload): SourceSpec | null {
       return pick('SUPPLIER_PAYMENT', 'paymentId', 'supplier-payment.paid');
     case 'import-file.confirmed':
       return pick('IMPORT_FILE', 'importFileId', 'import-file.confirmed');
+    case 'collection.registered':
+      return pick('COLLECTION', 'collectionId', 'collection.registered');
+    case 'collection.cancelled':
+      return pick('COLLECTION', 'collectionId', 'collection.cancelled');
+    case 'store-credit.refunded':
+      return pick('STORE_CREDIT_REFUND', 'refundId', 'store-credit.refunded');
+    case 'store-credit.refund-cancelled':
+      return pick('STORE_CREDIT_REFUND', 'refundId', 'store-credit.refund-cancelled');
     default:
       return null;
   }

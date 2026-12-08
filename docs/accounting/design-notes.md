@@ -116,7 +116,10 @@ Every table has `company_id`, is added to `TENANT_MODELS` (`apps/api/src/common/
 | `JournalEntry` / `journal_entries` | number, type (`INCOME`, `EXPENSE`, `TRANSFER`, `OPENING`, `ADJUSTMENT`, `CLOSING`), date, period, gloss, status (`DRAFT`, `POSTED`, `REVERSED`, `VOID`), origin (`MANUAL`, `AUTOMATIC`), source_type, source_id, source_event, outbox_id, reversal_of_id, posted_by/at. **Unique `(company_id, source_type, source_id, source_event)`** makes the worker idempotent; unique `(company_id, fiscal_year, type, number)` |
 | `JournalLine` / `journal_lines` | entry_id, line_no, account_id, debit, credit, currency, foreign_amount, exchange_rate, party_type (`CUSTOMER`, `SUPPLIER`, `EMPLOYEE`), party_id, cost_center_id, gloss. CHECK: exactly one of debit/credit > 0; posting checks Σdebit = Σcredit |
 | `PendingPosting` / `pending_postings` | outbox_id, event, payload, reason code, status (`WAITING`, `RESOLVED`, `DISMISSED`), attempts |
-| `Collection` / `collections` + `CollectionAllocation` | number `CB-0001`, customer, date, method, bank account, amount, allocations per sale |
+| `Collection` / `collections` | number `CB-0001`, customer, date, total (> 0), status (`REGISTERED`, `CANCELLED`), shift_id (cash goes there; null = Caja general), cancel reason / by / at |
+| `CollectionTender` / `collection_tenders` | collection, method (`CASH`, `TRANSFER`, `DEPOSIT`, `CHEQUE`, `QR`, `STORE_CREDIT`), amount, payment_account_id (required for the bank methods, null for cash and store credit), reference |
+| `CollectionAllocation` / `collection_allocations` | collection, amount, exactly one of `sale_payment_id` (credit payment of a sale) or `opening_line_id` (receivable line of the opening entry) |
+| `StoreCreditRefund` / `store_credit_refunds` | number `DS-0001`, customer, date, amount, method (`CASH`, `TRANSFER`, `QR`), payment_account_id, shift_id, status (`REFUNDED`, `CANCELLED`) |
 | `BankStatement` / `bank_statements` + lines | account, period, opening/closing balance, lines (date, description, reference, amount), match state |
 | `BankReconciliation` / `bank_reconciliations` | account, period, statement balance, book balance, status |
 | `TaxReturn` / `tax_returns` | form (`F200`, `F400`, `F500`, `F570`, `F410`, `F608`), period, figures JSON, status (`DRAFT`, `FILED`, `PAID`), order number, entry id |
@@ -143,7 +146,10 @@ The events already exist and are routed to `QUEUE.accounting` (`apps/worker/src/
 | `purchase-invoice.registered` | Mercadería recibida no facturada (total − credit), Crédito fiscal IVA (`vatCredit`, 0 when observed or foreign) | Proveedores |
 | `supplier-payment.paid` | Proveedores (at the invoice rate) | Banco (at the payment rate); difference to Diferencia de cambio; withholdings to Retenciones por pagar |
 | `import-file.confirmed` | Inventario | Importaciones en tránsito (FOB + expenses in Bs) |
-| Collection (HU-CON-03, synchronous) | Caja / Banco | Cuentas por cobrar |
+| `collection.registered` (HU-CON-03, 15) | Caja (shift register or `cash.default`) / Banco (`bank:<id>`, fallback `bank.bob`) / Saldo a favor (`STORE_CREDIT` tender) | Cuentas por cobrar (party CUSTOMER) |
+| `collection.cancelled` | Reversal of the collection entry | |
+| `store-credit.refunded` (HU-CON-15) | Saldo a favor | Caja / Banco |
+| `store-credit.refund-cancelled` | Reversal of the refund entry | |
 
 Rules: one entry per event (or per day and branch when `accounting.posPostingMode` = `DAILY_SUMMARY`, #66); the entry date is the document date; a closed period or a missing mapping sends the event to `pending_postings` (#70); retries never duplicate thanks to the unique source key.
 
@@ -205,6 +211,18 @@ New (each one added to the Figma Design System status table as "add to the Desig
 | `rs-drawer` | Quick drill-down without leaving the report |
 | `rs-split-pane` | Bank reconciliation |
 | `rs-checklist` | Monthly and year-end close |
+
+## Block C — receivables (HU-CON-03, 14, 15)
+
+- **Posting is asynchronous.** A collection or a store credit refund is written in one transaction with its outbox event (`collection.registered`, `collection.cancelled`, `store-credit.refunded`, `store-credit.refund-cancelled`); the worker books it through the same `AccountingPostingService` as every other document (idempotent on the source key, parked in "En espera" when the period or a mapping is missing). The collection detail says "En espera de contabilizar" until the entry exists. Cancelling posts the mirror of the original entry; if the original has not been posted yet the cancellation waits as `ORIGINAL_ENTRY_MISSING`.
+- **Open items are documents**, not a running number: a credit `SalePayment`, or a receivable line of the POSTED opening entry (account `ar.customers`, party CUSTOMER, debit greater than credit). `owed = amount − creditReduction − active allocations`, zero for a cancelled sale. `creditReduction` is derived (`max(0, Σ approved returns − Σ non-CREDIT payments)`, via `splitSaleReturns`), not stored. `customer-credit-balance.ts` keeps its signatures and delegates to `receivables.ts`, so the POS credit limit and the customer screens read the same figure.
+- **Store credit** = Σ `paidOut` of `STORE_CREDIT` returns − `STORE_CREDIT` tenders of active collections − active refunds. An integration test (`receivables.int.spec.ts`) proves that open items equal the ledger balance of `ar.customers` per customer and store credit equals `customer.store-credit`, also after cancelling a collection.
+- **Cash.** The cash of a collection goes into the open shift of the collector as an INCOME movement (`refType COLLECTION`), or to `cash.default` ("Caja general") when there is none; a cash refund leaves the shift as a REFUND movement. The worker skips these movements in `cashMovement()` (`BOOKED_BY_RECEIVABLES`) so the cash is never booked twice. Cancelling a cash collection needs its shift still open (`CASH_SHIFT_CLOSED`).
+- **Concurrency.** Lock order: cash shift, customer row `FOR UPDATE`, `sale_payments` / `journal_lines` rows sorted by id, document sequence. Cancel uses optimistic concurrency on `updatedAt` (`COLLECTION_MODIFIED`).
+- **Statement.** PDF built with `createBookPdf`; "Enviar por correo" queues `customer-statement.email` on the mail queue with the PDF as a base64 attachment; the subject is the setting `accounting.statement.emailSubject`.
+- **Permissions and settings.** `accounting.receivables.view` (lists, aging, statement, collection detail) and `accounting.receivables.collect` (register, cancel, refund); setting `accounting.receivables.allowPartial` (default `true`). Existing databases need `pnpm db:seed`.
+- Conversion to store credit: what a customer already collected on a credit sale that is then cancelled or returned becomes store credit (`creditConversion` in `libs/domain`: cancelled → everything allocated; returned → max(0, allocated + creditReduction − amount), aggregated per sale). The cancellation entry and the return entry credit `customer.store-credit` for that part instead of `ar.customers`; `sales.return.completed` carries `creditConverted`, and the worker reads the allocations of the cancelled sale when it books the cancellation. A collection whose sale credit was converted cannot be cancelled (`COLLECTION_FUNDS_CONVERTED`). The statement shows a "Pasa a saldo a favor" event. Lock order: shift, then customer row, then sale_payments/journal_lines by id, then the sequence (a return takes the customer after the sale row).
+- Known limits: the conversion is computed per sale, so a sale with several CREDIT payments (the POS creates one) may split a reduction differently from the open items; the cancellation reads the collections when the worker books it, so the approval takes the customer row `FOR UPDATE` (after the shift, sale and products) and a concurrent collection either commits first, and is converted, or waits and finds the sale cancelled; the statement dates a conversion at the cancellation's last update or the latest return; the opening entry lines are one item per line (no due date: they fall due on the opening date); the receipt (`rs-receipt`, letter) is not in Figma and follows the quote and order prints.
 
 ## Block E1 — general ledger and trial balance (HU-CON-05, HU-CON-18)
 

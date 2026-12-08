@@ -100,6 +100,8 @@ export const COMPANY_SETTING_META: Readonly<Record<CompanySettingKey, SettingMet
   'accounting.manualEntryApprovalThreshold': { label: 'Asientos manuales que necesitan aprobación (desde Bs)', help: 'Un asiento manual por encima de este total necesita aprobación. Vacío: ninguno.', control: 'money', nullable: true },
   'accounting.startDate': { label: 'Inicio de la contabilidad', help: 'Se fija al contabilizar el asiento de apertura.', control: 'readonly', managedIn: { label: 'Contabilidad › Apertura', route: '/accounting/opening' } },
   'accounting.itRate': { label: 'Alícuota del IT (%)', help: 'Porcentaje del Impuesto a las Transacciones sobre el total facturado. Confírmalo con tu contador.', control: 'money' },
+  'accounting.receivables.allowPartial': { label: 'Permitir cobros parciales', help: 'Un cobro puede pagar solo una parte de un documento. Apagado: cada documento se cobra completo.', control: 'switch' },
+  'accounting.statement.emailSubject': { label: 'Asunto del estado de cuenta', help: 'Asunto del correo con el que se envía el estado de cuenta al cliente.', control: 'text' },
   'accounting.inflationAdjustment': { label: 'Ajuste por inflación en el cierre', help: 'El cierre de gestión reexpresa las partidas no monetarias por UFV.', control: 'switch' },
   'settings.invitationTtlHours': { label: 'Vigencia de una invitación (horas)', help: 'Horas que el enlace de invitación de un usuario sigue siendo válido.', control: 'integer' },
 };

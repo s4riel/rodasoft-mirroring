@@ -1,0 +1,89 @@
+<rs-page-header
+  [title]="collection() ? 'Cobro ' + collection()!.number : 'Cobro'"
+  description="Cómo se pagó, qué documentos cubrió y dónde entró el dinero."
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  @if (collection(); as c) {
+    <div rsActions class="header-actions">
+      @if (pill(); as p) {
+        <rs-status-pill [status]="p.status" data-testid="collection-status">{{ p.label }}</rs-status-pill>
+      }
+      <a rsButton variant="secondary" data-testid="collection-print" target="_blank" rel="noopener" [routerLink]="['/accounting/collections', c.id, 'print']">Imprimir recibo</a>
+      @if (c.canCancel) {
+        <button *rsCan="'accounting.receivables.collect'" rsButton variant="secondary" type="button" data-testid="collection-cancel" (click)="openCancel()">Anular</button>
+      }
+    </div>
+  }
+</rs-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el cobro">
+      <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este cobro" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el cobro" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (collection(); as c) {
+      @if (c.status === 'CANCELLED') {
+        <rs-note type="warning" data-testid="collection-cancelled-note">Cobro anulado el {{ formatInstant(c.cancelledAt) }}: {{ c.cancelReason }}</rs-note>
+      }
+      <dl class="card facts">
+        <div><dt>Cliente</dt><dd><a class="row-link" [routerLink]="['/accounting/customers', c.customer.id, 'statement']">{{ c.customer.code }} · {{ c.customer.name }}</a></dd></div>
+        <div><dt>Fecha</dt><dd>{{ formatDay(c.date) }}</dd></div>
+        <div><dt>Total (Bs)</dt><dd class="mono" data-testid="collection-total">{{ money(c.total) }}</dd></div>
+        <div><dt>Efectivo entró a</dt><dd data-testid="collection-shift">{{ c.shift ? 'Turno ' + c.shift.number : 'Caja general' }}</dd></div>
+        <div>
+          <dt>Comprobante</dt>
+          <dd data-testid="collection-entry">
+            @if (c.entry) {
+              <a class="row-link mono" [routerLink]="['/accounting/entries', c.entry.id]">{{ c.entry.number }}</a>
+            } @else {
+              En espera de contabilizar
+            }
+          </dd>
+        </div>
+        <div><dt>Registrado por</dt><dd>{{ c.createdBy ?? '—' }} · {{ formatInstant(c.createdAt) }}</dd></div>
+      </dl>
+
+      <section class="stack">
+        <h2 class="group-title">Formas de pago</h2>
+        <rs-doc-table size="md" tableLabel="Formas de pago" [columns]="tenderColumns" [rows]="tenderRows()" />
+      </section>
+      <section class="stack">
+        <h2 class="group-title">Documentos cobrados</h2>
+        <rs-doc-table size="md" tableLabel="Documentos cobrados" [columns]="allocationColumns" [rows]="allocationRows()" />
+      </section>
+    }
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Anular el cobro" [(open)]="cancelOpen">
+  <div class="stack">
+    <p class="subtitle">Los documentos vuelven a tener saldo y se contabiliza la reversión. Esta acción no se puede deshacer.</p>
+    <rs-field label="Motivo (10 a 500 caracteres)" forId="cancel-reason">
+      <textarea rsTextarea id="cancel-reason" data-testid="collection-cancel-reason" rows="3" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+    </rs-field>
+    @if (cancelError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="collection-cancel-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="cancelling()" (click)="cancelOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="collection-cancel-confirm" [disabled]="!reasonValid()" [loading]="cancelling()" (click)="confirmCancel()">Anular cobro</button>
+  </div>
+</rs-modal>

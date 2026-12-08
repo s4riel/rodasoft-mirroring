@@ -1,0 +1,79 @@
+<rs-page-header
+  title="Cobranzas"
+  description="Lo que tus clientes te deben, lo que ya venció y el saldo a favor que tienen."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <a rsButton variant="secondary" data-testid="receivables-collections" routerLink="/accounting/collections">Cobros registrados</a>
+    <a rsButton variant="secondary" data-testid="receivables-aging" routerLink="/accounting/aging">Antigüedad de saldos</a>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state" role="alert">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver Cobranzas" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="kpis" aria-label="Resumen de cobranzas">
+    <rs-kpi-card variant="stat" label="Por cobrar (Bs)" [value]="money(totals().balance) || '0,00'" data-testid="receivables-total-balance" />
+    <rs-kpi-card variant="stat" label="Vencido (Bs)" [value]="money(totals().overdue) || '0,00'" data-testid="receivables-total-overdue" />
+    <rs-kpi-card variant="stat" label="Saldo a favor de clientes (Bs)" [value]="money(totals().storeCredit) || '0,00'" data-testid="receivables-total-credit" />
+  </section>
+
+  <section class="filter-row" aria-label="Filtros de Cobranzas">
+    <rs-field label="Buscar" forId="receivables-search">
+      <input rsInput id="receivables-search" data-testid="receivables-search" type="search" placeholder="Código o nombre" [value]="search()" (change)="search.set($any($event.target).value); filter()" />
+    </rs-field>
+    <rs-field label="Estado" forId="receivables-status">
+      <rs-select inputId="receivables-status" ariaLabel="Estado" placeholder="Todos" [options]="statusOptions" [value]="status()" (valueChange)="status.set($any($event)); filter()" />
+    </rs-field>
+    <button rsButton variant="ghost" type="button" data-testid="receivables-clear" [disabled]="!hasFilters()" (click)="clearFilters()">Limpiar filtros</button>
+  </section>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando Cobranzas">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar Cobranzas" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (total() === 0) {
+        <section class="state" data-testid="receivables-empty">
+          <rs-empty-state-illustrated
+            illustration="empty-catalog"
+            [heading]="hasFilters() ? 'Ningún cliente coincide' : 'Nadie te debe nada'"
+            [description]="hasFilters() ? 'Cambia o limpia los filtros para ver más.' : 'Cuando vendas a crédito, el saldo del cliente aparece aquí.'"
+            [showAction]="false"
+          />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Cobranzas" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="name" let-row>
+            <a class="row-link" [routerLink]="['/accounting/customers', row.id, 'statement']" [attr.data-testid]="'receivable-link-' + row.cells.code">{{ row.cells.name }}</a>
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            <a *rsCan="'accounting.receivables.collect'" rsButton variant="secondary" [routerLink]="['/accounting/customers', row.id, 'collect']" [attr.data-testid]="'receivable-collect-' + row.cells.code">Cobrar</a>
+          </ng-template>
+        </rs-doc-table>
+        @if (pageCount() > 1) {
+          <rs-pagination [page]="page()" [pageCount]="pageCount()" (pageChange)="setPage($event)" />
+        }
+      }
+    }
+  }
+}
