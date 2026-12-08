@@ -15,10 +15,10 @@ const takeNumber = (series = saleSeries) => state.base.$transaction((tx) => next
 const takeBranchNumber = (branchId: string, series = saleSeries) => state.base.$transaction((tx) => nextSeriesNumber(tx as never, state.companyId, series, branchId));
 
 describe('Company, branches, numbering and parameters (integration, real Postgres)', () => {
-  beforeAll(() => fx.setup());
-  afterAll(() => fx.teardown());
+  beforeAll(() => fx.setup(), 60_000);
+  afterAll(() => fx.teardown(), 60_000);
   beforeEach(() => fx.useCompany(state.companyId));
-  afterEach(() => fx.clean());
+  afterEach(() => fx.clean(), 30_000);
 
   describe('company (HU-CFG-01)', () => {
     it('reads and edits the contact data, audited; the slug and the brand are not touched', async () => {

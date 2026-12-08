@@ -10,10 +10,10 @@ const smtp: SaveMailSettings = { provider: 'SMTP', fromName: 'Rodalaser', fromEm
 const resend: SaveMailSettings = { provider: 'RESEND', fromName: 'Rodalaser', fromEmail: 'ventas@rodalaser.test', apiKey: 're_secret_key' };
 
 describe('Integrations (integration, real Postgres)', () => {
-  beforeAll(() => fx.setup());
-  afterAll(() => fx.teardown());
+  beforeAll(() => fx.setup(), 60_000);
+  afterAll(() => fx.teardown(), 60_000);
   beforeEach(() => fx.useCompany(state.companyId));
-  afterEach(() => fx.clean());
+  afterEach(() => fx.clean(), 30_000);
 
   it('without a saved configuration the summary says the system variables send the e-mails, and WhatsApp and the gateway wait for a provider', async () => {
     const summary = await as().integrations.summary();

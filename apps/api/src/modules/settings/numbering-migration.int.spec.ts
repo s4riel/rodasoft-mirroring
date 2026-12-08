@@ -30,8 +30,8 @@ const migrate = () =>
   });
 
 describe('Migration of the existing numbering counters (integration, real Postgres)', () => {
-  beforeAll(() => fx.setup());
-  afterAll(() => fx.teardown());
+  beforeAll(() => fx.setup(), 60_000);
+  afterAll(() => fx.teardown(), 60_000);
   beforeEach(() => fx.useCompany(state.companyId));
   afterEach(async () => {
     await state.base.cashShift.deleteMany({ where: { companyId: state.companyId } });

@@ -110,6 +110,7 @@ export class MailProcessor extends WorkerHost {
       case 'customer-statement.email':
         // HU-CON-14: the API renders the statement PDF (base64 in the payload); the worker only delivers it
         await this.send(
+          companyId,
           p['email'],
           `${p['subject']} · ${p['company']}`,
           `<p>Adjuntamos tu estado de cuenta de ${escapeHtml(p['company'])}, ${escapeHtml(p['range'])}.</p>${p['balanceText'] ? `<p>${escapeHtml(p['balanceText'])}</p>` : ''}`,
