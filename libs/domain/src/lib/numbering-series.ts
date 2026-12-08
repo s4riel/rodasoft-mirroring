@@ -1,11 +1,12 @@
 import { CRM_DOCUMENT_SERIES } from './crm';
 import { PURCHASING_DOCUMENT_SERIES } from './purchasing';
+import { RECEIVABLES_DOCUMENT_SERIES } from './receivables';
 import { SALES_DOCUMENT_SERIES } from './sales-numbering';
 
 /** A document series the company can tune in Settings → Numeración (HU-CFG-04): its counter key, default prefix and digits. */
 export interface NumberingSeriesDef {
   key: string;
-  module: 'SALES' | 'PURCHASING' | 'CRM';
+  module: 'SALES' | 'PURCHASING' | 'CRM' | 'ACCOUNTING';
   /** Spanish name of the document. */
   label: string;
   prefix: string;
@@ -29,6 +30,8 @@ export const NUMBERING_SERIES: readonly NumberingSeriesDef[] = [
   { ...PURCHASING_DOCUMENT_SERIES.supplierPayment, module: 'PURCHASING', label: 'Pagos a proveedores', perBranch: false },
   { ...CRM_DOCUMENT_SERIES.opportunity, module: 'CRM', label: 'Oportunidades', perBranch: false },
   { ...CRM_DOCUMENT_SERIES.segment, module: 'CRM', label: 'Segmentos de clientes', perBranch: false },
+  { ...RECEIVABLES_DOCUMENT_SERIES.collection, module: 'ACCOUNTING', label: 'Cobros a clientes', perBranch: false },
+  { ...RECEIVABLES_DOCUMENT_SERIES.storeCreditRefund, module: 'ACCOUNTING', label: 'Devoluciones de saldo a favor', perBranch: false },
 ];
 
 /** Series that settings only shows: SIAT numbers the invoices and the books number the vouchers. */

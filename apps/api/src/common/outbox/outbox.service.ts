@@ -51,6 +51,11 @@ export type OutboxType =
   | 'goods-receipt.confirmed'
   | 'purchase-invoice.registered'
   | 'supplier-payment.paid'
+  | 'collection.registered'
+  | 'collection.cancelled'
+  | 'store-credit.refunded'
+  | 'store-credit.refund-cancelled'
+  | 'customer-statement.email'
   | 'import-file.confirmed'
   | 'crm.activity.reminder';
 

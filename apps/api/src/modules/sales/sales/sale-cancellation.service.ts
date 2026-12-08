@@ -286,6 +286,9 @@ export class SaleCancellationService {
 
       await this.returnStock(tx, sale, locked.number);
       if (refundShiftId) await this.refundCash(tx, { companyId, shiftId: refundShiftId, amount: impact.cashRefund, saleId, saleNumber: locked.number, userId });
+      // the customer row comes last, after the shift, the sale and the products (collections take the shift, then the customer): a collection of this
+      // sale either committed before this point, and the worker books it as store credit, or waits here and then finds the sale cancelled (HU-CON-03)
+      if (sale.customerId) await tx.$queryRaw`SELECT id FROM customers WHERE id = ${sale.customerId}::uuid AND company_id = ${companyId}::uuid FOR UPDATE`;
 
       await tx.invoice.update({
         where: { id: invoice.id },

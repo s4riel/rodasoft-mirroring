@@ -144,6 +144,10 @@ model Company {
   paymentAccounts            PaymentAccount[]
   supplierPayments           SupplierPayment[]
   supplierPaymentAllocations SupplierPaymentAllocation[]
+  collections                Collection[]
+  collectionTenders          CollectionTender[]
+  collectionAllocations      CollectionAllocation[]
+  storeCreditRefunds         StoreCreditRefund[]
   importFiles                ImportFile[]
   importFileItems            ImportFileItem[]
   importCosts                ImportCost[]
@@ -1168,17 +1172,19 @@ model Customer {
   createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company       Company            @relation(fields: [companyId], references: [id])
-  sector        CustomerSector?    @relation(fields: [sectorId], references: [id])
-  assignedUser  User?              @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
-  checkouts     PosCheckout[]
-  sales         Sale[]
-  quotes        Quote[]
-  salesOrders   SalesOrder[]
-  contacts      CustomerContact[]
-  documents     CustomerDocument[]
-  opportunities Opportunity[]
-  activities    CrmActivity[]
+  company            Company             @relation(fields: [companyId], references: [id])
+  sector             CustomerSector?     @relation(fields: [sectorId], references: [id])
+  assignedUser       User?               @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  checkouts          PosCheckout[]
+  sales              Sale[]
+  quotes             Quote[]
+  salesOrders        SalesOrder[]
+  contacts           CustomerContact[]
+  documents          CustomerDocument[]
+  opportunities      Opportunity[]
+  activities         CrmActivity[]
+  collections        Collection[]
+  storeCreditRefunds StoreCreditRefund[]
 
   @@unique([companyId, documentType, documentNumber])
   @@unique([companyId, code])
@@ -1235,13 +1241,15 @@ model CashShift {
   reviewedAt       DateTime?       @map("reviewed_at") @db.Timestamptz(3)
   reviewNote       String?         @map("review_note")
 
-  company      Company                @relation(fields: [companyId], references: [id])
-  register     CashRegister           @relation(fields: [registerId], references: [id])
-  movements    CashMovement[]
-  counts       CashCount[]
-  methodTotals CashShiftMethodTotal[]
-  checkouts    PosCheckout[]
-  sales        Sale[]
+  company            Company                @relation(fields: [companyId], references: [id])
+  register           CashRegister           @relation(fields: [registerId], references: [id])
+  movements          CashMovement[]
+  counts             CashCount[]
+  methodTotals       CashShiftMethodTotal[]
+  checkouts          PosCheckout[]
+  sales              Sale[]
+  collections        Collection[]
+  storeCreditRefunds StoreCreditRefund[]
 
   @@unique([companyId, number])
   @@index([companyId, registerId, status])
@@ -1483,8 +1491,9 @@ model SalePayment {
   /// (`sale_payments_credit_due_date_check`, raw SQL) keeps it set exactly when the method is CREDIT.
   dueDate        DateTime?      @map("due_date") @db.Date
 
-  company Company @relation(fields: [companyId], references: [id])
-  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  company               Company                @relation(fields: [companyId], references: [id])
+  sale                  Sale                   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  collectionAllocations CollectionAllocation[]
 
   @@index([companyId, saleId])
   @@map("sale_payments")
@@ -2387,8 +2396,10 @@ model PaymentAccount {
   createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company  Company           @relation(fields: [companyId], references: [id])
-  payments SupplierPayment[]
+  company            Company             @relation(fields: [companyId], references: [id])
+  payments           SupplierPayment[]
+  collectionTenders  CollectionTender[]
+  storeCreditRefunds StoreCreditRefund[]
 
   @@index([companyId, status])
   @@map("payment_accounts")
@@ -3032,10 +3043,11 @@ model JournalLine {
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company    Company      @relation(fields: [companyId], references: [id])
-  entry      JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  account    Account      @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  costCenter CostCenter?  @relation(fields: [costCenterId], references: [id])
+  company               Company                @relation(fields: [companyId], references: [id])
+  entry                 JournalEntry           @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account               Account                @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  costCenter            CostCenter?            @relation(fields: [costCenterId], references: [id])
+  collectionAllocations CollectionAllocation[]
 
   @@unique([entryId, lineNo])
   @@index([companyId, accountId])
@@ -3112,4 +3124,132 @@ model PendingPosting {
   @@index([companyId, status])
   @@index([companyId, sourceType, sourceId])
   @@map("pending_postings")
+}
+
+// ── Receivables (HU-CON-03, 14, 15) ──
+
+enum CollectionStatus {
+  REGISTERED
+  CANCELLED
+}
+
+/// How a customer paid a collection; `STORE_CREDIT` applies the customer's balance in favour (HU-CON-15).
+enum CollectionTenderMethod {
+  CASH
+  TRANSFER
+  DEPOSIT
+  CHEQUE
+  QR
+  STORE_CREDIT
+}
+
+enum StoreCreditRefundStatus {
+  REFUNDED
+  CANCELLED
+}
+
+enum StoreCreditRefundMethod {
+  CASH
+  TRANSFER
+  QR
+}
+
+/// A collection from a customer (HU-CON-03): `CB-0001`, applied to one or several open items. The migration adds CHECK (total > 0).
+model Collection {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  companyId     String           @map("company_id") @db.Uuid
+  number        String
+  customerId    String           @map("customer_id") @db.Uuid
+  /// La Paz calendar day of the collection
+  date          DateTime         @db.Date
+  total         Decimal          @db.Decimal(14, 2)
+  status        CollectionStatus @default(REGISTERED)
+  cancelReason  String?          @map("cancel_reason")
+  cancelledAt   DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById String?          @map("cancelled_by_id") @db.Uuid
+  /// the open cash shift of the collector when the cash went through a register
+  shiftId       String?          @map("shift_id") @db.Uuid
+  createdById   String           @map("created_by_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company                @relation(fields: [companyId], references: [id])
+  customer    Customer               @relation(fields: [customerId], references: [id])
+  shift       CashShift?             @relation(fields: [shiftId], references: [id])
+  tenders     CollectionTender[]
+  allocations CollectionAllocation[]
+
+  @@unique([companyId, number])
+  @@index([companyId, customerId, date(sort: Desc)])
+  @@index([companyId, status])
+  @@map("collections")
+}
+
+/// One way the customer paid. The migration adds CHECK (amount > 0) and CHECK (bank methods have a payment account).
+model CollectionTender {
+  id               String                 @id @default(uuid(7)) @db.Uuid
+  companyId        String                 @map("company_id") @db.Uuid
+  collectionId     String                 @map("collection_id") @db.Uuid
+  method           CollectionTenderMethod
+  amount           Decimal                @db.Decimal(14, 2)
+  paymentAccountId String?                @map("payment_account_id") @db.Uuid
+  reference        String?
+
+  company        Company         @relation(fields: [companyId], references: [id])
+  collection     Collection      @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  paymentAccount PaymentAccount? @relation(fields: [paymentAccountId], references: [id])
+
+  @@index([collectionId])
+  @@map("collection_tenders")
+}
+
+/// How much of a collection pays each open item: a credit payment of a sale or a receivable line of the opening entry (exactly one, by CHECK).
+/// The migration adds CHECK (amount > 0).
+model CollectionAllocation {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  companyId     String  @map("company_id") @db.Uuid
+  collectionId  String  @map("collection_id") @db.Uuid
+  salePaymentId String? @map("sale_payment_id") @db.Uuid
+  openingLineId String? @map("opening_line_id") @db.Uuid
+  amount        Decimal @db.Decimal(14, 2)
+
+  company     Company      @relation(fields: [companyId], references: [id])
+  collection  Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  salePayment SalePayment? @relation(fields: [salePaymentId], references: [id])
+  openingLine JournalLine? @relation(fields: [openingLineId], references: [id])
+
+  @@index([collectionId])
+  @@index([companyId, salePaymentId])
+  @@index([companyId, openingLineId])
+  @@map("collection_allocations")
+}
+
+/// Gives a customer's store credit back as money (HU-CON-15): `DS-0001`. The migration adds CHECK (amount > 0).
+model StoreCreditRefund {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  companyId        String                  @map("company_id") @db.Uuid
+  number           String
+  customerId       String                  @map("customer_id") @db.Uuid
+  date             DateTime                @db.Date
+  amount           Decimal                 @db.Decimal(14, 2)
+  method           StoreCreditRefundMethod
+  paymentAccountId String?                 @map("payment_account_id") @db.Uuid
+  reference        String?
+  shiftId          String?                 @map("shift_id") @db.Uuid
+  status           StoreCreditRefundStatus @default(REFUNDED)
+  cancelReason     String?                 @map("cancel_reason")
+  cancelledAt      DateTime?               @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById    String?                 @map("cancelled_by_id") @db.Uuid
+  createdById      String                  @map("created_by_id") @db.Uuid
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company        Company         @relation(fields: [companyId], references: [id])
+  customer       Customer        @relation(fields: [customerId], references: [id])
+  paymentAccount PaymentAccount? @relation(fields: [paymentAccountId], references: [id])
+  shift          CashShift?      @relation(fields: [shiftId], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, customerId, date(sort: Desc)])
+  @@map("store_credit_refunds")
 }

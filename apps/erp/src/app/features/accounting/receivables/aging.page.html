@@ -1,0 +1,70 @@
+<rs-page-header
+  title="Antigüedad de saldos"
+  description="Lo que cada cliente debe según cuánto se atrasó, a la fecha que elijas."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button rsButton variant="secondary" type="button" data-testid="aging-export" [disabled]="state() !== 'ready'" [loading]="exporting()" (click)="export()">
+      <rs-icon name="export" [size]="16" /> Exportar Excel
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state" role="alert">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver la antigüedad de saldos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros de la antigüedad de saldos">
+    <rs-field label="Al día" forId="aging-as-of">
+      <input rsInput id="aging-as-of" data-testid="aging-as-of" type="date" [value]="asOf()" (change)="setAsOf($any($event.target).value)" />
+    </rs-field>
+  </section>
+
+  @if (exportError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="aging-export-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la antigüedad de saldos">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la antigüedad de saldos" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (report(); as report) {
+        @if (rows().length === 0) {
+          <section class="state" data-testid="aging-empty">
+            <rs-empty-state-illustrated illustration="empty-catalog" heading="Nadie te debe nada a esa fecha" description="No hay saldos pendientes para repartir por antigüedad." [showAction]="false" />
+          </section>
+        } @else {
+          <rs-doc-table size="md" tableLabel="Antigüedad de saldos" [columns]="columns" [rows]="rows()">
+            <ng-template rsDocCell="name" let-row>
+              <a class="row-link" [routerLink]="['/accounting/customers', row.id, 'statement']">{{ row.cells.name }}</a>
+            </ng-template>
+          </rs-doc-table>
+          <div class="summary" data-testid="aging-totals">
+            @for (bucket of buckets; track bucket) {
+              <span>{{ bucketLabels[bucket] }} <strong [attr.data-testid]="'aging-total-' + bucket">{{ money(report.totals[bucket]) }}</strong></span>
+            }
+            <span>Total <strong data-testid="aging-total">{{ money(report.totals.total) }}</strong></span>
+          </div>
+        }
+      }
+    }
+  }
+}

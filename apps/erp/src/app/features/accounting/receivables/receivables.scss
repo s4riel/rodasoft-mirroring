@@ -1,0 +1,101 @@
+/* Styles shared by the receivables screens. The lists reuse ../accounting-list.scss. */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.filter-row rs-field {
+  flex: 0 1 var(--size-filter);
+  min-width: var(--size-filter);
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+.summary strong {
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+.row-link {
+  color: var(--text-primary);
+  font-weight: var(--body-md-strong-weight);
+  text-decoration: underline;
+}
+.row-link:hover {
+  color: var(--text-muted);
+}
+.row-link:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-control);
+  outline-offset: var(--focus-offset);
+}
+.card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.card h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--body-md-size);
+  font-weight: var(--body-md-strong-weight);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card-md), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+.facts dt {
+  color: var(--text-muted);
+}
+.facts dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+.mono {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tender-line {
+  display: grid;
+  grid-template-columns: var(--size-filter) 1fr 1fr auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+.footer-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.footer-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  color: var(--text-muted);
+}
+.footer-totals strong {
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}

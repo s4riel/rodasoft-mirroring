@@ -21,7 +21,7 @@ export class EntrySourcesService {
     const numbers = new Map<string, string | null>();
     const take = (type: string, rows: readonly { id: string; label: string }[]) => rows.forEach((row) => numbers.set(`${type}:${row.id}`, row.label));
 
-    const [sales, returns, shifts, movements, receipts, invoices, payments, files] = await Promise.all([
+    const [sales, returns, shifts, movements, receipts, invoices, payments, files, collections, refunds] = await Promise.all([
       idsOf('SALE').length ? t.sale.findMany({ where: { id: { in: idsOf('SALE') } }, select: { id: true, number: true } }) : [],
       idsOf('SALE_RETURN').length ? t.saleReturn.findMany({ where: { id: { in: idsOf('SALE_RETURN') } }, select: { id: true, number: true } }) : [],
       idsOf('CASH_SHIFT').length ? t.cashShift.findMany({ where: { id: { in: idsOf('CASH_SHIFT') } }, select: { id: true, number: true } }) : [],
@@ -30,6 +30,8 @@ export class EntrySourcesService {
       idsOf('PURCHASE_INVOICE').length ? t.purchaseInvoice.findMany({ where: { id: { in: idsOf('PURCHASE_INVOICE') } }, select: { id: true, invoiceNumber: true } }) : [],
       idsOf('SUPPLIER_PAYMENT').length ? t.supplierPayment.findMany({ where: { id: { in: idsOf('SUPPLIER_PAYMENT') } }, select: { id: true, number: true } }) : [],
       idsOf('IMPORT_FILE').length ? t.importFile.findMany({ where: { id: { in: idsOf('IMPORT_FILE') } }, select: { id: true, number: true } }) : [],
+      idsOf('COLLECTION').length ? t.collection.findMany({ where: { id: { in: idsOf('COLLECTION') } }, select: { id: true, number: true } }) : [],
+      idsOf('STORE_CREDIT_REFUND').length ? t.storeCreditRefund.findMany({ where: { id: { in: idsOf('STORE_CREDIT_REFUND') } }, select: { id: true, number: true, customerId: true } }) : [],
     ]);
     take('SALE', sales.map((row) => ({ id: row.id, label: row.number })));
     take('SALE_RETURN', returns.map((row) => ({ id: row.id, label: row.number })));
@@ -39,11 +41,16 @@ export class EntrySourcesService {
     take('PURCHASE_INVOICE', invoices.map((row) => ({ id: row.id, label: row.invoiceNumber })));
     take('SUPPLIER_PAYMENT', payments.map((row) => ({ id: row.id, label: row.number })));
     take('IMPORT_FILE', files.map((row) => ({ id: row.id, label: row.number })));
+    take('COLLECTION', collections.map((row) => ({ id: row.id, label: row.number })));
+    take('STORE_CREDIT_REFUND', refunds.map((row) => ({ id: row.id, label: row.number })));
+    // a store credit refund has no page of its own: its source opens the statement of the customer
+    const refundCustomer = new Map(refunds.map((row) => [row.id, row.customerId]));
 
     for (const ref of refs) {
       const key = sourceKey(ref);
       const route = ENTRY_SOURCE_ROUTES[ref.type];
-      result.set(key, { type: ref.type, id: ref.id, number: numbers.get(key) ?? null, route: route && numbers.has(key) ? route.replace(':id', ref.id) : null });
+      const target = ref.type === 'STORE_CREDIT_REFUND' ? (refundCustomer.get(ref.id) ?? ref.id) : ref.id;
+      result.set(key, { type: ref.type, id: ref.id, number: numbers.get(key) ?? null, route: route && numbers.has(key) ? route.replace(':id', target) : null });
     }
     return result;
   }

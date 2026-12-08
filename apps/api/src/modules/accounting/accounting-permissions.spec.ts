@@ -7,6 +7,7 @@ import { BooksController } from './books/books.controller';
 import { EntriesController } from './entries/entries.controller';
 import { OpeningEntryController } from './opening/opening-entry.controller';
 import { PendingPostingsController } from './pending-postings/pending-postings.controller';
+import { ReceivablesController } from './receivables/receivables.controller';
 import { SetupController } from './setup/setup.controller';
 
 type Controller = new (...args: never[]) => unknown;
@@ -67,8 +68,20 @@ describe('Accounting permissions', () => {
     expect(all(OpeningEntryController, 'save')).toEqual(['accounting.entries.create']);
   });
 
+  it.each([['list', 'view'], ['aging', 'view'], ['exportAging', 'view'], ['listCollections', 'view'], ['getCollection', 'view'], ['getStatement', 'view'], ['statementPdf', 'view'], ['emailStatement', 'view'], ['openItems', 'collect'], ['createCollection', 'collect'], ['cancelCollection', 'collect'], ['refund', 'collect'], ['cancelRefund', 'collect']])('ReceivablesController.%s needs accounting.receivables.%s', (method, kind) => {
+    expect(all(ReceivablesController, method)).toEqual([`accounting.receivables.${kind}`]);
+  });
+
+  it('the accountant and management collect and see receivables; the cashier and the seller do not', () => {
+    for (const key of ['accounting.receivables.view', 'accounting.receivables.collect'] as const) {
+      expect(DEFAULT_ROLES['accountant']?.permissions).toContain(key);
+      expect(DEFAULT_ROLES['management']?.permissions).toContain(key);
+      expect(DEFAULT_ROLES['seller']?.permissions).not.toContain(key);
+    }
+  });
+
   it('every route has a permission', () => {
-    for (const controller of [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController]) {
+    for (const controller of [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, ReceivablesController]) {
       for (const method of methodsOf(controller)) expect(all(controller, method) ?? any(controller, method)).toBeDefined();
     }
   });

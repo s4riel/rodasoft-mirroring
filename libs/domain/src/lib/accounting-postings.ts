@@ -112,6 +112,26 @@ export function saleEntry(facts: SaleFacts, resolve: RoleResolver): BuildResult 
   return out.result(`Venta ${facts.number}`);
 }
 
+/**
+ * The mirror of a sale entry whose credit was already (partly) collected (HU-CON-03): the collected part is not given back from Cuentas por cobrar, it
+ * becomes Saldo a favor of the customer. `mirrored` are the swapped lines of the sale entry; `converted` is what the collections applied to the sale.
+ */
+export function cancellationWithStoreCredit(gloss: string, mirrored: readonly EntryLineDraft[], converted: string, customerId: string | null, resolve: RoleResolver): BuildResult {
+  const amount = money(converted);
+  if (amount.isZero()) return { ok: true, entry: { gloss, lines: [...mirrored] } };
+  if (!customerId) return { ok: false, missingRoles: [], problem: 'REFUND_MISMATCH' };
+  const receivable = resolve('ar.customers');
+  const storeCredit = resolve('customer.store-credit');
+  if (!receivable || !storeCredit) return { ok: false, missingRoles: [!receivable ? 'ar.customers' : 'customer.store-credit'] };
+  const lines = mirrored.map((line) => ({ ...line }));
+  const target = lines.find((line) => line.accountId === receivable && line.partyId === customerId && money(line.credit).cmp(amount) >= 0);
+  if (!target) return { ok: false, missingRoles: [], problem: 'REFUND_MISMATCH' };
+  target.credit = money(target.credit).sub(amount).toString();
+  const kept = lines.filter((line) => !(money(line.debit).isZero() && money(line.credit).isZero()));
+  kept.push({ accountId: storeCredit, debit: '0.00', credit: amount.toString(), currency: 'BOB', partyType: 'CUSTOMER', partyId: customerId, gloss: null } as EntryLineDraft);
+  return { ok: true, entry: { gloss, lines: kept } };
+}
+
 export interface SaleReturnFacts {
   number: string;
   saleNumber: string;
@@ -122,6 +142,8 @@ export interface SaleReturnFacts {
   refundMethod: 'CASH' | 'STORE_CREDIT' | 'TRANSFER';
   paidOut: string;
   creditReduction: string;
+  /** The part of `creditReduction` the customer had already paid by collections: it goes to Saldo a favor instead of lowering Cuentas por cobrar (HU-CON-03). */
+  creditConverted?: string;
   customerId: string | null;
   registerId: string | null;
   costCenterId: string | null;
@@ -136,6 +158,8 @@ export function saleReturnEntry(facts: SaleReturnFacts, resolve: RoleResolver): 
   const paidOut = money(facts.paidOut);
   const onCredit = money(facts.creditReduction);
   if (!paidOut.add(onCredit).eq(total)) return out.result('', 'REFUND_MISMATCH');
+  const converted = money(facts.creditConverted ?? '0');
+  if (converted.cmp(onCredit) > 0) return out.result('', 'REFUND_MISMATCH');
   const customer = party('CUSTOMER', facts.customerId);
 
   out.add('debit', 'sales.returns', total.sub(vat), costCenter(facts.costCenterId));
@@ -143,7 +167,8 @@ export function saleReturnEntry(facts: SaleReturnFacts, resolve: RoleResolver): 
   if (facts.refundMethod === 'CASH') out.add('credit', cashRolesOf(facts.registerId), paidOut);
   else if (facts.refundMethod === 'TRANSFER') out.add('credit', 'sales.receipts.transfer', paidOut);
   else out.add('credit', 'customer.store-credit', paidOut, customer);
-  out.add('credit', 'ar.customers', onCredit, customer);
+  out.add('credit', 'ar.customers', onCredit.sub(converted), customer);
+  out.add('credit', 'customer.store-credit', converted, customer);
 
   const cost = money(facts.returnedCost);
   out.add('debit', 'inventory', cost);
@@ -291,6 +316,57 @@ export function importFileEntry(facts: ImportFileFacts, resolve: RoleResolver): 
   out.add('debit', 'inventory', total);
   out.add('credit', 'imports.in-transit', total);
   return out.result(`Expediente de importación ${facts.number}`);
+}
+
+// ── Receivables (HU-CON-03, 15) ──
+
+export interface CollectionFacts {
+  number: string;
+  customerId: string;
+  /** The register whose shift took the cash; null: "Caja general" (`cash.default`). */
+  registerId: string | null;
+  tenders: readonly {
+    method: 'CASH' | 'TRANSFER' | 'DEPOSIT' | 'CHEQUE' | 'QR' | 'STORE_CREDIT';
+    amount: string;
+    /** Roles of the receiving account, in order: `bank:<id>`, then `bank.bob`. Only bank methods have them. */
+    bankRoles: readonly string[];
+  }[];
+  /** What the collection pays of what the customer owes: Σ of its allocations. */
+  applied: string;
+}
+
+/** A collection: cash, bank or store credit come in, and the customer's receivable goes down by the same amount. */
+export function collectionEntry(facts: CollectionFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const customer = party('CUSTOMER', facts.customerId);
+  const tendered = facts.tenders.reduce((acc, tender) => acc.add(money(tender.amount)), zero);
+  if (!tendered.eq(money(facts.applied))) return out.result('', 'PAYMENTS_MISMATCH');
+  for (const tender of facts.tenders) {
+    const amount = money(tender.amount);
+    if (tender.method === 'CASH') out.add('debit', cashRolesOf(facts.registerId), amount);
+    else if (tender.method === 'STORE_CREDIT') out.add('debit', 'customer.store-credit', amount, customer);
+    else out.add('debit', tender.bankRoles, amount);
+  }
+  out.add('credit', 'ar.customers', tendered, customer);
+  return out.result(`Cobro ${facts.number}`);
+}
+
+export interface StoreCreditRefundFacts {
+  number: string;
+  customerId: string;
+  amount: string;
+  method: 'CASH' | 'TRANSFER' | 'QR';
+  registerId: string | null;
+  bankRoles: readonly string[];
+}
+
+/** The customer's store credit is given back as money: the liability goes down against cash or the bank. */
+export function storeCreditRefundEntry(facts: StoreCreditRefundFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const amount = money(facts.amount);
+  out.add('debit', 'customer.store-credit', amount, party('CUSTOMER', facts.customerId));
+  out.add('credit', facts.method === 'CASH' ? cashRolesOf(facts.registerId) : facts.bankRoles, amount);
+  return out.result(`Devolución de saldo a favor ${facts.number}`);
 }
 
 /** True when a role holds money (cash register, bank account): the entry type of an automatic entry comes from these. */

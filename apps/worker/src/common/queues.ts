@@ -62,6 +62,12 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'goods-receipt.confirmed': QUEUE.accounting,
   'purchase-invoice.registered': QUEUE.accounting,
   'supplier-payment.paid': QUEUE.accounting,
+  // HU-CON-03, 15: collections and store-credit refunds become entries; HU-CON-14: the statement PDF travels in the payload
+  'collection.registered': QUEUE.accounting,
+  'collection.cancelled': QUEUE.accounting,
+  'store-credit.refunded': QUEUE.accounting,
+  'store-credit.refund-cancelled': QUEUE.accounting,
+  'customer-statement.email': QUEUE.mail,
   'import-file.confirmed': QUEUE.accounting,
 };
 

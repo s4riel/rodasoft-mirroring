@@ -6,6 +6,8 @@ import {
   cancellationWindowEndsAt,
   creditNoteReasonCode,
   creditNoteVat,
+  creditConversion,
+  creditReductionOf,
   Decimal,
   InvalidTransitionError,
   isReturnableSaleStatus,
@@ -73,7 +75,7 @@ function isIdempotencyKeyConflict(err: unknown): boolean {
  * an `ApprovalRequest` and nothing else changes until Management decides.
  *
  * Lock order (the POS's and the cancellation's): the cash shift `FOR SHARE`, then the sale row `FOR UPDATE`, then the return,
- * then the products by id. The sale lock serialises two returns of one sale and a return against a cancellation request.
+ * then the products by id, then the customer row `FOR UPDATE` (collections take the shift, then the customer). The sale lock serialises two returns of one sale and a return against a cancellation request.
  */
 @Injectable()
 export class SaleReturnsService {
@@ -338,7 +340,10 @@ export class SaleReturnsService {
     }
 
     // a sale on credit never collected part of its total: that part is not paid out, it reduces the customer's balance
+    // collections take the customer row before the credit payments: so does a return that may turn what was collected into store credit
+    if (sale.customerId) await tx.$queryRaw`SELECT id FROM customers WHERE id = ${sale.customerId}::uuid AND company_id = ${ctx.companyId}::uuid FOR UPDATE`;
     const split = await this.refundSplit(tx, ret);
+    const creditConverted = await this.creditConverted(tx, ret, split.onCredit);
     if (ret.refundMethod === 'CASH' && ctx.shiftId && !split.paidOut.isZero()) {
       await tx.cashMovement.create({
         data: {
@@ -410,6 +415,7 @@ export class SaleReturnsService {
           refundMethod: ret.refundMethod,
           paidOut: split.paidOut.toString(),
           onCredit: split.onCredit.toString(),
+          creditConverted: creditConverted.toString(),
           pieces,
           scrapPieces,
           creditNoteId: creditNote.id,
@@ -432,6 +438,8 @@ export class SaleReturnsService {
         // what leaves as money and what only reduces the customer's balance (accounts receivable, HU-CON-03)
         paidOut: split.paidOut.toString(),
         creditReduction: split.onCredit.toString(),
+        // the part of `creditReduction` the customer had already paid by collections: it becomes store credit instead of lowering the receivable (HU-CON-03)
+        creditConverted: creditConverted.toString(),
         customerId: sale.customerId,
         branchId: sale.branchId,
         shiftId: ctx.shiftId,
@@ -474,6 +482,28 @@ export class SaleReturnsService {
       _sum: { total: true },
     });
     return splitReturnRefund(total, collected, Decimal.of((earlier._sum.total ?? new Prisma.Decimal(0)).toFixed(2)));
+  }
+
+  /**
+   * How much of this return's credit reduction was already collected: the sale's collections plus its credit reduction beyond the credit, before and after this
+   * return (`creditConversion`). Zero when nothing was collected on the credit.
+   */
+  private async creditConverted(tx: TenantTransaction, ret: ReturnToApply, onCredit: Decimal): Promise<Decimal> {
+    if (onCredit.isZero()) return Decimal.zero();
+    const payments = await tx.salePayment.findMany({ where: { saleId: ret.saleId }, select: { id: true, method: true, amount: true } });
+    const credit = payments.filter((payment) => payment.method === 'CREDIT');
+    if (credit.length === 0) return Decimal.zero();
+    const creditTotal = credit.reduce((acc, payment) => acc.add(Decimal.of(payment.amount.toFixed(2))), Decimal.zero());
+    const allocated = await tx.collectionAllocation.aggregate({ where: { salePaymentId: { in: credit.map((payment) => payment.id) }, collection: { status: 'REGISTERED' } }, _sum: { amount: true } });
+    const collected = Decimal.of((allocated._sum.amount ?? new Prisma.Decimal(0)).toFixed(2));
+    const after = Decimal.of(onCredit.toString());
+    const earlier = await tx.saleReturn.aggregate({ where: { saleId: ret.saleId, companyId: ret.companyId, status: 'APPROVED', id: { not: ret.id } }, _sum: { total: true } });
+    const nonCredit = payments.filter((payment) => payment.method !== 'CREDIT').reduce((acc, payment) => acc.add(Decimal.of(payment.amount.toFixed(2))), Decimal.zero());
+    const earlierTotal = Decimal.of((earlier._sum.total ?? new Prisma.Decimal(0)).toFixed(2));
+    const before = creditReductionOf(earlierTotal, nonCredit);
+    const conversion = (reduction: Decimal) => creditConversion({ amount: creditTotal.toString(), allocated: collected.toString(), creditReduction: reduction.toString(), cancelled: false });
+    const delta = conversion(before.add(after)).sub(conversion(before));
+    return delta.isNegative() ? Decimal.zero() : delta;
   }
 
   /** Units each sale line has already given back in returns that are not rejected. */

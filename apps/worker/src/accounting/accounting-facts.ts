@@ -4,6 +4,8 @@ import {
   cashExpenseRole,
   cashMovementEntry,
   cashShiftDifferenceEntry,
+  collectionEntry,
+  cancellationWithStoreCredit,
   costOfMovements,
   goodsReceiptEntry,
   importFileEntry,
@@ -14,6 +16,7 @@ import {
   reverseLines,
   saleEntry,
   saleReturnEntry,
+  storeCreditRefundEntry,
   supplierPaymentEntry,
   type EntryLineDraft,
 } from '@rodasoft/domain';
@@ -32,11 +35,17 @@ type Db = Pick<
   | 'purchaseInvoice'
   | 'supplierPayment'
   | 'importFile'
+  | 'collection'
+  | 'collectionAllocation'
+  | 'storeCreditRefund'
   | 'costCenter'
   | 'journalEntry'
   | 'journalLine'
   | 'outboxEvent'
 >;
+
+/** `refType` of the cash movements that receivables write: they are booked by the collection or the refund entry, never as `income.other`. */
+const RECEIVABLES_REF_TYPES: readonly string[] = ['COLLECTION', 'COLLECTION_CANCEL', 'STORE_CREDIT_REFUND', 'STORE_CREDIT_REFUND_CANCEL'];
 
 const pending = (code: Extract<Prepared, { kind: 'PENDING' }>['code'], detail?: string | null, sourceNumber?: string | null, sourceDate?: Date | null): Prepared => ({
   kind: 'PENDING',
@@ -85,6 +94,14 @@ export class AccountingFacts {
         return this.supplierPayment(spec.sourceId);
       case 'import-file.confirmed':
         return this.importFile(spec.sourceId, payload);
+      case 'collection.registered':
+        return this.collection(spec.sourceId);
+      case 'collection.cancelled':
+        return this.collectionCancelled(spec.sourceId, outboxId);
+      case 'store-credit.refunded':
+        return this.storeCreditRefund(spec.sourceId);
+      case 'store-credit.refund-cancelled':
+        return this.storeCreditRefundCancelled(spec.sourceId, outboxId);
       default:
         return { kind: 'SKIP', reason: 'EVENT_NOT_BOOKED' };
     }
@@ -157,6 +174,7 @@ export class AccountingFacts {
             refundMethod: row.refundMethod,
             paidOut: dec(payload['paidOut'] as string | number | undefined),
             creditReduction: dec(payload['creditReduction'] as string | number | undefined),
+            creditConverted: dec(payload['creditConverted'] as string | number | undefined),
             customerId: row.sale.customerId,
             registerId: shiftRegister,
             costCenterId,
@@ -169,15 +187,37 @@ export class AccountingFacts {
 
   /** The cancellation of a sale mirrors the entry the sale made, dated the day the cancellation was approved. */
   private async cancellation(saleId: string, outboxId: string | null): Promise<Prepared> {
-    const sale = await this.db.sale.findFirst({ where: { id: saleId, companyId: this.companyId }, select: { number: true, createdAt: true } });
+    const sale = await this.db.sale.findFirst({ where: { id: saleId, companyId: this.companyId }, select: { number: true, createdAt: true, customerId: true } });
     if (!sale) return pending('SOURCE_NOT_FOUND');
-    const original = await this.db.journalEntry.findFirst({
-      where: { companyId: this.companyId, sourceType: 'SALE', sourceId: saleId, sourceEvent: 'sale.completed', status: { in: ['POSTED', 'REVERSED'] } },
+    const gloss = `Anulación de venta ${sale.number}`;
+    const prepared = await this.reversalOf({ sourceType: 'SALE', sourceId: saleId, sourceEvent: 'sale.completed' }, sale.number, sale.createdAt, gloss, outboxId);
+    if (prepared.kind !== 'ENTRY') return prepared;
+    // what the customer already paid on the credit is not given back from Cuentas por cobrar: it becomes Saldo a favor (HU-CON-03)
+    const collected = await this.db.collectionAllocation.aggregate({
+      where: { companyId: this.companyId, salePayment: { saleId, method: 'CREDIT' }, collection: { status: 'REGISTERED' } },
+      _sum: { amount: true },
+    });
+    const converted = dec(collected._sum.amount);
+    if (Decimal.of(converted).isZero()) return prepared;
+    const base = prepared.build;
+    return {
+      ...prepared,
+      build: (resolve) => {
+        const built = base(resolve);
+        return built.ok ? cancellationWithStoreCredit(gloss, built.entry.lines, converted, sale.customerId, resolve) : built;
+      },
+    };
+  }
+
+  /** The mirror of the entry a document made (swapped debits and credits), dated the day the event happened. A document with no entry has nothing to reverse. */
+  private async reversalOf(original: SourceSpec, number: string, createdAt: Date, gloss: string, outboxId: string | null): Promise<Prepared> {
+    const entry = await this.db.journalEntry.findFirst({
+      where: { companyId: this.companyId, sourceType: original.sourceType, sourceId: original.sourceId, sourceEvent: original.sourceEvent, status: { in: ['POSTED', 'REVERSED'] } },
       select: { id: true },
     });
-    // a sale made before the books started has no entry to mirror: nothing to cancel
-    if (!original) return pending('ORIGINAL_ENTRY_MISSING', null, sale.number, sale.createdAt);
-    const lines = await this.db.journalLine.findMany({ where: { entryId: original.id }, orderBy: { lineNo: 'asc' } });
+    // a document made before the books started has no entry to mirror: nothing to cancel
+    if (!entry) return pending('ORIGINAL_ENTRY_MISSING', null, number, createdAt);
+    const lines = await this.db.journalLine.findMany({ where: { entryId: entry.id }, orderBy: { lineNo: 'asc' } });
     const when = await this.eventTime(outboxId);
     const mirrored = reverseLines(
       lines.map(
@@ -195,7 +235,7 @@ export class AccountingFacts {
         }),
       ),
     );
-    return { kind: 'ENTRY', day: laPazToday(when), sourceNumber: sale.number, sourceDate: when, build: () => ({ ok: true, entry: { gloss: `Anulación de venta ${sale.number}`, lines: mirrored } }) };
+    return { kind: 'ENTRY', day: laPazToday(when), sourceNumber: number, sourceDate: when, build: () => ({ ok: true, entry: { gloss, lines: mirrored } }) };
   }
 
   private async eventTime(outboxId: string | null): Promise<Date> {
@@ -223,8 +263,10 @@ export class AccountingFacts {
   private async cashMovement(movementId: string): Promise<Prepared> {
     const movement = await this.db.cashMovement.findFirst({ where: { id: movementId, companyId: this.companyId }, include: { shift: { include: { register: { select: { branchId: true } } } } } });
     if (!movement) return pending('SOURCE_NOT_FOUND');
-    // an expense still waiting for approval, a rejected one, and the cash that sales and refunds already booked, post nothing here
+    // an expense still waiting for approval, a rejected one, and the cash that sales and refunds already booked, post nothing here;
+    // neither does the cash of a collection or of a store-credit refund: their own entry already debits or credits the register
     if (movement.status !== 'POSTED' || (movement.type !== 'INCOME' && movement.type !== 'EXPENSE')) return { kind: 'SKIP', reason: 'NOT_A_MANUAL_MOVEMENT' };
+    if (movement.refType !== null && RECEIVABLES_REF_TYPES.includes(movement.refType)) return { kind: 'SKIP', reason: 'BOOKED_BY_RECEIVABLES' };
     const costCenterId = await this.costCenterOf(movement.shift.register.branchId);
     return {
       kind: 'ENTRY',
@@ -306,6 +348,77 @@ export class AccountingFacts {
           resolve,
         ),
     };
+  }
+
+  // ── Receivables ──
+
+  private async registerOf(shiftId: string | null): Promise<string | null> {
+    if (!shiftId) return null;
+    return (await this.db.cashShift.findFirst({ where: { id: shiftId, companyId: this.companyId }, select: { registerId: true } }))?.registerId ?? null;
+  }
+
+  private async collection(collectionId: string): Promise<Prepared> {
+    const row = await this.db.collection.findFirst({ where: { id: collectionId, companyId: this.companyId }, include: { tenders: { orderBy: { id: 'asc' } } } });
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    const registerId = await this.registerOf(row.shiftId);
+    return {
+      kind: 'ENTRY',
+      day: dayOfDate(row.date),
+      sourceNumber: row.number,
+      sourceDate: row.createdAt,
+      build: (resolve) =>
+        collectionEntry(
+          {
+            number: row.number,
+            customerId: row.customerId,
+            registerId,
+            // the API only stores a collection whose allocations, tenders and total are equal
+            applied: dec(row.total),
+            tenders: row.tenders.map((tender) => ({
+              method: tender.method,
+              amount: dec(tender.amount),
+              bankRoles: tender.paymentAccountId ? [paymentAccountRole(tender.paymentAccountId), 'bank.bob'] : [],
+            })),
+          },
+          resolve,
+        ),
+    };
+  }
+
+  private async collectionCancelled(collectionId: string, outboxId: string | null): Promise<Prepared> {
+    const row = await this.db.collection.findFirst({ where: { id: collectionId, companyId: this.companyId }, select: { number: true, createdAt: true } });
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    return this.reversalOf({ sourceType: 'COLLECTION', sourceId: collectionId, sourceEvent: 'collection.registered' }, row.number, row.createdAt, `Anulación de cobro ${row.number}`, outboxId);
+  }
+
+  private async storeCreditRefund(refundId: string): Promise<Prepared> {
+    const row = await this.db.storeCreditRefund.findFirst({ where: { id: refundId, companyId: this.companyId } });
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    const registerId = await this.registerOf(row.shiftId);
+    return {
+      kind: 'ENTRY',
+      day: dayOfDate(row.date),
+      sourceNumber: row.number,
+      sourceDate: row.createdAt,
+      build: (resolve) =>
+        storeCreditRefundEntry(
+          {
+            number: row.number,
+            customerId: row.customerId,
+            amount: dec(row.amount),
+            method: row.method,
+            registerId,
+            bankRoles: row.paymentAccountId ? [paymentAccountRole(row.paymentAccountId), 'bank.bob'] : [],
+          },
+          resolve,
+        ),
+    };
+  }
+
+  private async storeCreditRefundCancelled(refundId: string, outboxId: string | null): Promise<Prepared> {
+    const row = await this.db.storeCreditRefund.findFirst({ where: { id: refundId, companyId: this.companyId }, select: { number: true, createdAt: true } });
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    return this.reversalOf({ sourceType: 'STORE_CREDIT_REFUND', sourceId: refundId, sourceEvent: 'store-credit.refunded' }, row.number, row.createdAt, `Anulación de devolución de saldo a favor ${row.number}`, outboxId);
   }
 
   private async importFile(importFileId: string, payload: Record<string, unknown>): Promise<Prepared> {

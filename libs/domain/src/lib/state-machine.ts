@@ -434,3 +434,22 @@ export const opportunityMachine = createMachine<OpportunityMachineStage, Opportu
   WON: { reopenProspect: 'PROSPECT', reopenQuoted: 'QUOTED', reopenNegotiation: 'NEGOTIATION' },
   LOST: { reopenProspect: 'PROSPECT', reopenQuoted: 'QUOTED', reopenNegotiation: 'NEGOTIATION' },
 });
+
+// ── Receivables (HU-CON-03, 15) ──
+
+export type CollectionMachineStatus = 'REGISTERED' | 'CANCELLED';
+export type CollectionEvent = 'cancel';
+
+/** A collection is registered already complete and can only be cancelled (with a reason); the worker then posts the reversal of its entry. */
+export const collectionMachine = createMachine<CollectionMachineStatus, CollectionEvent>({
+  REGISTERED: { cancel: 'CANCELLED' },
+  CANCELLED: {},
+});
+
+export type StoreCreditRefundMachineStatus = 'REFUNDED' | 'CANCELLED';
+export type StoreCreditRefundEvent = 'cancel';
+
+export const storeCreditRefundMachine = createMachine<StoreCreditRefundMachineStatus, StoreCreditRefundEvent>({
+  REFUNDED: { cancel: 'CANCELLED' },
+  CANCELLED: {},
+});

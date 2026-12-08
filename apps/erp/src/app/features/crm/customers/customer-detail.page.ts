@@ -284,6 +284,10 @@ export class CrmCustomerDetailPage {
     void this.router.navigate(['/sales/quotes/new'], { queryParams: { customerId: this.customerId } });
   }
 
+  protected openStatement() {
+    void this.router.navigate(['/accounting/customers', this.customerId, 'statement']);
+  }
+
   protected edit() {
     void this.router.navigate(['/crm/customers', this.customerId, 'edit']);
   }

@@ -4,6 +4,8 @@ import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { requiresSalesTab } from './features/sales/sales-permission.guard';
 import { IMPORTS_TAB, ORDERS_TAB as PURCHASE_ORDERS_TAB } from './features/purchasing/purchasing-tabs';
 import { requiresPurchasingTab } from './features/purchasing/purchasing-permission.guard';
+import { RECEIVABLES_TAB } from './features/accounting/accounting-tabs';
+import { requiresAccountingTab } from './features/accounting/accounting-permission.guard';
 import { ORDERS_TAB, POS_TAB, QUOTES_TAB } from './features/sales/sales-tabs';
 import { ShellComponent } from './layout/shell.component';
 
@@ -63,6 +65,13 @@ export const routes: Route[] = [
     title: t('Orden de despacho'),
     canActivate: [authGuard, requiresSalesTab(ORDERS_TAB)],
     loadComponent: () => import('./features/sales/orders/order-print.page').then((m) => m.OrderPrintPage),
+  },
+  {
+    // HU-CON-03 · the receipt of a collection ("Imprimir recibo") opens in its own tab, outside the shell
+    path: 'accounting/collections/:id/print',
+    title: t('Recibo de cobro'),
+    canActivate: [authGuard, requiresAccountingTab(RECEIVABLES_TAB)],
+    loadComponent: () => import('./features/accounting/receivables/collection-print.page').then((m) => m.CollectionPrintPage),
   },
   {
     // HU-COM-10 · the printed purchase order opens in its own tab, outside the shell

@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { accountingHomeRedirect, requiresAccountingTab } from './accounting-permission.guard';
-import { ACCOUNTING_TABS } from './accounting-tabs';
+import { ACCOUNTING_TABS, COLLECT_TAB, RECEIVABLES_TAB } from './accounting-tabs';
 
 /** Every tab of the accounting section and the screen it opens. */
 const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
@@ -12,6 +12,7 @@ const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
   ledger: { loadComponent: () => import('./books/ledger.page').then((m) => m.LedgerPage) },
   'trial-balance': { loadComponent: () => import('./books/trial-balance.page').then((m) => m.TrialBalancePage) },
   opening: { loadComponent: () => import('./vouchers/opening.page').then((m) => m.OpeningPage) },
+  receivables: { loadComponent: () => import('./receivables/receivables.page').then((m) => m.ReceivablesPage) },
 };
 
 const ENTRIES_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'entries') as (typeof ACCOUNTING_TABS)[number];
@@ -56,6 +57,42 @@ export const ACCOUNTING_ROUTES: Route[] = [
         canActivate: [requiresAccountingTab(ENTRIES_TAB)],
         data: { title: 'Comprobante' },
         loadComponent: () => import('./vouchers/entry-detail.page').then((m) => m.EntryDetailPage),
+      },
+      // the receivables screens that are not tabs (HU-CON-03, 14, 15)
+      {
+        path: 'collections',
+        title: 'Cobros registrados · ERP',
+        canActivate: [requiresAccountingTab(RECEIVABLES_TAB)],
+        data: { title: 'Cobros registrados' },
+        loadComponent: () => import('./receivables/collections.page').then((m) => m.CollectionsPage),
+      },
+      {
+        path: 'collections/:id',
+        title: 'Cobro · ERP',
+        canActivate: [requiresAccountingTab(RECEIVABLES_TAB)],
+        data: { title: 'Cobro' },
+        loadComponent: () => import('./receivables/collection-detail.page').then((m) => m.CollectionDetailPage),
+      },
+      {
+        path: 'aging',
+        title: 'Antigüedad de saldos · ERP',
+        canActivate: [requiresAccountingTab(RECEIVABLES_TAB)],
+        data: { title: 'Antigüedad de saldos' },
+        loadComponent: () => import('./receivables/aging.page').then((m) => m.AgingPage),
+      },
+      {
+        path: 'customers/:customerId/collect',
+        title: 'Registrar cobro · ERP',
+        canActivate: [requiresAccountingTab(COLLECT_TAB)],
+        data: { title: 'Registrar cobro' },
+        loadComponent: () => import('./receivables/collection-form.page').then((m) => m.CollectionFormPage),
+      },
+      {
+        path: 'customers/:customerId/statement',
+        title: 'Estado de cuenta · ERP',
+        canActivate: [requiresAccountingTab(RECEIVABLES_TAB)],
+        data: { title: 'Estado de cuenta' },
+        loadComponent: () => import('./receivables/statement.page').then((m) => m.StatementPage),
       },
     ],
   },

@@ -87,6 +87,15 @@ export class MailProcessor extends WorkerHost {
           [{ filename: `orden-de-compra-${p['number']}.pdf`, content: Buffer.from(p['pdfBase64'], 'base64'), contentType: 'application/pdf' }],
         );
         break;
+      case 'customer-statement.email':
+        // HU-CON-14: the API renders the statement PDF (base64 in the payload); the worker only delivers it
+        await this.send(
+          p['email'],
+          `${p['subject']} · ${p['company']}`,
+          `<p>Adjuntamos tu estado de cuenta de ${escapeHtml(p['company'])}, ${escapeHtml(p['range'])}.</p>${p['balanceText'] ? `<p>${escapeHtml(p['balanceText'])}</p>` : ''}`,
+          [{ filename: `estado-de-cuenta-${p['customerCode']}.pdf`, content: Buffer.from(p['pdfBase64'], 'base64'), contentType: 'application/pdf' }],
+        );
+        break;
       case 'crm.activity.reminder':
         // HU-CRM-10: the worker already wrote the day and the customer into the payload
         await this.send(
