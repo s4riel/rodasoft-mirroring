@@ -11,6 +11,7 @@ const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
   roles: { loadComponent: () => import('./roles/roles.page').then((m) => m.RolesPage) },
   taxes: { loadComponent: () => import('./taxes/taxes.page').then((m) => m.TaxesPage) },
   numbering: { loadComponent: () => import('./numbering/numbering.page').then((m) => m.NumberingPage) },
+  integrations: { loadComponent: () => import('./integrations/integrations.page').then((m) => m.IntegrationsPage) },
   parameters: { loadComponent: () => import('./parameters/parameters.page').then((m) => m.ParametersPage) },
 };
 

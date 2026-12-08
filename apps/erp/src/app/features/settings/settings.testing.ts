@@ -14,6 +14,7 @@ export const SETTINGS_ADMIN = [
   'settings.roles.manage',
   'settings.taxes.manage',
   'settings.numbering.manage',
+  'settings.integrations.manage',
 ];
 export const SETTINGS_VIEWER = ['settings.company.view'];
 

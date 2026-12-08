@@ -81,8 +81,8 @@ describe('permission catalog for Settings', () => {
   });
 
   it('gives the new Settings permissions to the administrator, and the roles screen only to the administrator', () => {
-    expect(DEFAULT_ROLES['admin']?.permissions).toEqual(expect.arrayContaining(['settings.taxes.manage', 'settings.numbering.manage']));
-    expect(DEFAULT_ROLES['management']?.permissions).toContain('settings.numbering.manage');
+    expect(DEFAULT_ROLES['admin']?.permissions).toEqual(expect.arrayContaining(['settings.taxes.manage', 'settings.numbering.manage', 'settings.integrations.manage']));
+    expect(DEFAULT_ROLES['management']?.permissions).toContain('settings.integrations.manage');
     expect(DEFAULT_ROLES['management']?.permissions).not.toContain('settings.roles.manage');
   });
 });

@@ -7,6 +7,7 @@ import { AccountingPostingService } from './accounting/accounting-posting.servic
 import { PrismaService } from './common/prisma.service';
 import { QUEUE } from './common/queues';
 import { validateWorkerEnv, WorkerEnv } from './config/env';
+import { MailTransportResolver } from './mail/mail-transport.resolver';
 import { OutboxRelayService } from './outbox/outbox-relay.service';
 import { AccountingProcessor } from './processors/accounting.processor';
 import { InventoryProcessor } from './processors/inventory.processor';
@@ -31,6 +32,6 @@ import { SiatHealthService } from './siat/siat-health.service';
     }),
     BullModule.registerQueue({ name: QUEUE.mail }, { name: QUEUE.siat }, { name: QUEUE.accounting }, { name: QUEUE.inventory }),
   ],
-  providers: [PrismaService, AccountingPostingService, OutboxRelayService, QuoteExpiryService, CrmActivityReminderService, InvoiceIssueService, CreditNoteIssueService, SiatHealthService, MailProcessor, SiatProcessor, AccountingProcessor, InventoryProcessor],
+  providers: [PrismaService, MailTransportResolver, AccountingPostingService, OutboxRelayService, QuoteExpiryService, CrmActivityReminderService, InvoiceIssueService, CreditNoteIssueService, SiatHealthService, MailProcessor, SiatProcessor, AccountingProcessor, InventoryProcessor],
 })
 export class WorkerModule {}

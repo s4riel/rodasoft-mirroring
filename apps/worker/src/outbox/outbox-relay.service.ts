@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 import { Queue } from 'bullmq';
-import { DEFAULT_JOB_OPTS, OUTBOX_ROUTES, QUEUE, QueueName } from '../common/queues';
+import { jobOptionsFor, OUTBOX_ROUTES, QUEUE, QueueName } from '../common/queues';
 import { PrismaService } from '../common/prisma.service';
 import type { WorkerEnv } from '../config/env';
 
@@ -70,7 +70,7 @@ export class OutboxRelayService {
           await this.queues[queueName].add(
             row.type,
             { outboxId: row.id.toString(), companyId: row.company_id, payload: row.payload },
-            { ...DEFAULT_JOB_OPTS, jobId: `outbox-${row.id}` },
+            { ...jobOptionsFor(row.type), jobId: `outbox-${row.id}` },
           );
           await tx.outboxEvent.update({ where: { id: row.id }, data: { processedAt: new Date(), error: null } });
         } catch (err) {

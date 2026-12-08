@@ -237,3 +237,67 @@ export interface OverviewItem {
 export interface OverviewResponse {
   items: OverviewItem[];
 }
+
+// ── Integrations (HU-CFG-05) ──
+
+export type MailProvider = 'SMTP' | 'RESEND';
+
+/** `PENDING`: the test was queued and the worker has not answered yet. */
+export type MailResultStatus = 'PENDING' | 'OK' | 'FAILED';
+
+/** The company's e-mail configuration as the screen sees it: never a password or an API key, only whether one is stored. */
+export interface MailSettingsView {
+  /** The company has its own configuration switched on; otherwise the system variables send its e-mails. */
+  enabled: boolean;
+  provider: MailProvider | null;
+  fromName: string | null;
+  fromEmail: string | null;
+  replyTo: string | null;
+  smtpHost: string | null;
+  smtpPort: number | null;
+  smtpSecure: boolean;
+  smtpUser: string | null;
+  passwordPresent: boolean;
+  apiKeyPresent: boolean;
+  lastTest: { status: MailResultStatus; at: string; to: string | null; error: string | null } | null;
+  lastDelivery: { status: 'OK' | 'FAILED'; at: string; error: string | null } | null;
+  updatedAt: string | null;
+}
+
+/** `PUT settings/integrations/mail`. A secret that is empty or missing keeps the stored one. */
+export interface SaveMailSettings {
+  provider: MailProvider;
+  fromName: string;
+  fromEmail: string;
+  replyTo?: string | null;
+  smtpHost?: string | null;
+  smtpPort?: number | null;
+  smtpSecure?: boolean;
+  smtpUser?: string | null;
+  smtpPassword?: string | null;
+  apiKey?: string | null;
+}
+
+export interface MailTestInput {
+  to: string;
+}
+
+/** What `POST settings/integrations/mail/test` answers (202): the result arrives later in `MailSettingsView.lastTest`. */
+export interface MailTestResult {
+  status: 'PENDING';
+  to: string;
+  requestedAt: string;
+}
+
+export interface IntegrationsSummary {
+  siat: {
+    environment: 'PRODUCTION' | 'TEST';
+    connection: { status: string; checkedAt: string | null };
+    signature: { present: boolean; expiresAt: string | null; health: string };
+    credentials: { tokenPresent: boolean; tokenExpiresAt: string | null; tokenHealth: string };
+  };
+  mail: MailSettingsView;
+  /** Waiting for the client to choose a provider (decisions #6 and #8). */
+  whatsapp: { status: 'PENDING_PROVIDER' };
+  paymentGateway: { status: 'PENDING_PROVIDER' };
+}

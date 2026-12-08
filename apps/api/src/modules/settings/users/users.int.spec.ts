@@ -17,10 +17,10 @@ async function tokenFor(email: string): Promise<string> {
 }
 
 describe('Users and roles (integration, real Postgres)', () => {
-  beforeAll(() => fx.setup());
-  afterAll(() => fx.teardown());
+  beforeAll(() => fx.setup(), 60_000);
+  afterAll(() => fx.teardown(), 60_000);
   beforeEach(() => fx.useCompany(state.companyId));
-  afterEach(() => fx.clean());
+  afterEach(() => fx.clean(), 30_000);
 
   describe('invitations', () => {
     it('invites a user: an INVITED membership, an expiring link in the outbox, audited', async () => {

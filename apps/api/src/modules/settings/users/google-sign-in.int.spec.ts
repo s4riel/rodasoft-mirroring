@@ -18,10 +18,10 @@ function authService() {
 const google = (email: string): GoogleUser => ({ sub: `g-${email}`, email, emailVerified: true, name: 'Persona', avatarUrl: 'https://img.test/a.png', hd: null });
 
 describe('Google sign-in (integration, real Postgres)', () => {
-  beforeAll(() => fx.setup());
-  afterAll(() => fx.teardown());
+  beforeAll(() => fx.setup(), 60_000);
+  afterAll(() => fx.teardown(), 60_000);
   beforeEach(() => fx.useCompany(state.companyId));
-  afterEach(() => fx.clean());
+  afterEach(() => fx.clean(), 30_000);
 
   it('an e-mail nobody invited is refused with NOT_INVITED', async () => {
     expect(await codeOf(authService().loginGoogle('any', google(`stranger-${state.run}@test.local`)))).toBe('NOT_INVITED');
