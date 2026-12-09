@@ -1,0 +1,181 @@
+<rs-page-header
+  title="Importar extracto"
+  description="Sube el extracto del banco, revisa las líneas y cuadra los saldos antes de importar."
+  type="form"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para importar extractos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando las cuentas">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las cuentas" [description]="errorMessage()" [showAction]="false" />
+    </section>
+  }
+  @default {
+    @if (accountOptions().length === 0) {
+      <section class="state" data-testid="import-no-accounts">
+        <rs-empty-state-illustrated illustration="empty-catalog" heading="Primero crea una cuenta bancaria" description="El extracto se importa a una cuenta de Bancos." [showAction]="false">
+          <a rsButton variant="secondary" routerLink="/accounting/banks">Ir a Bancos</a>
+        </rs-empty-state-illustrated>
+      </section>
+    } @else {
+      <section class="stack" aria-label="Archivo del extracto">
+        <rs-field label="Cuenta bancaria" forId="import-account">
+          <rs-select inputId="import-account" ariaLabel="Cuenta bancaria" placeholder="Elige la cuenta" [options]="accountOptions()" [value]="accountId()" (valueChange)="pickAccount($any($event))" />
+        </rs-field>
+        <rs-file-dropzone
+          title="Arrastra el extracto aquí"
+          formatsLabel="Formato admitido:"
+          formats="CSV, XLSX"
+          limit="Máx. 5 MB"
+          buttonLabel="Seleccionar archivo"
+          [accept]="accept"
+          [invalid]="!!fileError()"
+          [disabled]="reviewing() || importing()"
+          (filesSelected)="onFiles($event)"
+        >
+          <rs-icon name="document" [size]="24" />
+        </rs-file-dropzone>
+        @if (fileError(); as message) {
+          <rs-note type="danger">{{ message }}</rs-note>
+        }
+        @if (file(); as selected) {
+          <rs-file-item [name]="selected.name" [detail]="(selected.size / 1024).toFixed(0) + ' KB'" status="done" removeLabel="Quitar archivo" (removed)="removeFile()">
+            <rs-icon name="document" [size]="20" />
+          </rs-file-item>
+        }
+      </section>
+
+      <section class="stack" aria-label="Columnas del archivo">
+        <h2 class="group-title">Columnas del archivo</h2>
+        <p class="subtitle">Escribe el número de la columna (1 es la primera). La plantilla se recuerda para esta cuenta.</p>
+        <div class="form-grid">
+          <rs-field label="Filas de encabezado" forId="tpl-header">
+            <input rsInput id="tpl-header" data-testid="tpl-header" type="number" min="0" [value]="template().headerRows" (change)="patchTemplate({ headerRows: +$any($event.target).value || 0 })" />
+          </rs-field>
+          <rs-field label="Formato de fecha" forId="tpl-date-format">
+            <rs-select inputId="tpl-date-format" ariaLabel="Formato de fecha" [options]="dateFormats" [value]="template().dateFormat" (valueChange)="patchTemplate({ dateFormat: $any($event) })" />
+          </rs-field>
+          <rs-field label="Columna de la fecha" forId="tpl-date">
+            <input rsInput id="tpl-date" data-testid="tpl-date" type="number" min="1" [value]="template().dateColumn" (change)="patchTemplate({ dateColumn: column($any($event.target).value) ?? 1 })" />
+          </rs-field>
+          <rs-field label="Columna de la descripción" forId="tpl-description">
+            <input rsInput id="tpl-description" data-testid="tpl-description" type="number" min="1" [value]="template().descriptionColumn" (change)="patchTemplate({ descriptionColumn: column($any($event.target).value) ?? 1 })" />
+          </rs-field>
+          <rs-field label="Columna de la referencia (opcional)" forId="tpl-reference">
+            <input rsInput id="tpl-reference" type="number" min="1" [value]="template().referenceColumn ?? ''" (change)="patchTemplate({ referenceColumn: column($any($event.target).value) })" />
+          </rs-field>
+          <rs-field label="Importes" forId="tpl-mode">
+            <rs-select inputId="tpl-mode" ariaLabel="Importes" [options]="amountModes" [value]="template().amountMode" (valueChange)="patchTemplate({ amountMode: $any($event) })" />
+          </rs-field>
+          @if (template().amountMode === 'SIGNED') {
+            <rs-field label="Columna del importe" forId="tpl-amount">
+              <input rsInput id="tpl-amount" data-testid="tpl-amount" type="number" min="1" [value]="template().amountColumn ?? ''" (change)="patchTemplate({ amountColumn: column($any($event.target).value) })" />
+            </rs-field>
+          } @else {
+            <rs-field label="Columna de débitos (sale dinero)" forId="tpl-debit">
+              <input rsInput id="tpl-debit" data-testid="tpl-debit" type="number" min="1" [value]="template().debitColumn ?? ''" (change)="patchTemplate({ debitColumn: column($any($event.target).value) })" />
+            </rs-field>
+            <rs-field label="Columna de créditos (entra dinero)" forId="tpl-credit">
+              <input rsInput id="tpl-credit" data-testid="tpl-credit" type="number" min="1" [value]="template().creditColumn ?? ''" (change)="patchTemplate({ creditColumn: column($any($event.target).value) })" />
+            </rs-field>
+          }
+          <rs-field label="Columna del saldo (opcional)" forId="tpl-balance">
+            <input rsInput id="tpl-balance" type="number" min="1" [value]="template().balanceColumn ?? ''" (change)="patchTemplate({ balanceColumn: column($any($event.target).value) })" />
+          </rs-field>
+        </div>
+        <rs-checkbox [checked]="remember()" (checkedChange)="remember.set($event)">Recordar estas columnas para la cuenta</rs-checkbox>
+        <div class="dialog-actions">
+          <button rsButton variant="primary" type="button" data-testid="import-review" [disabled]="!file() || !accountId()" [loading]="reviewing()" (click)="review()">Revisar extracto</button>
+        </div>
+      </section>
+
+      @if (importError(); as message) {
+        <rs-note type="danger" role="alert" data-testid="import-error">{{ message }}</rs-note>
+      }
+
+      @if (preview(); as p) {
+        @if (p.sample.length > 0) {
+          <section class="stack" aria-label="Primeras filas del archivo">
+            <h2 class="group-title">Primeras filas del archivo</h2>
+            <div class="sample" role="table" aria-label="Primeras filas">
+              @for (row of sampleRows(); track $index; let r = $index) {
+                <div class="sample-row" role="row">
+                  <span class="sample-n" role="cell">{{ r + 1 }}</span>
+                  @for (cell of row; track $index) {
+                    <span role="cell">{{ cell }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        <section class="kpis" aria-label="Resumen del extracto">
+          <rs-kpi-card label="Líneas nuevas" [value]="'' + p.newCount" />
+          <rs-kpi-card label="Ya importadas" [value]="'' + p.duplicateCount" />
+          <rs-kpi-card label="Con error" [value]="'' + p.errors.length" />
+        </section>
+
+        @if (p.periods.length > 0) {
+          <rs-note type="info" data-testid="import-periods">Las líneas nuevas caen en {{ p.periods.length === 1 ? 'el mes' : 'los meses' }}: @for (period of p.periods; track period; let last = $last) { {{ periodLabel(period) }}{{ last ? '' : ', ' }} }.</rs-note>
+        }
+
+        @if (p.errors.length > 0) {
+          <rs-doc-table size="md" tableLabel="Errores del archivo" [columns]="errorColumns" [rows]="errorRows()" />
+          <rs-note type="danger" data-testid="import-has-errors">Corrige el archivo o las columnas y vuelve a revisarlo: con errores no se importa.</rs-note>
+        }
+
+        @if (p.lines.length > 0) {
+          <rs-doc-table size="md" tableLabel="Líneas del extracto" [columns]="lineColumns" [rows]="lineRows()" />
+          @if (hiddenLines() > 0) {
+            <p class="subtitle">Y {{ hiddenLines() }} líneas más.</p>
+          }
+        }
+
+        <section class="stack" aria-label="Saldos del extracto">
+          <h2 class="group-title">Saldos</h2>
+          <div class="form-grid">
+            <rs-field label="Saldo inicial" forId="import-opening">
+              <rs-money-input inputId="import-opening" ariaLabel="Saldo inicial del extracto" [disabled]="p.openingLocked" [ngModel]="opening()" (ngModelChange)="opening.set($event)" (focusout)="recheck()" />
+            </rs-field>
+            <rs-field label="Saldo final" forId="import-closing">
+              <rs-money-input inputId="import-closing" ariaLabel="Saldo final del extracto" [ngModel]="closing()" (ngModelChange)="closing.set($event)" (focusout)="recheck()" />
+            </rs-field>
+          </div>
+          @if (p.openingLocked) {
+            <rs-note type="info">El saldo inicial es el saldo final del extracto anterior.</rs-note>
+          }
+          @if (p.balanceCheck; as check) {
+            @if (check.ok) {
+              <rs-note type="success" data-testid="import-balanced">El saldo inicial más las líneas da el saldo final.</rs-note>
+            } @else {
+              <rs-note type="warning" data-testid="import-unbalanced">
+                El saldo inicial más las líneas da {{ money(check.expectedClosing) }}, y el saldo final es distinto (diferencia {{ money(check.difference) }}).
+              </rs-note>
+              <rs-checkbox data-testid="import-confirm-unbalanced" [checked]="confirmUnbalanced()" (checkedChange)="confirmUnbalanced.set($event)">Importar de todos modos</rs-checkbox>
+            }
+          }
+        </section>
+
+        <div class="dialog-actions">
+          <a rsButton variant="ghost" routerLink="/accounting/banks">Cancelar</a>
+          <button rsButton variant="primary" type="button" data-testid="import-commit" [disabled]="!canImport()" [loading]="importing()" (click)="importStatement()">Importar extracto</button>
+        </div>
+      }
+    }
+  }
+}

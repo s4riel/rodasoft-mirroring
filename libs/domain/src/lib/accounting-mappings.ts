@@ -45,6 +45,7 @@ export const ACCOUNT_MAPPING_ROLES: readonly AccountMappingRole[] = [
   { role: 'bank.usd', group: 'CASH_AND_BANKS', label: 'Bancos moneda extranjera' },
   { role: 'bank.charges', group: 'CASH_AND_BANKS', label: 'Comisiones bancarias' },
   { role: 'itf.expense', group: 'CASH_AND_BANKS', label: 'ITF' },
+  { role: 'bank.interest', group: 'CASH_AND_BANKS', label: 'Intereses bancarios ganados' },
   { role: 'cash.shortage', group: 'CASH_AND_BANKS', label: 'Faltante de caja' },
   { role: 'cash.surplus', group: 'CASH_AND_BANKS', label: 'Sobrante de caja' },
   { role: 'inventory', group: 'INVENTORY_AND_PURCHASES', label: 'Inventario de mercaderías' },

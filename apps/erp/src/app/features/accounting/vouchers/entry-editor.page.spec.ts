@@ -7,7 +7,7 @@ import { detail, MANAGER } from './vouchers.testing';
 const BASE = '/api/v1/accounting';
 
 describe('EntryEditorPage', () => {
-  function open(id: string | null, entry?: ReturnType<typeof detail>) {
+  function open(id: string | null, entry?: ReturnType<typeof detail>, banks: unknown[] = []) {
     TestBed.configureTestingModule({
       providers: [...accountingProviders(MANAGER), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (key: string) => (key === 'id' ? id : null) } } } }],
     });
@@ -18,6 +18,7 @@ describe('EntryEditorPage', () => {
     httpOf().expectOne((r) => r.url === `${BASE}/accounting/accounts` || r.url === `${BASE}/accounts`).flush([account({ id: 'a1', code: '5.1.1.01', name: 'Alquileres', isPostable: true }), account({ id: 'a2', code: '1.1.1.01', name: 'Caja', isPostable: true })]);
     httpOf().expectOne(`${BASE}/cost-centers`).flush([]);
     httpOf().expectOne((r) => r.url === `${BASE}/entries/parties`).flush([]);
+    httpOf().expectOne((r) => r.url === `${BASE}/bank-accounts`).flush({ items: banks, ledgerOptions: [] });
     if (id) httpOf().expectOne(`${BASE}/entries/${id}`).flush(entry ?? null);
     fixture.detectChanges();
     return { fixture, navigate };
@@ -37,6 +38,15 @@ describe('EntryEditorPage', () => {
     expect(content).toContain('Nuevo comprobante');
     expect(content).toContain('Diferencia');
     expect(content).toContain('Guarda el borrador para poder adjuntar archivos');
+  });
+
+  it('shows the bank account column only when the company has bank accounts', () => {
+    const without = open(null);
+    expect(text(el(without.fixture))).not.toContain('Cuenta bancaria');
+    TestBed.resetTestingModule();
+    const bank = { id: 'b1', name: 'Cuenta Unión', bankName: 'Banco Unión', accountNumber: '1', currency: 'BOB', status: 'ACTIVE', ledgerAccount: { id: 'a2', code: '1.1.1.01', name: 'Caja' }, posMethods: [], bookBalance: '0.00', lastReconciledPeriod: null, hasTemplate: false, updatedAt: '2026-12-01T00:00:00.000Z' };
+    const withBank = open(null, undefined, [bank]);
+    expect(text(el(withBank.fixture))).toContain('Cuenta bancaria');
   });
 
   it('asks for the gloss before sending anything', () => {

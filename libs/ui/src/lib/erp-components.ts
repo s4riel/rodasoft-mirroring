@@ -31,4 +31,5 @@ export * from './account-picker/account-picker.component';
 export * from './money-input/money-amount';
 export * from './money-input/money-input.component';
 export * from './entry-grid/entry-grid.component';
+export * from './split-pane/split-pane.component';
 export * from './drawer/drawer.component';

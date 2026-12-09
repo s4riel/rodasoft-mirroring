@@ -162,6 +162,7 @@ export class AccountingPostingService {
           partyType: line.partyType ?? null,
           partyId: line.partyId ?? null,
           costCenterId: line.costCenterId ?? null,
+          bankAccountId: line.bankAccountId ?? null,
           gloss: line.gloss ?? null,
         })),
       });

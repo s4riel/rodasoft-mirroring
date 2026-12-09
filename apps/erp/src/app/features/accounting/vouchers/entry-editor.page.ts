@@ -18,6 +18,7 @@ import {
   ButtonComponent,
   CanDirective,
   EntryGridAccount,
+  EntryGridBankAccount,
   EntryGridComponent,
   EntryGridLine,
   FieldComponent,
@@ -35,6 +36,7 @@ import {
 import { problemOf } from '../../../core/api-error';
 import { saveBlob } from '../../../core/file-download';
 import { AccountingApi } from '../accounting-api.service';
+import { BanksApi } from '../banks/banks-api.service';
 import { accountingMessage, today } from '../accounting-format';
 import { fileSize, MANUAL_TYPE_OPTIONS } from './voucher-format';
 
@@ -56,6 +58,7 @@ const ATTACHMENT_ACCEPT = 'application/pdf,image/jpeg,image/png';
 })
 export class EntryEditorPage {
   private readonly api = inject(AccountingApi);
+  private readonly banks = inject(BanksApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -80,6 +83,7 @@ export class EntryEditorPage {
   protected readonly accounts = signal<readonly EntryGridAccount[]>([]);
   protected readonly parties = signal<readonly SelectOption<string>[]>([]);
   protected readonly costCenters = signal<readonly SelectOption<string>[]>([]);
+  protected readonly bankAccounts = signal<readonly EntryGridBankAccount[]>([]);
   protected readonly attachments = signal<readonly EntryAttachmentItem[]>([]);
 
   protected readonly saving = signal(false);
@@ -120,6 +124,11 @@ export class EntryEditorPage {
   private loadLookups() {
     this.api.costCenters().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (list: CostCenterItem[]) => this.costCenters.set(list.filter((center) => center.status === 'ACTIVE').map((center) => ({ value: center.id, label: `${center.code} · ${center.name}` }))),
+      error: () => undefined,
+    });
+    // the bank accounts a line on a bank ledger account can carry; whoever cannot see the banks simply gets no column
+    this.banks.accounts().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (response) => this.bankAccounts.set(response.items.filter((bank) => bank.status === 'ACTIVE' && bank.ledgerAccount).map((bank) => ({ value: bank.id, label: bank.name, ledgerAccountId: bank.ledgerAccount?.id ?? null }))),
       error: () => undefined,
     });
     this.api.parties().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -166,6 +175,7 @@ export class EntryEditorPage {
         credit: toCents(line.credit) > 0n ? line.credit : null,
         partyKey: line.partyType && line.partyId ? `${line.partyType}:${line.partyId}` : null,
         costCenterId: line.costCenterId,
+        bankAccountId: line.bankAccountId,
         gloss: line.gloss ?? '',
       }),
     );
@@ -184,6 +194,7 @@ export class EntryEditorPage {
         partyType: partyType && partyId ? (partyType as PartyType) : null,
         partyId: partyType && partyId ? partyId : null,
         costCenterId: line.costCenterId,
+        bankAccountId: line.bankAccountId,
         gloss: line.gloss.trim() || null,
       };
     });

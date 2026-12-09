@@ -2,6 +2,7 @@
  * The monthly accounting close (HU-CON-06). A month closes in order and only when its books are complete: the checklist below says what
  * keeps it open (`BLOCKER`) and what only deserves a look (`WARNING`). Every item is pure: the service reads the facts, this file judges them.
  */
+import type { BanksReconciledFacts } from './bank-reconciliation';
 import type { Permission } from './permissions';
 import { type AccountingPeriodStatus, accountingPeriodMachine, type FiscalYearStatus } from './state-machine';
 import { validateReopenReason, type VatPeriodReopenError } from './vat-period';
@@ -19,7 +20,7 @@ export type MonthCloseItemKey =
 export type MonthCloseItemState = 'OK' | 'BLOCKER' | 'WARNING' | 'NOT_APPLICABLE';
 
 /** Where the item's link leads; the ERP turns it into a route. */
-export type MonthCloseLinkTarget = 'PENDING_POSTINGS' | 'JOURNAL_DRAFTS' | 'VAT_PERIODS';
+export type MonthCloseLinkTarget = 'PENDING_POSTINGS' | 'JOURNAL_DRAFTS' | 'VAT_PERIODS' | 'BANKS';
 
 export interface MonthCloseItemMeta {
   key: MonthCloseItemKey;
@@ -28,14 +29,14 @@ export interface MonthCloseItemMeta {
   linkTarget: MonthCloseLinkTarget | null;
 }
 
-/** The items in screen order, with their Spanish texts. D, H and I plug their checks into the three `NOT_APPLICABLE` ones. */
+/** The items in screen order, with their Spanish texts. D plugged the banks one; H and I plug theirs into the two `NOT_APPLICABLE` ones that remain. */
 export const MONTH_CLOSE_ITEMS: readonly MonthCloseItemMeta[] = [
   { key: 'MONTH_ENDED', label: 'Mes terminado', help: 'El mes ya pasó: no se puede cerrar un mes en curso.', linkTarget: null },
   { key: 'PREVIOUS_CLOSED', label: 'Mes anterior cerrado', help: 'Los meses se cierran en orden.', linkTarget: null },
   { key: 'NO_WAITING_EVENTS', label: 'Sin eventos en espera', help: 'Los eventos en espera del mes dejarían los libros incompletos.', linkTarget: 'PENDING_POSTINGS' },
   { key: 'NO_DRAFTS', label: 'Sin borradores', help: 'Un borrador no está en los libros y ya no podrá contabilizarse en este mes una vez cerrado.', linkTarget: 'JOURNAL_DRAFTS' },
   { key: 'VAT_PERIOD_CLOSED', label: 'Período IVA cerrado', help: 'El período IVA del mes debe estar cerrado antes del cierre contable.', linkTarget: 'VAT_PERIODS' },
-  { key: 'BANKS_RECONCILED', label: 'Bancos conciliados', help: 'Disponible con el módulo de Bancos.', linkTarget: null },
+  { key: 'BANKS_RECONCILED', label: 'Bancos conciliados', help: 'Cada cuenta bancaria con conciliación iniciada debe tener el mes conciliado.', linkTarget: 'BANKS' },
   { key: 'DEPRECIATION_POSTED', label: 'Depreciación del mes', help: 'Disponible con el módulo de Activos fijos.', linkTarget: null },
   { key: 'PAYROLL_POSTED', label: 'Planilla contabilizada', help: 'Disponible con el módulo de Planillas.', linkTarget: null },
 ];
@@ -68,10 +69,14 @@ export interface MonthCloseFacts {
   vatStatus: 'OPEN' | 'CLOSED' | 'FILED' | null;
   /** Valid invoices and purchases of the month. */
   vatDocumentCount: number;
+  /** Bank accounts that started reconciling and how many have the month closed; omitted: the banks module is not read. */
+  banks?: BanksReconciledFacts | null;
 }
 
 export interface MonthCloseSettings {
   closeRequiresVatPeriod: boolean;
+  /** `accounting.closeRequiresBankReconciliation`: an unreconciled bank account blocks the close instead of only warning. */
+  closeRequiresBankReconciliation?: boolean;
 }
 
 export interface MonthCloseChecklist {
@@ -106,6 +111,13 @@ export function monthCloseChecklist(facts: MonthCloseFacts, settings: MonthClose
       case 'VAT_PERIOD_CLOSED': {
         if (facts.vatStatus === 'CLOSED' || facts.vatStatus === 'FILED' || facts.vatDocumentCount === 0) return { state: 'OK', detail: null, count: 0 };
         return { state: settings.closeRequiresVatPeriod ? 'BLOCKER' : 'WARNING', detail: 'El período IVA sigue abierto', count: 1 };
+      }
+      case 'BANKS_RECONCILED': {
+        const banks = facts.banks;
+        if (!banks || banks.started === 0) return { state: 'NOT_APPLICABLE', detail: null, count: 0 };
+        const missing = banks.started - banks.reconciled;
+        if (missing <= 0) return { state: 'OK', detail: null, count: 0 };
+        return { state: settings.closeRequiresBankReconciliation ? 'BLOCKER' : 'WARNING', detail: plural(missing, 'cuenta sin conciliar', 'cuentas sin conciliar'), count: missing };
       }
       default:
         return { state: 'NOT_APPLICABLE', detail: null, count: 0 };

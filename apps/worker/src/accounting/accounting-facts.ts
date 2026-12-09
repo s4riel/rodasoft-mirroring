@@ -3,6 +3,8 @@ import {
   Decimal,
   cashExpenseRole,
   cashMovementEntry,
+  bankMovementEntry,
+  bankRolesOf,
   cashShiftDifferenceEntry,
   collectionEntry,
   cancellationWithStoreCredit,
@@ -38,6 +40,8 @@ type Db = Pick<
   | 'collection'
   | 'collectionAllocation'
   | 'storeCreditRefund'
+  | 'bankMovement'
+  | 'paymentAccount'
   | 'costCenter'
   | 'journalEntry'
   | 'journalLine'
@@ -46,6 +50,9 @@ type Db = Pick<
 
 /** `refType` of the cash movements that receivables write: they are booked by the collection or the refund entry, never as `income.other`. */
 const RECEIVABLES_REF_TYPES: readonly string[] = ['COLLECTION', 'COLLECTION_CANCEL', 'STORE_CREDIT_REFUND', 'STORE_CREDIT_REFUND_CANCEL'];
+
+/** `refType` of the cash movements of a bank deposit or withdrawal (HU-CON-16): the bank movement entry already debits or credits the register. */
+const BANK_REF_TYPES: readonly string[] = ['BANK_DEPOSIT', 'BANK_DEPOSIT_CANCEL', 'BANK_WITHDRAWAL', 'BANK_WITHDRAWAL_CANCEL'];
 
 const pending = (code: Extract<Prepared, { kind: 'PENDING' }>['code'], detail?: string | null, sourceNumber?: string | null, sourceDate?: Date | null): Prepared => ({
   kind: 'PENDING',
@@ -102,6 +109,10 @@ export class AccountingFacts {
         return this.storeCreditRefund(spec.sourceId);
       case 'store-credit.refund-cancelled':
         return this.storeCreditRefundCancelled(spec.sourceId, outboxId);
+      case 'bank-movement.registered':
+        return this.bankMovement(spec.sourceId);
+      case 'bank-movement.cancelled':
+        return this.bankMovementCancelled(spec.sourceId, outboxId);
       default:
         return { kind: 'SKIP', reason: 'EVENT_NOT_BOOKED' };
     }
@@ -127,6 +138,7 @@ export class AccountingFacts {
     const cost = await this.movementCost({ type: 'SALE', refType: 'SALE', refId: saleId });
     if (cost === null) return pending('UNIT_COST_MISSING', null, sale.number, sale.createdAt);
     const costCenterId = await this.costCenterOf(sale.branchId);
+    const posBankAccounts = await this.posBankAccounts();
     return {
       kind: 'ENTRY',
       day: laPazToday(sale.createdAt),
@@ -143,6 +155,7 @@ export class AccountingFacts {
             registerId: sale.shift?.registerId ?? null,
             costCenterId,
             payments: sale.payments.map((payment) => ({ method: payment.method, amount: dec(payment.amount) })),
+            posBankAccounts,
             costOfSales: cost,
           },
           resolve,
@@ -158,6 +171,7 @@ export class AccountingFacts {
     if (cost === null) return pending('UNIT_COST_MISSING', null, row.number, when);
     const shiftRegister = row.registerId ?? (row.shiftId ? (await this.db.cashShift.findFirst({ where: { id: row.shiftId, companyId: this.companyId }, select: { registerId: true } }))?.registerId : null) ?? null;
     const costCenterId = await this.costCenterOf(row.sale.branchId);
+    const posBankAccounts = await this.posBankAccounts();
     return {
       kind: 'ENTRY',
       day: laPazToday(when),
@@ -172,6 +186,7 @@ export class AccountingFacts {
             vatAdjusted: row.creditNote ? dec(row.creditNote.vatAdjusted) : undefined,
             itRate: this.itRate,
             refundMethod: row.refundMethod,
+            posBankAccounts,
             paidOut: dec(payload['paidOut'] as string | number | undefined),
             creditReduction: dec(payload['creditReduction'] as string | number | undefined),
             creditConverted: dec(payload['creditConverted'] as string | number | undefined),
@@ -231,6 +246,7 @@ export class AccountingFacts {
           partyType: line.partyType,
           partyId: line.partyId,
           costCenterId: line.costCenterId,
+          bankAccountId: line.bankAccountId,
           gloss: line.gloss,
         }),
       ),
@@ -267,6 +283,7 @@ export class AccountingFacts {
     // neither does the cash of a collection or of a store-credit refund: their own entry already debits or credits the register
     if (movement.status !== 'POSTED' || (movement.type !== 'INCOME' && movement.type !== 'EXPENSE')) return { kind: 'SKIP', reason: 'NOT_A_MANUAL_MOVEMENT' };
     if (movement.refType !== null && RECEIVABLES_REF_TYPES.includes(movement.refType)) return { kind: 'SKIP', reason: 'BOOKED_BY_RECEIVABLES' };
+    if (movement.refType !== null && BANK_REF_TYPES.includes(movement.refType)) return { kind: 'SKIP', reason: 'BOOKED_BY_BANKS' };
     const costCenterId = await this.costCenterOf(movement.shift.register.branchId);
     return {
       kind: 'ENTRY',
@@ -342,7 +359,8 @@ export class AccountingFacts {
             supplierId: payment.supplierId,
             currency: payment.currency,
             paymentRate: payment.currency === 'USD' ? dec(payment.exchangeRate, 4) : '1.0000',
-            bankRoles: [paymentAccountRole(payment.paymentAccountId), payment.currency === 'USD' ? 'bank.usd' : 'bank.bob'],
+            bankRoles: bankRolesOf(payment.paymentAccountId, payment.currency),
+            bankAccountId: payment.paymentAccountId,
             allocations: payment.allocations.map((allocation) => ({ amount: dec(allocation.amount), invoiceRate: dec(allocation.invoice.exchangeRate, 4) })),
           },
           resolve,
@@ -378,6 +396,7 @@ export class AccountingFacts {
               method: tender.method,
               amount: dec(tender.amount),
               bankRoles: tender.paymentAccountId ? [paymentAccountRole(tender.paymentAccountId), 'bank.bob'] : [],
+              bankAccountId: tender.paymentAccountId,
             })),
           },
           resolve,
@@ -409,6 +428,7 @@ export class AccountingFacts {
             method: row.method,
             registerId,
             bankRoles: row.paymentAccountId ? [paymentAccountRole(row.paymentAccountId), 'bank.bob'] : [],
+            bankAccountId: row.paymentAccountId,
           },
           resolve,
         ),
@@ -419,6 +439,52 @@ export class AccountingFacts {
     const row = await this.db.storeCreditRefund.findFirst({ where: { id: refundId, companyId: this.companyId }, select: { number: true, createdAt: true } });
     if (!row) return pending('SOURCE_NOT_FOUND');
     return this.reversalOf({ sourceType: 'STORE_CREDIT_REFUND', sourceId: refundId, sourceEvent: 'store-credit.refunded' }, row.number, row.createdAt, `Anulación de devolución de saldo a favor ${row.number}`, outboxId);
+  }
+
+  // ── Banks (HU-CON-16) ──
+
+  /** The bank account that receives each POS method (`payment_accounts.pos_methods`); a method nobody receives stays untagged. */
+  private async posBankAccounts(): Promise<Partial<Record<'QR' | 'CARD' | 'TRANSFER', string>>> {
+    const accounts = await this.db.paymentAccount.findMany({ where: { companyId: this.companyId, status: 'ACTIVE' }, select: { id: true, posMethods: true }, orderBy: { id: 'asc' } });
+    const result: Partial<Record<'QR' | 'CARD' | 'TRANSFER', string>> = {};
+    for (const account of accounts) {
+      for (const method of account.posMethods) if ((method === 'QR' || method === 'CARD' || method === 'TRANSFER') && !result[method]) result[method] = account.id;
+    }
+    return result;
+  }
+
+  private async bankMovement(movementId: string): Promise<Prepared> {
+    const row = await this.db.bankMovement.findFirst({
+      where: { id: movementId, companyId: this.companyId },
+      include: { bankAccount: { select: { id: true, currency: true } }, counterBankAccount: { select: { id: true, currency: true } } },
+    });
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    return {
+      kind: 'ENTRY',
+      day: dayOfDate(row.date),
+      sourceNumber: row.number,
+      sourceDate: row.createdAt,
+      build: (resolve) =>
+        bankMovementEntry(
+          {
+            number: row.number,
+            type: row.type,
+            amount: dec(row.amount),
+            exchangeRate: row.exchangeRate ? dec(row.exchangeRate, 4) : null,
+            account: { id: row.bankAccount.id, currency: row.bankAccount.currency, roles: bankRolesOf(row.bankAccount.id, row.bankAccount.currency) },
+            counter: row.counterBankAccount ? { id: row.counterBankAccount.id, currency: row.counterBankAccount.currency, roles: bankRolesOf(row.counterBankAccount.id, row.counterBankAccount.currency), amount: dec(row.counterAmount) } : null,
+            registerId: row.registerId,
+            gloss: row.gloss,
+          },
+          resolve,
+        ),
+    };
+  }
+
+  private async bankMovementCancelled(movementId: string, outboxId: string | null): Promise<Prepared> {
+    const row = await this.db.bankMovement.findFirst({ where: { id: movementId, companyId: this.companyId }, select: { number: true, createdAt: true } });
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    return this.reversalOf({ sourceType: 'BANK_MOVEMENT', sourceId: movementId, sourceEvent: 'bank-movement.registered' }, row.number, row.createdAt, `Anulación de movimiento bancario ${row.number}`, outboxId);
   }
 
   private async importFile(importFileId: string, payload: Record<string, unknown>): Promise<Prepared> {

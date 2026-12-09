@@ -453,3 +453,23 @@ export const storeCreditRefundMachine = createMachine<StoreCreditRefundMachineSt
   REFUNDED: { cancel: 'CANCELLED' },
   CANCELLED: {},
 });
+
+// ── Banks (HU-CON-16, 04) ──
+
+export type BankMovementMachineStatus = 'REGISTERED' | 'CANCELLED';
+export type BankMovementEvent = 'cancel';
+
+/** A bank movement is registered complete and can only be cancelled (with a reason); the worker then posts the mirror of its entry. */
+export const bankMovementMachine = createMachine<BankMovementMachineStatus, BankMovementEvent>({
+  REGISTERED: { cancel: 'CANCELLED' },
+  CANCELLED: {},
+});
+
+export type BankReconciliationStatus = 'OPEN' | 'CLOSED';
+export type BankReconciliationEvent = 'close' | 'reopen';
+
+/** A reconciliation (one per bank account and month) closes when the statement and the books agree; reopening needs a reason. */
+export const bankReconciliationMachine = createMachine<BankReconciliationStatus, BankReconciliationEvent>({
+  OPEN: { close: 'CLOSED' },
+  CLOSED: { reopen: 'OPEN' },
+});

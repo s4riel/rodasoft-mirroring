@@ -1,0 +1,18 @@
+<section class="pane">
+  <header class="pane-head">
+    <h2 class="pane-title" [id]="uid + '-start'">{{ startLabel() }}</h2>
+    @if (startCount() !== null) {
+      <span class="pane-count" data-testid="split-pane-start-count">{{ startCount() }}</span>
+    }
+  </header>
+  <div class="pane-body" tabindex="0" role="region" [attr.aria-labelledby]="uid + '-start'"><ng-content select="[slot=start]" /></div>
+</section>
+<section class="pane">
+  <header class="pane-head">
+    <h2 class="pane-title" [id]="uid + '-end'">{{ endLabel() }}</h2>
+    @if (endCount() !== null) {
+      <span class="pane-count" data-testid="split-pane-end-count">{{ endCount() }}</span>
+    }
+  </header>
+  <div class="pane-body" tabindex="0" role="region" [attr.aria-labelledby]="uid + '-end'"><ng-content select="[slot=end]" /></div>
+</section>

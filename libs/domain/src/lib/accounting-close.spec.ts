@@ -25,6 +25,18 @@ describe('monthCloseChecklist', () => {
     expect(['BANKS_RECONCILED', 'DEPRECIATION_POSTED', 'PAYROLL_POSTED'].map((key) => stateOf(result, key))).toEqual(['NOT_APPLICABLE', 'NOT_APPLICABLE', 'NOT_APPLICABLE']);
   });
 
+  it('banks: not applicable until an account starts reconciling, OK when every one has the month, a warning (or a blocker by setting) when some does not', () => {
+    const at = (banks: MonthCloseFacts['banks'], settings: Parameters<typeof monthCloseChecklist>[1] = lax) => monthCloseChecklist(facts({ banks }), settings, '2026-11-02');
+    expect(stateOf(at({ started: 0, reconciled: 0 }), 'BANKS_RECONCILED')).toBe('NOT_APPLICABLE');
+    expect(stateOf(at({ started: 2, reconciled: 2 }), 'BANKS_RECONCILED')).toBe('OK');
+    const warned = at({ started: 2, reconciled: 1 });
+    expect(warned.items.find((item) => item.key === 'BANKS_RECONCILED')).toMatchObject({ state: 'WARNING', count: 1, detail: '1 cuenta sin conciliar', linkTarget: 'BANKS' });
+    expect(warned.canClose).toBe(true);
+    const blocked = at({ started: 3, reconciled: 0 }, { closeRequiresVatPeriod: false, closeRequiresBankReconciliation: true });
+    expect(blocked.items.find((item) => item.key === 'BANKS_RECONCILED')).toMatchObject({ state: 'BLOCKER', count: 3, detail: '3 cuentas sin conciliar' });
+    expect(blocked.canClose).toBe(false);
+  });
+
   it('the month closes only after its last day', () => {
     expect(stateOf(monthCloseChecklist(facts(), lax, '2026-10-31'), 'MONTH_ENDED')).toBe('BLOCKER');
     expect(stateOf(monthCloseChecklist(facts(), lax, '2026-11-01'), 'MONTH_ENDED')).toBe('OK');

@@ -1,0 +1,93 @@
+<rs-page-header
+  title="Movimientos bancarios"
+  description="Depósitos, retiros, transferencias, comisiones, ITF e intereses, del más reciente al más antiguo."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'accounting.banks.manage'" rsButton variant="primary" type="button" data-testid="movements-new" (click)="movementOpen.set(true)">Nuevo movimiento</button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state" role="alert">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los movimientos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros de movimientos">
+    <rs-field label="Cuenta" forId="movements-account">
+      <rs-select inputId="movements-account" ariaLabel="Cuenta" [options]="accountOptions()" [value]="bankAccountId()" (valueChange)="bankAccountId.set($any($event) ?? ''); filter()" />
+    </rs-field>
+    <rs-field label="Tipo" forId="movements-type">
+      <rs-select inputId="movements-type" ariaLabel="Tipo" [options]="typeOptions" [value]="type()" (valueChange)="type.set($any($event) ?? ''); filter()" />
+    </rs-field>
+    <rs-field label="Desde" forId="movements-from">
+      <input rsInput id="movements-from" data-testid="movements-from" type="date" [max]="to() || null" [value]="from()" (change)="from.set($any($event.target).value); filter()" />
+    </rs-field>
+    <rs-field label="Hasta" forId="movements-to">
+      <input rsInput id="movements-to" data-testid="movements-to" type="date" [min]="from() || null" [value]="to()" (change)="to.set($any($event.target).value); filter()" />
+    </rs-field>
+    <button rsButton variant="ghost" type="button" [disabled]="!hasFilters()" (click)="clearFilters()">Limpiar filtros</button>
+  </section>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando movimientos">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los movimientos" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (total() === 0) {
+        <section class="state" data-testid="movements-empty">
+          <rs-empty-state-illustrated illustration="empty-catalog" [heading]="hasFilters() ? 'Ningún movimiento coincide' : 'Aún no hay movimientos'" [description]="hasFilters() ? 'Cambia o limpia los filtros para ver más.' : 'Registra un depósito, una transferencia o una comisión.'" [showAction]="false" />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Movimientos bancarios" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="number" let-row>
+            <span class="mono" [attr.data-testid]="'movement-number-' + row.cells.number">{{ row.cells.number }}</span>
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            @if (row.cells.status.status === 'success') {
+              @if (bookedIds().has(row.id)) {
+                <button *rsCan="'accounting.banks.manage'" rsButton variant="ghost" type="button" [attr.data-testid]="'movement-cancel-' + row.cells.number" (click)="askCancel(row.id)">Anular</button>
+              } @else {
+                <span class="subtitle" role="status" [attr.data-testid]="'movement-booking-' + row.cells.number">Contabilizando…</span>
+              }
+            }
+          </ng-template>
+        </rs-doc-table>
+        @if (pageCount() > 1) {
+          <rs-pagination [page]="page()" [pageCount]="pageCount()" (pageChange)="setPage($event)" />
+        }
+      }
+    }
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Anular el movimiento" [(open)]="cancelOpen">
+  <div class="stack">
+    <p class="subtitle">Se anula {{ cancelTarget()?.number }} y su asiento se revierte. Un movimiento ya conciliado no se puede anular.</p>
+    <rs-field label="Motivo" forId="movement-cancel-reason">
+      <input rsInput id="movement-cancel-reason" data-testid="movement-cancel-reason" type="text" maxlength="500" [value]="cancelReason()" (input)="cancelReason.set($any($event.target).value)" />
+    </rs-field>
+    @if (cancelError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="movement-cancel-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="cancelOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="movement-cancel-confirm" [disabled]="!canCancel()" [loading]="cancelling()" (click)="confirmCancel()">Anular movimiento</button>
+  </div>
+</rs-modal>
+
+<rs-bank-movement-dialog [(open)]="movementOpen" (saved)="load()" />

@@ -21,8 +21,8 @@ export const detail = (over: Partial<EntryDetail> = {}): EntryDetail => ({
   period: '2026-12',
   fiscalYear: 2026,
   lines: [
-    { lineNo: 1, accountId: 'a1', accountCode: '5.1.1.01', accountName: 'Alquileres', debit: '1500.00', credit: '0.00', currency: 'BOB', foreignAmount: null, exchangeRate: null, partyType: null, partyId: null, partyName: null, costCenterId: null, costCenterName: null, gloss: null },
-    { lineNo: 2, accountId: 'a2', accountCode: '1.1.1.01', accountName: 'Caja', debit: '0.00', credit: '1500.00', currency: 'BOB', foreignAmount: null, exchangeRate: null, partyType: null, partyId: null, partyName: null, costCenterId: null, costCenterName: null, gloss: null },
+    { lineNo: 1, accountId: 'a1', accountCode: '5.1.1.01', accountName: 'Alquileres', debit: '1500.00', credit: '0.00', currency: 'BOB', foreignAmount: null, exchangeRate: null, partyType: null, partyId: null, partyName: null, costCenterId: null, costCenterName: null, bankAccountId: null, bankAccountName: null, gloss: null },
+    { lineNo: 2, accountId: 'a2', accountCode: '1.1.1.01', accountName: 'Caja', debit: '0.00', credit: '1500.00', currency: 'BOB', foreignAmount: null, exchangeRate: null, partyType: null, partyId: null, partyName: null, costCenterId: null, costCenterName: null, bankAccountId: null, bankAccountName: null, gloss: null },
   ],
   totals: { debit: '1500.00', credit: '1500.00', difference: '0.00' },
   attachments: [],

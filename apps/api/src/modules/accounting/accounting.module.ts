@@ -26,6 +26,12 @@ import { CostCentersService } from './setup/cost-centers.service';
 import { ExchangeRatesService } from './setup/exchange-rates.service';
 import { MappingsService } from './setup/mappings.service';
 import { SetupController } from './setup/setup.controller';
+import { BankAccountsService } from './banks/bank-accounts.service';
+import { BankMovementsService } from './banks/bank-movements.service';
+import { BankReconciliationsController } from './banks/bank-reconciliations.controller';
+import { BankReconciliationsService } from './banks/bank-reconciliations.service';
+import { BankStatementsService } from './banks/bank-statements.service';
+import { BanksController } from './banks/banks.controller';
 import { CollectionsService } from './receivables/collections.service';
 import { ReceivablesController } from './receivables/receivables.controller';
 import { ReceivablesService } from './receivables/receivables.service';
@@ -37,7 +43,7 @@ import { StoreCreditService } from './receivables/store-credit.service';
  * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, ReceivablesController, ClosingsController],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, ReceivablesController, ClosingsController, BanksController, BankReconciliationsController],
   providers: [
     AccountsService,
     AccountsImportService,
@@ -57,6 +63,10 @@ import { StoreCreditService } from './receivables/store-credit.service';
     LedgerService,
     TrialBalanceService,
     BooksExportService,
+    BankAccountsService,
+    BankMovementsService,
+    BankReconciliationsService,
+    BankStatementsService,
     CollectionsService,
     ReceivablesService,
     StatementService,

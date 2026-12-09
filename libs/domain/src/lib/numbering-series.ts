@@ -1,3 +1,4 @@
+import { BANK_DOCUMENT_SERIES } from './banks';
 import { CRM_DOCUMENT_SERIES } from './crm';
 import { PURCHASING_DOCUMENT_SERIES } from './purchasing';
 import { RECEIVABLES_DOCUMENT_SERIES } from './receivables';
@@ -32,6 +33,7 @@ export const NUMBERING_SERIES: readonly NumberingSeriesDef[] = [
   { ...CRM_DOCUMENT_SERIES.segment, module: 'CRM', label: 'Segmentos de clientes', perBranch: false },
   { ...RECEIVABLES_DOCUMENT_SERIES.collection, module: 'ACCOUNTING', label: 'Cobros a clientes', perBranch: false },
   { ...RECEIVABLES_DOCUMENT_SERIES.storeCreditRefund, module: 'ACCOUNTING', label: 'Devoluciones de saldo a favor', perBranch: false },
+  { ...BANK_DOCUMENT_SERIES.movement, module: 'ACCOUNTING', label: 'Movimientos bancarios', perBranch: false },
 ];
 
 /** Series that settings only shows: SIAT numbers the invoices and the books number the vouchers. */
