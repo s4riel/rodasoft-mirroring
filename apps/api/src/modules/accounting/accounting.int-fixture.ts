@@ -11,6 +11,7 @@ import { createPosFixture, type Caller } from '../sales/pos/pos.int-fixture';
 import { BooksExportService } from './books/books-export.service';
 import { LedgerService } from './books/ledger.service';
 import { TrialBalanceService } from './books/trial-balance.service';
+import { ClosingsService } from './closings/closings.service';
 import { EntriesService } from './entries/entries.service';
 import { EntryAttachmentsService } from './entries/entry-attachments.service';
 import { EntryPostingService } from './entries/entry-posting.service';
@@ -37,6 +38,12 @@ export function createAccountingFixture(prefix: string) {
   const { state } = pos;
   const prisma = state.base as unknown as PrismaService;
   const settings = new SettingsService(prisma);
+  /** Permissions of the accounting callers (the closings read them for the row actions); none unless granted. */
+  const accountingPermissions = new Map<string, string[]>();
+  const membership = { permissions: async (id: string) => new Set(accountingPermissions.get(id) ?? []) } as never;
+  function grantAccounting(caller: Caller, ...permissions: string[]) {
+    accountingPermissions.set(caller.membershipId, permissions);
+  }
 
   /** The accounting services as one caller sees them, in the given company. */
   function accounting(caller: Caller = state.cashier, companyId: string = state.companyId) {
@@ -52,6 +59,7 @@ export function createAccountingFixture(prefix: string) {
     const trialBalance = new TrialBalanceService(prisma, cls);
     const outbox = new OutboxService(prisma, cls);
     return {
+      closings: new ClosingsService(prisma, cls, audit, guard, outbox, settings, membership),
       collections: new CollectionsService(prisma, cls, settings, audit, outbox),
       receivables: new ReceivablesService(prisma, cls, audit),
       statement: new StatementService(prisma, cls, audit, outbox, settings),
@@ -120,6 +128,8 @@ export function createAccountingFixture(prefix: string) {
     await state.base.storeCreditRefund.deleteMany({ where });
     await state.base.journalAttachment.deleteMany({ where });
     await state.base.pendingPosting.deleteMany({ where });
+    await state.base.outboxEvent.deleteMany({ where: { companyId: { in: companies }, type: 'entry.generate' } });
+    await state.base.vatPeriod.deleteMany({ where });
     await state.base.journalLine.deleteMany({ where });
     await state.base.journalEntry.updateMany({ where, data: { reversalOfId: null } });
     await state.base.journalEntry.deleteMany({ where });
@@ -152,5 +162,5 @@ export function createAccountingFixture(prefix: string) {
     return state.base.paymentAccount.create({ data: { companyId, name: `Cuenta ${randomUUID().slice(0, 4)}`, bankName: 'Banco Unión', accountNumber: randomUUID().slice(0, 10), currency } });
   }
 
-  return { ...pos, state, prisma, accounting, provision, account, postEntry, clean, teardown, setSetting, newPaymentAccount };
+  return { ...pos, state, prisma, accounting, provision, account, postEntry, grantAccounting, clean, teardown, setSetting, newPaymentAccount };
 }

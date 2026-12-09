@@ -21,6 +21,7 @@ export const ACCOUNTING_TABS: readonly AccountingTab[] = [
   { key: 'ledger', label: 'Libro mayor', path: 'ledger', permissions: ['accounting.reports.view'] },
   { key: 'trial-balance', label: 'Sumas y saldos', path: 'trial-balance', permissions: ['accounting.reports.view'] },
   { key: 'opening', label: 'Apertura', path: 'opening', permissions: ['accounting.entries.view', 'accounting.entries.create'] },
+  { key: 'closings', label: 'Cierres', path: 'closings', permissions: ['accounting.entries.view', 'accounting.closings.manage'] },
   { key: 'receivables', label: 'Cobranzas', path: 'receivables', permissions: ['accounting.receivables.view'] },
 ];
 

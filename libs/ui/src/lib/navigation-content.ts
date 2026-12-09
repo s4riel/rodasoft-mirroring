@@ -2,6 +2,7 @@
 export * from './tabs/tabs.component';
 export * from './tabs/tab.component';
 export * from './steps/steps.component';
+export * from './checklist/checklist.component';
 export * from './breadcrumb/breadcrumb.component';
 export * from './pagination/pagination.component';
 export * from './qty-stepper/qty-stepper.component';

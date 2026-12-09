@@ -9,6 +9,8 @@ import { BooksController } from './books/books.controller';
 import { BooksExportService } from './books/books-export.service';
 import { LedgerService } from './books/ledger.service';
 import { TrialBalanceService } from './books/trial-balance.service';
+import { ClosingsController } from './closings/closings.controller';
+import { ClosingsService } from './closings/closings.service';
 import { EntriesController } from './entries/entries.controller';
 import { EntriesService } from './entries/entries.service';
 import { EntryAttachmentsService } from './entries/entry-attachments.service';
@@ -35,11 +37,12 @@ import { StoreCreditService } from './receivables/store-credit.service';
  * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, ReceivablesController],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, ReceivablesController, ClosingsController],
   providers: [
     AccountsService,
     AccountsImportService,
     FiscalYearsService,
+    ClosingsService,
     MappingsService,
     CostCentersService,
     ExchangeRatesService,

@@ -100,4 +100,14 @@ export const accountingErrors = {
   customerEmailInvalid: () => new BadRequestException({ code: 'CUSTOMER_EMAIL_INVALID', message: 'The e-mail is not valid' }),
   storeCreditInsufficient: () => new BadRequestException({ code: 'STORE_CREDIT_INSUFFICIENT', message: 'The customer has less store credit than that' }),
   refundCashNeedsShift: () => new BadRequestException({ code: 'CASH_SHIFT_REQUIRED', message: 'Refunding in cash needs your open cash shift' }),
+  // monthly close (HU-CON-06)
+  periodInvalid: () => new BadRequestException({ code: 'PERIOD_INVALID', message: 'The period must be a month as YYYY-MM' }),
+  periodAlreadyClosed: (period: string) => new ConflictException({ code: 'ACCOUNTING_PERIOD_ALREADY_CLOSED', message: 'The accounting period is already closed', details: { period } }),
+  periodNotClosed: (period: string) => new ConflictException({ code: 'ACCOUNTING_PERIOD_NOT_CLOSED', message: 'The accounting period is not closed', details: { period } }),
+  periodModified: () => new ConflictException({ code: 'PERIOD_MODIFIED', message: 'The period changed since it was read' }),
+  closeBlocked: (blockers: string[]) => new ConflictException({ code: 'CLOSE_BLOCKED', message: 'The month cannot close while the checklist has blockers', details: { blockers } }),
+  nextPeriodClosed: (period: string) => new ConflictException({ code: 'NEXT_PERIOD_CLOSED', message: 'The next month is closed: reopen it first', details: { period } }),
+  fiscalYearClosed: () => new ConflictException({ code: 'FISCAL_YEAR_CLOSED', message: 'The fiscal year is closed: reopen it first' }),
+  closeReason: (code: 'REASON_REQUIRED' | 'REASON_TOO_SHORT' | 'REASON_TOO_LONG') =>
+    new BadRequestException({ code, message: 'The reason to reopen the month is required (10 to 500 characters)' }),
 };

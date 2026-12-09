@@ -4,6 +4,7 @@ import { REQUIRED_ANY_PERMISSIONS, REQUIRED_PERMISSIONS } from '../access/requir
 import { AccountsController } from './accounts/accounts.controller';
 import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
 import { BooksController } from './books/books.controller';
+import { ClosingsController } from './closings/closings.controller';
 import { EntriesController } from './entries/entries.controller';
 import { OpeningEntryController } from './opening/opening-entry.controller';
 import { PendingPostingsController } from './pending-postings/pending-postings.controller';
@@ -55,6 +56,14 @@ describe('Accounting permissions', () => {
 
   it.each(['getLedger', 'exportLedger', 'getTrialBalance', 'exportTrialBalance'])('BooksController.%s needs accounting.reports.view', (method) => {
     expect(all(BooksController, method)).toEqual(['accounting.reports.view']);
+  });
+
+  it.each(['close', 'reopen'])('ClosingsController.%s needs accounting.closings.manage', (method) => {
+    expect(all(ClosingsController, method)).toEqual(['accounting.closings.manage']);
+  });
+
+  it.each(['list', 'detail'])('ClosingsController.%s needs the entries view or the close permission', (method) => {
+    expect(any(ClosingsController, method)).toEqual(['accounting.entries.view', 'accounting.closings.manage']);
   });
 
   it('retrying or dismissing a pending posting needs accounting.entries.post', () => {
