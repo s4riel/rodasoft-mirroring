@@ -35,6 +35,14 @@ export const envSchema = z.object({
   CLOUDINARY_API_SECRET: z.string().default(''),
   /** Root folder in the Cloudinary account; every key is stored under it. */
   CLOUDINARY_FOLDER: z.string().default('rodasoft'),
+  /** Where the backups of HU-CFG-07 live: `local` (a folder, development) or `s3` (any S3-compatible bucket: R2, Backblaze, AWS). */
+  BACKUP_STORAGE: z.enum(['local', 's3']).default('local'),
+  BACKUP_LOCAL_DIR: z.string().default('./backups-local'),
+  BACKUP_S3_ENDPOINT: z.string().default(''),
+  BACKUP_S3_REGION: z.string().default('auto'),
+  BACKUP_S3_BUCKET: z.string().default(''),
+  BACKUP_S3_ACCESS_KEY_ID: z.string().default(''),
+  BACKUP_S3_SECRET_ACCESS_KEY: z.string().default(''),
   SMTP_URL: z.string().default('smtp://localhost:1025'),
   MAIL_FROM: z.string().default('Rodalaser ERP <no-reply@rodalaser.com.bo>'),
 });

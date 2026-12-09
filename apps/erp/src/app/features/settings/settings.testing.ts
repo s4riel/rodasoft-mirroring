@@ -15,6 +15,8 @@ export const SETTINGS_ADMIN = [
   'settings.taxes.manage',
   'settings.numbering.manage',
   'settings.integrations.manage',
+  'settings.backups.view',
+  'settings.backups.manage',
 ];
 export const SETTINGS_VIEWER = ['settings.company.view'];
 

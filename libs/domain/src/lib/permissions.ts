@@ -15,6 +15,8 @@ export const PERMISSIONS = {
   'settings.taxes.manage': 'Gestionar impuestos y tipo de cambio',
   'settings.numbering.manage': 'Gestionar numeración de documentos',
   'settings.integrations.manage': 'Gestionar integraciones',
+  'settings.backups.view': 'Ver respaldos',
+  'settings.backups.manage': 'Descargar y ejecutar respaldos',
   'audit.view': 'Ver registro de auditoría',
 
   // Inventory
@@ -135,7 +137,8 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
   admin: { name: 'Administrador', permissions: ALL_PERMISSIONS },
   management: {
     name: 'Gerencia',
-    permissions: ALL_PERMISSIONS.filter((p) => !p.startsWith('settings.roles')),
+    // the backup file holds the data of every company: only the administrator downloads or runs it
+    permissions: ALL_PERMISSIONS.filter((p) => !p.startsWith('settings.roles') && p !== 'settings.backups.manage'),
   },
   cashier: {
     name: 'Cajero',

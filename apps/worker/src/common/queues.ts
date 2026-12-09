@@ -4,6 +4,7 @@ export const QUEUE = {
   siat: 'siat',
   accounting: 'accounting',
   inventory: 'inventory',
+  backups: 'backups',
 } as const;
 
 export type QueueName = (typeof QUEUE)[keyof typeof QUEUE];
@@ -60,6 +61,8 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'purchase-order.email': QUEUE.mail,
   // HU-CFG-05: the "send a test e-mail" button of Settings › Integraciones; the worker writes the result into mail_settings
   'settings.mail-test': QUEUE.mail,
+  // HU-CFG-07: the "Respaldar ahora" button of Settings › Datos; the payload carries the id of the `backups` row the API created
+  'settings.backup-run': QUEUE.backups,
   // HU-COM: no consumer yet; accounting just logs them until the HU-CON epic generates the entries
   'goods-receipt.confirmed': QUEUE.accounting,
   'purchase-invoice.registered': QUEUE.accounting,
@@ -81,7 +84,7 @@ export const DEFAULT_JOB_OPTS = {
 };
 
 /** Event types whose job must not be retried: the person who clicked sees the first result and sends another test if they want. */
-const SINGLE_ATTEMPT = new Set(['settings.mail-test']);
+const SINGLE_ATTEMPT = new Set(['settings.mail-test', 'settings.backup-run']);
 
 /** BullMQ options of the job of an outbox event. */
 export const jobOptionsFor = (type: string) => ({ ...DEFAULT_JOB_OPTS, ...(SINGLE_ATTEMPT.has(type) ? { attempts: 1 } : {}) });

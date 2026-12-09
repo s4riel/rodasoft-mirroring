@@ -58,7 +58,8 @@ export type OutboxType =
   | 'customer-statement.email'
   | 'import-file.confirmed'
   | 'crm.activity.reminder'
-  | 'settings.mail-test';
+  | 'settings.mail-test'
+  | 'settings.backup-run';
 
 type Tx = Prisma.TransactionClient | PrismaService | TenantTransaction;
 

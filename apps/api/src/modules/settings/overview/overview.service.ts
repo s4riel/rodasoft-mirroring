@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ACCOUNT_MAPPING_ROLES, laPazToday, type OverviewItem, type OverviewResponse } from '@rodasoft/domain';
+import { ACCOUNT_MAPPING_ROLES, backupHealth, laPazToday, type OverviewItem, type OverviewResponse } from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
@@ -22,7 +22,7 @@ export class OverviewService {
   ) {}
 
   async get(): Promise<OverviewResponse> {
-    const items = await Promise.all([this.company(), this.branches(), this.users(), this.siat(), this.accounting(), this.exchangeRate(), this.numbering(), this.mail()]);
+    const items = await Promise.all([this.company(), this.branches(), this.users(), this.siat(), this.accounting(), this.exchangeRate(), this.numbering(), this.mail(), this.backups()]);
     return { items };
   }
 
@@ -98,6 +98,23 @@ export class OverviewService {
     if (row.lastTestStatus === 'FAILED') return { ...base, status: 'ATTENTION', detail: 'La última prueba de correo falló.' };
     if (row.lastTestStatus === 'OK') return { ...base, status: 'COMPLETE', detail: 'Configurado y probado.' };
     return { ...base, status: 'PENDING', detail: 'Configurado, pero falta enviar un correo de prueba.' };
+  }
+
+  /**
+   * Complete: a successful backup of less than 26 h. Attention: the last one failed or is stale. Pending: there is none yet.
+   * `backups` is a platform table (one dump covers every company), so it is read without the tenant filter.
+   */
+  private async backups(): Promise<OverviewItem> {
+    const [succeeded, finished] = await Promise.all([
+      this.prisma.backup.findFirst({ where: { status: 'SUCCEEDED' }, orderBy: { finishedAt: 'desc' }, select: { finishedAt: true } }),
+      this.prisma.backup.findFirst({ where: { status: { in: ['SUCCEEDED', 'FAILED'] } }, orderBy: { finishedAt: 'desc' }, select: { status: true } }),
+    ]);
+    const base = { key: 'backups', title: 'Respaldos', link: '/settings/data', linkLabel: 'Ver respaldos' };
+    const health = backupHealth(succeeded, finished, new Date());
+    if (health === 'NONE') return { ...base, status: 'PENDING', detail: 'Todavía no hay ningún respaldo.' };
+    if (finished?.status === 'FAILED') return { ...base, status: 'ATTENTION', detail: 'El último respaldo falló.' };
+    if (health === 'ATTENTION') return { ...base, status: 'ATTENTION', detail: `El último respaldo exitoso es del ${dayOf(succeeded?.finishedAt as Date)}.` };
+    return { ...base, status: 'COMPLETE', detail: `Último respaldo exitoso: ${dayOf(succeeded?.finishedAt as Date)}.` };
   }
 
   private async numbering(): Promise<OverviewItem> {

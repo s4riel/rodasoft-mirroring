@@ -44,6 +44,7 @@ export * from './lib/invoicing';
 export * from './lib/vat-period';
 export * from './lib/fiscal-settings';
 export * from './lib/mail-settings';
+export * from './lib/backups';
 export * from './lib/network-address';
 export * from './lib/purchasing';
 export * from './lib/purchasing-receipts';
