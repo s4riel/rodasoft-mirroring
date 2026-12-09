@@ -51,6 +51,7 @@ const LINKS: Record<MonthCloseLinkTarget, { label: string; route: string }> = {
   PENDING_POSTINGS: { label: 'Ver en espera', route: '/accounting/pending' },
   JOURNAL_DRAFTS: { label: 'Ver libro diario', route: '/accounting/entries' },
   VAT_PERIODS: { label: 'Ver períodos IVA', route: '/invoicing/books/periods' },
+  BANKS: { label: 'Ver bancos', route: '/accounting/banks' },
 };
 
 /**

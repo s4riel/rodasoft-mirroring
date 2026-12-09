@@ -31,6 +31,10 @@ const ROLES: Role[] = [
   ['sales.returns', '4.1.2.01', 'INCOME', 'DEBIT'],
   ['customer.store-credit', '2.1.4.01', 'LIABILITY', 'CREDIT'],
   ['sales.receipts.transfer', '1.1.1.05', 'ASSET', 'DEBIT'],
+  ['sales.receipts.qr', '1.1.1.06', 'ASSET', 'DEBIT'],
+  ['bank.charges', '5.4.1.01', 'EXPENSE', 'DEBIT'],
+  ['itf.expense', '5.4.1.02', 'EXPENSE', 'DEBIT'],
+  ['bank.interest', '4.3.2.01', 'INCOME', 'CREDIT'],
   ['cash.shortage', '5.2.3.01', 'EXPENSE', 'DEBIT'],
   ['cash.surplus', '4.2.1.01', 'INCOME', 'CREDIT'],
   ['cash.expense:FREIGHT', '5.2.4.01', 'EXPENSE', 'DEBIT'],
@@ -115,6 +119,12 @@ export function isBalancedEntry(entry: Awaited<ReturnType<typeof entriesOf>>[num
 export async function cleanup(): Promise<void> {
   const where = { companyId: { in: companies } };
   await prisma.pendingPosting.deleteMany({ where });
+  await prisma.bankMatch.deleteMany({ where });
+  await prisma.bankReconciliation.deleteMany({ where });
+  await prisma.bankMovement.updateMany({ where, data: { statementLineId: null, parentMovementId: null } });
+  await prisma.bankStatementLine.deleteMany({ where });
+  await prisma.bankStatement.deleteMany({ where });
+  await prisma.bankMovement.deleteMany({ where });
   await prisma.journalLine.deleteMany({ where });
   await prisma.journalEntry.updateMany({ where, data: { reversalOfId: null } });
   await prisma.journalEntry.deleteMany({ where });

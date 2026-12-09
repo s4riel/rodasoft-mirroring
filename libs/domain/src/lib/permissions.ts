@@ -100,6 +100,8 @@ export const PERMISSIONS = {
   'accounting.reports.view': 'Ver libros y reportes contables',
   'accounting.receivables.view': 'Ver cuentas por cobrar',
   'accounting.receivables.collect': 'Registrar cobros',
+  'accounting.banks.view': 'Ver bancos y movimientos bancarios',
+  'accounting.banks.manage': 'Gestionar cuentas bancarias, movimientos y extractos',
   'accounting.banks.reconcile': 'Conciliar bancos',
   'accounting.closings.manage': 'Cerrar períodos contables',
   'accounting.accounts.view': 'Ver plan de cuentas',

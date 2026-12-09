@@ -23,10 +23,14 @@ export const ACCOUNTING_TABS: readonly AccountingTab[] = [
   { key: 'opening', label: 'Apertura', path: 'opening', permissions: ['accounting.entries.view', 'accounting.entries.create'] },
   { key: 'closings', label: 'Cierres', path: 'closings', permissions: ['accounting.entries.view', 'accounting.closings.manage'] },
   { key: 'receivables', label: 'Cobranzas', path: 'receivables', permissions: ['accounting.receivables.view'] },
+  { key: 'banks', label: 'Bancos', path: 'banks', permissions: ['accounting.banks.view'] },
 ];
 
 /** The screens of receivables that are not tabs, guarded by the same tab: seeing them needs the view permission, collecting needs the collect one. */
 export const COLLECT_TAB: AccountingTab = { key: 'collect', label: 'Registrar cobro', path: 'receivables', permissions: ['accounting.receivables.collect'] };
 export const RECEIVABLES_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'receivables') as AccountingTab;
+
+/** The banks screens that are not the tab itself (movements, statements, one account) answer to the same tab. */
+export const BANKS_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'banks') as AccountingTab;
 
 export const canSeeAccountingTab = (tab: AccountingTab, can: (permission: string) => boolean): boolean => tab.permissions.some(can);

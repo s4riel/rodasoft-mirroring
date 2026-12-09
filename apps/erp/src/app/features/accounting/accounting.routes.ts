@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { accountingHomeRedirect, requiresAccountingTab } from './accounting-permission.guard';
-import { ACCOUNTING_TABS, COLLECT_TAB, RECEIVABLES_TAB } from './accounting-tabs';
+import { ACCOUNTING_TABS, BANKS_TAB, COLLECT_TAB, RECEIVABLES_TAB } from './accounting-tabs';
 
 /** Every tab of the accounting section and the screen it opens. */
 const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
@@ -14,11 +14,15 @@ const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
   opening: { loadComponent: () => import('./vouchers/opening.page').then((m) => m.OpeningPage) },
   closings: { loadComponent: () => import('./closings/closings.page').then((m) => m.ClosingsPage) },
   receivables: { loadComponent: () => import('./receivables/receivables.page').then((m) => m.ReceivablesPage) },
+  banks: { loadComponent: () => import('./banks/banks.page').then((m) => m.BanksPage) },
 };
 
 const ENTRIES_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'entries') as (typeof ACCOUNTING_TABS)[number];
 
 /** Writing a voucher needs the permission to create one, not only to view the book. */
+/** Importing a statement needs the permission to manage banks, not only to view them. */
+const BANKS_MANAGE_TAB = { ...BANKS_TAB, permissions: ['accounting.banks.manage'] } as typeof BANKS_TAB;
+
 const EDIT_TAB = { ...ENTRIES_TAB, permissions: ['accounting.entries.create'] } as typeof ENTRIES_TAB;
 
 /** The tab route is guarded with the tab's permissions, so a screen the user cannot use is not reachable by typing its URL either. */
@@ -94,6 +98,42 @@ export const ACCOUNTING_ROUTES: Route[] = [
         canActivate: [requiresAccountingTab(RECEIVABLES_TAB)],
         data: { title: 'Estado de cuenta' },
         loadComponent: () => import('./receivables/statement.page').then((m) => m.StatementPage),
+      },
+      // the banks screens that are not tabs (HU-CON-16, 17)
+      {
+        path: 'banks/:id',
+        title: 'Cuenta bancaria · ERP',
+        canActivate: [requiresAccountingTab(BANKS_TAB)],
+        data: { title: 'Cuenta bancaria' },
+        loadComponent: () => import('./banks/bank-account.page').then((m) => m.BankAccountPage),
+      },
+      {
+        path: 'banks/:id/reconciliation/:period',
+        title: 'Conciliación bancaria · ERP',
+        canActivate: [requiresAccountingTab(BANKS_TAB)],
+        data: { title: 'Conciliación bancaria' },
+        loadComponent: () => import('./banks/reconciliation.page').then((m) => m.ReconciliationPage),
+      },
+      {
+        path: 'bank-movements',
+        title: 'Movimientos bancarios · ERP',
+        canActivate: [requiresAccountingTab(BANKS_TAB)],
+        data: { title: 'Movimientos bancarios' },
+        loadComponent: () => import('./banks/bank-movements.page').then((m) => m.BankMovementsPage),
+      },
+      {
+        path: 'bank-statements',
+        title: 'Extractos bancarios · ERP',
+        canActivate: [requiresAccountingTab(BANKS_TAB)],
+        data: { title: 'Extractos bancarios' },
+        loadComponent: () => import('./banks/statements.page').then((m) => m.StatementsPage),
+      },
+      {
+        path: 'bank-statements/import',
+        title: 'Importar extracto · ERP',
+        canActivate: [requiresAccountingTab(BANKS_MANAGE_TAB)],
+        data: { title: 'Importar extracto' },
+        loadComponent: () => import('./banks/statement-import.page').then((m) => m.StatementImportPage),
       },
     ],
   },

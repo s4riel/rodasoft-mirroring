@@ -23,12 +23,21 @@ export interface EntryGridLine {
   credit: string | null;
   partyKey: string | null;
   costCenterId: string | null;
+  /** The bank account of a line on a bank ledger account (HU-CON-04); `null` on any other line. */
+  bankAccountId: string | null;
   gloss: string;
+}
+
+/** A bank account a line can be tagged with: it is offered on the lines of its own ledger account. */
+export interface EntryGridBankAccount {
+  value: string;
+  label: string;
+  ledgerAccountId: string | null;
 }
 
 let nextLineKey = 1;
 /** A blank line with a key that is unique for the page. */
-export const newEntryGridLine = (): EntryGridLine => ({ key: nextLineKey++, accountId: null, debit: null, credit: null, partyKey: null, costCenterId: null, gloss: '' });
+export const newEntryGridLine = (): EntryGridLine => ({ key: nextLineKey++, accountId: null, debit: null, credit: null, partyKey: null, costCenterId: null, bankAccountId: null, gloss: '' });
 
 /**
  * Not in Figma yet (add to the Design System): the lines of a voucher, edited like a spreadsheet. Each row has the account (`rs-account-picker`), the customer
@@ -53,6 +62,8 @@ export class EntryGridComponent {
   /** Customers and suppliers, with `value` = `"CUSTOMER:<id>"` / `"SUPPLIER:<id>"`. */
   readonly parties = input<readonly SelectOption<string>[]>([]);
   readonly costCenters = input<readonly SelectOption<string>[]>([]);
+  /** The bank accounts of the company; the column appears when there is at least one. */
+  readonly bankAccounts = input<readonly EntryGridBankAccount[]>([]);
   readonly readonly = input(false, { transform: booleanAttribute });
   /** Keys of the lines the last save refused; they are drawn in error. */
   readonly invalidLines = input<readonly number[]>([]);
@@ -73,6 +84,16 @@ export class EntryGridComponent {
   }
   protected requiresCostCenter(line: EntryGridLine): boolean {
     return !!line.accountId && !!this.accountById().get(line.accountId)?.requiresCostCenter;
+  }
+  /** The bank accounts that hang from the ledger account of the line. */
+  protected bankOptions(line: EntryGridLine): SelectOption<string>[] {
+    if (!line.accountId) return [];
+    return this.bankAccounts().filter((bank) => bank.ledgerAccountId === line.accountId).map((bank) => ({ value: bank.value, label: bank.label }));
+  }
+  /** Changing the account clears a bank account that no longer belongs to it; a single candidate is picked for the user. */
+  protected setAccount(key: number, accountId: string | null): void {
+    const bankIds = this.bankAccounts().filter((bank) => bank.ledgerAccountId === accountId);
+    this.patch(key, { accountId, bankAccountId: bankIds.length === 1 ? bankIds[0].value : null });
   }
   protected isInvalid(line: EntryGridLine): boolean {
     return this.invalidLines().includes(line.key);

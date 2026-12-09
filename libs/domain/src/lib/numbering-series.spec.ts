@@ -25,7 +25,7 @@ describe('numbering series catalog', () => {
   it('marks the series that belong to a branch and the ones of the whole company', () => {
     const perBranch = NUMBERING_SERIES.filter((s) => s.perBranch).map((s) => s.key);
     expect(perBranch).toEqual(['SALE', 'ORDER', 'DISPATCH', 'RETURN', 'CASH_SHIFT', 'PURCHASE_ORDER', 'GOODS_RECEIPT', 'IMPORT_FILE']);
-    expect(NUMBERING_SERIES.filter((s) => !s.perBranch).map((s) => s.key)).toEqual(['QUOTE', 'SUPPLIER', 'SUPPLIER_PAYMENT', 'OPPORTUNITY', 'SEGMENT', 'COLLECTION', 'STORE_CREDIT_REFUND']);
+    expect(NUMBERING_SERIES.filter((s) => !s.perBranch).map((s) => s.key)).toEqual(['QUOTE', 'SUPPLIER', 'SUPPLIER_PAYMENT', 'OPPORTUNITY', 'SEGMENT', 'COLLECTION', 'STORE_CREDIT_REFUND', 'BANK_MOVEMENT']);
   });
 
   it('accepts short capital prefixes only', () => {

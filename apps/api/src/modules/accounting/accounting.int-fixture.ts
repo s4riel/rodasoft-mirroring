@@ -28,6 +28,10 @@ import { provisionAccounting } from './provisioning/provision-accounting';
 import { CostCentersService } from './setup/cost-centers.service';
 import { ExchangeRatesService } from './setup/exchange-rates.service';
 import { MappingsService } from './setup/mappings.service';
+import { BankAccountsService } from './banks/bank-accounts.service';
+import { BankMovementsService } from './banks/bank-movements.service';
+import { BankReconciliationsService } from './banks/bank-reconciliations.service';
+import { BankStatementsService } from './banks/bank-statements.service';
 import { CollectionsService } from './receivables/collections.service';
 import { ReceivablesService } from './receivables/receivables.service';
 import { StatementService } from './receivables/statement.service';
@@ -58,8 +62,13 @@ export function createAccountingFixture(prefix: string) {
     const ledger = new LedgerService(prisma, cls, sources);
     const trialBalance = new TrialBalanceService(prisma, cls);
     const outbox = new OutboxService(prisma, cls);
+    const bankMovementsService = new BankMovementsService(prisma, cls, settings, audit, outbox);
     return {
       closings: new ClosingsService(prisma, cls, audit, guard, outbox, settings, membership),
+      bankAccounts: new BankAccountsService(prisma, cls, audit),
+      bankMovements: bankMovementsService,
+      bankStatements: new BankStatementsService(prisma, cls, audit),
+      bankReconciliations: new BankReconciliationsService(prisma, cls, audit, settings, bankMovementsService),
       collections: new CollectionsService(prisma, cls, settings, audit, outbox),
       receivables: new ReceivablesService(prisma, cls, audit),
       statement: new StatementService(prisma, cls, audit, outbox, settings),
@@ -122,6 +131,12 @@ export function createAccountingFixture(prefix: string) {
   async function clean() {
     const companies = [state.companyId, state.otherCompanyId];
     const where = { companyId: { in: companies } };
+    await state.base.bankMatch.deleteMany({ where });
+    await state.base.bankReconciliation.deleteMany({ where });
+    await state.base.bankMovement.updateMany({ where, data: { statementLineId: null, parentMovementId: null } });
+    await state.base.bankStatementLine.deleteMany({ where });
+    await state.base.bankStatement.deleteMany({ where });
+    await state.base.bankMovement.deleteMany({ where });
     await state.base.collectionAllocation.deleteMany({ where });
     await state.base.collectionTender.deleteMany({ where });
     await state.base.collection.deleteMany({ where });

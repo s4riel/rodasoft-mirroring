@@ -149,6 +149,11 @@ model Company {
   collectionTenders          CollectionTender[]
   collectionAllocations      CollectionAllocation[]
   storeCreditRefunds         StoreCreditRefund[]
+  bankMovements              BankMovement[]
+  bankStatements             BankStatement[]
+  bankStatementLines         BankStatementLine[]
+  bankReconciliations        BankReconciliation[]
+  bankMatches                BankMatch[]
   importFiles                ImportFile[]
   importFileItems            ImportFileItem[]
   importCosts                ImportCost[]
@@ -450,29 +455,29 @@ model SiatSettings {
 /// How a company sends its e-mails (HU-CFG-05): its own SMTP or the Resend HTTP API. Without a row (or with `enabled = false`)
 /// the worker uses the system variables SMTP_URL and MAIL_FROM. Secrets are encrypted with SecretsService and never returned.
 model MailSettings {
-  companyId             String         @id @map("company_id") @db.Uuid
-  enabled               Boolean        @default(true)
+  companyId             String       @id @map("company_id") @db.Uuid
+  enabled               Boolean      @default(true)
   provider              MailProvider
-  fromName              String         @map("from_name")
-  fromEmail             String         @map("from_email")
-  replyTo               String?        @map("reply_to")
-  smtpHost              String?        @map("smtp_host")
-  smtpPort              Int?           @map("smtp_port")
-  smtpSecure            Boolean        @default(false) @map("smtp_secure")
-  smtpUser              String?        @map("smtp_user")
-  smtpPasswordEncrypted String?        @map("smtp_password_encrypted")
-  apiKeyEncrypted       String?        @map("api_key_encrypted")
+  fromName              String       @map("from_name")
+  fromEmail             String       @map("from_email")
+  replyTo               String?      @map("reply_to")
+  smtpHost              String?      @map("smtp_host")
+  smtpPort              Int?         @map("smtp_port")
+  smtpSecure            Boolean      @default(false) @map("smtp_secure")
+  smtpUser              String?      @map("smtp_user")
+  smtpPasswordEncrypted String?      @map("smtp_password_encrypted")
+  apiKeyEncrypted       String?      @map("api_key_encrypted")
   /// The last "send a test e-mail": `lastTestAt` set with a null status means it is still pending.
-  lastTestAt            DateTime?      @map("last_test_at") @db.Timestamptz(3)
-  lastTestStatus        MailResult?    @map("last_test_status")
-  lastTestError         String?        @map("last_test_error")
-  lastTestTo            String?        @map("last_test_to")
+  lastTestAt            DateTime?    @map("last_test_at") @db.Timestamptz(3)
+  lastTestStatus        MailResult?  @map("last_test_status")
+  lastTestError         String?      @map("last_test_error")
+  lastTestTo            String?      @map("last_test_to")
   /// The last real e-mail sent with this configuration.
-  lastDeliveryAt        DateTime?      @map("last_delivery_at") @db.Timestamptz(3)
-  lastDeliveryStatus    MailResult?    @map("last_delivery_status")
-  lastDeliveryError     String?        @map("last_delivery_error")
-  updatedById           String?        @map("updated_by_id") @db.Uuid
-  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastDeliveryAt        DateTime?    @map("last_delivery_at") @db.Timestamptz(3)
+  lastDeliveryStatus    MailResult?  @map("last_delivery_status")
+  lastDeliveryError     String?      @map("last_delivery_error")
+  updatedById           String?      @map("updated_by_id") @db.Uuid
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id])
 
@@ -1250,11 +1255,12 @@ model CashRegister {
   createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company     Company         @relation(fields: [companyId], references: [id])
-  branch      Branch          @relation(fields: [branchId], references: [id])
-  pointOfSale SiatPointOfSale @relation(fields: [pointOfSaleId], references: [id])
-  warehouse   Warehouse       @relation(fields: [warehouseId], references: [id])
-  shifts      CashShift[]
+  company       Company         @relation(fields: [companyId], references: [id])
+  branch        Branch          @relation(fields: [branchId], references: [id])
+  pointOfSale   SiatPointOfSale @relation(fields: [pointOfSaleId], references: [id])
+  warehouse     Warehouse       @relation(fields: [warehouseId], references: [id])
+  shifts        CashShift[]
+  bankMovements BankMovement[]
 
   @@index([companyId, branchId])
   @@map("cash_registers")
@@ -1293,6 +1299,7 @@ model CashShift {
   sales              Sale[]
   collections        Collection[]
   storeCreditRefunds StoreCreditRefund[]
+  bankMovements      BankMovement[]
 
   @@unique([companyId, number])
   @@index([companyId, registerId, status])
@@ -2429,20 +2436,33 @@ enum SupplierPaymentMethod {
 
 /// A bank account the company pays suppliers from (HU-COM-06). Managed in Settings later; seeded for the demo.
 model PaymentAccount {
-  id            String       @id @default(uuid(7)) @db.Uuid
-  companyId     String       @map("company_id") @db.Uuid
-  name          String
-  bankName      String       @map("bank_name")
-  accountNumber String       @map("account_number")
-  currency      Currency
-  status        RecordStatus @default(ACTIVE)
-  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                      String       @id @default(uuid(7)) @db.Uuid
+  companyId               String       @map("company_id") @db.Uuid
+  name                    String
+  bankName                String       @map("bank_name")
+  accountNumber           String       @map("account_number")
+  currency                Currency
+  status                  RecordStatus @default(ACTIVE)
+  /// First day the bank reconciliation covers and the balance the books had then; set by the first reconciliation (HU-CON-04)
+  reconcileFrom           DateTime?    @map("reconcile_from") @db.Date
+  reconcileOpeningBalance Decimal?     @map("reconcile_opening_balance") @db.Decimal(14, 2)
+  /// Column mapping of the bank statement file (`StatementTemplate` of libs/domain)
+  statementTemplate       Json?        @map("statement_template")
+  /// POS methods settled into this account: `QR`, `CARD`, `TRANSFER`; each method belongs to at most one account
+  posMethods              String[]     @default([]) @map("pos_methods")
+  createdAt               DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company            Company             @relation(fields: [companyId], references: [id])
+  company            Company              @relation(fields: [companyId], references: [id])
   payments           SupplierPayment[]
   collectionTenders  CollectionTender[]
   storeCreditRefunds StoreCreditRefund[]
+  journalLines       JournalLine[]
+  movements          BankMovement[]       @relation("BankMovementAccount")
+  counterMovements   BankMovement[]       @relation("BankMovementCounter")
+  statements         BankStatement[]
+  statementLines     BankStatementLine[]
+  reconciliations    BankReconciliation[]
 
   @@index([companyId, status])
   @@map("payment_accounts")
@@ -3082,6 +3102,8 @@ model JournalLine {
   partyType     JournalPartyType? @map("party_type")
   partyId       String?           @map("party_id") @db.Uuid
   costCenterId  String?           @map("cost_center_id") @db.Uuid
+  /// The bank account (`PaymentAccount`) whose money the line moves; what the bank reconciliation reads (HU-CON-04)
+  bankAccountId String?           @map("bank_account_id") @db.Uuid
   gloss         String?
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -3091,10 +3113,13 @@ model JournalLine {
   account               Account                @relation(fields: [accountId], references: [id], onDelete: Restrict)
   costCenter            CostCenter?            @relation(fields: [costCenterId], references: [id])
   collectionAllocations CollectionAllocation[]
+  bankAccount           PaymentAccount?        @relation(fields: [bankAccountId], references: [id])
+  bankMatches           BankMatch[]
 
   @@unique([entryId, lineNo])
   @@index([companyId, accountId])
   @@index([companyId, partyType, partyId])
+  @@index([companyId, bankAccountId])
   @@map("journal_lines")
 }
 
@@ -3327,4 +3352,177 @@ enum BackupStatus {
 enum BackupTrigger {
   SCHEDULED
   MANUAL
+}
+
+// ── Banks (HU-CON-16, 17, 04) ──
+
+enum BankMovementType {
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER
+  CHARGE
+  ITF
+  INTEREST
+}
+
+enum BankMovementStatus {
+  REGISTERED
+  CANCELLED
+}
+
+enum BankReconciliationStatus {
+  OPEN
+  CLOSED
+}
+
+enum BankMatchKind {
+  SUGGESTED
+  MANUAL
+}
+
+/// A movement of a bank account that is not a customer or supplier document (HU-CON-16): `MB-0001`. The worker books it from `bank-movement.registered`.
+/// The migration adds CHECK (amount > 0) and CHECK (a TRANSFER has a counter account, the others do not).
+model BankMovement {
+  id                   String             @id @default(uuid(7)) @db.Uuid
+  companyId            String             @map("company_id") @db.Uuid
+  number               String
+  type                 BankMovementType
+  bankAccountId        String             @map("bank_account_id") @db.Uuid
+  counterBankAccountId String?            @map("counter_bank_account_id") @db.Uuid
+  /// the register whose cash a deposit or withdrawal used (through its open shift)
+  registerId           String?            @map("register_id") @db.Uuid
+  shiftId              String?            @map("shift_id") @db.Uuid
+  /// The statement line this movement was created from ("Crear comprobante"); at most one live movement per line
+  statementLineId      String?            @map("statement_line_id") @db.Uuid
+  /// The movement whose ITF this is: cancelling the parent cancels it
+  parentMovementId     String?            @map("parent_movement_id") @db.Uuid
+  /// La Paz calendar day
+  date                 DateTime           @db.Date
+  /// in the currency of the bank account
+  amount               Decimal            @db.Decimal(14, 2)
+  /// what a transfer receives, in the currency of the counter account
+  counterAmount        Decimal?           @map("counter_amount") @db.Decimal(14, 2)
+  currency             Currency
+  exchangeRate         Decimal?           @map("exchange_rate") @db.Decimal(14, 4)
+  reference            String?
+  gloss                String
+  status               BankMovementStatus @default(REGISTERED)
+  cancelReason         String?            @map("cancel_reason")
+  cancelledAt          DateTime?          @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById        String?            @map("cancelled_by_id") @db.Uuid
+  createdById          String             @map("created_by_id") @db.Uuid
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company            Company            @relation(fields: [companyId], references: [id])
+  bankAccount        PaymentAccount     @relation("BankMovementAccount", fields: [bankAccountId], references: [id])
+  counterBankAccount PaymentAccount?    @relation("BankMovementCounter", fields: [counterBankAccountId], references: [id])
+  register           CashRegister?      @relation(fields: [registerId], references: [id])
+  shift              CashShift?         @relation(fields: [shiftId], references: [id])
+  statementLine      BankStatementLine? @relation("BankStatementLineVouchers", fields: [statementLineId], references: [id], onDelete: Restrict)
+  parent             BankMovement?      @relation("BankMovementItf", fields: [parentMovementId], references: [id], onDelete: Restrict)
+  itfMovements       BankMovement[]     @relation("BankMovementItf")
+
+  @@unique([companyId, number])
+  @@index([statementLineId])
+  @@index([parentMovementId])
+  @@index([companyId, bankAccountId, date(sort: Desc)])
+  @@index([companyId, status])
+  @@map("bank_movements")
+}
+
+/// One imported bank statement file (HU-CON-17); `period` is the month of its last line.
+model BankStatement {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  bankAccountId  String   @map("bank_account_id") @db.Uuid
+  period         String
+  fileName       String   @map("file_name")
+  openingBalance Decimal  @map("opening_balance") @db.Decimal(14, 2)
+  closingBalance Decimal  @map("closing_balance") @db.Decimal(14, 2)
+  lineCount      Int      @map("line_count")
+  importedById   String   @map("imported_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company     Company             @relation(fields: [companyId], references: [id])
+  bankAccount PaymentAccount      @relation(fields: [bankAccountId], references: [id])
+  lines       BankStatementLine[]
+
+  @@index([companyId, bankAccountId, period])
+  @@map("bank_statements")
+}
+
+/// A line of a bank statement; `amount` is signed (money in the account is positive). Unique per account and fingerprint: a line imported twice is skipped.
+model BankStatementLine {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  statementId   String   @map("statement_id") @db.Uuid
+  bankAccountId String   @map("bank_account_id") @db.Uuid
+  date          DateTime @db.Date
+  description   String
+  reference     String?
+  amount        Decimal  @db.Decimal(14, 2)
+  balance       Decimal? @db.Decimal(14, 2)
+  fingerprint   String
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company     Company        @relation(fields: [companyId], references: [id])
+  statement   BankStatement  @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  bankAccount PaymentAccount @relation(fields: [bankAccountId], references: [id])
+  matches     BankMatch[]
+  vouchers    BankMovement[] @relation("BankStatementLineVouchers")
+
+  @@unique([companyId, bankAccountId, fingerprint])
+  @@index([companyId, bankAccountId, date])
+  @@index([statementId])
+  @@map("bank_statement_lines")
+}
+
+/// The reconciliation of one bank account and month (HU-CON-04).
+model BankReconciliation {
+  id               String                   @id @default(uuid(7)) @db.Uuid
+  companyId        String                   @map("company_id") @db.Uuid
+  bankAccountId    String                   @map("bank_account_id") @db.Uuid
+  period           String
+  status           BankReconciliationStatus @default(OPEN)
+  /// balances kept when it closes, in the currency of the account
+  statementBalance Decimal?                 @map("statement_balance") @db.Decimal(14, 2)
+  bookBalance      Decimal?                 @map("book_balance") @db.Decimal(14, 2)
+  closedAt         DateTime?                @map("closed_at") @db.Timestamptz(3)
+  closedById       String?                  @map("closed_by_id") @db.Uuid
+  reopenedAt       DateTime?                @map("reopened_at") @db.Timestamptz(3)
+  reopenedById     String?                  @map("reopened_by_id") @db.Uuid
+  reopenReason     String?                  @map("reopen_reason")
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company     Company        @relation(fields: [companyId], references: [id])
+  bankAccount PaymentAccount @relation(fields: [bankAccountId], references: [id])
+  matches     BankMatch[]
+
+  @@unique([companyId, bankAccountId, period])
+  @@index([companyId, period, status])
+  @@map("bank_reconciliations")
+}
+
+/// One side of a match: a statement line or a book line (exactly one, by CHECK). The rows of a group share `groupId`: one statement line against one or more book lines.
+/// Each line is matched once (unique).
+model BankMatch {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  companyId        String        @map("company_id") @db.Uuid
+  reconciliationId String        @map("reconciliation_id") @db.Uuid
+  groupId          String        @map("group_id") @db.Uuid
+  statementLineId  String?       @unique @map("statement_line_id") @db.Uuid
+  journalLineId    String?       @unique @map("journal_line_id") @db.Uuid
+  kind             BankMatchKind
+  createdById      String        @map("created_by_id") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company        Company            @relation(fields: [companyId], references: [id])
+  reconciliation BankReconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+  statementLine  BankStatementLine? @relation(fields: [statementLineId], references: [id], onDelete: Cascade)
+  journalLine    JournalLine?       @relation(fields: [journalLineId], references: [id], onDelete: Cascade)
+
+  @@index([reconciliationId, groupId])
+  @@map("bank_matches")
 }

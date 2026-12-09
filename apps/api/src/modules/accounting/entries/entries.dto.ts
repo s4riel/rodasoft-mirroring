@@ -66,6 +66,11 @@ export class EntryLineDto implements EntryLineInput {
   costCenterId?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsUUID()
+  bankAccountId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @Transform(blankToNull)
   @IsString()

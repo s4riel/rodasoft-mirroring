@@ -1,0 +1,67 @@
+<rs-page-header
+  [title]="ledger()?.account?.name ?? 'Cuenta bancaria'"
+  [description]="ledger() ? ledger()!.account.bankName + ' · ' + ledger()!.account.accountNumber + ' · ' + ledger()!.account.currency : ''"
+  type="list"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'accounting.banks.manage'" rsButton variant="primary" type="button" data-testid="bank-account-new-movement" [disabled]="state() !== 'ready'" (click)="movementOpen.set(true)">Nuevo movimiento</button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver esta cuenta" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los movimientos de la cuenta">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la cuenta" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (ledger(); as book) {
+      <section class="kpis">
+        <rs-kpi-card label="Saldo según libros" [value]="moneyIn(book.closingBalance, book.account.currency)" />
+        <rs-kpi-card label="Saldo inicial del período" [value]="moneyIn(book.openingBalance, book.account.currency)" />
+      </section>
+      @if (book.untaggedCount > 0) {
+        <rs-note type="warning" data-testid="bank-untagged">
+          {{ book.untaggedCount }} {{ book.untaggedCount === 1 ? 'línea de la cuenta contable no tiene' : 'líneas de la cuenta contable no tienen' }} cuenta bancaria y queda fuera de la conciliación.
+        </rs-note>
+      }
+      <section class="filter-row" aria-label="Filtros del libro de la cuenta">
+        <rs-field label="Desde" forId="bank-book-from">
+          <input rsInput id="bank-book-from" data-testid="bank-book-from" type="date" [max]="to() || null" [value]="from()" (change)="from.set($any($event.target).value); load()" />
+        </rs-field>
+        <rs-field label="Hasta" forId="bank-book-to">
+          <input rsInput id="bank-book-to" data-testid="bank-book-to" type="date" [min]="from() || null" [value]="to()" (change)="to.set($any($event.target).value); load()" />
+        </rs-field>
+      </section>
+      @if (book.rows.length === 0) {
+        <section class="state" data-testid="bank-book-empty">
+          <rs-empty-state-illustrated illustration="empty-catalog" heading="Esta cuenta no tiene movimientos" description="Registra un depósito o importa un extracto para empezar." [showAction]="false" />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Movimientos de la cuenta" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="entry" let-row>
+            <a class="row-link mono" [routerLink]="['/accounting/entries', row.cells.entryId]" [attr.data-testid]="'bank-line-' + row.cells.entry">{{ row.cells.entry }}</a>
+          </ng-template>
+        </rs-doc-table>
+      }
+    }
+  }
+}
+
+<rs-bank-movement-dialog [(open)]="movementOpen" [initialAccountId]="ledger()?.account?.id ?? null" (saved)="load()" />

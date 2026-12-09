@@ -72,6 +72,9 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'collection.cancelled': QUEUE.accounting,
   'store-credit.refunded': QUEUE.accounting,
   'store-credit.refund-cancelled': QUEUE.accounting,
+  // HU-CON-16: bank movements become entries
+  'bank-movement.registered': QUEUE.accounting,
+  'bank-movement.cancelled': QUEUE.accounting,
   'customer-statement.email': QUEUE.mail,
   'import-file.confirmed': QUEUE.accounting,
 };

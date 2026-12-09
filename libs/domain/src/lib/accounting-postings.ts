@@ -51,6 +51,7 @@ class Lines {
 
 const party = (type: PartyType, id: string | null): Partial<EntryLineDraft> => (id ? { partyType: type, partyId: id } : {});
 const costCenter = (id: string | null): Partial<EntryLineDraft> => (id ? { costCenterId: id } : {});
+const bankTag = (id: string | null | undefined): Partial<EntryLineDraft> => (id ? { bankAccountId: id } : {});
 
 /** Roles that hold the cash of a register: its own account, then the default cash account. */
 export const cashRolesOf = (registerId: string | null): string[] => (registerId ? [cashRegisterRole(registerId), 'cash.default'] : ['cash.default']);
@@ -75,6 +76,8 @@ export interface SaleFacts {
   registerId: string | null;
   costCenterId: string | null;
   payments: readonly { method: 'CASH' | 'QR' | 'CARD' | 'TRANSFER' | 'CREDIT'; amount: string }[];
+  /** The bank account that receives each POS method (`payment_accounts.pos_methods`); a method without one stays untagged. */
+  posBankAccounts?: Readonly<Partial<Record<'QR' | 'CARD' | 'TRANSFER', string>>>;
   /** Σ quantity × unit cost of the sale's stock movements. */
   costOfSales: string;
 }
@@ -96,7 +99,7 @@ export function saleEntry(facts: SaleFacts, resolve: RoleResolver): BuildResult 
       const amount = money(payment.amount);
       if (payment.method === 'CASH') out.add('debit', cashRolesOf(facts.registerId), amount);
       else if (payment.method === 'CREDIT') out.add('debit', 'ar.customers', amount, customer);
-      else out.add('debit', RECEIPT_ROLE[payment.method], amount);
+      else out.add('debit', RECEIPT_ROLE[payment.method], amount, bankTag(facts.posBankAccounts?.[payment.method]));
     }
   }
   out.add('credit', 'sales.revenue', total.sub(vat), costCenter(facts.costCenterId));
@@ -140,6 +143,8 @@ export interface SaleReturnFacts {
   vatAdjusted?: string;
   itRate: string;
   refundMethod: 'CASH' | 'STORE_CREDIT' | 'TRANSFER';
+  /** The bank account that receives the POS transfers: the refund by transfer is tagged with it. */
+  posBankAccounts?: Readonly<Partial<Record<'QR' | 'CARD' | 'TRANSFER', string>>>;
   paidOut: string;
   creditReduction: string;
   /** The part of `creditReduction` the customer had already paid by collections: it goes to Saldo a favor instead of lowering Cuentas por cobrar (HU-CON-03). */
@@ -165,7 +170,7 @@ export function saleReturnEntry(facts: SaleReturnFacts, resolve: RoleResolver): 
   out.add('debit', 'sales.returns', total.sub(vat), costCenter(facts.costCenterId));
   out.add('debit', 'vat.debit', vat);
   if (facts.refundMethod === 'CASH') out.add('credit', cashRolesOf(facts.registerId), paidOut);
-  else if (facts.refundMethod === 'TRANSFER') out.add('credit', 'sales.receipts.transfer', paidOut);
+  else if (facts.refundMethod === 'TRANSFER') out.add('credit', 'sales.receipts.transfer', paidOut, bankTag(facts.posBankAccounts?.TRANSFER));
   else out.add('credit', 'customer.store-credit', paidOut, customer);
   out.add('credit', 'ar.customers', onCredit.sub(converted), customer);
   out.add('credit', 'customer.store-credit', converted, customer);
@@ -282,6 +287,8 @@ export interface SupplierPaymentFacts {
   paymentRate: string;
   /** Roles of the paying account, in order: `bank:<id>`, then `bank.bob` / `bank.usd`. */
   bankRoles: readonly string[];
+  /** The paying bank account, tagged on its line. */
+  bankAccountId?: string | null;
   /** Amounts in the payment currency, with the rate their invoice was booked at. */
   allocations: readonly { amount: string; invoiceRate: string }[];
 }
@@ -297,7 +304,7 @@ export function supplierPaymentEntry(facts: SupplierPaymentFacts, resolve: RoleR
   }
   const bankBob = facts.currency === 'USD' ? paid.mul(Decimal.of(facts.paymentRate, 4), 2) : paid;
   out.add('debit', 'ap.suppliers', payable, party('SUPPLIER', facts.supplierId));
-  out.add('credit', facts.bankRoles, bankBob, facts.currency === 'USD' ? { currency: 'USD', foreignAmount: paid.toString(), exchangeRate: facts.paymentRate } : { currency: 'BOB' });
+  out.add('credit', facts.bankRoles, bankBob, { ...(facts.currency === 'USD' ? { currency: 'USD' as const, foreignAmount: paid.toString(), exchangeRate: facts.paymentRate } : { currency: 'BOB' as const }), ...bankTag(facts.bankAccountId) });
   const difference = payable.sub(bankBob);
   if (difference.isNegative()) out.add('debit', 'fx.loss', difference.neg());
   else out.add('credit', 'fx.gain', difference);
@@ -330,6 +337,8 @@ export interface CollectionFacts {
     amount: string;
     /** Roles of the receiving account, in order: `bank:<id>`, then `bank.bob`. Only bank methods have them. */
     bankRoles: readonly string[];
+    /** The receiving bank account, tagged on its line. */
+    bankAccountId?: string | null;
   }[];
   /** What the collection pays of what the customer owes: Σ of its allocations. */
   applied: string;
@@ -345,7 +354,7 @@ export function collectionEntry(facts: CollectionFacts, resolve: RoleResolver): 
     const amount = money(tender.amount);
     if (tender.method === 'CASH') out.add('debit', cashRolesOf(facts.registerId), amount);
     else if (tender.method === 'STORE_CREDIT') out.add('debit', 'customer.store-credit', amount, customer);
-    else out.add('debit', tender.bankRoles, amount);
+    else out.add('debit', tender.bankRoles, amount, bankTag(tender.bankAccountId));
   }
   out.add('credit', 'ar.customers', tendered, customer);
   return out.result(`Cobro ${facts.number}`);
@@ -358,6 +367,7 @@ export interface StoreCreditRefundFacts {
   method: 'CASH' | 'TRANSFER' | 'QR';
   registerId: string | null;
   bankRoles: readonly string[];
+  bankAccountId?: string | null;
 }
 
 /** The customer's store credit is given back as money: the liability goes down against cash or the bank. */
@@ -365,7 +375,7 @@ export function storeCreditRefundEntry(facts: StoreCreditRefundFacts, resolve: R
   const out = new Lines(resolve);
   const amount = money(facts.amount);
   out.add('debit', 'customer.store-credit', amount, party('CUSTOMER', facts.customerId));
-  out.add('credit', facts.method === 'CASH' ? cashRolesOf(facts.registerId) : facts.bankRoles, amount);
+  out.add('credit', facts.method === 'CASH' ? cashRolesOf(facts.registerId) : facts.bankRoles, amount, facts.method === 'CASH' ? {} : bankTag(facts.bankAccountId));
   return out.result(`Devolución de saldo a favor ${facts.number}`);
 }
 

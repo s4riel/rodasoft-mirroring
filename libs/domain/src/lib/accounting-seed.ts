@@ -215,6 +215,7 @@ export const DEFAULT_ACCOUNT_MAPPINGS: Readonly<Record<string, string>> = {
   'bank.usd': '1.1.1.04',
   'bank.charges': '5.4.1.01',
   'itf.expense': '5.4.1.02',
+  'bank.interest': '4.3.2.01',
   'cash.shortage': '5.4.1.05',
   'cash.surplus': '4.3.1.01',
   'ar.customers': '1.1.2.01',
