@@ -277,7 +277,7 @@ describe('Company, branches, numbering and parameters (integration, real Postgre
   describe('overview', () => {
     it('lists what is pending in the company, with the screen that owns each item', async () => {
       const { items } = await as().overview.get();
-      expect(items.map((i) => i.key)).toEqual(['company', 'branches', 'users', 'siat', 'accounting', 'exchange-rate', 'numbering', 'mail']);
+      expect(items.map((i) => i.key)).toEqual(['company', 'branches', 'users', 'siat', 'accounting', 'exchange-rate', 'numbering', 'mail', 'backups']);
       expect(items.find((i) => i.key === 'company')).toMatchObject({ status: 'PENDING', link: '/settings/company' });
       expect(items.find((i) => i.key === 'branches')).toMatchObject({ status: 'ATTENTION', link: '/inventory/warehouses' });
       expect(items.find((i) => i.key === 'users')).toMatchObject({ status: 'COMPLETE' });

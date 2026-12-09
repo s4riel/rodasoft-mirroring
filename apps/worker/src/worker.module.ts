@@ -7,6 +7,8 @@ import { AccountingPostingService } from './accounting/accounting-posting.servic
 import { PrismaService } from './common/prisma.service';
 import { QUEUE } from './common/queues';
 import { validateWorkerEnv, WorkerEnv } from './config/env';
+import { BackupProcessor } from './backups/backup.processor';
+import { BackupRunner } from './backups/backup-runner';
 import { MailTransportResolver } from './mail/mail-transport.resolver';
 import { OutboxRelayService } from './outbox/outbox-relay.service';
 import { AccountingProcessor } from './processors/accounting.processor';
@@ -30,8 +32,8 @@ import { SiatHealthService } from './siat/siat-health.service';
         prefix: 'rodasoft',
       }),
     }),
-    BullModule.registerQueue({ name: QUEUE.mail }, { name: QUEUE.siat }, { name: QUEUE.accounting }, { name: QUEUE.inventory }),
+    BullModule.registerQueue({ name: QUEUE.mail }, { name: QUEUE.siat }, { name: QUEUE.accounting }, { name: QUEUE.inventory }, { name: QUEUE.backups }),
   ],
-  providers: [PrismaService, MailTransportResolver, AccountingPostingService, OutboxRelayService, QuoteExpiryService, CrmActivityReminderService, InvoiceIssueService, CreditNoteIssueService, SiatHealthService, MailProcessor, SiatProcessor, AccountingProcessor, InventoryProcessor],
+  providers: [PrismaService, MailTransportResolver, AccountingPostingService, OutboxRelayService, QuoteExpiryService, CrmActivityReminderService, InvoiceIssueService, CreditNoteIssueService, SiatHealthService, MailProcessor, SiatProcessor, AccountingProcessor, InventoryProcessor, BackupRunner, BackupProcessor],
 })
 export class WorkerModule {}

@@ -301,3 +301,35 @@ export interface IntegrationsSummary {
   whatsapp: { status: 'PENDING_PROVIDER' };
   paymentGateway: { status: 'PENDING_PROVIDER' };
 }
+
+// ── Backups (HU-CFG-07) ──
+
+export type BackupStatus = 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED';
+export type BackupTrigger = 'SCHEDULED' | 'MANUAL';
+/** `NONE`: no successful backup yet. `ATTENTION`: the last one is older than 26 h, or the last finished one failed. */
+export type BackupHealth = 'OK' | 'ATTENTION' | 'NONE';
+
+/** A backup as the screen sees it. The storage key never leaves the API. */
+export interface BackupView {
+  id: string;
+  status: BackupStatus;
+  trigger: BackupTrigger;
+  startedAt: string;
+  finishedAt: string | null;
+  sizeBytes: number | null;
+  error: string | null;
+  requestedBy: string | null;
+}
+
+export interface BackupsSummary {
+  lastSucceeded: BackupView | null;
+  health: BackupHealth;
+  running: boolean;
+  items: BackupView[];
+}
+
+/** `GET settings/backups/:id/download`. With the local driver `url` is an API path that streams the file. */
+export interface BackupDownload {
+  url: string;
+  expiresAt: string;
+}

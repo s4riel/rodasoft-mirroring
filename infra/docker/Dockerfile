@@ -44,7 +44,14 @@ CMD ["node", "main.js"]
 
 # ── Worker ──
 FROM node:${NODE_VERSION}-bookworm-slim AS worker
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+# pg_dump 17 (HU-CFG-07, respaldos): from the PGDG repository, because Debian bookworm ships 15. A 17 client can dump a 16 or 17 server;
+# raise the number if the database server moves to a newer major version.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates curl \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update && apt-get install -y --no-install-recommends postgresql-client-17 \
+    && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production TZ=America/La_Paz
 WORKDIR /app
 COPY --from=prod-deps /repo/node_modules ./node_modules

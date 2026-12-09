@@ -19,6 +19,8 @@ import { FiscalSettingsService } from '../invoicing/fiscal-settings.service';
 import { MembershipService } from '../access/membership.service';
 import { BranchesService } from './branches/branches.service';
 import { CompanyService } from './company/company.service';
+import { BackupStorage } from './backups/backup-storage';
+import { BackupsService } from './backups/backups.service';
 import { IntegrationsService } from './integrations/integrations.service';
 import { NumberingService } from './numbering/numbering.service';
 import { OverviewService } from './overview/overview.service';
@@ -46,6 +48,7 @@ export function createSettingsFixture(prefix: string) {
   const base = new TestPrisma();
   const prisma = base as unknown as PrismaService;
   const storageDir = mkdtempSync(join(tmpdir(), 'rodasoft-logo-'));
+  const backupsDir = mkdtempSync(join(tmpdir(), 'rodasoft-backups-'));
   const state = {
     run,
     base,
@@ -62,6 +65,7 @@ export function createSettingsFixture(prefix: string) {
   const userIds: string[] = [];
   const config = { get: (key: string) => (key === 'ERP_PUBLIC_URL' ? 'http://{company}.erp.test' : undefined) } as never;
   const secrets = new SecretsService({ get: (key: string) => (key === 'SECRETS_KEY' ? SECRETS_KEY : undefined) } as never);
+  const backupStorage = new BackupStorage({ get: (key: string) => (key === 'BACKUP_STORAGE' ? 'local' : key === 'BACKUP_LOCAL_DIR' ? backupsDir : undefined) } as never);
   const storage = new StorageService({ get: (key: string) => (key === 'STORAGE_LOCAL_DIR' ? storageDir : 'local') } as never);
 
   /** The Settings services as one caller sees them. */
@@ -82,6 +86,7 @@ export function createSettingsFixture(prefix: string) {
       parameters: new ParametersService(prisma, cls, audit),
       overview: new OverviewService(prisma, cls, values),
       integrations: new IntegrationsService(prisma, cls, audit, outbox, secrets, new FiscalSettingsService(prisma, cls, audit, secrets, values)),
+      backups: new BackupsService(prisma, cls, audit, outbox, backupStorage),
       values,
     };
   }
@@ -168,8 +173,9 @@ export function createSettingsFixture(prefix: string) {
     await base.company.deleteMany({ where: { id: { in: companies } } });
     await base.user.deleteMany({ where: { id: { in: userIds } } });
     rmSync(storageDir, { recursive: true, force: true });
+    rmSync(backupsDir, { recursive: true, force: true });
     await base.$disconnect();
   }
 
-  return { state, setup, teardown, clean, settings, useCompany, newUser, newMember, newRole, prisma, secrets };
+  return { state, backupsDir, setup, teardown, clean, settings, useCompany, newUser, newMember, newRole, prisma, secrets };
 }

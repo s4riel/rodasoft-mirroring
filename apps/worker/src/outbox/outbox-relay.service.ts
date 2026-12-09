@@ -33,8 +33,9 @@ export class OutboxRelayService {
     @InjectQueue(QUEUE.siat) siat: Queue,
     @InjectQueue(QUEUE.accounting) accounting: Queue,
     @InjectQueue(QUEUE.inventory) inventory: Queue,
+    @InjectQueue(QUEUE.backups) backups: Queue,
   ) {
-    this.queues = { mail, siat, accounting, inventory };
+    this.queues = { mail, siat, accounting, inventory, backups };
   }
 
   @Interval('outbox', 2000)

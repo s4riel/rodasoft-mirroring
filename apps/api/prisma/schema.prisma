@@ -3296,3 +3296,35 @@ model StoreCreditRefund {
   @@index([companyId, customerId, date(sort: Desc)])
   @@map("store_credit_refunds")
 }
+
+/// A full-database `pg_dump` (HU-CFG-07). A PLATFORM table, not a tenant one: Rodalaser and Rodamentin share the database, so one
+/// backup covers both companies. It is not in TENANT_MODELS and is read with `prisma` directly, never `prisma.tenant`.
+model Backup {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  status               BackupStatus  @default(RUNNING)
+  trigger              BackupTrigger
+  startedAt            DateTime      @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt           DateTime?     @map("finished_at") @db.Timestamptz(3)
+  sizeBytes            BigInt?       @map("size_bytes")
+  /// Object key inside the bucket (or the local folder). Never leaves the API.
+  storageKey           String?       @map("storage_key")
+  sha256               String?
+  error                String?
+  requestedById        String?       @map("requested_by_id") @db.Uuid
+  requestedByCompanyId String?       @map("requested_by_company_id") @db.Uuid
+
+  @@index([status, startedAt])
+  @@map("backups")
+}
+
+enum BackupStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+enum BackupTrigger {
+  SCHEDULED
+  MANUAL
+}

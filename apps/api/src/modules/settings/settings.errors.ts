@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 
-/** Errors of the Settings module (HU-CFG-01…05). The ERP translates each `code` into Spanish (`core/api-error.ts`). */
+/** Errors of the Settings module (HU-CFG-01…05, 07). The ERP translates each `code` into Spanish (`core/api-error.ts`). */
 export const settingsErrors = {
   // company
   nitLocked: () => new ConflictException({ code: 'NIT_LOCKED', message: 'The NIT cannot change once SIAT is in production' }),
@@ -47,6 +47,10 @@ export const settingsErrors = {
   mailHostNotAllowed: () => new BadRequestException({ code: 'MAIL_HOST_NOT_ALLOWED', message: 'The mail server resolves to a private or local address', details: { field: 'smtpHost' } }),
   mailNotConfigured: () => new ConflictException({ code: 'MAIL_NOT_CONFIGURED', message: 'Save and enable the e-mail configuration before sending a test' }),
   mailTestPending: () => new ConflictException({ code: 'MAIL_TEST_PENDING', message: 'A test e-mail is still being sent' }),
+  // backups
+  backupRunning: () => new ConflictException({ code: 'BACKUP_RUNNING', message: 'A backup is already running' }),
+  backupNotAvailable: () => new NotFoundException({ code: 'BACKUP_NOT_AVAILABLE', message: 'This backup is not available for download' }),
+  backupStorageNotConfigured: () => new ConflictException({ code: 'BACKUP_STORAGE_NOT_CONFIGURED', message: 'The backup storage is not configured' }),
   postingModeNotSupported: (key: string) => new BadRequestException({ code: 'POSTING_MODE_NOT_SUPPORTED', message: 'This posting mode is not available yet', details: { key } }),
 };
 
