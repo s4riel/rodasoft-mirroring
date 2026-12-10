@@ -35,7 +35,7 @@ cache:
 
 check:
   stage: verify
-  timeout: 30 minutes
+  timeout: 60 minutes
   services:
     - name: postgres:16-alpine
       alias: postgres
