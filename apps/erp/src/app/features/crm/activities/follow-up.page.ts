@@ -12,7 +12,6 @@ import {
   SelectComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
@@ -49,7 +48,6 @@ const STATE_OPTIONS: SelectOption<StateFilter>[] = [
     SelectComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './follow-up.page.html',

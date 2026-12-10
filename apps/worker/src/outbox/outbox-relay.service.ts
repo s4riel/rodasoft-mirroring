@@ -6,6 +6,7 @@ import { Queue } from 'bullmq';
 import { jobOptionsFor, OUTBOX_ROUTES, QUEUE, QueueName } from '../common/queues';
 import { PrismaService } from '../common/prisma.service';
 import type { WorkerEnv } from '../config/env';
+import { outboxJobId } from './outbox-job-id';
 
 interface OutboxRow {
   id: bigint;
@@ -18,7 +19,7 @@ interface OutboxRow {
 /**
  * Publishes outbox events to BullMQ.
  * `FOR UPDATE SKIP LOCKED` lets several workers run without publishing the same event twice,
- * and `jobId = outbox-<id>` makes BullMQ ignore duplicates if the worker crashes midway.
+ * and `jobId = outbox-<database>-<id>` makes BullMQ ignore duplicates if the worker crashes midway (see outbox-job-id.ts).
  */
 @Injectable()
 export class OutboxRelayService {
@@ -71,7 +72,7 @@ export class OutboxRelayService {
           await this.queues[queueName].add(
             row.type,
             { outboxId: row.id.toString(), companyId: row.company_id, payload: row.payload },
-            { ...jobOptionsFor(row.type), jobId: `outbox-${row.id}` },
+            { ...jobOptionsFor(row.type), jobId: outboxJobId(this.config.get('DATABASE_URL'), row.id) },
           );
           await tx.outboxEvent.update({ where: { id: row.id }, data: { processedAt: new Date(), error: null } });
         } catch (err) {

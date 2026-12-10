@@ -15,7 +15,6 @@ import {
   PageHeaderComponent,
   SkeletonComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -55,7 +54,6 @@ const signed = (value: number): string => (value > 0 ? `+${value}` : value < 0 ?
     RouterLink,
     SkeletonComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './receipt-form.page.html',

@@ -17,7 +17,6 @@ import {
   SelectComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { RowMenuItem } from '@rodasoft/ui';
@@ -70,7 +69,6 @@ const FILTER_KEYS = ['origin', 'currency', 'condition'] as const;
     SelectComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './suppliers.page.html',

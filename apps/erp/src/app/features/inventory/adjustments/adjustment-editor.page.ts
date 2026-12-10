@@ -25,7 +25,6 @@ import {
   SelectOption,
   SkeletonComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
   TooltipDirective,
 } from '@rodasoft/ui';
@@ -78,7 +77,6 @@ const ACTIONS_COLUMN: DocTableColumn = { key: 'actions', label: '', type: 'custo
     SelectComponent,
     SkeletonComponent,
     TextareaDirective,
-    ToastOutletComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

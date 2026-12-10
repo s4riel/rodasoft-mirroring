@@ -12,7 +12,6 @@ import {
   StatusPillComponent,
   TabComponent,
   TabsComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { ProductFilterOptions } from '@rodasoft/domain';
@@ -52,7 +51,6 @@ const TAB_PATHS: Record<SheetTab, string> = { data: '', equivalents: 'equivalent
     StatusPillComponent,
     TabComponent,
     TabsComponent,
-    ToastOutletComponent,
   ],
   providers: [ProductSheetStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

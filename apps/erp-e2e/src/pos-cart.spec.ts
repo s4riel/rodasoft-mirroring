@@ -82,7 +82,8 @@ test('the cashier searches, adds with Enter, changes the quantity, keeps the car
   await expect(line.getByRole('spinbutton')).toHaveValue('2');
   await expect(total).not.toHaveText(price);
   const doubled = (await total.textContent())?.trim() ?? '';
-  await expect(sale.getByRole('button', { name: /Cobrar/ })).toBeDisabled();
+  // with lines in the cart the sale can be charged (the payment itself is pos-cash-sale.spec.ts)
+  await expect(sale.getByRole('button', { name: /Cobrar/ })).toBeEnabled();
 
   // the cart survives a reload
   await page.reload();

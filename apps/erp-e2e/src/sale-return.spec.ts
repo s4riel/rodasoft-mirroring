@@ -85,7 +85,7 @@ async function sellOne(page: Page, openRegister: boolean): Promise<string> {
 
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   expect(number).not.toBe('');
   await done.getByTestId('sale-view').click();
   await expect(page.getByRole('heading', { name: `Venta ${number}`, exact: true })).toBeVisible();
@@ -113,8 +113,8 @@ test('registers a return to stock in cash: the note is pending, the refund is ca
   expect(await onHand()).toBe(before - 1);
 
   await registerReturn(page, 'A stock');
-  await expect(page.getByRole('heading', { name: /^Devolución DEV-\d{6}$/ })).toBeVisible();
-  const number = (await page.getByRole('heading', { name: /^Devolución DEV-\d{6}$/ }).textContent())?.match(/DEV-\d{6}/)?.[0] ?? '';
+  await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
+  const number = (await page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ }).textContent())?.match(/DEV-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   await expect(page.getByTestId('return-subtitle')).toContainText(sale);
   await expect(page.getByText('Nota de crédito y débito · Pendiente')).toBeVisible();
   await expect(page.locator('rs-kpi-card', { hasText: 'Reembolso' })).toContainText('Efectivo de caja');
@@ -139,7 +139,7 @@ test('a piece sent to scrap does not come back to stock', async ({ page }) => {
   expect(await onHand()).toBe(before - 1);
 
   await registerReturn(page, 'A merma');
-  await expect(page.getByRole('heading', { name: /^Devolución DEV-\d{6}$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
   await expect(page.getByTestId('return-item').first()).toContainText('A merma');
   expect(await onHand()).toBe(before - 1);
 });
@@ -155,7 +155,7 @@ test('above the approval limit the return waits for Management, who approves it 
   await sellOne(page, true);
 
   await registerReturn(page, 'A stock');
-  await expect(page.getByRole('heading', { name: /^Devolución DEV-\d{6}$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
   await expect(page.locator('rs-status-pill', { hasText: 'Por aprobar' }).first()).toBeVisible();
   await expect(page.getByText('Nota de crédito y débito · Se emite al aprobar')).toBeVisible();
   expect(await onHand()).toBe(before - 1);

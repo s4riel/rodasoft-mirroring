@@ -25,7 +25,6 @@ import {
   SkeletonComponent,
   SwitchComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -69,7 +68,6 @@ interface MainSwap {
     SkeletonComponent,
     SwitchComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './warehouse-form.page.html',

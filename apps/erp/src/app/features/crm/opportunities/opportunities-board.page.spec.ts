@@ -7,6 +7,7 @@ import type { OpportunityBoard, OpportunityCard, OpportunityMachineStage } from 
 import { KanbanColumnComponent, RowActionComponent, SelectComponent } from '@rodasoft/ui';
 import { answerOptions, crmProviders, http as httpOf, SELLER, text } from '../crm.testing';
 import { OpportunitiesBoardPage } from './opportunities-board.page';
+import { toastText } from '../../../core/toasts.testing';
 
 @Component({ template: '' })
 class StubPage {}
@@ -136,7 +137,7 @@ describe('OpportunitiesBoardPage', () => {
     httpOf().expectOne('/api/v1/crm/opportunities/o1/stage').flush({ code: 'OPPORTUNITY_MODIFIED', message: 'x' }, { status: 409, statusText: 'Conflict' });
     httpOf().expectOne((r) => r.url === '/api/v1/crm/opportunities/board').flush(board([card({ stage: 'NEGOTIATION' })]));
     h.detectChanges();
-    expect(text(document.body)).toContain('Otro usuario movió esta oportunidad');
+    expect(toastText()).toContain('Otro usuario movió esta oportunidad');
     expect(text(column(h, 'NEGOTIATION').nativeElement)).toContain('OP-0001');
   });
 
@@ -146,7 +147,7 @@ describe('OpportunitiesBoardPage', () => {
     expect(menu.map((item) => item.label)).toEqual(['Ver oportunidad', 'Mover a Prospecto', 'Mover a Cotizado', 'Mover a Negociación']);
     move(h, 'o5', 'WON', 'LOST');
     httpOf().expectNone('/api/v1/crm/opportunities/o5/stage');
-    expect(text(document.body)).toContain('solo se puede reabrir');
+    expect(toastText()).toContain('solo se puede reabrir');
   });
 
   it('puts the card back in its column when the lost dialog is cancelled', async () => {

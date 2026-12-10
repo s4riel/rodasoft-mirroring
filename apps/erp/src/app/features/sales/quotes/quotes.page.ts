@@ -16,7 +16,6 @@ import {
   RS_PERMISSIONS,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import type { RowMenuItem } from '@rodasoft/ui';
 import { DocumentListBase } from './document-list.base';
@@ -62,7 +61,6 @@ const CONVERT_ITEM: RowMenuItem = { key: 'convert', label: 'Convertir en pedido'
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quotes.page.html',

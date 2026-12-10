@@ -95,6 +95,9 @@ rs-field-media {
 }
 .menu.floating {
   position: fixed;
+  /* placeMenu() sets top (opening down) or bottom (opening up) inline; the inherited `top: 100%` would win over bottom
+     and push a menu that opens up below the viewport */
+  top: auto;
   right: auto;
 }
 .option {

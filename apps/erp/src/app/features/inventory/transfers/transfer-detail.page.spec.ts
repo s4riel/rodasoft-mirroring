@@ -8,6 +8,7 @@ import type { TransferDetail } from '@rodasoft/domain';
 import { RS_PERMISSIONS } from '@rodasoft/ui';
 import { ContextStore } from '../../../core/context.store';
 import { TransferDetailPage } from './transfer-detail.page';
+import { toastText } from '../../../core/toasts.testing';
 
 const URL = '/api/v1/inventory/transfers/t1';
 
@@ -208,7 +209,7 @@ describe('TransferDetailPage', () => {
       req.flush(detail({ status: 'CANCELLED' }));
       await settle(h);
       expect(el(h).textContent).toContain('Cancelada');
-      expect(el(h).textContent).toContain('Las piezas volvieron a Central');
+      expect(toastText()).toContain('Las piezas volvieron a Central');
       expect(button(h, 'Cancelar transferencia')).toBeUndefined();
     });
 
@@ -310,7 +311,7 @@ describe('TransferDetailPage', () => {
       await settle(h);
       expect(TestBed.inject(Router).url).toBe('/inventory/transfers/t1');
       expect(input(h, '6204-2RS')).toBeNull();
-      expect(el(h).textContent).toContain('Recepción registrada');
+      expect(toastText()).toContain('Recepción registrada');
       expect(el(h).textContent).toContain('Recibida parcialmente');
       expect(button(h, 'Recibir Productos')).toBeTruthy();
     });

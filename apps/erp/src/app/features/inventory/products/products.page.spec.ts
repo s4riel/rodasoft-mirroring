@@ -8,6 +8,7 @@ import type { ProductFilterOptions, ProductListItem, ProductListResponse } from 
 import { ALL_BRANCHES, RS_PERMISSIONS } from '@rodasoft/ui';
 import { ContextStore } from '../../../core/context.store';
 import { ProductsPage } from './products.page';
+import { toastText } from '../../../core/toasts.testing';
 
 const LIST_URL = '/api/v1/inventory/products';
 const OPTIONS_URL = '/api/v1/inventory/filter-options';
@@ -279,7 +280,7 @@ describe('ProductsPage', () => {
     it('shows the coming-soon toast for Ajustar stock', async () => {
       const h = await openMenu([...VIEW, 'inventory.products.edit', 'inventory.adjustments.create']);
       await choose(h, 'Ajustar stock');
-      expect(text(h)).toContain('Esta acción estará disponible próximamente.');
+      expect(toastText()).toContain('Esta acción estará disponible próximamente.');
       expect(el(h).querySelector('rs-duplicate-product-dialog [role=dialog]')).toBeNull();
     });
 
@@ -332,7 +333,7 @@ describe('ProductsPage', () => {
       await h.fixture.whenStable();
       flushList(response([], { catalogEmpty: true }));
       h.detectChanges();
-      expect(text(h)).toContain('Producto eliminado: 6205-2RS');
+      expect(toastText()).toContain('Producto eliminado: 6205-2RS');
     });
 
     describe('deactivate and delete (HU-INV-09)', () => {
@@ -374,7 +375,7 @@ describe('ProductsPage', () => {
         await h.fixture.whenStable();
         flushList(response([item({ status: 'INACTIVE' })]));
         h.detectChanges();
-        expect(text(h)).toContain('Producto desactivado');
+        expect(toastText()).toContain('Producto desactivado');
       });
 
       it('keeps the dialog open with the error when the status changed meanwhile', async () => {
@@ -401,7 +402,7 @@ describe('ProductsPage', () => {
         await h.fixture.whenStable();
         flushList(response([item()]));
         h.detectChanges();
-        expect(text(h)).toContain('Producto reactivado');
+        expect(toastText()).toContain('Producto reactivado');
       });
 
       it('does not deactivate a draft', async () => {
@@ -409,7 +410,7 @@ describe('ProductsPage', () => {
         await choose(h, 'Desactivar / Reactivar');
         http.expectNone(statusUrl('deactivate'));
         http.expectNone(statusUrl('reactivate'));
-        expect(text(h)).toContain('Un borrador no se desactiva');
+        expect(toastText()).toContain('Un borrador no se desactiva');
       });
 
       it('offers Desactivar instead of Eliminar when the product has movements', async () => {
@@ -464,7 +465,7 @@ describe('ProductsPage', () => {
         .flush({ code: 'PRODUCT_HAS_STOCK', message: 'has stock' }, { status: 409, statusText: 'Conflict' });
       await h.fixture.whenStable();
       h.detectChanges();
-      expect(text(h)).toContain('No se puede eliminar: tiene stock registrado. Desactívalo en su lugar.');
+      expect(toastText()).toContain('No se puede eliminar: tiene stock registrado. Desactívalo en su lugar.');
     });
   });
 });

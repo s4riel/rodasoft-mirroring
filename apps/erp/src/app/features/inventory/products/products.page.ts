@@ -30,7 +30,6 @@ import {
   SelectComponent,
   SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
@@ -89,7 +88,6 @@ const STATUS_LABELS: Record<ProductStatusFilter, string> = { ACTIVE: 'Activo', I
     ProductTableComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './products.page.html',

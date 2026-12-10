@@ -11,7 +11,6 @@ import {
   NoteComponent,
   PageHeaderComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
@@ -38,7 +37,6 @@ type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';
     NoteComponent,
     PageHeaderComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fiscal-credentials.page.html',

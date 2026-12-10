@@ -19,7 +19,6 @@ import {
   RS_PERMISSIONS,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
@@ -76,7 +75,6 @@ const COLUMNS: DocTableColumn[] = [
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sales-history.page.html',

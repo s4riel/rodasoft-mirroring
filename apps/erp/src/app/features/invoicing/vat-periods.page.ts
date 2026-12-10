@@ -14,7 +14,6 @@ import {
   PaginationComponent,
   RowActionComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
@@ -54,7 +53,6 @@ const COLUMNS: DocTableColumn[] = [
     PaginationComponent,
     RowActionComponent,
     SkeletonComponent,
-    ToastOutletComponent,
     VatPeriodCloseDialog,
     VatPeriodReopenDialog,
   ],

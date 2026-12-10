@@ -70,11 +70,11 @@ test('a paid sale is asked to be cancelled, waits for Management and the request
 
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   expect(number).not.toBe('');
   await done.getByTestId('sale-view').click();
   await expect(page.getByRole('heading', { name: `Venta ${number}` })).toBeVisible();
-  await expect(page.locator('rs-status-pill').first()).toContainText('Pagada');
+  await expect(page.locator('main rs-status-pill').first()).toContainText('Pagada');
 
   // the dialog cannot be sent until a reason and a comment are given
   await page.getByTestId('sale-cancel-request').click();
@@ -92,7 +92,7 @@ test('a paid sale is asked to be cancelled, waits for Management and the request
   // the sale waits for Management: pill, banner and history say so, and it cannot be asked again
   await expect(page.getByTestId('sale-cancel-pending')).toContainText('Anulación pendiente de aprobación');
   await expect(page.getByTestId('sale-cancel-pending')).toContainText('motivo: error en datos del cliente');
-  await expect(page.locator('rs-status-pill').first()).toContainText('Anulación pendiente');
+  await expect(page.locator('main rs-status-pill').first()).toContainText('Anulación pendiente');
   await expect(page.getByText('Anulación solicitada · esperando a Gerencia')).toBeVisible();
   await expect(page.getByTestId('sale-cancel-request')).toHaveCount(0);
 
@@ -108,7 +108,7 @@ test('a paid sale is asked to be cancelled, waits for Management and the request
   await page.getByTestId('sale-cancel-withdraw').click();
   await page.getByTestId('sale-cancel-withdraw-confirm').click();
   await expect(page.getByTestId('sale-cancel-pending')).toHaveCount(0);
-  await expect(page.locator('rs-status-pill').first()).toContainText('Pagada');
-  await expect(page.getByText('Solicitud de anulación retirada')).toBeVisible();
+  await expect(page.locator('main rs-status-pill').first()).toContainText('Pagada');
+  await expect(page.getByRole('main').getByText('Solicitud de anulación retirada')).toBeVisible();
   await expect(page.getByTestId('sale-cancel-request')).toBeVisible();
 });

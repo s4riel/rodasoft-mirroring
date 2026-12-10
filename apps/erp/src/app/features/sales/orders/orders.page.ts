@@ -11,7 +11,6 @@ import {
   PaginationComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { DocumentListBase } from '../quotes/document-list.base';
 import {
@@ -47,7 +46,6 @@ const COLUMNS: DocTableColumn[] = [
     RouterLink,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orders.page.html',

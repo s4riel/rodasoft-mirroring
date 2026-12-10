@@ -21,7 +21,6 @@ import {
   SelectComponent,
   type SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { problemOf } from '../../../core/api-error';
@@ -75,7 +74,6 @@ const parseDay = (raw: string | null): string | null => (raw !== null && DAY.tes
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cash-shift-history.page.html',
