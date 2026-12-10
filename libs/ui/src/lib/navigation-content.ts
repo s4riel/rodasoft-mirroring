@@ -10,6 +10,7 @@ export * from './accordion/accordion.component';
 export * from './price-range/price-range.component';
 export * from './sidebar/sidebar.component';
 export * from './context-bar/context-bar.component';
+export * from './header/header.component';
 export * from './page-header/page-header.component';
 export * from './sub-nav/sub-nav.component';
 export * from './status-timeline/status-timeline.component';

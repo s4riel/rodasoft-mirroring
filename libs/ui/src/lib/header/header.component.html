@@ -1,0 +1,62 @@
+<span class="accent" aria-hidden="true"></span>
+
+<div class="branch" [class.disabled]="branchDisabled()">
+  <rs-icon name="store" [size]="24" />
+  @if (selectable()) {
+    <label class="sr-only" [attr.for]="branchSelectId">{{ branchLabel() }}</label>
+    <select [id]="branchSelectId" [disabled]="branchDisabled()" (change)="branchId.set($any($event.target).value)">
+      @if (allowAll()) {
+        <option [value]="all" [selected]="branchId() === all">{{ allLabel() }}</option>
+      }
+      @for (b of branches(); track b.id) {
+        <option [value]="b.id" [selected]="b.id === branchId()">{{ b.name }}</option>
+      }
+    </select>
+    <span class="name" aria-hidden="true">{{ branchName() }}</span>
+    <rs-icon class="chevron" name="chevron-down" [size]="20" />
+  } @else {
+    <span class="name" [attr.title]="branchLabel() || null">{{ branchName() }}</span>
+  }
+</div>
+
+<label class="search">
+  <rs-icon name="search" [size]="24" />
+  <input
+    #searchInput
+    type="search"
+    [attr.aria-label]="searchLabel() || searchPlaceholder()"
+    [placeholder]="searchPlaceholder()"
+    [value]="query()"
+    (input)="query.set($any($event.target).value)"
+    (click)="searchClick.emit()"
+    (keydown)="onSearchKeydown($event)" />
+  @if (searchShortcut()) {
+    <kbd aria-hidden="true">{{ searchShortcut() }}</kbd>
+  }
+</label>
+
+<div class="actions">
+  <button type="button" class="icon-btn" [attr.aria-label]="helpLabel()" [attr.title]="helpLabel() || null" (click)="helpClick.emit()">
+    <rs-icon name="help" [size]="20" />
+  </button>
+  <button
+    type="button"
+    class="icon-btn"
+    [attr.aria-label]="notificationsLabel()"
+    [attr.title]="notificationsLabel() || null"
+    (click)="notificationsClick.emit()">
+    <rs-icon name="bell" [size]="20" />
+    @if (notificationCount() > 0) {
+      <span class="badge" aria-hidden="true">{{ badge() }}</span>
+    }
+  </button>
+</div>
+
+<button type="button" class="user" [attr.aria-label]="userMenuLabel() || userName()" (click)="userClick.emit()">
+  <rs-avatar class="avatar" size="md" [initials]="initials()" />
+  <span class="who">
+    <strong>{{ userName() }}</strong>
+    <small>{{ userRole() }}</small>
+  </span>
+  <rs-icon name="chevron-down" [size]="20" />
+</button>

@@ -6,6 +6,7 @@ import {
   BreadcrumbComponent,
   BreadcrumbItem,
   ContextBarComponent,
+  HeaderComponent,
   NavGroup,
   PageHeaderComponent,
   PaginationComponent,
@@ -32,6 +33,7 @@ import {
     StatusTimelineComponent,
     BreadcrumbComponent,
     ContextBarComponent,
+    HeaderComponent,
     PageHeaderComponent,
     PaginationComponent,
     PriceRangeComponent,
@@ -177,6 +179,31 @@ import {
           branchId="b1"
           disabled
         />
+      </div>
+
+      <h3>Header · Branch = Multiple | Single</h3>
+      <div class="stack">
+        <rs-header
+          [branches]="branches"
+          [(branchId)]="branchId"
+          allowAll
+          branchLabel="Sucursal"
+          allLabel="Todas las sucursales"
+          searchPlaceholder="Buscar productos, clientes, documentos…"
+          helpLabel="Ayuda"
+          notificationsLabel="Alertas"
+          [notificationCount]="3"
+          userName="Alberto Andia"
+          userRole="Gerencia" />
+        <rs-header
+          [branches]="[branches[0]]"
+          branchId="b1"
+          branchLabel="Sucursal"
+          searchPlaceholder="Buscar productos, clientes, documentos…"
+          helpLabel="Ayuda"
+          notificationsLabel="Alertas"
+          userName="Alberto Andia"
+          userRole="Gerencia" />
       </div>
 
       <h3>PageHeader · List | Detail | Form | ListImport</h3>
