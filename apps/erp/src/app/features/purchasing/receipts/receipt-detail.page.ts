@@ -13,7 +13,6 @@ import {
   PageHeaderComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { formatInstantDay, formatMoney, ORDER_STATUS_PILLS, purchasingMessage, RECEIPT_STATUS_PILLS } from '../purchasing-format';
@@ -50,7 +49,6 @@ const signed = (value: number): string => (value > 0 ? `+${value}` : value < 0 ?
     RouterLink,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './receipt-detail.page.html',

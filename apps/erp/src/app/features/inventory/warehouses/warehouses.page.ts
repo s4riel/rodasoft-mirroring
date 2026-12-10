@@ -17,7 +17,6 @@ import {
   SelectComponent,
   SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
   TooltipDirective,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
@@ -57,7 +56,6 @@ const COLUMNS: DocTableColumn[] = [
     PaginationComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

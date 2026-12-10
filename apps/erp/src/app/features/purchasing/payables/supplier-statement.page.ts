@@ -13,7 +13,6 @@ import {
   KpiCardComponent,
   PageHeaderComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -57,7 +56,6 @@ const PAYMENT_COLUMNS: DocTableColumn[] = [
     PageHeaderComponent,
     RouterLink,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './supplier-statement.page.html',

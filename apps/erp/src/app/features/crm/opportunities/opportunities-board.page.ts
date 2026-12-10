@@ -17,7 +17,6 @@ import {
   SelectComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { KanbanMove, RowMenuItem, SelectOption } from '@rodasoft/ui';
@@ -54,7 +53,6 @@ const STAGE_OPTIONS: SelectOption<OpportunityMachineStage>[] = (Object.keys(STAG
     SelectComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './opportunities-board.page.html',

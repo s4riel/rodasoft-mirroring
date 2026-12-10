@@ -13,7 +13,6 @@ import {
   StatusPillComponent,
   StatusTimelineComponent,
   type StatusTimelineStep,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { firstValueFrom } from 'rxjs';
@@ -40,7 +39,6 @@ type LoadState = 'loading' | 'ready' | 'error' | 'forbidden' | 'not-found';
     SkeletonComponent,
     StatusPillComponent,
     StatusTimelineComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './credit-note-detail.page.html',

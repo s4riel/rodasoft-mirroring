@@ -115,7 +115,7 @@ test('the terminal declines the card, the cashier retries and the approved attem
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
   await expect(done.getByTestId('sale-total')).toHaveText(cartTotal);
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
 
   // stock went down by the unit sold, the payment is the approved card with its code and the register got no cash
   expect(await stockOf()).toBe(stockBefore - 1);

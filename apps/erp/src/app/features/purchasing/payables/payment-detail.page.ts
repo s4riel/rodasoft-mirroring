@@ -14,7 +14,6 @@ import {
   PageHeaderComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -46,7 +45,6 @@ const COLUMNS: DocTableColumn[] = [
     RouterLink,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment-detail.page.html',

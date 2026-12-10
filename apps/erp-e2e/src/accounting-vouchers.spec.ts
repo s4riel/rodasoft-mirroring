@@ -147,7 +147,7 @@ test('post the opening entry, record and reverse an Egreso, and see a cash sale 
   await page.keyboard.press('Enter');
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  const saleNumber = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const saleNumber = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   expect(saleNumber).not.toBe('');
 
   // the worker writes the entry from the outbox, a few seconds later

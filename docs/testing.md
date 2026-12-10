@@ -27,3 +27,17 @@ cd apps/erp-e2e; npx playwright test -c playwright.config.ts src/crm.spec.ts
 ```
 
 The Playwright config starts `nx serve api` and `nx serve erp` itself (and reuses them when they already run), and they inherit `DATABASE_URL`.
+
+For the whole suite, start the three apps yourself with the same variables, because several specs wait for work of the worker (accounting entries, e-mails in Mailpit, SIAT jobs) and Playwright does not start it:
+
+```powershell
+$env:DATABASE_URL = "postgresql://rodasoft:rodasoft@localhost:5432/rodasoft_e2e"
+$env:REDIS_URL = "redis://localhost:6379/7"
+pnpm nx run-many -t serve -p api worker erp --parallel=3
+# in another terminal, with the same two variables
+cd apps/erp-e2e; npx playwright test -c playwright.config.ts
+```
+
+- **Redis of its own.** Use a Redis index nobody else uses (`/7` above) and empty it (`docker exec rodasoft-redis redis-cli -n 7 flushdb`) when you recreate the database. The worker keeps finished BullMQ jobs for 7 days, and a new database numbers its outbox events from 1 again. Since the job id now carries the database name (`outbox-<database>-<id>`, `apps/worker/src/outbox/outbox-job-id.ts`) two different databases no longer collide, but a database dropped and created again with the same name still would, and its events would be dropped silently as duplicates.
+- **Sign-in.** `POST /auth/login` allows 8 attempts per minute, fewer than the tests need. `support/auth.ts` signs in through the form once and then reuses the session: it saves the browser cookies (the refresh token, which rotates on every page load) in the OS temp folder after each `/auth/login` or `/auth/refresh`, keyed by ERP URL, database and user, and falls back to the form when that session is gone (another database, a test that signed out).
+- **Ports.** The config reuses whatever already answers on 3000 and 4200: make sure those are your own servers, started with your `DATABASE_URL`.

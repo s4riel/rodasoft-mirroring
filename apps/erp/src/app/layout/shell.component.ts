@@ -28,6 +28,7 @@ import { ERP_NAV, navItemVisible } from './navigation';
         (branchIdChange)="ctx.setBranch($event)"
         branchLabel="Sucursal"
         allLabel="Todas las sucursales"
+        searchLabel="Búsqueda global"
         searchPlaceholder="Buscar productos, clientes, documentos…"
         helpLabel="Ayuda"
         notificationsLabel="Alertas"

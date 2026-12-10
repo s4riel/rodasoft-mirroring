@@ -15,7 +15,6 @@ import {
   PageHeaderComponent,
   RowActionComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
@@ -56,7 +55,6 @@ const COLUMNS: DocTableColumn[] = [
     PointOfSaleDialog,
     RowActionComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './points-of-sale.page.html',

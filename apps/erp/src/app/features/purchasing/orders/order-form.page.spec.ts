@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { PurchaseOrderDetail, PurchaseOrderEditorContext, SupplierListItem } from '@rodasoft/domain';
 import { PurchaseOrderFormPage } from './order-form.page';
+import { toastText } from '../../../core/toasts.testing';
 
 @Component({ template: '' })
 class StubPage {}
@@ -282,7 +283,7 @@ describe('PurchaseOrderFormPage', () => {
     click(h, 'order-save-draft');
     http.expectOne('/api/v1/purchasing/orders/o1').flush({ code: 'PURCHASE_ORDER_MODIFIED', message: 'x' }, { status: 409, statusText: 'Conflict' });
     h.detectChanges();
-    expect(text(h)).toContain('Otro usuario modificó esta orden');
+    expect(toastText()).toContain('Otro usuario modificó esta orden');
   });
 
   it('shows the no-permission state when the context is refused', async () => {

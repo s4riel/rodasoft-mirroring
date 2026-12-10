@@ -35,9 +35,10 @@ test('shows the sheet with identity, flag, KPI total matching the stock per bran
   await expect(page.locator('.stock-total')).toContainText(String(sum));
 });
 
-test('shows the placeholder of the Movimientos tab and goes back to the list', async ({ page }) => {
+test('opens the Movimientos tab and goes back to the list', async ({ page }) => {
+  // the tab itself is covered by product-movements.spec.ts (HU-INV-12)
   await page.getByRole('tab', { name: 'Movimientos' }).click();
-  await expect(page.getByText('Disponible próximamente').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Movimientos de 6205-2RS' })).toBeVisible();
   await expect(page.locator('.stock-list')).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Productos' }).first().click();

@@ -26,11 +26,12 @@ test('the administrator opens /sales and sees every tab', async ({ page }) => {
   await login(page);
   await page.goto('/sales');
   await expect(page).toHaveURL(/\/sales\/pos$/);
+  // the POS is full screen (HU-VEN-02) and has no sub-navigation: the tabs are read on a tab inside the shell
+  await page.goto('/sales/history');
   const nav = page.getByRole('navigation', { name: 'Secciones de ventas' });
   for (const label of ADMIN_TABS) {
     await expect(nav.getByRole('link', { name: label })).toBeVisible();
   }
-  await expect(page.getByRole('heading', { name: 'Punto de venta', level: 1 })).toBeVisible();
 });
 
 test('the cashier does not see Precios or Aprobaciones, and cannot open them by URL', async ({ page }) => {
@@ -41,7 +42,7 @@ test('the cashier does not see Precios or Aprobaciones, and cannot open them by 
     await route.fulfill({ response, json: { ...body, permissions: CASHIER_PERMISSIONS } });
   });
   await login(page);
-  await page.goto('/sales');
+  await page.goto('/sales/history');
   const nav = page.getByRole('navigation', { name: 'Secciones de ventas' });
   await expect(nav.getByRole('link', { name: 'Punto de venta' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Cotizaciones' })).toBeVisible();

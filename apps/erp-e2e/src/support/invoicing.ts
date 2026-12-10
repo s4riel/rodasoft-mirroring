@@ -58,7 +58,7 @@ export async function sellOne(page: Page, code: string): Promise<string> {
 
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   expect(number).not.toBe('');
   await done.getByTestId('sale-new').click();
   return number;

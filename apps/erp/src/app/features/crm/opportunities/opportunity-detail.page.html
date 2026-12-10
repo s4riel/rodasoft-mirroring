@@ -106,4 +106,3 @@
 
 <rs-lost-opportunity-dialog [(open)]="lostOpen" [label]="opportunity() ? opportunity()!.number + ' · ' + opportunity()!.customerName : ''" [busy]="busy()" (confirmed)="lost($event)" />
 <rs-activity-dialog [(open)]="activityOpen" [customerId]="opportunity()?.customerId ?? null" [opportunityId]="opportunityId" (saved)="activitySaved()" />
-<rs-toast-outlet closeLabel="Cerrar" />

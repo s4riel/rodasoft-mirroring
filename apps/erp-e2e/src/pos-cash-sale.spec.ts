@@ -104,10 +104,10 @@ test('the cashier charges in cash, sees the change, completes the sale, prints t
   // VP-16a: the sale is saved with its number, and the invoice waits for the SIAT epic
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  await expect(done.getByTestId('sale-subtitle')).toContainText(/V-\d{6}/);
+  await expect(done.getByTestId('sale-subtitle')).toContainText(/V-(?:[A-Z0-9]+-)?\d{6}/);
   await expect(done.getByTestId('sale-total')).toHaveText(cartTotal ?? '');
   await expect(done).toContainText('Factura pendiente de emisión');
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
 
   // the ticket opens in its own tab, outside the shell
   const [ticket] = await Promise.all([context.waitForEvent('page'), done.getByRole('button', { name: 'Imprimir ticket' }).click()]);
@@ -178,7 +178,7 @@ test('the cashier charges by QR, sees the code with the amount, confirms the pay
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
   await expect(done.getByTestId('sale-total')).toHaveText(cartTotal ?? '');
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
 
   // stock went down by the unit sold, the payment is a confirmed QR and the register got no cash
   expect(await stockOf()).toBe(stockBefore - 1);
@@ -242,7 +242,7 @@ test('the cashier splits the payment between QR and cash and completes one sale 
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
   await expect(done.getByTestId('sale-total')).toHaveText(cartTotal ?? '');
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
 
   expect(await stockOf()).toBe(stockBefore - 1);
   const stored = await prisma.sale.findFirstOrThrow({ where: { number }, include: { payments: { orderBy: { method: 'asc' } } } });

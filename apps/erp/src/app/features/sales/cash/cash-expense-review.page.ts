@@ -14,7 +14,6 @@ import {
   SkeletonComponent,
   StatusPillComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -46,7 +45,6 @@ const REPLY_MAX = 500;
     SkeletonComponent,
     StatusPillComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cash-expense-review.page.html',

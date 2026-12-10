@@ -66,7 +66,7 @@ test('records an adjustment with a reason and two lines, applies it at once and 
   await setLine(page, FIRST, 'Salida', '1');
   await setLine(page, SECOND, 'Entrada', '1');
   await choose(page, 'adjustment-reason', 'Merma');
-  await expect(page.locator('.summary')).toContainText('Piezas que cambian');
+  await expect(page.getByText('2 productos en el ajuste')).toBeVisible();
 
   const number = await applyAdjustment(page);
   expect(number).toMatch(/^AJ-\d{6}$/);

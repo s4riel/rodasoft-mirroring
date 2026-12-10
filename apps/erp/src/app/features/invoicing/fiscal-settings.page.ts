@@ -14,7 +14,6 @@ import {
   NoteComponent,
   PageHeaderComponent,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
 import { formatDateTime } from '../sales/cash/cash-format';
@@ -51,7 +50,6 @@ const COLUMNS: DocTableColumn[] = [
     ProductionDialog,
     RouterLink,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fiscal-settings.page.html',

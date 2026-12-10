@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { SalesOrderDetail } from '@rodasoft/domain';
 import { RS_PERMISSIONS } from '@rodasoft/ui';
 import { OrderDetailPage } from './order-detail.page';
+import { toastText } from '../../../core/toasts.testing';
 
 const order = (over: Partial<SalesOrderDetail> = {}): SalesOrderDetail => ({
   id: 'o1',
@@ -186,6 +187,6 @@ describe('OrderDetailPage', () => {
     request.flush(order({ status: 'DISPATCHED', cancellable: false, dispatchable: false, invoicedTotal: '200.00' }));
     h.detectChanges();
     expect(el(h).querySelector('[data-testid="order-dispatch"]')).toBeNull();
-    expect(document.body.textContent).toContain('despachado y facturado por completo');
+    expect(toastText()).toContain('despachado y facturado por completo');
   });
 });

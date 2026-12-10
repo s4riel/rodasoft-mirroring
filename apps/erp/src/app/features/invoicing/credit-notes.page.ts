@@ -16,7 +16,6 @@ import {
   RowActionComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
   ButtonComponent,
 } from '@rodasoft/ui';
@@ -68,7 +67,6 @@ const COLUMNS: DocTableColumn[] = [
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './credit-notes.page.html',

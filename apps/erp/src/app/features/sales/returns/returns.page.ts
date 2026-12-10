@@ -14,7 +14,6 @@ import {
   PaginationComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { formatBs } from '../cash/cash-format';
 import { DocumentListBase } from '../quotes/document-list.base';
@@ -48,7 +47,6 @@ const COLUMNS: DocTableColumn[] = [
     RouterLink,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './returns.page.html',

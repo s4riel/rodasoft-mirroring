@@ -11,7 +11,6 @@ import {
   SelectComponent,
   SkeletonComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -25,7 +24,7 @@ import { addDays, crmMessage, discountText, termText, todayLaPaz } from '../crm-
  */
 @Component({
   selector: 'rs-crm-credit-form-page',
-  imports: [ButtonComponent, FieldComponent, FilterChipComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, TextareaDirective, ToastOutletComponent],
+  imports: [ButtonComponent, FieldComponent, FilterChipComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, TextareaDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './credit-form.page.html',
   styleUrl: '../crm-form.scss',

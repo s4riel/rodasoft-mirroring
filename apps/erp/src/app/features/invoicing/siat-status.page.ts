@@ -14,7 +14,6 @@ import {
   PageHeaderComponent,
   RowActionComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { firstValueFrom } from 'rxjs';
@@ -59,7 +58,6 @@ const earliest = (dates: (string | null)[]): string | null => dates.filter((d): 
     PageHeaderComponent,
     RowActionComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './siat-status.page.html',

@@ -17,7 +17,6 @@ import {
   SelectComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { RowMenuItem, SelectOption } from '@rodasoft/ui';
@@ -57,7 +56,6 @@ const FILTER_KEYS = ['term', 'status', 'seller'] as const;
     SelectComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './credits.page.html',

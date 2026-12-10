@@ -13,7 +13,6 @@ import {
   RowActionComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import type { RowMenuItem, SelectOption } from '@rodasoft/ui';
 import { catchError, of, type Observable } from 'rxjs';
@@ -56,7 +55,6 @@ type ImportItem = ImportFileListItem;
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './imports.page.html',

@@ -31,7 +31,6 @@ import {
   QtyStepperComponent,
   SkeletonComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { messageFor, problemOf } from '../../../core/api-error';
@@ -81,7 +80,6 @@ const isBill = (denomination: string) => Decimal.of(denomination).cmp(Decimal.of
     QtyStepperComponent,
     SkeletonComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cash-closing.page.html',

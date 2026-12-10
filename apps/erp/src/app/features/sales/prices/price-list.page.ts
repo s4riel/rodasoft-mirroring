@@ -21,7 +21,6 @@ import {
   type SelectOption,
   SkeletonComponent,
   StockFlagComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
@@ -78,7 +77,6 @@ const ROW_MENU: RowMenuItem[] = [{ key: 'edit', label: 'Editar precio', icon: 'e
     SelectComponent,
     SkeletonComponent,
     StockFlagComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './price-list.page.html',

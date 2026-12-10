@@ -85,7 +85,7 @@ async function sellOne(page: Page): Promise<string> {
 
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   expect(number).not.toBe('');
   await done.getByTestId('sale-view').click();
   await expect(page.getByRole('heading', { name: `Venta ${number}`, exact: true })).toBeVisible();
@@ -116,7 +116,7 @@ test('Management decides a return and an expense from the inbox and a cancellati
   await page.locator('rs-qty-stepper button').last().click();
   await page.getByRole('group', { name: /Destino de/ }).getByRole('button', { name: 'A stock' }).click();
   await page.getByTestId('return-submit').click();
-  await expect(page.getByRole('heading', { name: /^Devolución DEV-\d{6}$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
   await expect(page.locator('rs-status-pill', { hasText: 'Por aprobar' }).first()).toBeVisible();
 
   // a second sale, whose cancellation is asked for

@@ -24,7 +24,6 @@ import {
   TabComponent,
   RS_PERMISSIONS,
   TabsComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { RowMenuItem } from '@rodasoft/ui';
@@ -91,7 +90,6 @@ const DOCUMENT_STATUS: Record<string, { label: string; status: 'success' | 'warn
     StatusPillComponent,
     TabComponent,
     TabsComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customer-detail.page.html',

@@ -12,7 +12,6 @@ import {
   PageHeaderComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
@@ -45,7 +44,6 @@ const SCOPES: ApportionmentScope[] = ['ALL_PRODUCTS', 'RECEIVED_ONLY'];
     PageHeaderComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-apportionment.page.html',

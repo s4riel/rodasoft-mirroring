@@ -13,7 +13,6 @@ import {
   PaginationComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
@@ -58,7 +57,6 @@ const AGE_OPTIONS: SelectOption<string>[] = [
     RouterLink,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './overdue-activities.page.html',

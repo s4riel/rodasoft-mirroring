@@ -20,7 +20,6 @@ import {
   StatusPillComponent,
   TabComponent,
   TabsComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -86,7 +85,6 @@ const ORDER_COLUMNS: DocTableColumn[] = [
     StatusPillComponent,
     TabComponent,
     TabsComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './supplier-detail.page.html',

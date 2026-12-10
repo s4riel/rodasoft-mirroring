@@ -30,7 +30,6 @@ import {
   SkeletonComponent,
   SwitchComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
@@ -65,7 +64,6 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
     SkeletonComponent,
     SwitchComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invoice-form.page.html',

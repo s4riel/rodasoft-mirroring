@@ -82,7 +82,10 @@ test('Management edits a price in the dialog; the list, its history and the POS 
   await expect(page.getByRole('heading', { name: 'Precios y descuentos', level: 1 })).toBeVisible();
   await expect(page.getByText('Un solo precio de venta por producto y empresa.')).toBeVisible();
   await expect(page.locator('rs-kpi-card').filter({ hasText: 'Productos con precio' })).toBeVisible();
+  // the product may already be on the first page: wait for the filtered list, or its row is redrawn under the open menu
+  const filtered = page.waitForResponse((r) => r.url().includes('/api/v1/sales/prices?') && new URL(r.url()).searchParams.get('q') === code);
   await page.getByRole('searchbox', { name: 'Buscar productos' }).fill(code);
+  await filtered;
   const row = page.locator('rs-doc-table tbody tr').filter({ hasText: code }).first();
   await expect(row).toContainText(bs(originalPrice));
 

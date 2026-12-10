@@ -163,9 +163,15 @@ export class SelectComponent implements ControlValueAccessor {
       if (event.target instanceof Node && this.host.nativeElement.contains(event.target)) return;
       this.close();
     };
-    view?.addEventListener('scroll', onMove, true);
-    view?.addEventListener('resize', onMove);
+    // scroll events are delivered on the next frame: one that brought the trigger into view right before the click
+    // would arrive after the menu opened and close it again, so listening starts on the next frame
+    const follow = () => {
+      view?.addEventListener('scroll', onMove, true);
+      view?.addEventListener('resize', onMove);
+    };
+    const frame = view?.requestAnimationFrame ? view.requestAnimationFrame(follow) : (follow(), 0);
     this.stopFollowing = () => {
+      if (frame) view?.cancelAnimationFrame(frame);
       view?.removeEventListener('scroll', onMove, true);
       view?.removeEventListener('resize', onMove);
       this.stopFollowing = () => undefined;

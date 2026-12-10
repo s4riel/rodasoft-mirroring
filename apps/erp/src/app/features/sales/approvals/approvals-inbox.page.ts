@@ -11,7 +11,6 @@ import {
   PageHeaderComponent,
   RequestCardComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, map, of } from 'rxjs';
@@ -67,7 +66,6 @@ interface Card {
     RequestCardComponent,
     RouterLink,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './approvals-inbox.page.html',

@@ -11,7 +11,6 @@ import {
   SelectComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
@@ -27,7 +26,7 @@ const OPEN_STAGES: CrmOpenStage[] = ['PROSPECT', 'QUOTED', 'NEGOTIATION'];
  */
 @Component({
   selector: 'rs-opportunity-form-page',
-  imports: [ButtonComponent, FieldComponent, FilterChipComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatusPillComponent, ToastOutletComponent],
+  imports: [ButtonComponent, FieldComponent, FilterChipComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatusPillComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './opportunity-form.page.html',
   styleUrl: '../crm-form.scss',

@@ -17,7 +17,6 @@ import {
   SkeletonComponent,
   StatusPillComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -55,7 +54,6 @@ const METHOD_COLUMNS: DocTableColumn[] = [
     SkeletonComponent,
     StatusPillComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cash-shift-review.page.html',

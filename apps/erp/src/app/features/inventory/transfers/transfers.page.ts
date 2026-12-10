@@ -18,7 +18,6 @@ import {
   SelectOption,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
   TooltipDirective,
 } from '@rodasoft/ui';
@@ -65,7 +64,6 @@ const COLUMNS: DocTableColumn[] = [
     SelectComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

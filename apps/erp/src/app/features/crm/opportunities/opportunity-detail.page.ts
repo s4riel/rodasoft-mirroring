@@ -15,7 +15,6 @@ import {
   SkeletonComponent,
   StatusPillComponent,
   StepsComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -58,7 +57,6 @@ const LINE_COLUMNS: DocTableColumn[] = [
     SkeletonComponent,
     StatusPillComponent,
     StepsComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './opportunity-detail.page.html',

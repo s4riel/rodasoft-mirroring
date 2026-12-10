@@ -20,7 +20,6 @@ import {
   RS_PERMISSIONS,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -64,7 +63,6 @@ const LINE_COLUMNS: DocTableColumn[] = [
     SaleCancellationDialog,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sale-detail.page.html',

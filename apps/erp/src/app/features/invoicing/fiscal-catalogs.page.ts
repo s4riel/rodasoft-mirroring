@@ -16,7 +16,6 @@ import {
   SelectComponent,
   type SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
@@ -71,7 +70,6 @@ const PAGE_SIZE = 10;
     PaginationComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fiscal-catalogs.page.html',

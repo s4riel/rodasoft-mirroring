@@ -22,7 +22,6 @@ import {
   PaginationComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -91,7 +90,6 @@ const SURPLUS_COLUMN: DocTableColumn = { key: 'surplus', label: 'Sobrante', type
     PaginationComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
     TransferDifferencesDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

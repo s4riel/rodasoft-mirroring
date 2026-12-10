@@ -24,6 +24,9 @@ class HostComponent {
   readonly floatingControl = new FormControl<string | null>(null);
 }
 
+/** The floating menu starts following the page's scroll on the next animation frame. */
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
 describe('SelectComponent', () => {
   async function setup() {
     const fixture = TestBed.createComponent(HostComponent);
@@ -54,12 +57,22 @@ describe('SelectComponent', () => {
     expect(menu.classList.contains('floating')).toBe(true);
     expect(menu.style.top).toMatch(/px$/);
     expect(menu.style.width).toMatch(/px$/);
+    await nextFrame();
     // a scroll of the menu itself does not close it, the page's scroll does
     menu.dispatchEvent(new Event('scroll'));
     expect(el.querySelector('#d ul[role="listbox"]')).not.toBeNull();
     document.dispatchEvent(new Event('scroll'));
     await fixture.whenStable();
     expect(el.querySelector('#d ul[role="listbox"]')).toBeNull();
+  });
+
+  it('floating: a scroll delivered in the frame it opens (the one that brought the field into view) keeps it open', async () => {
+    const { el, trigger, fixture } = await setup();
+    trigger('d').click();
+    await fixture.whenStable();
+    document.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(el.querySelector('#d ul[role="listbox"]')).not.toBeNull();
   });
 
   it('abre con clic, marca la seleccionada y lista las opciones', async () => {

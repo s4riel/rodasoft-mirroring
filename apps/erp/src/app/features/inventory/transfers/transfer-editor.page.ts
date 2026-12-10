@@ -28,7 +28,6 @@ import {
   SelectOption,
   SkeletonComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
   TooltipDirective,
 } from '@rodasoft/ui';
@@ -101,7 +100,6 @@ const SEARCH_DELAY_MS = 250;
     SelectComponent,
     SkeletonComponent,
     TextareaDirective,
-    ToastOutletComponent,
     TooltipDirective,
     TransferListDialog,
   ],

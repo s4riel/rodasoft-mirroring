@@ -74,7 +74,7 @@ test('a sale made at the POS shows in Ventas realizadas, opens its detail and re
 
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-\d{6}/)?.[0] ?? '';
+  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   expect(number).not.toBe('');
 
   // Ver venta opens the detail: the product, the cash payment and the invoice that waits for SIAT

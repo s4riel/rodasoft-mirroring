@@ -25,7 +25,6 @@ import {
   SelectComponent,
   type SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { problemOf } from '../../core/api-error';
@@ -82,7 +81,6 @@ const PURCHASE_COLUMNS: DocTableColumn[] = [
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
     VatBookExportDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

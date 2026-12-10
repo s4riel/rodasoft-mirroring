@@ -14,7 +14,6 @@ import {
   PageHeaderComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -43,7 +42,6 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
     RouterLink,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invoice-detail.page.html',
