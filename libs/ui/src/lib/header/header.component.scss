@@ -1,0 +1,202 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 72px; /* Figma header height, no token */
+  padding-right: var(--space-6);
+  background: var(--bg-surface);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+  font-family: var(--font-family-ui);
+  color: var(--text-primary);
+}
+.accent {
+  flex: none;
+  align-self: center;
+  width: 3px; /* Figma accent bar, no token */
+  height: 28px;
+  margin-right: calc(var(--space-6) * -1 + var(--space-5));
+  background: var(--brand-primary);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.branch {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  &:has(select):hover:not(.disabled) {
+    background: var(--bg-surface-2);
+  }
+  &:has(select:focus-visible) {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+  &.disabled {
+    opacity: 0.55;
+  }
+}
+.name {
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+  white-space: nowrap;
+}
+select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0; // the native control keeps keyboard and picker behavior, the styled label shows the value
+  cursor: pointer;
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+.search {
+  display: flex;
+  flex: 0 1 420px;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-left: auto;
+  padding: var(--space-2) var(--space-3);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-2);
+  cursor: text;
+  &:hover {
+    border-color: var(--border-control);
+  }
+  &:focus-within {
+    border-color: var(--focus-control);
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: 0;
+  }
+  rs-icon {
+    flex: none;
+  }
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-line-height);
+  &::placeholder {
+    color: var(--text-muted);
+  }
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+kbd {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--body-md-size);
+}
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  &:hover {
+    background: var(--bg-surface-2);
+  }
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+}
+.badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+.user {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: 40px;
+  padding: 0 var(--space-2) 0 var(--space-6);
+  border: 0;
+  border-left: var(--stroke-default) solid var(--border-default);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+}
+.avatar {
+  --avatar-bg: var(--brand-primary-soft);
+  --avatar-color: var(--brand-accent-on-page);
+}
+.who {
+  display: grid;
+  line-height: 1.3;
+  strong {
+    font-size: var(--body-md-strong-size);
+    font-weight: var(--body-md-strong-weight);
+  }
+  small {
+    color: var(--text-muted);
+    font-size: var(--body-sm-size);
+  }
+}
+@media (max-width: 900px) {
+  .who {
+    display: none;
+  }
+  .user {
+    padding-left: var(--space-3);
+  }
+}

@@ -7,8 +7,8 @@
   width: 32px; /* SM */
   height: 32px;
   border-radius: var(--radius-full);
-  background: var(--action-primary-soft);
-  color: var(--text-primary);
+  background: var(--avatar-bg, var(--action-primary-soft));
+  color: var(--avatar-color, var(--text-primary));
   font-size: var(--body-sm-size);
   font-weight: 600;
   line-height: 1;
