@@ -1,0 +1,73 @@
+<rs-page-header
+  title="Activos fijos"
+  description="El registro de los bienes de la empresa, su depreciación acumulada y su valor en libros."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <a rsButton variant="secondary" data-testid="assets-depreciation-link" routerLink="/accounting/assets/depreciation">Depreciación</a>
+    <button rsButton variant="secondary" type="button" data-testid="assets-categories" (click)="categoriesOpen.set(true)">Categorías</button>
+    <button *rsCan="'accounting.assets.manage'" rsButton variant="primary" type="button" data-testid="assets-new" (click)="formOpen.set(true)">
+      <rs-icon name="plus" [size]="16" /> Nuevo activo
+    </button>
+  </div>
+</rs-page-header>
+
+@if (state() === 'forbidden') {
+  <section class="state" role="alert">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los activos fijos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros de activos">
+    <rs-field label="Buscar" forId="assets-search">
+      <input rsInput id="assets-search" data-testid="assets-search" type="search" placeholder="N.° o nombre" [value]="search()" (input)="search.set($any($event.target).value)" (change)="filter()" />
+    </rs-field>
+    <rs-field label="Categoría" forId="assets-category">
+      <rs-select inputId="assets-category" ariaLabel="Categoría" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($any($event) ?? ''); filter()" />
+    </rs-field>
+    <rs-field label="Sucursal" forId="assets-branch">
+      <rs-select inputId="assets-branch" ariaLabel="Sucursal" [options]="branchOptions()" [value]="branchId()" (valueChange)="branchId.set($any($event) ?? ''); filter()" />
+    </rs-field>
+    <rs-field label="Estado" forId="assets-status">
+      <rs-select inputId="assets-status" ariaLabel="Estado" [options]="statusOptions" [value]="status()" (valueChange)="status.set($any($event) ?? ''); filter()" />
+    </rs-field>
+    <button rsButton variant="ghost" type="button" [disabled]="!hasFilters()" (click)="clearFilters()">Limpiar filtros</button>
+  </section>
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los activos fijos">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los activos" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (total() === 0) {
+        <section class="state" data-testid="assets-empty">
+          <rs-empty-state-illustrated illustration="empty-catalog" [heading]="hasFilters() ? 'Ningún activo coincide' : 'Aún no hay activos fijos'" [description]="hasFilters() ? 'Cambia o limpia los filtros para ver más.' : 'Registra el primer bien de la empresa para depreciarlo cada mes.'" [showAction]="false" />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Activos fijos" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="number" let-row>
+            <a class="row-link mono" [routerLink]="['/accounting/assets', row.id]" [attr.data-testid]="'asset-open-' + row.cells.number">{{ row.cells.number }}</a>
+          </ng-template>
+        </rs-doc-table>
+        @if (pageCount() > 1) {
+          <rs-pagination [page]="page()" [pageCount]="pageCount()" (pageChange)="setPage($event)" />
+        }
+      }
+    }
+  }
+}
+
+<rs-asset-form-dialog [(open)]="formOpen" (saved)="created($event)" />
+<rs-asset-categories-dialog [(open)]="categoriesOpen" (changed)="loadOptions()" />

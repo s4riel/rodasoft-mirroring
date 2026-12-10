@@ -3,16 +3,20 @@ import {
   Decimal,
   cashExpenseRole,
   cashMovementEntry,
+  acquisitionEntry,
   bankMovementEntry,
   bankRolesOf,
   cashShiftDifferenceEntry,
   collectionEntry,
   cancellationWithStoreCredit,
   costOfMovements,
+  depreciationRunEntry,
+  disposalEntry,
   goodsReceiptEntry,
   importFileEntry,
   inBob,
   laPazToday,
+  lastDayOfPeriod,
   paymentAccountRole,
   purchaseInvoiceEntry,
   reverseLines,
@@ -41,6 +45,8 @@ type Db = Pick<
   | 'collectionAllocation'
   | 'storeCreditRefund'
   | 'bankMovement'
+  | 'fixedAsset'
+  | 'depreciationRun'
   | 'paymentAccount'
   | 'costCenter'
   | 'journalEntry'
@@ -113,6 +119,14 @@ export class AccountingFacts {
         return this.bankMovement(spec.sourceId);
       case 'bank-movement.cancelled':
         return this.bankMovementCancelled(spec.sourceId, outboxId);
+      case 'fixed-asset.registered':
+        return this.fixedAssetRegistered(spec.sourceId);
+      case 'fixed-asset.disposed':
+        return this.fixedAssetDisposed(spec.sourceId, payload);
+      case 'depreciation-run.posted':
+        return this.depreciationRunPosted(spec.sourceId);
+      case 'depreciation-run.cancelled':
+        return this.depreciationRunCancelled(spec.sourceId, outboxId);
       default:
         return { kind: 'SKIP', reason: 'EVENT_NOT_BOOKED' };
     }
@@ -485,6 +499,93 @@ export class AccountingFacts {
     const row = await this.db.bankMovement.findFirst({ where: { id: movementId, companyId: this.companyId }, select: { number: true, createdAt: true } });
     if (!row) return pending('SOURCE_NOT_FOUND');
     return this.reversalOf({ sourceType: 'BANK_MOVEMENT', sourceId: movementId, sourceEvent: 'bank-movement.registered' }, row.number, row.createdAt, `Anulación de movimiento bancario ${row.number}`, outboxId);
+  }
+
+  // ── Fixed assets (HU-CON-29, 30) ──
+
+  /** An asset registered from a purchase invoice or against a counter account: debit its category account, credit what the cost was booked to. */
+  private async fixedAssetRegistered(assetId: string): Promise<Prepared> {
+    const asset = await this.db.fixedAsset.findFirst({ where: { id: assetId, companyId: this.companyId }, include: { category: true, purchaseInvoice: true } });
+    if (!asset) return pending('SOURCE_NOT_FOUND');
+    if (asset.acquisitionSource === 'EXISTING') return { kind: 'SKIP', reason: 'OPENING_BALANCE' };
+    let invoiceRole: string | null = null;
+    if (asset.acquisitionSource === 'PURCHASE_INVOICE') {
+      // the role the purchase invoice used for its net cost: the asset takes it over
+      const invoice = asset.purchaseInvoice;
+      const imported = invoice?.purchaseOrderId ? await this.db.importFile.findFirst({ where: { companyId: this.companyId, purchaseOrderId: invoice.purchaseOrderId }, select: { id: true } }) : null;
+      invoiceRole = imported ? 'imports.in-transit' : invoice?.purchaseOrderId || invoice?.goodsReceiptId ? 'grni' : 'expenses.default';
+    }
+    return {
+      kind: 'ENTRY',
+      day: dayOfDate(asset.acquisitionDate),
+      sourceNumber: asset.number,
+      sourceDate: asset.createdAt,
+      build: (resolve) =>
+        acquisitionEntry(
+          { number: asset.number, name: asset.name, value: dec(asset.acquisitionValue), assetAccountId: asset.category.assetAccountId, costCenterId: asset.costCenterId, invoiceRole, counterAccountId: asset.counterAccountId },
+          resolve,
+        ),
+    };
+  }
+
+  private async fixedAssetDisposed(assetId: string, payload: Record<string, unknown>): Promise<Prepared> {
+    const asset = await this.db.fixedAsset.findFirst({ where: { id: assetId, companyId: this.companyId }, include: { category: true } });
+    if (!asset || !asset.disposedAt) return pending('SOURCE_NOT_FOUND');
+    const accumulated = dec(payload['accumulated'] as string | number | undefined);
+    const price = dec(payload['price'] as string | number | undefined);
+    if (!asset.category.accumulatedAccountId && Decimal.of(accumulated).cmp(Decimal.zero()) > 0) return pending('MAPPING_MISSING', 'asset-category:' + asset.categoryId, asset.number, asset.createdAt);
+    return {
+      kind: 'ENTRY',
+      day: dayOfDate(asset.disposedAt),
+      sourceNumber: asset.number,
+      sourceDate: asset.updatedAt,
+      build: (resolve) =>
+        disposalEntry(
+          {
+            number: asset.number,
+            name: asset.name,
+            kind: asset.status === 'SOLD' ? 'SALE' : 'DISPOSAL',
+            cost: dec(asset.acquisitionValue),
+            accumulated,
+            price,
+            assetAccountId: asset.category.assetAccountId,
+            accumulatedAccountId: asset.category.accumulatedAccountId,
+            counterAccountId: asset.disposalCounterAccountId,
+            costCenterId: asset.costCenterId,
+          },
+          resolve,
+        ),
+    };
+  }
+
+  private async depreciationRunPosted(runId: string): Promise<Prepared> {
+    const run = await this.db.depreciationRun.findFirst({
+      where: { id: runId, companyId: this.companyId },
+      include: { lines: { include: { asset: { select: { costCenterId: true, category: { select: { id: true, expenseAccountId: true, accumulatedAccountId: true } } } } } } },
+    });
+    if (!run) return pending('SOURCE_NOT_FOUND');
+    const groups = new Map<string, { expenseAccountId: string | null; accumulatedAccountId: string; costCenterId: string | null; amount: Decimal }>();
+    for (const line of run.lines) {
+      const category = line.asset.category;
+      if (!category.accumulatedAccountId) return pending('MAPPING_MISSING', 'asset-category:' + category.id, run.period, run.createdAt);
+      const key = `${category.id}|${line.asset.costCenterId ?? ''}`;
+      const group = groups.get(key) ?? { expenseAccountId: category.expenseAccountId, accumulatedAccountId: category.accumulatedAccountId, costCenterId: line.asset.costCenterId, amount: Decimal.zero() };
+      group.amount = group.amount.add(Decimal.of(dec(line.amount)));
+      groups.set(key, group);
+    }
+    return {
+      kind: 'ENTRY',
+      day: lastDayOfPeriod(run.period),
+      sourceNumber: run.period,
+      sourceDate: run.createdAt,
+      build: (resolve) => depreciationRunEntry({ period: run.period, groups: [...groups.values()].map((group) => ({ ...group, amount: group.amount.toString() })) }, resolve),
+    };
+  }
+
+  private async depreciationRunCancelled(runId: string, outboxId: string | null): Promise<Prepared> {
+    const run = await this.db.depreciationRun.findFirst({ where: { id: runId, companyId: this.companyId }, select: { period: true, createdAt: true } });
+    if (!run) return pending('SOURCE_NOT_FOUND');
+    return this.reversalOf({ sourceType: 'DEPRECIATION_RUN', sourceId: runId, sourceEvent: 'depreciation-run.posted' }, run.period, run.createdAt, `Anulación de depreciación ${run.period}`, outboxId);
   }
 
   private async importFile(importFileId: string, payload: Record<string, unknown>): Promise<Prepared> {

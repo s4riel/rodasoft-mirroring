@@ -5,7 +5,9 @@
  */
 import type { Prisma, PrismaClient } from '@prisma/client';
 import {
+  ASSET_DISPOSAL_ACCOUNT_CODES,
   BOLIVIAN_CHART_OF_ACCOUNTS,
+  DS24051_CATEGORIES,
   DEFAULT_ACCOUNT_MAPPINGS,
   cashRegisterRole,
   fiscalYearOfDay,
@@ -25,13 +27,14 @@ export interface ProvisionResult {
   fiscalYears: number;
   costCenters: number;
   mappings: number;
+  assetCategories: number;
 }
 
 const asDate = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
 const levelOf = (code: string): number => code.split('.').length;
 
 export async function provisionAccounting(db: Db, companyId: string, now: Date = new Date()): Promise<ProvisionResult> {
-  const result: ProvisionResult = { accounts: 0, fiscalYears: 0, costCenters: 0, mappings: 0 };
+  const result: ProvisionResult = { accounts: 0, fiscalYears: 0, costCenters: 0, mappings: 0, assetCategories: 0 };
   const setting = async <K extends 'accounting.fiscalYearEnd'>(key: K) =>
     settingOrDefault(key, (await db.companySetting.findFirst({ where: { companyId, key }, select: { value: true } }))?.value);
 
@@ -97,6 +100,19 @@ export async function provisionAccounting(db: Db, companyId: string, now: Date =
     result.costCenters += 1;
   }
 
+  // 3b. the accounts the fixed-assets module added to the standard chart (HU-CON-30), for a company that already had its chart
+  for (const code of Object.values(ASSET_DISPOSAL_ACCOUNT_CODES)) {
+    const seed = BOLIVIAN_CHART_OF_ACCOUNTS.find((account) => account.code === code);
+    if (!seed || (await db.account.count({ where: { companyId, code } })) > 0) continue;
+    const parentCode = parentCodeOf(code);
+    const parent = parentCode ? await db.account.findFirst({ where: { companyId, code: parentCode }, select: { id: true } }) : null;
+    if (!parent) continue;
+    await db.account.create({
+      data: { companyId, code, name: seed.name, level: levelOf(code), parentId: parent.id, type: seed.type, nature: seed.nature, isPostable: seed.postable, currency: seed.currency, requiresParty: seed.requiresParty, requiresCostCenter: seed.requiresCostCenter, cashFlowClass: seed.cashFlowClass },
+    });
+    result.accounts += 1;
+  }
+
   // 4. the default account of each role that has no row yet
   const accounts = new Map((await db.account.findMany({ where: { companyId, isPostable: true, status: 'ACTIVE' }, select: { id: true, code: true } })).map((row) => [row.code, row.id]));
   const existing = new Set((await db.accountMapping.findMany({ where: { companyId }, select: { role: true } })).map((row) => row.role));
@@ -111,6 +127,18 @@ export async function provisionAccounting(db: Db, companyId: string, now: Date =
   if (missing.length > 0) {
     await db.accountMapping.createMany({ data: missing.map((entry) => ({ companyId, role: entry.role, accountId: accounts.get(entry.code) as string })), skipDuplicates: true });
     result.mappings = missing.length;
+  }
+
+  // 5. the DS 24051 asset categories, only for a company that has none (HU-CON-29); a category whose account is not in the chart is left out
+  if ((await db.assetCategory.count({ where: { companyId } })) === 0) {
+    const data = DS24051_CATEGORIES.flatMap((category) => {
+      const assetAccountId = accounts.get(category.assetAccountCode);
+      const accumulatedAccountId = category.accumulatedAccountCode ? accounts.get(category.accumulatedAccountCode) : null;
+      if (!assetAccountId || (category.depreciable && !accumulatedAccountId)) return [];
+      return [{ companyId, code: category.code, name: category.name, usefulLifeYears: category.usefulLifeYears, ratePercent: category.ratePercent, depreciable: category.depreciable, assetAccountId, accumulatedAccountId: accumulatedAccountId ?? null }];
+    });
+    if (data.length > 0) await db.assetCategory.createMany({ data, skipDuplicates: true });
+    result.assetCategories = data.length;
   }
   return result;
 }

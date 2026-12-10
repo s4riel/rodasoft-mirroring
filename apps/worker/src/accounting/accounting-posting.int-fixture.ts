@@ -119,6 +119,10 @@ export function isBalancedEntry(entry: Awaited<ReturnType<typeof entriesOf>>[num
 export async function cleanup(): Promise<void> {
   const where = { companyId: { in: companies } };
   await prisma.pendingPosting.deleteMany({ where });
+  await prisma.depreciationRunLine.deleteMany({ where });
+  await prisma.depreciationRun.deleteMany({ where });
+  await prisma.fixedAsset.deleteMany({ where });
+  await prisma.assetCategory.deleteMany({ where });
   await prisma.bankMatch.deleteMany({ where });
   await prisma.bankReconciliation.deleteMany({ where });
   await prisma.bankMovement.updateMany({ where, data: { statementLineId: null, parentMovementId: null } });
@@ -165,6 +169,7 @@ export async function cleanup(): Promise<void> {
   await prisma.fiscalYear.deleteMany({ where });
   await prisma.companySetting.deleteMany({ where });
   await prisma.warehouse.deleteMany({ where });
+  await prisma.costCenter.deleteMany({ where });
   await prisma.branch.deleteMany({ where });
   await prisma.user.deleteMany({ where: { id: { in: users } } });
   await prisma.company.deleteMany({ where: { id: { in: companies } } });

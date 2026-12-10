@@ -52,6 +52,7 @@ const LINKS: Record<MonthCloseLinkTarget, { label: string; route: string }> = {
   JOURNAL_DRAFTS: { label: 'Ver libro diario', route: '/accounting/entries' },
   VAT_PERIODS: { label: 'Ver períodos IVA', route: '/invoicing/books/periods' },
   BANKS: { label: 'Ver bancos', route: '/accounting/banks' },
+  FIXED_ASSETS: { label: 'Depreciar activos', route: '/accounting/assets/depreciation' },
 };
 
 /**

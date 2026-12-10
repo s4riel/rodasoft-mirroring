@@ -175,6 +175,10 @@ model Company {
   journalSequences           JournalSequence[]
   journalAttachments         JournalAttachment[]
   pendingPostings            PendingPosting[]
+  assetCategories            AssetCategory[]
+  fixedAssets                FixedAsset[]
+  depreciationRuns           DepreciationRun[]
+  depreciationRunLines       DepreciationRunLine[]
 
   @@map("companies")
 }
@@ -209,6 +213,7 @@ model Branch {
   importFiles       ImportFile[]
   costCenters       CostCenter[]
   documentSequences DocumentSequence[]
+  fixedAssets       FixedAsset[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -2415,6 +2420,7 @@ model PurchaseInvoice {
   goodsReceipt               GoodsReceipt?               @relation(fields: [goodsReceiptId], references: [id])
   bookEntry                  PurchaseBookEntry?
   supplierPaymentAllocations SupplierPaymentAllocation[]
+  fixedAssets                FixedAsset[]
 
   @@unique([companyId, supplierId, invoiceNumber, authorizationCode])
   @@index([companyId, status])
@@ -2952,11 +2958,16 @@ model Account {
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company  Company          @relation(fields: [companyId], references: [id])
-  parent   Account?         @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children Account[]        @relation("AccountTree")
-  mappings AccountMapping[]
-  lines    JournalLine[]
+  company                  Company          @relation(fields: [companyId], references: [id])
+  parent                   Account?         @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children                 Account[]        @relation("AccountTree")
+  mappings                 AccountMapping[]
+  lines                    JournalLine[]
+  assetCategoryAssets      AssetCategory[]  @relation("AssetCategoryAsset")
+  assetCategoryAccumulated AssetCategory[]  @relation("AssetCategoryAccumulated")
+  assetCategoryExpense     AssetCategory[]  @relation("AssetCategoryExpense")
+  fixedAssetCounters       FixedAsset[]     @relation("FixedAssetCounter")
+  fixedAssetDisposals      FixedAsset[]     @relation("FixedAssetDisposalCounter")
 
   @@unique([companyId, code])
   @@index([companyId, parentId])
@@ -3041,9 +3052,10 @@ model CostCenter {
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company Company       @relation(fields: [companyId], references: [id])
-  branch  Branch?       @relation(fields: [branchId], references: [id])
-  lines   JournalLine[]
+  company     Company       @relation(fields: [companyId], references: [id])
+  branch      Branch?       @relation(fields: [branchId], references: [id])
+  lines       JournalLine[]
+  fixedAssets FixedAsset[]
 
   @@unique([companyId, code])
   @@map("cost_centers")
@@ -3567,4 +3579,140 @@ model BankMatch {
 
   @@index([reconciliationId, groupId])
   @@map("bank_matches")
+}
+
+// ── Fixed assets (HU-CON-29, HU-CON-30) ──
+
+enum AssetAcquisitionSource {
+  PURCHASE_INVOICE
+  EXISTING
+  OTHER
+}
+
+enum FixedAssetStatus {
+  ACTIVE
+  FULLY_DEPRECIATED
+  DISPOSED
+  SOLD
+}
+
+enum DepreciationRunStatus {
+  POSTED
+  CANCELLED
+}
+
+/// A class of fixed assets with its DS 24051 useful life and rate, and the ledger accounts its assets are booked on.
+model AssetCategory {
+  id                   String       @id @default(uuid(7)) @db.Uuid
+  companyId            String       @map("company_id") @db.Uuid
+  code                 String
+  name                 String
+  usefulLifeYears      Int?         @map("useful_life_years")
+  /// yearly depreciation rate in percent; 0 when the category is not depreciable
+  ratePercent          Decimal      @default(0) @map("rate_percent") @db.Decimal(5, 2)
+  depreciable          Boolean      @default(true)
+  assetAccountId       String       @map("asset_account_id") @db.Uuid
+  accumulatedAccountId String?      @map("accumulated_account_id") @db.Uuid
+  expenseAccountId     String?      @map("expense_account_id") @db.Uuid
+  status               RecordStatus @default(ACTIVE)
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company            Company      @relation(fields: [companyId], references: [id])
+  assetAccount       Account      @relation("AssetCategoryAsset", fields: [assetAccountId], references: [id])
+  accumulatedAccount Account?     @relation("AssetCategoryAccumulated", fields: [accumulatedAccountId], references: [id])
+  expenseAccount     Account?     @relation("AssetCategoryExpense", fields: [expenseAccountId], references: [id])
+  assets             FixedAsset[]
+
+  @@unique([companyId, code])
+  @@map("asset_categories")
+}
+
+/// One fixed asset (`AF-0001`). Its accumulated depreciation is `accumulatedAtStart` plus the lines of the posted depreciation runs.
+model FixedAsset {
+  id                       String                 @id @default(uuid(7)) @db.Uuid
+  companyId                String                 @map("company_id") @db.Uuid
+  number                   String
+  name                     String
+  description              String?
+  categoryId               String                 @map("category_id") @db.Uuid
+  branchId                 String                 @map("branch_id") @db.Uuid
+  costCenterId             String?                @map("cost_center_id") @db.Uuid
+  responsibleUserId        String?                @map("responsible_user_id") @db.Uuid
+  responsibleName          String?                @map("responsible_name")
+  acquisitionSource        AssetAcquisitionSource @map("acquisition_source")
+  acquisitionDate          DateTime               @map("acquisition_date") @db.Date
+  acquisitionValue         Decimal                @map("acquisition_value") @db.Decimal(14, 2)
+  residualValue            Decimal                @default(0) @map("residual_value") @db.Decimal(14, 2)
+  purchaseInvoiceId        String?                @map("purchase_invoice_id") @db.Uuid
+  counterAccountId         String?                @map("counter_account_id") @db.Uuid
+  /// accumulated depreciation the asset already had when it entered the books (`EXISTING` assets)
+  accumulatedAtStart       Decimal                @default(0) @map("accumulated_at_start") @db.Decimal(14, 2)
+  /// `YYYY-MM`: the first month that depreciates (the month after the acquisition; the month after the opening for `EXISTING` assets)
+  depreciationStartPeriod  String                 @map("depreciation_start_period")
+  status                   FixedAssetStatus       @default(ACTIVE)
+  disposedAt               DateTime?              @map("disposed_at") @db.Date
+  salePrice                Decimal?               @map("sale_price") @db.Decimal(14, 2)
+  disposalCounterAccountId String?                @map("disposal_counter_account_id") @db.Uuid
+  disposalReason           String?                @map("disposal_reason")
+  disposedById             String?                @map("disposed_by_id") @db.Uuid
+  createdById              String                 @map("created_by_id") @db.Uuid
+  createdAt                DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company         Company               @relation(fields: [companyId], references: [id])
+  category        AssetCategory         @relation(fields: [categoryId], references: [id])
+  branch          Branch                @relation(fields: [branchId], references: [id])
+  costCenter      CostCenter?           @relation(fields: [costCenterId], references: [id])
+  purchaseInvoice PurchaseInvoice?      @relation(fields: [purchaseInvoiceId], references: [id])
+  counterAccount  Account?              @relation("FixedAssetCounter", fields: [counterAccountId], references: [id])
+  disposalAccount Account?              @relation("FixedAssetDisposalCounter", fields: [disposalCounterAccountId], references: [id])
+  runLines        DepreciationRunLine[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, categoryId])
+  @@index([companyId, branchId])
+  @@map("fixed_assets")
+}
+
+/// The monthly depreciation of the company: one posted run per month.
+model DepreciationRun {
+  id            String                @id @default(uuid(7)) @db.Uuid
+  companyId     String                @map("company_id") @db.Uuid
+  /// `YYYY-MM`
+  period        String
+  status        DepreciationRunStatus @default(POSTED)
+  total         Decimal               @db.Decimal(14, 2)
+  assetCount    Int                   @map("asset_count")
+  cancelReason  String?               @map("cancel_reason")
+  cancelledAt   DateTime?             @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById String?               @map("cancelled_by_id") @db.Uuid
+  createdById   String                @map("created_by_id") @db.Uuid
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company               @relation(fields: [companyId], references: [id])
+  lines   DepreciationRunLine[]
+
+  @@index([companyId, period])
+  @@map("depreciation_runs")
+}
+
+model DepreciationRunLine {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  companyId        String  @map("company_id") @db.Uuid
+  runId            String  @map("run_id") @db.Uuid
+  assetId          String  @map("asset_id") @db.Uuid
+  amount           Decimal @db.Decimal(14, 2)
+  accumulatedAfter Decimal @map("accumulated_after") @db.Decimal(14, 2)
+  bookValueAfter   Decimal @map("book_value_after") @db.Decimal(14, 2)
+
+  company Company         @relation(fields: [companyId], references: [id])
+  run     DepreciationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  asset   FixedAsset      @relation(fields: [assetId], references: [id])
+
+  @@index([runId])
+  @@index([assetId])
+  @@map("depreciation_run_lines")
 }

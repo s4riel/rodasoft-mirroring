@@ -30,6 +30,7 @@ import { loadUserNames } from '../../crm/crm-user-names';
 import { dayStart, nextDayStart } from '../../inventory/business-days';
 import { dayOf } from '../accounting-validation';
 import { accountingErrors } from '../accounting.errors';
+import { depreciationFacts } from '../fixed-assets/fixed-assets.shared';
 
 /** Serialises the closes and reopens of a company (a month's rules look at its neighbours). Never a real period. */
 const ALL_PERIODS = '*';
@@ -37,7 +38,7 @@ const PARKED_REASON = 'ACCOUNTING_PERIOD_CLOSED';
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const asTx = (tx: TenantTransaction) => tx as unknown as Prisma.TransactionClient;
-type Db = Pick<PrismaService['tenant'], 'accountingPeriod' | 'journalEntry' | 'pendingPosting' | 'vatPeriod' | 'invoice' | 'purchaseBookEntry' | 'paymentAccount' | 'bankReconciliation' | '$queryRaw'>;
+type Db = Pick<PrismaService['tenant'], 'accountingPeriod' | 'journalEntry' | 'pendingPosting' | 'vatPeriod' | 'invoice' | 'purchaseBookEntry' | 'paymentAccount' | 'bankReconciliation' | 'fixedAsset' | 'depreciationRun' | '$queryRaw'>;
 
 /**
  * The monthly accounting close (HU-CON-06). Closing and reopening take the company-wide lock first and the period lock second, the same
@@ -57,8 +58,12 @@ export class ClosingsService {
 
   /** The two settings that turn a warning of the checklist into a blocker. */
   private async closeSettings(): Promise<MonthCloseSettings> {
-    const [closeRequiresVatPeriod, closeRequiresBankReconciliation] = await Promise.all([this.settings.get('accounting.closeRequiresVatPeriod'), this.settings.get('accounting.closeRequiresBankReconciliation')]);
-    return { closeRequiresVatPeriod, closeRequiresBankReconciliation };
+    const [closeRequiresVatPeriod, closeRequiresBankReconciliation, closeRequiresDepreciation] = await Promise.all([
+      this.settings.get('accounting.closeRequiresVatPeriod'),
+      this.settings.get('accounting.closeRequiresBankReconciliation'),
+      this.settings.get('accounting.closeRequiresDepreciation'),
+    ]);
+    return { closeRequiresVatPeriod, closeRequiresBankReconciliation, closeRequiresDepreciation };
   }
 
   /** `GET accounting/closings`: the 12 months of a fiscal year (the current one by default). */
@@ -206,7 +211,7 @@ export class ClosingsService {
     const first = vatBookPeriod(sorted[0]) as NonNullable<ReturnType<typeof vatBookPeriod>>;
     const last = vatBookPeriod(sorted[sorted.length - 1]) as NonNullable<ReturnType<typeof vatBookPeriod>>;
     const wanted = [...new Set([...periods, ...periods.map(previousVatPeriod)])];
-    const [rows, startDate, waiting, drafts, vat, invoices, purchases, bankStarts, bankClosed] = await Promise.all([
+    const [rows, startDate, waiting, drafts, vat, invoices, purchases, bankStarts, bankClosed, depreciation] = await Promise.all([
       db.accountingPeriod.findMany({ where: { period: { in: wanted } }, select: { period: true, status: true, endDate: true } }),
       this.settings.get('accounting.startDate', db as never),
       db.pendingPosting.groupBy({
@@ -225,6 +230,7 @@ export class ClosingsService {
       db.purchaseBookEntry.groupBy({ by: ['period'], where: { status: 'VALID', period: { in: periods } }, _count: { _all: true } }),
       db.paymentAccount.findMany({ where: { status: 'ACTIVE', reconcileFrom: { not: null } }, select: { id: true, reconcileFrom: true } }),
       db.bankReconciliation.findMany({ where: { period: { in: periods }, status: 'CLOSED' }, select: { period: true, bankAccountId: true } }),
+      depreciationFacts(db, periods),
     ]);
     const byPeriod = new Map(rows.map((row) => [row.period, row]));
     const waitingBy = new Map<string, number>();
@@ -253,6 +259,7 @@ export class ClosingsService {
         vatStatus: vatBy.get(period) ?? null,
         vatDocumentCount: documentsBy.get(period) ?? 0,
         banks: this.banksFacts(period, bankStarts, bankClosed),
+        depreciation: depreciation.get(period) ?? null,
       });
     }
     return result;

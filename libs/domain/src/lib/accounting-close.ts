@@ -3,6 +3,7 @@
  * keeps it open (`BLOCKER`) and what only deserves a look (`WARNING`). Every item is pure: the service reads the facts, this file judges them.
  */
 import type { BanksReconciledFacts } from './bank-reconciliation';
+import type { DepreciationCloseFacts } from './fixed-assets';
 import type { Permission } from './permissions';
 import { type AccountingPeriodStatus, accountingPeriodMachine, type FiscalYearStatus } from './state-machine';
 import { validateReopenReason, type VatPeriodReopenError } from './vat-period';
@@ -20,7 +21,7 @@ export type MonthCloseItemKey =
 export type MonthCloseItemState = 'OK' | 'BLOCKER' | 'WARNING' | 'NOT_APPLICABLE';
 
 /** Where the item's link leads; the ERP turns it into a route. */
-export type MonthCloseLinkTarget = 'PENDING_POSTINGS' | 'JOURNAL_DRAFTS' | 'VAT_PERIODS' | 'BANKS';
+export type MonthCloseLinkTarget = 'PENDING_POSTINGS' | 'JOURNAL_DRAFTS' | 'VAT_PERIODS' | 'BANKS' | 'FIXED_ASSETS';
 
 export interface MonthCloseItemMeta {
   key: MonthCloseItemKey;
@@ -29,7 +30,7 @@ export interface MonthCloseItemMeta {
   linkTarget: MonthCloseLinkTarget | null;
 }
 
-/** The items in screen order, with their Spanish texts. D plugged the banks one; H and I plug theirs into the two `NOT_APPLICABLE` ones that remain. */
+/** The items in screen order, with their Spanish texts. D plugged the banks one and H the depreciation one; I plugs the payroll one. */
 export const MONTH_CLOSE_ITEMS: readonly MonthCloseItemMeta[] = [
   { key: 'MONTH_ENDED', label: 'Mes terminado', help: 'El mes ya pasó: no se puede cerrar un mes en curso.', linkTarget: null },
   { key: 'PREVIOUS_CLOSED', label: 'Mes anterior cerrado', help: 'Los meses se cierran en orden.', linkTarget: null },
@@ -37,7 +38,7 @@ export const MONTH_CLOSE_ITEMS: readonly MonthCloseItemMeta[] = [
   { key: 'NO_DRAFTS', label: 'Sin borradores', help: 'Un borrador no está en los libros y ya no podrá contabilizarse en este mes una vez cerrado.', linkTarget: 'JOURNAL_DRAFTS' },
   { key: 'VAT_PERIOD_CLOSED', label: 'Período IVA cerrado', help: 'El período IVA del mes debe estar cerrado antes del cierre contable.', linkTarget: 'VAT_PERIODS' },
   { key: 'BANKS_RECONCILED', label: 'Bancos conciliados', help: 'Cada cuenta bancaria con conciliación iniciada debe tener el mes conciliado.', linkTarget: 'BANKS' },
-  { key: 'DEPRECIATION_POSTED', label: 'Depreciación del mes', help: 'Disponible con el módulo de Activos fijos.', linkTarget: null },
+  { key: 'DEPRECIATION_POSTED', label: 'Depreciación del mes', help: 'Cada mes con activos por depreciar necesita su corrida de depreciación contabilizada.', linkTarget: 'FIXED_ASSETS' },
   { key: 'PAYROLL_POSTED', label: 'Planilla contabilizada', help: 'Disponible con el módulo de Planillas.', linkTarget: null },
 ];
 
@@ -71,12 +72,16 @@ export interface MonthCloseFacts {
   vatDocumentCount: number;
   /** Bank accounts that started reconciling and how many have the month closed; omitted: the banks module is not read. */
   banks?: BanksReconciledFacts | null;
+  /** Assets with something to depreciate in the month and whether its run is posted; omitted: the assets module is not read. */
+  depreciation?: DepreciationCloseFacts | null;
 }
 
 export interface MonthCloseSettings {
   closeRequiresVatPeriod: boolean;
   /** `accounting.closeRequiresBankReconciliation`: an unreconciled bank account blocks the close instead of only warning. */
   closeRequiresBankReconciliation?: boolean;
+  /** `accounting.closeRequiresDepreciation`: a month without its depreciation run blocks the close instead of only warning. */
+  closeRequiresDepreciation?: boolean;
 }
 
 export interface MonthCloseChecklist {
@@ -118,6 +123,12 @@ export function monthCloseChecklist(facts: MonthCloseFacts, settings: MonthClose
         const missing = banks.started - banks.reconciled;
         if (missing <= 0) return { state: 'OK', detail: null, count: 0 };
         return { state: settings.closeRequiresBankReconciliation ? 'BLOCKER' : 'WARNING', detail: plural(missing, 'cuenta sin conciliar', 'cuentas sin conciliar'), count: missing };
+      }
+      case 'DEPRECIATION_POSTED': {
+        const depreciation = facts.depreciation;
+        if (!depreciation || depreciation.depreciableAssets === 0) return { state: 'NOT_APPLICABLE', detail: null, count: 0 };
+        if (depreciation.posted) return { state: 'OK', detail: null, count: 0 };
+        return { state: settings.closeRequiresDepreciation ? 'BLOCKER' : 'WARNING', detail: plural(depreciation.depreciableAssets, 'activo sin depreciar', 'activos sin depreciar'), count: depreciation.depreciableAssets };
       }
       default:
         return { state: 'NOT_APPLICABLE', detail: null, count: 0 };

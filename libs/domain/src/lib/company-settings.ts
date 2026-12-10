@@ -187,6 +187,8 @@ export interface CompanySettings {
   'accounting.banks.matchDays': number;
   /** Whether closing a month needs its bank reconciliations closed (HU-CON-06); off: only a warning. */
   'accounting.closeRequiresBankReconciliation': boolean;
+  /** Whether closing a month needs its depreciation run posted (HU-CON-29); off: only a warning. */
+  'accounting.closeRequiresDepreciation': boolean;
   /** Subject of the e-mail that carries the customer statement (HU-CON-14). */
   'accounting.statement.emailSubject': string;
   /** Whether the year-end close restates non-monetary items by UFV (decision #75). Suspended by CTNAC 03/2020. */
@@ -270,6 +272,7 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'accounting.signatures.legalRepId': '',
   'accounting.signatures.accountantName': '',
   'accounting.signatures.accountantRegistration': '',
+  'accounting.closeRequiresDepreciation': false,
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */

@@ -23,6 +23,8 @@ export const ENTRY_SOURCE_ROUTES: Record<string, string> = {
   COLLECTION: '/accounting/receivables/collections/:id',
   STORE_CREDIT_REFUND: '/accounting/receivables/customers/:id',
   BANK_MOVEMENT: '/accounting/banks/movements/:id',
+  FIXED_ASSET: '/accounting/assets/:id',
+  DEPRECIATION_RUN: '/accounting/assets/depreciation',
 };
 
 /** Spanish display names (UI content). */
@@ -38,6 +40,8 @@ export const ENTRY_SOURCE_LABELS: Record<string, string> = {
   COLLECTION: 'Cobro',
   STORE_CREDIT_REFUND: 'Devolución de saldo a favor',
   BANK_MOVEMENT: 'Movimiento bancario',
+  FIXED_ASSET: 'Activo fijo',
+  DEPRECIATION_RUN: 'Depreciación mensual',
 };
 
 export interface EntryListQuery {

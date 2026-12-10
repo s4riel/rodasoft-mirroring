@@ -1,0 +1,122 @@
+<rs-page-header
+  title="Depreciación"
+  description="Depreciar el mes de todos los activos de una vez y revisar las depreciaciones ya contabilizadas."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <a rsButton variant="secondary" routerLink="/accounting/assets">Ver activos</a>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver la depreciación" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la depreciación">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la depreciación" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    <section class="stack" aria-label="Depreciar un mes">
+      <div class="filter-row">
+        <rs-field label="Mes a depreciar" forId="depreciation-period">
+          <input rsInput id="depreciation-period" data-testid="depreciation-period" type="month" [value]="period()" (change)="setPeriod($any($event.target).value)" />
+        </rs-field>
+        <button *rsCan="'accounting.assets.manage'" rsButton variant="primary" type="button" data-testid="depreciation-post" [disabled]="!canPost()" (click)="askPost()">Depreciar mes</button>
+      </div>
+
+      @if (previewState() === 'loading') {
+        <section class="skeleton" role="status" aria-busy="true" aria-label="Calculando la depreciación">
+          <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+        </section>
+      } @else if (previewState() === 'error') {
+        <rs-note type="danger" role="alert">{{ errorMessage() }}</rs-note>
+      } @else if (preview(); as current) {
+        @if (current.blocked) {
+          <rs-note type="warning" data-testid="depreciation-blocked">{{ accountingMessage(current.blocked) }}</rs-note>
+        }
+        @if (current.lines.length === 0) {
+          <section class="state" data-testid="depreciation-empty">
+            <rs-empty-state-illustrated illustration="empty-catalog" heading="No hay nada que depreciar este mes" description="Los activos nuevos empiezan a depreciarse el mes siguiente a su adquisición." [showAction]="false" />
+          </section>
+        } @else {
+          <rs-doc-table size="md" tableLabel="Vista previa de la depreciación" [columns]="previewColumns" [rows]="previewRows()">
+            <ng-template rsDocCell="number" let-row>
+              <a class="row-link mono" [routerLink]="['/accounting/assets', row.id]">{{ row.cells.number }}</a>
+            </ng-template>
+          </rs-doc-table>
+          <div class="total-bar" data-testid="depreciation-total">
+            <span>{{ current.lines.length }} activo(s)</span>
+            <strong>Total del mes: {{ bs(current.total) }}</strong>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="stack" aria-label="Depreciaciones contabilizadas">
+      <h2 class="section-title">Depreciaciones contabilizadas</h2>
+      @if (runs().length === 0) {
+        <p class="subtitle" data-testid="runs-empty">Aún no se contabilizó ninguna depreciación.</p>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Depreciaciones contabilizadas" [columns]="runColumns" [rows]="runRows()">
+          <ng-template rsDocCell="entry" let-row>
+            @if (entryOf(row.id); as entry) {
+              <a class="row-link mono" [routerLink]="['/accounting/entries', entry.id]" [attr.data-testid]="'run-entry-' + row.label">{{ entry.number }}</a>
+            } @else {
+              <span class="subtitle" role="status">Contabilizando…</span>
+            }
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            @if (cancellable(row.id)) {
+              <button *rsCan="'accounting.assets.manage'" rsButton variant="ghost" type="button" [attr.data-testid]="'run-cancel-' + row.label" (click)="askCancel(row.id)">Anular</button>
+            }
+          </ng-template>
+        </rs-doc-table>
+      }
+    </section>
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Depreciar el mes" [(open)]="confirmOpen">
+  <div class="stack">
+    <p class="subtitle">Se contabiliza la depreciación de {{ period() ? periodLabel(period()) : '' }} por {{ preview() ? bs(preview()!.total) : '' }} en un solo asiento. Solo se puede anular la última.</p>
+    @if (postError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="depreciation-post-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="confirmOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="depreciation-confirm" [disabled]="!canPost()" [loading]="posting()" (click)="post()">Depreciar mes</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Anular la depreciación" [(open)]="cancelOpen">
+  <div class="stack">
+    <p class="subtitle">Se anula la depreciación de {{ cancelTarget() ? periodLabel(cancelTarget()!.period) : '' }} y su asiento se revierte.</p>
+    <rs-field label="Motivo" forId="run-cancel-reason">
+      <textarea rsTextarea id="run-cancel-reason" data-testid="run-cancel-reason" rows="3" [attr.maxlength]="reasonMax" [value]="cancelReason()" (input)="cancelReason.set($any($event.target).value)"></textarea>
+      <p class="subtitle">Mínimo {{ reasonMin }} caracteres.</p>
+    </rs-field>
+    @if (cancelError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="run-cancel-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="cancelOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="run-cancel-confirm" [disabled]="!canCancel()" [loading]="cancelling()" (click)="confirmCancel()">Anular depreciación</button>
+  </div>
+</rs-modal>

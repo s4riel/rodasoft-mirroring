@@ -75,6 +75,11 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   // HU-CON-16: bank movements become entries
   'bank-movement.registered': QUEUE.accounting,
   'bank-movement.cancelled': QUEUE.accounting,
+  // HU-CON-29, 30: fixed assets, the monthly depreciation and the disposals become entries
+  'fixed-asset.registered': QUEUE.accounting,
+  'fixed-asset.disposed': QUEUE.accounting,
+  'depreciation-run.posted': QUEUE.accounting,
+  'depreciation-run.cancelled': QUEUE.accounting,
   'customer-statement.email': QUEUE.mail,
   'import-file.confirmed': QUEUE.accounting,
 };

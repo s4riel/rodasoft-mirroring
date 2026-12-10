@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException, PayloadTooLargeException, ServiceUnavailableException, UnsupportedMediaTypeException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, PayloadTooLargeException, ServiceUnavailableException, UnprocessableEntityException, UnsupportedMediaTypeException } from '@nestjs/common';
 import type { EntryLineError } from '@rodasoft/domain';
 
 /** Errors of the accounting module (HU-CON-01, 07, 08, 09). The ERP translates each `code` into Spanish. */
@@ -158,4 +158,29 @@ export const accountingErrors = {
   statementLineDirection: () => new BadRequestException({ code: 'STATEMENT_LINE_DIRECTION', message: 'A charge or ITF is money out and an interest is money in' }),
   closingBalanceRequired: () => new BadRequestException({ code: 'CLOSING_BALANCE_REQUIRED', message: 'Enter the closing balance of the statement' }),
   openingBalanceRequired: () => new BadRequestException({ code: 'OPENING_BALANCE_REQUIRED', message: 'Enter the balance the books had when the reconciliation starts' }),
+  // fixed assets (HU-CON-29, 30)
+  assetNotFound: () => new NotFoundException({ code: 'ASSET_NOT_FOUND', message: 'Fixed asset not found' }),
+  assetCategoryNotFound: () => new NotFoundException({ code: 'ASSET_CATEGORY_NOT_FOUND', message: 'Asset category not found' }),
+  assetCategoryCodeTaken: () => new ConflictException({ code: 'ASSET_CATEGORY_CODE_TAKEN', message: 'Another category already uses this code' }),
+  assetCategoryHasAssets: () => new ConflictException({ code: 'CATEGORY_HAS_ASSETS', message: 'The category has assets: its accounts and depreciation cannot change' }),
+  assetCategoryInactive: () => new ConflictException({ code: 'ASSET_CATEGORY_INACTIVE', message: 'The category is inactive' }),
+  assetInvalid: (code: string) => new BadRequestException({ code: `ASSET_${code}`, message: 'The asset data is not valid' }),
+  assetCategoryRateLocked: () => new ConflictException({ code: 'CATEGORY_RATE_LOCKED', message: 'The category already has posted depreciation: its rate and life cannot change' }),
+  depreciationAlreadyPosted: (period: string) => new ConflictException({ code: 'DEPRECIATION_ALREADY_POSTED', message: 'A depreciation run already covers the disposal month: cancel it first', details: { period } }),
+  assetAlreadyDisposed: () => new ConflictException({ code: 'ASSET_ALREADY_DISPOSED', message: 'The asset already left the books' }),
+  assetModified: () => new ConflictException({ code: 'ASSET_MODIFIED', message: 'The asset changed since it was read' }),
+  purchaseInvoiceValueExceeded: () => new BadRequestException({ code: 'PURCHASE_INVOICE_VALUE_EXCEEDED', message: 'The assets of this invoice would add up to more than its net value' }),
+  purchaseInvoiceNotRegistered: () => new BadRequestException({ code: 'PURCHASE_INVOICE_NOT_REGISTERED', message: 'Pick a registered purchase invoice' }),
+  assetAccountInvalid: () => new BadRequestException({ code: 'ASSET_ACCOUNT_INVALID', message: 'The account must be an active account that accepts entries' }),
+  depreciationPending: (period: string) => new ConflictException({ code: 'DEPRECIATION_PENDING', message: 'Post the depreciation up to the month before the disposal first', details: { period } }),
+  previousRunMissing: (period: string) => new ConflictException({ code: 'PREVIOUS_RUN_MISSING', message: 'Post the depreciation of the previous month first', details: { period } }),
+  runAlreadyPosted: (period: string) => new ConflictException({ code: 'RUN_ALREADY_POSTED', message: 'The depreciation of this month is already posted', details: { period } }),
+  runNotLatest: () => new ConflictException({ code: 'RUN_NOT_LATEST', message: 'Only the latest depreciation run can be cancelled' }),
+  runNotFound: () => new NotFoundException({ code: 'RUN_NOT_FOUND', message: 'Depreciation run not found' }),
+  runAlreadyCancelled: () => new ConflictException({ code: 'RUN_ALREADY_CANCELLED', message: 'The depreciation run is already cancelled' }),
+  runNotPosted: () => new ConflictException({ code: 'RUN_NOT_POSTED', message: 'The run is not booked yet: wait for its entry before cancelling it' }),
+  nothingToDepreciate: (period: string) => new BadRequestException({ code: 'NOTHING_TO_DEPRECIATE', message: 'No asset has depreciation in this month', details: { period } }),
+  depreciationMonthNotEnded: (period: string) => new UnprocessableEntityException({ code: 'DEPRECIATION_MONTH_NOT_ENDED', message: 'The month can be depreciated from its last day', details: { period } }),
+  runPeriodInvalid: () => new BadRequestException({ code: 'RUN_PERIOD_INVALID', message: 'The month is not valid or has not ended' }),
+  runReasonRequired: () => new BadRequestException({ code: 'RUN_REASON_REQUIRED', message: 'Write the reason to cancel (10 to 500 characters)' }),
 };

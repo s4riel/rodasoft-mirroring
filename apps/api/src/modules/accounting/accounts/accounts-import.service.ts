@@ -158,6 +158,10 @@ export class AccountsImportService {
 
           const previous = await tx.accountMapping.findMany({ where: { accountId: { not: null } }, include: { account: { select: { code: true } } } });
           await tx.accountMapping.updateMany({ where: { accountId: { not: null } }, data: { accountId: null } });
+          // the asset categories point to accounts: with assets on them the chart is locked, without them they are re-created on the new accounts (by code)
+          if ((await tx.fixedAsset.count()) > 0) throw accountingErrors.chartImportLocked();
+          const categories = await tx.assetCategory.findMany({ include: { assetAccount: { select: { code: true } }, accumulatedAccount: { select: { code: true } }, expenseAccount: { select: { code: true } } } });
+          await tx.assetCategory.deleteMany({});
           const before = await tx.account.count();
           for (let level = 5; level >= 1; level--) await tx.account.deleteMany({ where: { level } });
 
@@ -196,6 +200,12 @@ export class AccountsImportService {
             const accountId = postable.get(row.account?.code ?? '');
             if (accountId) await tx.accountMapping.update({ where: { id: row.id }, data: { accountId } });
             else cleared.push(row.role);
+          }
+          for (const { assetAccount, accumulatedAccount, expenseAccount, ...category } of categories) {
+            const assetAccountId = postable.get(assetAccount.code);
+            const accumulatedAccountId = accumulatedAccount ? postable.get(accumulatedAccount.code) : null;
+            if (!assetAccountId || (category.depreciable && !accumulatedAccountId)) continue;
+            await tx.assetCategory.create({ data: { ...category, assetAccountId, accumulatedAccountId: accumulatedAccountId ?? null, expenseAccountId: (expenseAccount ? postable.get(expenseAccount.code) : null) ?? null } });
           }
           await this.audit.log(
             { action: 'accounting.chart.import', entity: 'Account', after: { before, created: sorted.length, clearedMappings: cleared.sort() } },

@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { accountingHomeRedirect, requiresAccountingTab } from './accounting-permission.guard';
-import { ACCOUNTING_TABS, BANKS_TAB, COLLECT_TAB, RECEIVABLES_TAB } from './accounting-tabs';
+import { ACCOUNTING_TABS, ASSETS_TAB, BANKS_TAB, COLLECT_TAB, RECEIVABLES_TAB } from './accounting-tabs';
 
 /** Every tab of the accounting section and the screen it opens. */
 const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
@@ -17,6 +17,7 @@ const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
   closings: { loadComponent: () => import('./closings/closings.page').then((m) => m.ClosingsPage) },
   receivables: { loadComponent: () => import('./receivables/receivables.page').then((m) => m.ReceivablesPage) },
   banks: { loadComponent: () => import('./banks/banks.page').then((m) => m.BanksPage) },
+  assets: { loadComponent: () => import('./fixed-assets/fixed-assets.page').then((m) => m.FixedAssetsPage) },
 };
 
 const ENTRIES_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'entries') as (typeof ACCOUNTING_TABS)[number];
@@ -100,6 +101,21 @@ export const ACCOUNTING_ROUTES: Route[] = [
         canActivate: [requiresAccountingTab(RECEIVABLES_TAB)],
         data: { title: 'Estado de cuenta' },
         loadComponent: () => import('./receivables/statement.page').then((m) => m.StatementPage),
+      },
+      // the fixed assets screens that are not the tab (HU-CON-29, 30); "depreciation" goes before ":id" so it is not read as an id
+      {
+        path: 'assets/depreciation',
+        title: 'Depreciación · ERP',
+        canActivate: [requiresAccountingTab(ASSETS_TAB)],
+        data: { title: 'Depreciación' },
+        loadComponent: () => import('./fixed-assets/depreciation.page').then((m) => m.DepreciationPage),
+      },
+      {
+        path: 'assets/:id',
+        title: 'Activo fijo · ERP',
+        canActivate: [requiresAccountingTab(ASSETS_TAB)],
+        data: { title: 'Activo fijo' },
+        loadComponent: () => import('./fixed-assets/fixed-asset.page').then((m) => m.FixedAssetPage),
       },
       // the banks screens that are not tabs (HU-CON-16, 17)
       {

@@ -50,7 +50,7 @@ describe('Chart of accounts (integration, real Postgres)', () => {
         await state.base.accountMapping.count({ where: { companyId: state.companyId } }),
       ];
       const first = await counts();
-      expect(await fx.provision()).toEqual({ accounts: 0, fiscalYears: 0, costCenters: 0, mappings: 0 });
+      expect(await fx.provision()).toEqual({ accounts: 0, fiscalYears: 0, costCenters: 0, mappings: 0, assetCategories: 0 });
       expect(await counts()).toEqual(first);
     });
 
