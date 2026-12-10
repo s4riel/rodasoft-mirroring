@@ -3,7 +3,7 @@
  * (HU-CON-09). Pure data, proposed for the accountant to confirm: an import replaces it while the company has no posted entry.
  * Names are display content in Spanish; codes follow the mask `[1, 1, 1, 2, 3]`.
  */
-import { type AccountNature, type AccountType, type CashFlowClass, accountNature, accountTypeOfRoot, parentCodeOf } from './accounting-chart';
+import { type AccountNature, type AccountType, type CashFlowClass, type StatementSection, accountNature, accountTypeOfRoot, parentCodeOf } from './accounting-chart';
 
 export interface SeedAccount {
   code: string;
@@ -15,6 +15,8 @@ export interface SeedAccount {
   requiresParty: boolean;
   requiresCostCenter: boolean;
   cashFlowClass: CashFlowClass | null;
+  /** The income statement block of a level-2 group of income and expenses; its descendants inherit it. */
+  statementSection: StatementSection | null;
   currency: 'BOB' | 'USD';
 }
 
@@ -25,6 +27,18 @@ interface Flags {
   cashFlow?: CashFlowClass;
   currency?: 'USD';
 }
+
+/** The income statement block of the level-2 groups of income and expenses (HU-CON-20). */
+const STATEMENT_SECTIONS_BY_GROUP: Readonly<Record<string, StatementSection>> = {
+  '4.1': 'SALES',
+  '4.2': 'SALES_DEDUCTIONS',
+  '4.3': 'OTHER_INCOME',
+  '5.1': 'COST_OF_SALES',
+  '5.2': 'OPERATING_EXPENSE',
+  '5.3': 'OPERATING_EXPENSE',
+  '5.4': 'FINANCIAL_EXPENSE',
+  '5.5': 'INCOME_TAX',
+};
 
 /** `[code, name, flags?]`, parents before children. */
 type Entry = readonly [string, string, Flags?];
@@ -185,6 +199,7 @@ function build(): SeedAccount[] {
       requiresParty: flags.party === true,
       requiresCostCenter: false,
       cashFlowClass: flags.cashFlow ?? null,
+      statementSection: STATEMENT_SECTIONS_BY_GROUP[code] ?? null,
       currency: flags.currency ?? 'BOB',
     };
   });

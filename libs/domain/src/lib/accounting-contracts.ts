@@ -1,5 +1,5 @@
 /** API contracts of the accounting foundations (HU-CON-01, 07, 08, 09), shared by the API and the ERP. Money is a decimal string, days are `YYYY-MM-DD`, instants are ISO 8601. */
-import type { AccountNature, AccountStatus, AccountType, CashFlowClass } from './accounting-chart';
+import type { AccountNature, AccountStatus, AccountType, CashFlowClass, StatementSection } from './accounting-chart';
 import type { ChartImportError } from './accounting-import';
 import type { AccountMappingGroup } from './accounting-mappings';
 
@@ -16,6 +16,8 @@ export interface AccountItem {
   requiresParty: boolean;
   requiresCostCenter: boolean;
   cashFlowClass: CashFlowClass | null;
+  /** The income statement block of an income or expense account; null inherits it from the parent. */
+  statementSection: StatementSection | null;
   status: AccountStatus;
   hasMovements: boolean;
   childCount: number;
@@ -40,6 +42,7 @@ export interface SaveAccountInput {
   requiresParty?: boolean;
   requiresCostCenter?: boolean;
   cashFlowClass?: CashFlowClass | null;
+  statementSection?: StatementSection | null;
 }
 
 export interface UpdateAccountInput extends Partial<Omit<SaveAccountInput, 'parentId'>> {

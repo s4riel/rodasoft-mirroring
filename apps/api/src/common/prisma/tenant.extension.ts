@@ -98,6 +98,7 @@ export const TENANT_MODELS = new Set<Prisma.ModelName>([
   'BankStatementLine',
   'BankReconciliation',
   'BankMatch',
+  'LegalBookExport',
   'CollectionAllocation',
   'StoreCreditRefund',
   'ImportFile',

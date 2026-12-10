@@ -1,0 +1,102 @@
+<rs-page-header
+  title="Libros legales"
+  description="Libro Diario, Libro Mayor y Libro de Inventarios y Balances en PDF con folios continuos, para llevar al notario."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para generar los libros legales" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Gestión de los libros legales">
+    <rs-field label="Gestión" forId="legal-year">
+      <rs-select inputId="legal-year" ariaLabel="Gestión" [options]="yearOptions()" [value]="fiscalYearId()" (valueChange)="setYear($event)" />
+    </rs-field>
+  </section>
+
+  @if (generateError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="legal-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los libros legales">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los libros legales" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (data(); as data) {
+        @if (data.draft) {
+          <rs-note type="warning" data-testid="legal-draft">
+            Hay meses abiertos en la gestión {{ data.fiscalYear.year }}: los PDF salen marcados como BORRADOR, no consumen folios y no sirven para el notario hasta que se cierren los meses.
+          </rs-note>
+        }
+        @if (missingSignatures().length > 0) {
+          <rs-note type="info" data-testid="legal-signatures">
+            Faltan datos de firma ({{ missingSignatures().join(', ') }}): el PDF deja la línea de firma en blanco. Se completan en Configuración de la empresa.
+          </rs-note>
+        }
+        <div class="book-grid">
+          @for (summary of data.books; track summary.book) {
+            <section class="book-card" [attr.data-testid]="'legal-card-' + summary.book" [attr.aria-label]="labels[summary.book]">
+              <h2 class="book-title">{{ labels[summary.book] }}</h2>
+              @if (summary.lastExport; as last) {
+                <p class="book-last" [attr.data-testid]="'legal-last-' + summary.book">
+                  Última generación: folios {{ last.firstFolio }} a {{ last.lastFolio }} ({{ last.pageCount }} páginas) el {{ formatInstant(last.createdAt) }}@if (last.generatedBy) { por {{ last.generatedBy }}}.
+                </p>
+              } @else {
+                <p class="book-last" [attr.data-testid]="'legal-last-' + summary.book">Aún no se generó en esta gestión.</p>
+              }
+              <rs-field label="Folio inicial" [forId]="'legal-folio-' + summary.book" [hint]="hintOf(summary)" [error]="folioError(summary)">
+                <input
+                  rsInput
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  [id]="'legal-folio-' + summary.book"
+                  [attr.data-testid]="'legal-folio-' + summary.book"
+                  [invalid]="!folioValid(summary)"
+                  [value]="folioOf(summary)"
+                  (input)="setFolio(summary.book, $any($event.target).value)"
+                />
+              </rs-field>
+              <button
+                rsButton
+                variant="primary"
+                type="button"
+                [attr.data-testid]="'legal-generate-' + summary.book"
+                [disabled]="!folioValid(summary) || (generating() !== null && generating() !== summary.book)"
+                [loading]="generating() === summary.book"
+                (click)="generate(summary)"
+              >
+                <rs-icon name="export" [size]="16" /> Generar PDF
+              </button>
+              @if (summary.history.length > 0) {
+                <ul class="book-history" [attr.data-testid]="'legal-history-' + summary.book" aria-label="Historial de generaciones">
+                  @for (item of summary.history; track item.id) {
+                    <li>
+                      {{ formatInstant(item.createdAt) }} · folios {{ item.firstFolio }} a {{ item.lastFolio }}@if (item.draft) { · BORRADOR}
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+        </div>
+      }
+    }
+  }
+}

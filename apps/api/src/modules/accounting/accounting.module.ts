@@ -5,6 +5,12 @@ import { AccountsImportService } from './accounts/accounts-import.service';
 import { AccountsService } from './accounts/accounts.service';
 import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
 import { FiscalYearsService } from './fiscal-years/fiscal-years.service';
+import { LegalBooksController } from './legal-books/legal-books.controller';
+import { LegalBooksService } from './legal-books/legal-books.service';
+import { StatementsController } from './statements/statements.controller';
+import { StatementsExportService } from './statements/statements-export.service';
+import { StatementsService } from './statements/statements.service';
+import { AccountBalancesService } from './books/account-balances';
 import { BooksController } from './books/books.controller';
 import { BooksExportService } from './books/books-export.service';
 import { LedgerService } from './books/ledger.service';
@@ -43,7 +49,7 @@ import { StoreCreditService } from './receivables/store-credit.service';
  * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, ReceivablesController, ClosingsController, BanksController, BankReconciliationsController],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, BanksController, BankReconciliationsController],
   providers: [
     AccountsService,
     AccountsImportService,
@@ -62,6 +68,10 @@ import { StoreCreditService } from './receivables/store-credit.service';
     PendingPostingsService,
     LedgerService,
     TrialBalanceService,
+    AccountBalancesService,
+    StatementsService,
+    StatementsExportService,
+    LegalBooksService,
     BooksExportService,
     BankAccountsService,
     BankMovementsService,

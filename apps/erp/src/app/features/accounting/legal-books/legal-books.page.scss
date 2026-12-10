@@ -1,0 +1,30 @@
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card-lg), 1fr));
+  gap: var(--space-4);
+}
+.book-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.book-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--body-lg-size);
+  font-weight: var(--body-md-strong-weight);
+}
+.book-last {
+  margin: 0;
+  color: var(--text-muted);
+}
+.book-history {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}

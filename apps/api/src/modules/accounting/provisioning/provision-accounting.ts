@@ -60,6 +60,7 @@ export async function provisionAccounting(db: Db, companyId: string, now: Date =
             requiresParty: account.requiresParty,
             requiresCostCenter: account.requiresCostCenter,
             cashFlowClass: account.cashFlowClass,
+            statementSection: account.statementSection,
           };
         }),
       });

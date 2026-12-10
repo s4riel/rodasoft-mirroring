@@ -10,6 +10,8 @@ import {
   ACCOUNT_TYPE_LABELS,
   CASH_FLOW_CLASSES,
   CASH_FLOW_CLASS_LABELS,
+  STATEMENT_SECTIONS,
+  STATEMENT_SECTION_LABELS,
   accountNature,
   accountTypeOfRoot,
   parentCodeOf,
@@ -17,10 +19,11 @@ import {
   type AccountNature,
   type AccountType,
   type CashFlowClass,
+  type StatementSection,
 } from './accounting-chart';
 
 /** Spanish headers of the template and of the export, in column order (UI content). */
-export const CHART_IMPORT_COLUMNS = ['Código', 'Nombre', 'Tipo', 'Naturaleza', 'Moneda', 'Exige tercero', 'Exige centro de costo', 'Flujo de efectivo', 'Estado'] as const;
+export const CHART_IMPORT_COLUMNS = ['Código', 'Nombre', 'Tipo', 'Naturaleza', 'Moneda', 'Exige tercero', 'Exige centro de costo', 'Flujo de efectivo', 'Estado', 'Sección del estado de resultados'] as const;
 /** The labels of the "Estado" column. An empty cell means active. */
 export const CHART_STATUS_LABELS = { ACTIVE: 'Activa', INACTIVE: 'Inactiva' } as const;
 export const CHART_IMPORT_MAX_ROWS = 5000;
@@ -39,12 +42,13 @@ export type ChartImportErrorCode =
   | 'ACCOUNT_FLAG_INVALID'
   | 'ACCOUNT_CASH_FLOW_INVALID'
   | 'ACCOUNT_STATUS_INVALID'
+  | 'ACCOUNT_STATEMENT_SECTION_INVALID'
   | 'ACCOUNT_PARENT_INACTIVE';
 
 export interface ChartImportError {
   /** 1-based row of the file (the header is row 1). */
   row: number;
-  field: 'code' | 'name' | 'type' | 'nature' | 'currency' | 'requiresParty' | 'requiresCostCenter' | 'cashFlowClass' | 'status';
+  field: 'code' | 'name' | 'type' | 'nature' | 'currency' | 'requiresParty' | 'requiresCostCenter' | 'cashFlowClass' | 'status' | 'statementSection';
   code: ChartImportErrorCode;
 }
 
@@ -68,6 +72,7 @@ export interface ChartImportAccount {
   requiresParty: boolean;
   requiresCostCenter: boolean;
   cashFlowClass: CashFlowClass | null;
+  statementSection: StatementSection | null;
   status: 'ACTIVE' | 'INACTIVE';
 }
 
@@ -167,8 +172,15 @@ export function validateChartRows(rows: readonly ChartImportRawRow[], mask: read
       if (!typed) fail('status', 'ACCOUNT_STATUS_INVALID');
     }
 
+    let statementSection: StatementSection | null = null;
+    const sectionText = (cells[9] ?? '').trim();
+    if (sectionText !== '') {
+      statementSection = lookup(sectionText, STATEMENT_SECTIONS, STATEMENT_SECTION_LABELS);
+      if (!statementSection) fail('statementSection', 'ACCOUNT_STATEMENT_SECTION_INVALID');
+    }
+
     if (errors.length === before && checked.ok && type && nature && currency && requiresParty !== null && requiresCostCenter !== null && status) {
-      candidates.push({ row, code, name, level: checked.level, parentCode, type, nature, postable: true, currency, requiresParty, requiresCostCenter, cashFlowClass, status });
+      candidates.push({ row, code, name, level: checked.level, parentCode, type, nature, postable: true, currency, requiresParty, requiresCostCenter, cashFlowClass, statementSection, status });
     }
   }
 

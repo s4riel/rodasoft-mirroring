@@ -345,9 +345,10 @@ describe('Chart of accounts (integration, real Postgres)', () => {
       await book.xlsx.load(exported.content as unknown as ArrayBuffer);
       const sheetRows = book.worksheets[0]?.getSheetValues() as unknown[][];
       const header = sheetRows[1] as unknown[];
-      expect(header[header.length - 1]).toBe('Estado');
+      const statusColumn = header.indexOf('Estado');
+      expect(statusColumn).toBeGreaterThan(0);
       const line = sheetRows.find((cells) => cells?.[1] === leaf?.code) as unknown[];
-      expect(line[line.length - 1]).toBe('Inactiva');
+      expect(line[statusColumn]).toBe('Inactiva');
 
       const summary = await accountant().importer.commit({ buffer: exported.content, size: exported.content.length, originalname: 'plan.xlsx' });
       expect(summary.errors).toEqual([]);

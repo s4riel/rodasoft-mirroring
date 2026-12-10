@@ -35,7 +35,7 @@ cache:
 
 check:
   stage: verify
-  timeout: 30 minutes
+  timeout: 60 minutes
   services:
     - name: postgres:16-alpine
       alias: postgres
@@ -60,4 +60,4 @@ check:
       echo "Nx base: $BASE"
       echo "BASE=$BASE" > nx-base.env
     - pnpm db:deploy
-    - . ./nx-base.env && pnpm nx affected -t lint typecheck test build --base="$BASE" --head=HEAD --parallel=3
+    - . ./nx-base.env && pnpm nx affected -t lint typecheck test build --base="$BASE" --head=HEAD --parallel="${NX_PARALLEL:-3}"
