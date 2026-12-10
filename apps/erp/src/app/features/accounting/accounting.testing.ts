@@ -35,6 +35,7 @@ export const account = (over: Partial<AccountItem> = {}): AccountItem => ({
   requiresParty: false,
   requiresCostCenter: false,
   cashFlowClass: null,
+  statementSection: null,
   status: 'ACTIVE',
   hasMovements: false,
   childCount: 1,

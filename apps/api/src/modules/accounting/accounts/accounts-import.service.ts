@@ -5,6 +5,7 @@ import {
   ACCOUNT_TYPE_LABELS,
   CASH_FLOW_CLASS_LABELS,
   CHART_IMPORT_COLUMNS,
+  STATEMENT_SECTION_LABELS,
   CHART_STATUS_LABELS,
   CHART_IMPORT_MAX_ROWS,
   compareAccountCodes,
@@ -96,6 +97,7 @@ export class AccountsImportService {
         yesNo(row.requiresCostCenter),
         row.cashFlowClass ? CASH_FLOW_CLASS_LABELS[row.cashFlowClass] : '',
         CHART_STATUS_LABELS[row.status],
+        row.statementSection ? STATEMENT_SECTION_LABELS[row.statementSection] : '',
       ]);
     }
     sheet.columns.forEach((column) => (column.width = 24));
@@ -181,6 +183,7 @@ export class AccountsImportService {
                   requiresParty: account.requiresParty,
                   requiresCostCenter: account.requiresCostCenter,
                   cashFlowClass: account.cashFlowClass,
+                  statementSection: account.statementSection,
                   status: account.status,
                 };
               }),

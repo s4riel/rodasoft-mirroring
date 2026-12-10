@@ -11,6 +11,8 @@ const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
   pending: { loadComponent: () => import('./vouchers/pending.page').then((m) => m.PendingPage) },
   ledger: { loadComponent: () => import('./books/ledger.page').then((m) => m.LedgerPage) },
   'trial-balance': { loadComponent: () => import('./books/trial-balance.page').then((m) => m.TrialBalancePage) },
+  statements: { loadComponent: () => import('./statements/statements.page').then((m) => m.StatementsPage) },
+  'legal-books': { loadComponent: () => import('./legal-books/legal-books.page').then((m) => m.LegalBooksPage) },
   opening: { loadComponent: () => import('./vouchers/opening.page').then((m) => m.OpeningPage) },
   closings: { loadComponent: () => import('./closings/closings.page').then((m) => m.ClosingsPage) },
   receivables: { loadComponent: () => import('./receivables/receivables.page').then((m) => m.ReceivablesPage) },

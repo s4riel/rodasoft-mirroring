@@ -6,12 +6,15 @@ import {
   accountNature,
   accountTypeOfRoot,
   CASH_FLOW_CLASS_LABELS,
+  STATEMENT_SECTION_LABELS,
+  STATEMENT_SECTIONS,
   validateAccountCode,
   type AccountItem,
   type AccountNature,
   type AccountType,
   type CashFlowClass,
   type SaveAccountInput,
+  type StatementSection,
   type UpdateAccountInput,
 } from '@rodasoft/domain';
 import { ButtonComponent, FieldComponent, InputDirective, ModalComponent, NoteComponent, SelectComponent, SwitchComponent } from '@rodasoft/ui';
@@ -21,6 +24,7 @@ import { AccountingApi } from '../accounting-api.service';
 import { accountingMessage } from '../accounting-format';
 
 const NO_FLOW = 'none';
+const NO_SECTION = 'none';
 
 interface AccountForm {
   code: string;
@@ -31,9 +35,10 @@ interface AccountForm {
   requiresParty: boolean;
   requiresCostCenter: boolean;
   cashFlowClass: string;
+  statementSection: string;
 }
 
-const EMPTY: AccountForm = { code: '', name: '', type: 'ASSET', nature: 'DEBIT', currency: 'BOB', requiresParty: false, requiresCostCenter: false, cashFlowClass: NO_FLOW };
+const EMPTY: AccountForm = { code: '', name: '', type: 'ASSET', nature: 'DEBIT', currency: 'BOB', requiresParty: false, requiresCostCenter: false, cashFlowClass: NO_FLOW, statementSection: NO_SECTION };
 
 const TYPE_OPTIONS: SelectOption<string>[] = (Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[]).map((value) => ({ value, label: ACCOUNT_TYPE_LABELS[value] }));
 const NATURE_OPTIONS: SelectOption<string>[] = (Object.keys(ACCOUNT_NATURE_LABELS) as AccountNature[]).map((value) => ({ value, label: ACCOUNT_NATURE_LABELS[value] }));
@@ -44,6 +49,11 @@ const CURRENCY_OPTIONS: SelectOption<string>[] = [
 const FLOW_OPTIONS: SelectOption<string>[] = [
   { value: NO_FLOW, label: 'Sin clasificar' },
   ...(Object.keys(CASH_FLOW_CLASS_LABELS) as CashFlowClass[]).map((value) => ({ value, label: CASH_FLOW_CLASS_LABELS[value] })),
+];
+
+const SECTION_OPTIONS: SelectOption<string>[] = [
+  { value: NO_SECTION, label: 'Heredar del grupo' },
+  ...STATEMENT_SECTIONS.map((value) => ({ value, label: STATEMENT_SECTION_LABELS[value] })),
 ];
 
 /**
@@ -74,6 +84,9 @@ export class AccountFormDialog {
   protected readonly natureOptions = NATURE_OPTIONS;
   protected readonly currencyOptions = CURRENCY_OPTIONS;
   protected readonly flowOptions = FLOW_OPTIONS;
+  protected readonly sectionOptions = SECTION_OPTIONS;
+  /** Only income and expense accounts take a block of the income statement. */
+  protected readonly takesSection = computed(() => this.form().type === 'INCOME' || this.form().type === 'EXPENSE');
   protected readonly nameMax = ACCOUNT_NAME_MAX;
 
   protected readonly form = signal<AccountForm>({ ...EMPTY });
@@ -132,6 +145,7 @@ export class AccountFormDialog {
                 requiresParty: account.requiresParty,
                 requiresCostCenter: account.requiresCostCenter,
                 cashFlowClass: account.cashFlowClass ?? NO_FLOW,
+                statementSection: account.statementSection ?? NO_SECTION,
               }
             : parent
               ? { ...EMPTY, code: `${parent.code}.`, type: parent.type, nature: parent.nature, currency: parent.currency }
@@ -168,6 +182,7 @@ export class AccountFormDialog {
     if (this.codeError() || this.nameError()) return;
     const value = this.form();
     const flow = value.cashFlowClass === NO_FLOW ? null : (value.cashFlowClass as CashFlowClass);
+    const section = this.takesSection() && value.statementSection !== NO_SECTION ? (value.statementSection as StatementSection) : null;
     const account = this.account();
     this.saving.set(true);
     this.submitError.set(null);
@@ -180,6 +195,7 @@ export class AccountFormDialog {
           requiresParty: value.requiresParty,
           requiresCostCenter: value.requiresCostCenter,
           cashFlowClass: flow,
+          statementSection: section,
           ...(this.typeLocked() ? {} : { type: value.type }),
           expectedUpdatedAt: account.updatedAt,
         } satisfies UpdateAccountInput)
@@ -193,6 +209,7 @@ export class AccountFormDialog {
           requiresParty: value.requiresParty,
           requiresCostCenter: value.requiresCostCenter,
           cashFlowClass: flow,
+          statementSection: section,
         } satisfies SaveAccountInput);
     request.subscribe({
       next: (saved) => {

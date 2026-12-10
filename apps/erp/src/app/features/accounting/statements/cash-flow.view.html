@@ -1,0 +1,60 @@
+<div class="view-actions">
+  <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="cash-export-xlsx" [disabled]="state() !== 'ready'" [loading]="exporting() === 'xlsx'" (click)="export('xlsx')">
+    <rs-icon name="export" [size]="16" /> Exportar Excel
+  </button>
+  <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="cash-export-pdf" [disabled]="state() !== 'ready'" [loading]="exporting() === 'pdf'" (click)="export('pdf')">
+    <rs-icon name="export" [size]="16" /> Exportar PDF
+  </button>
+</div>
+
+@if (exportError(); as message) {
+  <rs-note type="danger" role="alert" data-testid="cash-export-error">{{ message }}</rs-note>
+}
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el Flujo de Efectivo" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el Flujo de Efectivo">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row">
+          <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+          <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+        </div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el Flujo de Efectivo" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (report(); as report) {
+      @if (report.draft) {
+        <rs-note type="info" data-testid="cash-draft">Hay meses abiertos en la gestión: los archivos salen marcados como BORRADOR hasta que se cierren.</rs-note>
+      }
+      @if (report.unclassified.length > 0) {
+        <rs-note type="warning" data-testid="cash-unclassified" title="Cuentas sin clase de flujo de efectivo">
+          Estas cuentas se movieron y no tienen clase de flujo; el flujo las trata como ajustes. Clasifícalas en el plan de cuentas:
+          @for (account of report.unclassified; track account.code) {
+            <span class="mono"> {{ account.code }} {{ account.name }}{{ $last ? '.' : ',' }}</span>
+          }
+        </rs-note>
+      }
+      <rs-doc-table size="md" tableLabel="Flujo de Efectivo" [columns]="columns" [rows]="rows()" />
+      <div class="check-row" data-testid="cash-check">
+        <span>Efectivo al inicio <strong data-testid="cash-start">{{ signedMoney(report.cashStart) }}</strong></span>
+        <span>Efectivo al final <strong data-testid="cash-end">{{ signedMoney(report.cashEnd) }}</strong></span>
+        <span>Variación del efectivo en el mayor <strong data-testid="cash-change">{{ signedMoney(report.cashChange) }}</strong></span>
+        <span>Diferencia <strong data-testid="cash-difference">{{ signedMoney(report.difference) }}</strong></span>
+        <rs-status-pill data-testid="cash-balanced" [status]="isBalanced() ? 'success' : 'danger'">{{ isBalanced() ? 'Cuadrado' : 'Descuadrado' }}</rs-status-pill>
+      </div>
+    }
+  }
+}

@@ -154,6 +154,7 @@ model Company {
   bankStatementLines         BankStatementLine[]
   bankReconciliations        BankReconciliation[]
   bankMatches                BankMatch[]
+  legalBookExports           LegalBookExport[]
   importFiles                ImportFile[]
   importFileItems            ImportFileItem[]
   importCosts                ImportCost[]
@@ -2870,6 +2871,24 @@ enum CashFlowClass {
   CASH
 }
 
+/// The block of the income statement an income or expense account belongs to (HU-CON-20). Set on a group, inherited by its descendants.
+enum StatementSection {
+  SALES
+  SALES_DEDUCTIONS
+  COST_OF_SALES
+  OPERATING_EXPENSE
+  OTHER_INCOME
+  FINANCIAL_EXPENSE
+  OTHER_EXPENSE
+  INCOME_TAX
+}
+
+enum LegalBook {
+  JOURNAL
+  LEDGER
+  INVENTORY_BALANCES
+}
+
 enum AccountStatus {
   ACTIVE
   INACTIVE
@@ -2914,22 +2933,24 @@ enum JournalPartyType {
 
 /// One account of the chart (hierarchical code, up to 5 levels). `is_postable` is true only for leaves.
 model Account {
-  id                 String         @id @default(uuid(7)) @db.Uuid
-  companyId          String         @map("company_id") @db.Uuid
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  companyId          String            @map("company_id") @db.Uuid
   code               String
   name               String
   level              Int
-  parentId           String?        @map("parent_id") @db.Uuid
+  parentId           String?           @map("parent_id") @db.Uuid
   type               AccountType
   nature             AccountNature
-  isPostable         Boolean        @default(true) @map("is_postable")
-  currency           Currency       @default(BOB)
-  requiresParty      Boolean        @default(false) @map("requires_party")
-  requiresCostCenter Boolean        @default(false) @map("requires_cost_center")
-  cashFlowClass      CashFlowClass? @map("cash_flow_class")
-  status             AccountStatus  @default(ACTIVE)
-  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  isPostable         Boolean           @default(true) @map("is_postable")
+  currency           Currency          @default(BOB)
+  requiresParty      Boolean           @default(false) @map("requires_party")
+  requiresCostCenter Boolean           @default(false) @map("requires_cost_center")
+  cashFlowClass      CashFlowClass?    @map("cash_flow_class")
+  /// Income statement block (HU-CON-20); null inherits from the parent account.
+  statementSection   StatementSection? @map("statement_section")
+  status             AccountStatus     @default(ACTIVE)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company  Company          @relation(fields: [companyId], references: [id])
   parent   Account?         @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
@@ -2955,9 +2976,10 @@ model FiscalYear {
   createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company Company            @relation(fields: [companyId], references: [id])
-  periods AccountingPeriod[]
-  entries JournalEntry[]
+  company          Company            @relation(fields: [companyId], references: [id])
+  periods          AccountingPeriod[]
+  entries          JournalEntry[]
+  legalBookExports LegalBookExport[]
 
   @@unique([companyId, year])
   @@map("fiscal_years")
@@ -2986,6 +3008,26 @@ model AccountingPeriod {
   @@unique([companyId, period])
   @@index([fiscalYearId])
   @@map("accounting_periods")
+}
+
+/// One export of a legal book (HU-CON-22): the folios it used, so the next export continues the numbering. A draft export does not count as used.
+model LegalBookExport {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  companyId     String    @map("company_id") @db.Uuid
+  fiscalYearId  String    @map("fiscal_year_id") @db.Uuid
+  book          LegalBook
+  firstFolio    Int       @map("first_folio")
+  lastFolio     Int       @map("last_folio")
+  pageCount     Int       @map("page_count")
+  draft         Boolean   @default(false)
+  generatedById String?   @map("generated_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id])
+
+  @@index([companyId, fiscalYearId, book])
+  @@map("legal_book_exports")
 }
 
 /// A cost center; one per branch is created with the company (decision #68). The migration adds a partial unique index on (company_id, branch_id).

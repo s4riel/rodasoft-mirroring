@@ -105,6 +105,10 @@ export const COMPANY_SETTING_META: Readonly<Record<CompanySettingKey, SettingMet
   'accounting.closeRequiresBankReconciliation': { label: 'Exigir los bancos conciliados para cerrar el mes', help: 'Apagado: solo se muestra una advertencia.', control: 'switch' },
   'accounting.receivables.allowPartial': { label: 'Permitir cobros parciales', help: 'Un cobro puede pagar solo una parte de un documento. Apagado: cada documento se cobra completo.', control: 'switch' },
   'accounting.statement.emailSubject': { label: 'Asunto del estado de cuenta', help: 'Asunto del correo con el que se envía el estado de cuenta al cliente.', control: 'text' },
+  'accounting.signatures.legalRepName': { label: 'Representante legal (nombre)', help: 'Aparece en el bloque de firmas de los estados financieros y del libro de Inventarios y Balances.', control: 'text' },
+  'accounting.signatures.legalRepId': { label: 'Representante legal (C.I.)', help: 'Cédula de identidad del representante legal.', control: 'text' },
+  'accounting.signatures.accountantName': { label: 'Contador (nombre)', help: 'Nombre del contador que firma los estados financieros.', control: 'text' },
+  'accounting.signatures.accountantRegistration': { label: 'Contador (matrícula profesional)', help: 'Matrícula del contador en el Colegio de Contadores.', control: 'text' },
   'accounting.inflationAdjustment': { label: 'Ajuste por inflación en el cierre', help: 'El cierre de gestión reexpresa las partidas no monetarias por UFV.', control: 'switch' },
   'settings.invitationTtlHours': { label: 'Vigencia de una invitación (horas)', help: 'Horas que el enlace de invitación de un usuario sigue siendo válido.', control: 'integer' },
 };

@@ -9,6 +9,10 @@ import type { PrismaService } from '../../common/prisma/prisma.service';
 import { SettingsService } from '../../common/settings/settings.service';
 import { createPosFixture, type Caller } from '../sales/pos/pos.int-fixture';
 import { BooksExportService } from './books/books-export.service';
+import { AccountBalancesService } from './books/account-balances';
+import { LegalBooksService } from './legal-books/legal-books.service';
+import { StatementsExportService } from './statements/statements-export.service';
+import { StatementsService } from './statements/statements.service';
 import { LedgerService } from './books/ledger.service';
 import { TrialBalanceService } from './books/trial-balance.service';
 import { ClosingsService } from './closings/closings.service';
@@ -60,7 +64,9 @@ export function createAccountingFixture(prefix: string) {
     const entries = new EntriesService(prisma, cls, audit, sources);
     const posting = new EntryPostingService(prisma, cls, audit, guard, entries);
     const ledger = new LedgerService(prisma, cls, sources);
-    const trialBalance = new TrialBalanceService(prisma, cls);
+    const balances = new AccountBalancesService(prisma, cls);
+    const trialBalance = new TrialBalanceService(prisma, balances);
+    const statements = new StatementsService(prisma, cls, balances, settings);
     const outbox = new OutboxService(prisma, cls);
     const bankMovementsService = new BankMovementsService(prisma, cls, settings, audit, outbox);
     return {
@@ -75,6 +81,9 @@ export function createAccountingFixture(prefix: string) {
       storeCredit: new StoreCreditService(prisma, cls, audit, outbox),
       ledger,
       trialBalance,
+      statements,
+      statementsExporter: new StatementsExportService(prisma, cls, statements, audit),
+      legalBooks: new LegalBooksService(prisma, cls, audit, settings, balances, statements, trialBalance),
       bookExporter: new BooksExportService(prisma, cls, ledger, trialBalance, audit),
       entries,
       posting,
@@ -145,6 +154,7 @@ export function createAccountingFixture(prefix: string) {
     await state.base.pendingPosting.deleteMany({ where });
     await state.base.outboxEvent.deleteMany({ where: { companyId: { in: companies }, type: 'entry.generate' } });
     await state.base.vatPeriod.deleteMany({ where });
+    await state.base.legalBookExport.deleteMany({ where });
     await state.base.journalLine.deleteMany({ where });
     await state.base.journalEntry.updateMany({ where, data: { reversalOfId: null } });
     await state.base.journalEntry.deleteMany({ where });

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ACCOUNT_NAME_MAX, ACCOUNT_NATURES, ACCOUNT_TYPES, CASH_FLOW_CLASSES, type AccountListQuery, type SaveAccountInput, type UpdateAccountInput } from '@rodasoft/domain';
+import { ACCOUNT_NAME_MAX, ACCOUNT_NATURES, ACCOUNT_TYPES, CASH_FLOW_CLASSES,
+  STATEMENT_SECTIONS, type AccountListQuery, type SaveAccountInput, type UpdateAccountInput } from '@rodasoft/domain';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsDateString, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, ValidateIf } from 'class-validator';
 import { toBoolean, trim } from '../accounting-validation';
@@ -73,6 +74,11 @@ export class SaveAccountDto implements SaveAccountInput {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsIn(CASH_FLOW_CLASSES)
   cashFlowClass?: (typeof CASH_FLOW_CLASSES)[number] | null;
+
+  @ApiPropertyOptional({ enum: STATEMENT_SECTIONS, nullable: true })
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsIn(STATEMENT_SECTIONS)
+  statementSection?: (typeof STATEMENT_SECTIONS)[number] | null;
 }
 
 export class UpdateAccountDto implements UpdateAccountInput {
@@ -125,4 +131,9 @@ export class UpdateAccountDto implements UpdateAccountInput {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsIn(CASH_FLOW_CLASSES)
   cashFlowClass?: (typeof CASH_FLOW_CLASSES)[number] | null;
+
+  @ApiPropertyOptional({ enum: STATEMENT_SECTIONS, nullable: true })
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsIn(STATEMENT_SECTIONS)
+  statementSection?: (typeof STATEMENT_SECTIONS)[number] | null;
 }

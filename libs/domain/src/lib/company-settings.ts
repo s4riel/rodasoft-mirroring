@@ -191,6 +191,14 @@ export interface CompanySettings {
   'accounting.statement.emailSubject': string;
   /** Whether the year-end close restates non-monetary items by UFV (decision #75). Suspended by CTNAC 03/2020. */
   'accounting.inflationAdjustment': boolean;
+  /** Name of the legal representative printed in the signature block of the statements and books (HU-CON-19, 22). */
+  'accounting.signatures.legalRepName': string;
+  /** Identity card of the legal representative. */
+  'accounting.signatures.legalRepId': string;
+  /** Name of the accountant who signs the statements. */
+  'accounting.signatures.accountantName': string;
+  /** Professional registration (matrícula) of the accountant. */
+  'accounting.signatures.accountantRegistration': string;
 }
 
 export type CompanySettingKey = keyof CompanySettings;
@@ -258,6 +266,10 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'accounting.itfRate': '0.30',
   'accounting.banks.matchDays': 3,
   'accounting.closeRequiresBankReconciliation': false,
+  'accounting.signatures.legalRepName': '',
+  'accounting.signatures.legalRepId': '',
+  'accounting.signatures.accountantName': '',
+  'accounting.signatures.accountantRegistration': '',
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */

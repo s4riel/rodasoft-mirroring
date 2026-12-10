@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, PayloadTooLargeException, ServiceUnavailableException, UnsupportedMediaTypeException } from '@nestjs/common';
 import type { EntryLineError } from '@rodasoft/domain';
 
 /** Errors of the accounting module (HU-CON-01, 07, 08, 09). The ERP translates each `code` into Spanish. */
@@ -79,6 +79,15 @@ export const accountingErrors = {
   rangeInvalid: () => new BadRequestException({ code: 'RANGE_INVALID', message: 'The range is not valid: dates must be real days and the start cannot be after the end' }),
   periodRangeCrossesFiscalYear: () =>
     new BadRequestException({ code: 'PERIOD_RANGE_CROSSES_FISCAL_YEAR', message: 'The trial balance covers one fiscal year: both months must belong to it' }),
+  // statements and legal books (HU-CON-19, 20, 21, 22)
+  statementDateOutOfBooks: () =>
+    new BadRequestException({ code: 'STATEMENT_DATE_OUT_OF_BOOKS', message: 'The date is not inside any fiscal year of the books' }),
+  invalidFolio: () => new BadRequestException({ code: 'INVALID_FOLIO', message: 'The first folio must be a whole number from 1' }),
+  legalBookExportInProgress: () =>
+    new ConflictException({ code: 'LEGAL_BOOK_EXPORT_IN_PROGRESS', message: 'Another export of this book is running: wait for it to finish so the folios do not overlap' }),
+  legalBookServerBusy: () => new ServiceUnavailableException({ code: 'LEGAL_BOOK_SERVER_BUSY', message: 'Too many legal books are being generated right now: try again in a moment' }),
+  legalBookFoliosExhausted: () => new ConflictException({ code: 'LEGAL_BOOK_FOLIOS_EXHAUSTED', message: 'The book used up its folios: type the folio to start from' }),
+  legalBookUnknown: () => new NotFoundException({ code: 'LEGAL_BOOK_NOT_FOUND', message: 'Unknown legal book' }),
   formatInvalid: () => new BadRequestException({ code: 'FORMAT_INVALID', message: 'The format is not valid' }),
   openingEntryMissing: () => new NotFoundException({ code: 'OPENING_ENTRY_NOT_FOUND', message: 'There is no opening entry draft to post' }),
   // receivables (HU-CON-03, 14, 15)

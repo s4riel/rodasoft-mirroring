@@ -1,7 +1,16 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { LEGAL_BOOK_URL_NAMES } from '@rodasoft/domain';
 import type {
   AccountingChartInfo,
+  BalanceSheetQuery,
+  BalanceSheetResponse,
+  CashFlowResponse,
+  EquityChangesResponse,
+  IncomeStatementQuery,
+  IncomeStatementResponse,
+  LegalBookKind,
+  LegalBooksResponse,
   AccountingPeriodItem,
   AccountItem,
   AccountListQuery,
@@ -229,5 +238,39 @@ export class AccountingApi {
   }
   exportTrialBalance(query: TrialBalanceQuery, format: 'xlsx' | 'pdf'): Observable<Blob> {
     return this.http.get(`${BASE}/trial-balance/export`, { params: this.entryParams(query).set('format', format), responseType: 'blob' });
+  }
+
+  // ── Financial statements (HU-CON-19, 20, 21) ──
+  balanceSheet(query: BalanceSheetQuery = {}): Observable<BalanceSheetResponse> {
+    return this.http.get<BalanceSheetResponse>(`${BASE}/statements/balance-sheet`, { params: this.entryParams(query) });
+  }
+  exportBalanceSheet(query: BalanceSheetQuery, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    return this.http.get(`${BASE}/statements/balance-sheet/export`, { params: this.entryParams(query).set('format', format), responseType: 'blob' });
+  }
+  incomeStatement(query: IncomeStatementQuery = {}): Observable<IncomeStatementResponse> {
+    return this.http.get<IncomeStatementResponse>(`${BASE}/statements/income-statement`, { params: this.entryParams(query) });
+  }
+  exportIncomeStatement(query: IncomeStatementQuery, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    return this.http.get(`${BASE}/statements/income-statement/export`, { params: this.entryParams(query).set('format', format), responseType: 'blob' });
+  }
+  equityChanges(fiscalYearId?: string): Observable<EquityChangesResponse> {
+    return this.http.get<EquityChangesResponse>(`${BASE}/statements/equity-changes`, { params: this.entryParams({ fiscalYearId }) });
+  }
+  exportEquityChanges(fiscalYearId: string | undefined, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    return this.http.get(`${BASE}/statements/equity-changes/export`, { params: this.entryParams({ fiscalYearId }).set('format', format), responseType: 'blob' });
+  }
+  cashFlow(fiscalYearId?: string): Observable<CashFlowResponse> {
+    return this.http.get<CashFlowResponse>(`${BASE}/statements/cash-flow`, { params: this.entryParams({ fiscalYearId }) });
+  }
+  exportCashFlow(fiscalYearId: string | undefined, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    return this.http.get(`${BASE}/statements/cash-flow/export`, { params: this.entryParams({ fiscalYearId }).set('format', format), responseType: 'blob' });
+  }
+
+  // ── Legal books (HU-CON-22) ──
+  legalBooks(fiscalYearId?: string): Observable<LegalBooksResponse> {
+    return this.http.get<LegalBooksResponse>(`${BASE}/legal-books`, { params: this.entryParams({ fiscalYearId }) });
+  }
+  exportLegalBook(book: LegalBookKind, fiscalYearId: string | undefined, firstFolio: number): Observable<Blob> {
+    return this.http.get(`${BASE}/legal-books/${LEGAL_BOOK_URL_NAMES[book]}/export`, { params: this.entryParams({ fiscalYearId, firstFolio }), responseType: 'blob' });
   }
 }
