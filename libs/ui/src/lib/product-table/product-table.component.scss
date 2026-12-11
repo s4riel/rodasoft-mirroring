@@ -1,12 +1,26 @@
+@use 'breakpoints' as bp;
+@use 'scroll';
+
 :host {
+  min-width: 0; /* shrink inside grid/flex page layouts instead of widening them */
   display: block;
   background: var(--bg-surface);
   border: var(--stroke-default) solid var(--border-default);
   border-radius: var(--radius-md);
 }
+.scroll {
+  border-radius: var(--radius-md);
+  /* below xl the nine columns (about 1090 px) scroll inside the card; from xl they fit and the row menu is not clipped */
+  @include bp.down(xl) {
+    @include scroll.shadow;
+  }
+}
 .table {
   display: flex;
   flex-direction: column;
+  @include bp.down(xl) {
+    min-width: 68rem;
+  }
 }
 .row {
   /* Column widths measured from Figma ProductTable (1128): photo, code, product (fluid), description, stocks, price, status, action */
@@ -226,4 +240,70 @@
 }
 .note {
   grid-column: span 2;
+}
+
+/* ── phones: each row is a card (photo, name + brand, code, stocks, price, status) and the table header goes ── */
+@include bp.down(md) {
+  .table {
+    min-width: 0;
+  }
+  .row.header,
+  .row.footer {
+    display: none;
+  }
+  .row:not(.header):not(.footer) {
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      'photo product action'
+      'photo code action'
+      'total branch price'
+      'status status status';
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-3);
+    min-height: 0;
+  }
+  .row .cell {
+    padding: 0;
+  }
+  .photo {
+    grid-area: photo;
+  }
+  .row .code {
+    grid-area: code;
+  }
+  .row .product {
+    grid-area: product;
+  }
+  .row .description {
+    display: none;
+  }
+  .row .total {
+    grid-area: total;
+  }
+  .row .branch {
+    grid-area: branch;
+  }
+  .row .price {
+    grid-area: price;
+  }
+  .row .status-cell {
+    grid-area: status;
+  }
+  .row .action {
+    grid-area: action;
+    align-self: start;
+  }
+  .row .num[data-label] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: start;
+    &::before {
+      content: attr(data-label);
+      color: var(--text-muted);
+      font-family: var(--font-family-ui);
+      font-size: var(--body-sm-size);
+      line-height: var(--body-sm-line-height);
+    }
+  }
 }

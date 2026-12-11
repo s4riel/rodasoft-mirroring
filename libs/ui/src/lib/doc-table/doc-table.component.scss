@@ -1,3 +1,6 @@
+@use 'breakpoints' as bp;
+@use 'scroll';
+
 :host {
   --_row: 4.5rem; /* Figma DocTable row: 72 px, no token */
   display: block;
@@ -12,7 +15,34 @@
   --_row: var(--size-control-lg); /* Figma Table/Cell: 52 px */
 }
 .scroll {
-  overflow-x: auto;
+  @include scroll.shadow;
+}
+/* first column stays visible while the rest scrolls */
+.stick {
+  @include scroll.sticky;
+}
+thead th.stick,
+tfoot .stick {
+  background: var(--bg-surface-2);
+}
+tbody tr.selected td.stick {
+  background: var(--bg-surface-2);
+}
+tr.clickable {
+  cursor: pointer;
+}
+tr.clickable:hover td {
+  background: var(--bg-surface-2);
+}
+[data-hide-below='md'] {
+  @include bp.down(md) {
+    display: none;
+  }
+}
+[data-hide-below='lg'] {
+  @include bp.down(lg) {
+    display: none;
+  }
 }
 table {
   width: 100%;
@@ -88,4 +118,109 @@ td.empty {
 }
 .footer:empty {
   display: none;
+}
+
+/* ── Card layout (below md) ── */
+.cards {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+  &:last-child {
+    border-bottom: 0;
+  }
+  &.selected {
+    background: var(--bg-surface-2);
+  }
+  &.clickable {
+    cursor: pointer;
+    &:hover {
+      background: var(--bg-surface-2);
+    }
+    &:focus-visible {
+      outline: var(--stroke-focus) solid var(--focus-control);
+      outline-offset: calc(var(--focus-offset) * -1);
+    }
+  }
+}
+.card-select {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-2);
+}
+.card:has(.card-select) .card-head,
+.card:has(.card-select) .card-status,
+.card:has(.card-select) .card-pairs {
+  padding-inline-start: var(--space-8);
+}
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.card-titles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.card-title {
+  font-weight: var(--body-md-strong-weight);
+  overflow-wrap: anywhere;
+}
+.card-subtitle {
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+  overflow-wrap: anywhere;
+}
+.card-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+.card-status {
+  display: flex;
+}
+.card-pairs,
+.card-totals {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.pair {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  dt {
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--body-sm-size);
+    line-height: var(--body-sm-line-height);
+  }
+  dd {
+    min-width: 0;
+    margin: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+}
+.card-totals {
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface-2);
+  font-weight: var(--body-md-strong-weight);
+}
+.empty-card {
+  padding: var(--space-6) var(--space-4);
+  color: var(--text-muted);
+  text-align: center;
 }

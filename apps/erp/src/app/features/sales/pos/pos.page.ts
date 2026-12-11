@@ -36,27 +36,7 @@ import {
   type PosQrPayment,
   type PosProductResult,
 } from '@rodasoft/domain';
-import {
-  ButtonComponent,
-  ChipMediaComponent,
-  DragHandleComponent,
-  EmptyStateComponent,
-  EmptyStateIllustratedComponent,
-  FilterChipComponent,
-  ICON_ALIASES,
-  ICONS,
-  IconComponent,
-  IllustrationComponent,
-  InputDirective,
-  InputGroupComponent,
-  PosCartLineComponent,
-  PosCustomerComponent,
-  PosResultRowComponent,
-  SkeletonComponent,
-  ToastOutletComponent,
-  ToastService,
-  type IconName,
-} from '@rodasoft/ui';
+import { BreakpointService, ButtonComponent, ChipMediaComponent, DragHandleComponent, EmptyStateComponent, EmptyStateIllustratedComponent, FilterChipComponent, ICON_ALIASES, IconComponent, ICONS, IllustrationComponent, InputDirective, InputGroupComponent, PosCartLineComponent, PosCustomerComponent, PosResultRowComponent, SkeletonComponent, ToastOutletComponent, ToastService, type IconName } from '@rodasoft/ui';
 import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap, tap, type Observable } from 'rxjs';
 import { problemOf } from '../../../core/api-error';
 import { ContextStore } from '../../../core/context.store';
@@ -217,6 +197,26 @@ export class PosPage implements OnInit {
   protected readonly completedOpen = signal(false);
   protected readonly completedSale = signal<CompletedSale | null>(null);
   protected readonly emailSending = signal(false);
+  /** Phones (< md): the catalog takes the screen and the sale is a sheet opened from the bottom bar. */
+  protected readonly compact = inject(BreakpointService).isMobile;
+  protected readonly cartOpen = signal(false);
+  /** The sale is showing as a full-screen sheet over the catalog. */
+  protected readonly sheetMode = computed(() => this.compact() && this.cartOpen());
+  private readonly saleSheet = viewChild<ElementRef<HTMLElement>>('saleSheet');
+  private readonly cartBar = viewChild<ElementRef<HTMLElement>>('cartBar');
+
+  protected openCart(): void {
+    this.cartOpen.set(true);
+    // the sheet appears on the next render; move the focus into it
+    setTimeout(() => this.saleSheet()?.nativeElement.querySelector<HTMLElement>('button')?.focus());
+  }
+
+  protected closeCart(): void {
+    this.cartOpen.set(false);
+    setTimeout(() => this.cartBar()?.nativeElement.focus());
+  }
+  protected readonly lineCount = computed(() => this.lines().length);
+
   protected readonly canCharge = computed(() => !!this.shift() && this.lines().length > 0 && !this.payStarting());
 
   protected readonly totals = computed(() => {
@@ -868,6 +868,10 @@ export class PosPage implements OnInit {
   /** F2 focuses the search from anywhere in the POS. */
   protected onShortcut(event: KeyboardEvent) {
     if (this.paymentOpen() || this.completedOpen()) return;
+    if (event.key === 'Escape' && this.sheetMode()) {
+      this.closeCart();
+      return;
+    }
     if (event.key === ' ') return this.onSpace(event);
     if (!this.shift()) return;
     if (event.key === 'F9') {

@@ -39,7 +39,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'sin', label: 'Código del SIN', type: 'text', width: '18rem' },
   { key: 'unit', label: 'Unidad de medida', type: 'code', width: '9rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '10rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /**

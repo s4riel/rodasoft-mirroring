@@ -4,10 +4,11 @@ import { ButtonComponent } from '@rodasoft/ui';
 import { ActionsFormsSection } from './sections/actions-forms.section';
 import { ErpComponentsSection } from './sections/erp-components.section';
 import { IconsSection } from './sections/icons.section';
+import { ResponsiveSection } from './sections/responsive.section';
 import { NavigationContentSection } from './sections/navigation-content.section';
 import { SelectionFeedbackSection } from './sections/selection-feedback.section';
 
-type SectionKey = 'actions' | 'selection' | 'navigation' | 'erp' | 'icons';
+type SectionKey = 'actions' | 'selection' | 'navigation' | 'erp' | 'responsive' | 'icons';
 type Theme = 'light' | 'dark';
 type Brand = 'rodalaser' | 'company2';
 
@@ -19,7 +20,7 @@ type Brand = 'rodalaser' | 'company2';
 @Component({
   selector: 'rs-design-system-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, ActionsFormsSection, SelectionFeedbackSection, NavigationContentSection, ErpComponentsSection, IconsSection],
+  imports: [ButtonComponent, ActionsFormsSection, SelectionFeedbackSection, NavigationContentSection, ErpComponentsSection, ResponsiveSection, IconsSection],
   template: `
     <header class="bar">
       <h1 class="rs-text-display-h3">Librería UI · Design System</h1>
@@ -43,6 +44,7 @@ type Brand = 'rodalaser' | 'company2';
         @case ('selection') { <rs-selection-feedback-section /> }
         @case ('navigation') { <rs-navigation-content-section /> }
         @case ('erp') { <rs-erp-components-section /> }
+        @case ('responsive') { <rs-responsive-section /> }
         @case ('icons') { <rs-icons-section /> }
       }
     </main>
@@ -51,11 +53,11 @@ type Brand = 'rodalaser' | 'company2';
     :host { display: block; min-height: 100vh; background: var(--bg-page); color: var(--text-primary); }
     .bar {
       position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4);
-      padding: var(--space-3) var(--space-8); background: var(--bg-surface); border-bottom: var(--stroke-default) solid var(--border-default);
+      padding: var(--space-3) var(--space-page); background: var(--bg-surface); border-bottom: var(--stroke-default) solid var(--border-default);
     }
     .bar h1 { margin-right: auto; }
     .group { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-    .body { padding: var(--space-8); max-width: var(--content-max); margin: 0 auto; }
+    .body { padding: var(--space-page); max-width: var(--content-max); margin: 0 auto; }
   `,
 })
 export class DesignSystemPage {
@@ -66,6 +68,7 @@ export class DesignSystemPage {
     { key: 'selection', label: 'Selección y feedback' },
     { key: 'navigation', label: 'Navegación y contenido' },
     { key: 'erp', label: 'Componentes ERP' },
+    { key: 'responsive', label: 'Responsive' },
     { key: 'icons', label: 'Íconos' },
   ];
   protected readonly section = signal<SectionKey>('actions');

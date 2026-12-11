@@ -1,5 +1,6 @@
 :host {
   --_trend: var(--text-muted);
+  container-type: inline-size; /* the value shrinks when the card sits in a narrow container (see the @container rule below) */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -76,4 +77,12 @@
 :host([data-variant='stat']) .note {
   font-size: var(--body-sm-size);
   line-height: var(--body-sm-line-height);
+}
+
+/* a card narrower than 15rem (240px) uses the smaller value size; threshold set by the cards' content, not by the viewport */
+@container (max-width: 15rem) {
+  .value {
+    font-size: var(--display-h3-size);
+    line-height: var(--display-h3-line-height);
+  }
 }

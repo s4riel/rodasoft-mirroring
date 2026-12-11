@@ -56,7 +56,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'value', label: 'Valor', type: 'number', width: '8.125rem' },
   { key: 'createdBy', label: 'Registrado por', type: 'text' },
   { key: 'status', label: 'Estado', type: 'custom', width: '13rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /** IN-27 · Stock adjustments, with filters, loading, empty, error and no-permission states. */

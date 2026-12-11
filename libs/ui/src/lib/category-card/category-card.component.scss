@@ -1,8 +1,7 @@
 :host {
   /* Figma CategoryCard: 264x152 with 20px padding and 14px gap; capped at the container on narrow screens */
   display: flex;
-  width: 264px;
-  max-width: 100%;
+  width: min(100%, 264px); /* 264 wide, fluid in a narrow container */
   flex-direction: column;
   gap: 14px;
   height: 152px;

@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -5,7 +7,7 @@
   gap: var(--space-6);
 }
 /* a narrow window stacks the two columns (no breakpoint token) */
-@media (max-width: 760px) {
+@include bp.down(md) {
   .panel {
     grid-template-columns: minmax(0, 1fr);
   }

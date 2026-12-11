@@ -20,7 +20,12 @@ export default defineConfig({
     locale: 'es-BO',
     timezoneId: 'America/La_Paz',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1080 } } }],
+  projects: [
+    // the whole suite runs on desktop only; tablet and mobile run just the specs tagged @responsive (src/responsive.spec.ts)
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1080 } }, grepInvert: /@responsive/ },
+    { name: 'tablet', use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 1180 }, hasTouch: true }, grep: /@responsive/ },
+    { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, grep: /@responsive/ },
+  ],
   webServer: [
     {
       command: 'pnpm nx serve api',

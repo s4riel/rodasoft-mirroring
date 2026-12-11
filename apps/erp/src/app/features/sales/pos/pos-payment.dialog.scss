@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .content {
   display: flex;
   flex-direction: column;
@@ -37,7 +39,7 @@
   gap: var(--space-6);
 }
 /* a narrow window stacks the summary above the keypad (no breakpoint token) */
-@media (max-width: 760px) {
+@include bp.down(md) {
   .body {
     grid-template-columns: minmax(0, 1fr);
   }

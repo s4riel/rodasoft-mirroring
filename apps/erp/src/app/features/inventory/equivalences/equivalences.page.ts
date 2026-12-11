@@ -54,7 +54,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'measures', label: 'Medidas', type: 'text' },
   { key: 'kind', label: 'Tipo', type: 'status' },
   { key: 'stock', label: 'Stock', type: 'custom', align: 'end' },
-  { key: 'actions', label: 'Acciones', type: 'custom', align: 'end' },
+  { key: 'actions', label: 'Acciones', type: 'custom', action: true, align: 'end' },
 ];
 
 /** IN-15a / IN-15b / IN-15f · Equivalence table between brands: every saved link, with filters, empty and read-only states. */

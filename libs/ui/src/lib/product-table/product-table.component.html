@@ -1,3 +1,4 @@
+<div class="scroll">
 <div class="table" role="table" [attr.aria-label]="tableLabel()">
   <div class="row header" role="row">
     <div class="cell" role="columnheader">{{ labels().photo }}</div>
@@ -13,7 +14,7 @@
 
   @for (row of rows(); track row.id) {
     <div class="row" role="row">
-      <div class="cell" role="cell">
+      <div class="cell photo" role="cell">
         @if (photosOf(row).length && labels().viewPhotos) {
           <button type="button" class="photo-button" [attr.aria-label]="labels().viewPhotos + ' ' + row.code" (click)="openViewer(row)">
             <rs-product-thumb [src]="row.photoUrl" [icon]="row.thumbIcon ?? 'bearing'" />
@@ -45,8 +46,8 @@
         </span>
       </div>
       <div class="cell description" role="cell" [rsTooltip]="row.description" tabindex="0"><span class="clamp">{{ row.description }}</span></div>
-      <div class="cell num" role="cell">{{ row.totalStock }}</div>
-      <div class="cell num branch" role="cell">
+      <div class="cell num total" role="cell" [attr.data-label]="labels().totalStock">{{ row.totalStock }}</div>
+      <div class="cell num branch" role="cell" [attr.data-label]="labels().branchStock">
         @if (row.branchStock !== null) {
           <span>{{ row.branchStock }}</span>
           @if (row.availability === 'out') {
@@ -58,8 +59,8 @@
           <span>–</span>
         }
       </div>
-      <div class="cell num price" role="cell">{{ price(row.price) }}</div>
-      <div class="cell" role="cell">
+      <div class="cell num price" role="cell" [attr.data-label]="labels().price">{{ price(row.price) }}</div>
+      <div class="cell status-cell" role="cell">
         <span class="status" [attr.data-availability]="row.availability">
           @if (statusIcon(row.availability); as icon) {
             <rs-icon [name]="icon" [size]="16" />
@@ -101,6 +102,7 @@
       <div class="cell" role="cell" aria-hidden="true"></div>
     </div>
   }
+</div>
 </div>
 
 <rs-image-viewer

@@ -48,7 +48,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'origin', label: 'Origen', type: 'text', width: '14rem' },
   { key: 'total', label: 'Total', type: 'number', width: '9rem' },
   { key: 'status', label: 'Estado SIAT', type: 'status', width: '14rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /** FS-23 · Credit and debit notes (HU-FAC-11): the month's indicators, the filters, the list with its row menu, and the empty, loading, error and no-permission states. */

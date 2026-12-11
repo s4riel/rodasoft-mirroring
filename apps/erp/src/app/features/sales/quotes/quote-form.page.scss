@@ -1,7 +1,9 @@
 @use '../shared/line-drag';
+@use 'breakpoints' as bp;
 
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 .layout {
@@ -10,7 +12,7 @@
   gap: var(--space-6);
   align-items: start;
 }
-@media (max-width: 64rem) {
+@include bp.down(lg) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }

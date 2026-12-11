@@ -32,7 +32,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'branches', label: 'Sucursales' },
   { key: 'lastLogin', label: 'Último ingreso' },
   { key: 'status', label: 'Estado', type: 'status' },
-  { key: 'actions', label: '', type: 'custom', align: 'end' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end' },
 ];
 
 const STATUS_OPTIONS: SelectOption[] = [

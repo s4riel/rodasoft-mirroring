@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Rodalaser Design System tokens — mirror of the Figma variable collections
 // (file "Design System", library O7gJBRq4bMcWBGP1DMUKkw, 01 Foundations):
@@ -115,13 +117,19 @@
   --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
+  // page padding of the ERP content area: 16 on phones, 24 from md, 32 from xl (see the media queries at the end of :root)
+  --space-page: var(--space-4);
 
   // ── Control sizes (Button / Input / IconButton heights) ──
   --size-control-sm: 36px;
   --size-control-md: 44px;
   --size-control-lg: 52px;
+  --size-touch: 44px; // minimum hit target on touch devices
   /* widths of list screens (CRM, HU-CRM): a filter select (180 in the Figma filter bar), a card grid column and the side card of a form */
   --size-filter: 180px;
+  /* fluid variants for filter controls: shrink inside a narrow container instead of overflowing (column widths keep using --size-filter) */
+  --size-filter-fluid: min(100%, 180px);
+  --size-date: 180px; /* date input of list filters (replaces the loose 11.25rem); a fixed size, because a percentage basis collapses the filter group when it sizes to its content */
   --size-card-sm: 192px;
   --size-card-md: 224px;
   --size-card-lg: 320px;
@@ -165,24 +173,24 @@
   --font-family-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   // ── Typography (scale: size / line-height / weight / tracking) ──
-  --display-hero-size: 80px;
-  --display-hero-line-height: 84px;
+  --display-hero-size: clamp(44px, 29.91px + 3.913vw, 80px);
+  --display-hero-line-height: clamp(48px, 33.91px + 3.913vw, 84px);
   --display-hero-weight: 700;
   --display-hero-tracking: 0;
-  --stat-xl-size: 64px;
-  --stat-xl-line-height: 64px;
+  --stat-xl-size: clamp(40px, 30.61px + 2.609vw, 64px);
+  --stat-xl-line-height: clamp(40px, 30.61px + 2.609vw, 64px);
   --stat-xl-weight: 600;
   --stat-xl-tracking: -1.28px;
-  --display-xl-size: 56px;
-  --display-xl-line-height: 60px;
+  --display-xl-size: clamp(36px, 28.17px + 2.174vw, 56px);
+  --display-xl-line-height: clamp(40px, 32.17px + 2.174vw, 60px);
   --display-xl-weight: 600;
   --display-xl-tracking: -1.12px;
-  --display-h1-size: 40px;
-  --display-h1-line-height: 44px;
+  --display-h1-size: clamp(28px, 23.3px + 1.304vw, 40px);
+  --display-h1-line-height: clamp(32px, 27.3px + 1.304vw, 44px);
   --display-h1-weight: 600;
   --display-h1-tracking: -0.8px;
-  --display-h2-size: 28px;
-  --display-h2-line-height: 32px;
+  --display-h2-size: clamp(22px, 19.65px + 0.652vw, 28px);
+  --display-h2-line-height: clamp(28px, 26.43px + 0.435vw, 32px);
   --display-h2-weight: 600;
   --display-h2-tracking: -0.56px;
   --display-h3-size: 20px;
@@ -228,10 +236,32 @@
 
   // ── Layout ──
   --sidebar-width: 248px;
+  --sidebar-width-rail: 72px;
+  --header-height: 56px; // 72 from lg (see below)
+  --z-sticky: 10;
+  --z-nav-scrim: 900;
+  --z-nav-drawer: 910;
   --content-max: 1440px;
   --container-web: 1260px;
 
   color-scheme: light;
+}
+
+// Responsive layout tokens (breakpoints: md 768, lg 1024, xl 1280; see _breakpoints.scss)
+@include bp.up(md) {
+  :root {
+    --space-page: var(--space-6);
+  }
+}
+@include bp.up(lg) {
+  :root {
+    --header-height: 72px;
+  }
+}
+@include bp.up(xl) {
+  :root {
+    --space-page: var(--space-8);
+  }
 }
 
 // ── Brand · Company 2 (green) ──

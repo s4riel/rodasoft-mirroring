@@ -47,7 +47,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'purchases', label: 'Compras', type: 'number', width: '6rem' },
   { key: 'balance', label: 'Saldo por pagar', type: 'number', width: '12rem' },
   { key: 'term', label: 'Condición', type: 'text', width: '11rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const FILTER_KEYS = ['origin', 'currency', 'condition'] as const;

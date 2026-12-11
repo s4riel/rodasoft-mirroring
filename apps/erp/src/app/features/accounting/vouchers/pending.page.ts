@@ -33,7 +33,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'date', label: 'Fecha', width: 'var(--size-filter)' },
   { key: 'reason', label: 'Por qué espera', type: 'custom' },
   { key: 'attempts', label: 'Intentos', type: 'number', width: 'var(--size-filter)' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: 'var(--size-card-md)' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: 'var(--size-card-md)' },
 ];
 
 const STATUS_OPTIONS: SelectOption<StatusFilter>[] = [

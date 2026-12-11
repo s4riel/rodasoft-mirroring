@@ -29,7 +29,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'date', label: 'Fecha', type: 'number', width: '9rem' },
   { key: 'fob', label: 'FOB', type: 'number', width: '13rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '12rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const FILTER_KEYS = ['supplierId', 'status', 'period'] as const;

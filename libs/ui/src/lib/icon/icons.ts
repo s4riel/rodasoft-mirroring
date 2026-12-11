@@ -74,6 +74,7 @@ export const ICONS = {
   arrow: { d: ['M3 12H21M14 19L21 12L14 5'] },
   'arrow-diagonal': { d: ['M5 19L19 5M19 18V5H6'] },
   'chevron-down': { d: ['M6 9L12 15L18 9'], cap: 'butt', join: 'miter' },
+  filter: { d: ['M3 5H21L14 13V19L10 21V13L3 5Z'], join: 'miter' },
   menu: { d: ['M4 7H20M4 12H20M4 17H20'], cap: 'butt' },
   close: { d: ['M6 6L18 18M18 6L6 18'], cap: 'butt' },
   play: { d: ['M17.5 12L6.5 5V19L17.5 12Z'], join: 'miter' },

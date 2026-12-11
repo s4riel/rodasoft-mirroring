@@ -1,3 +1,4 @@
+<ng-template #filterSlot><ng-content select="[rsFilters]" /></ng-template>
 <div class="controls">
   <rs-input-group class="search">
     <rs-icon rsInputLeading name="search" [size]="16" />
@@ -12,4 +13,23 @@
   </rs-input-group>
   <button type="button" class="clear" [disabled]="clearDisabled()" (click)="cleared.emit()">{{ clearLabel() }}</button>
 </div>
-<div class="filters"><ng-content select="[rsFilters]" /></div>
+<div class="filters">
+  @if (filtersLabel()) {
+    <rs-filter-panel
+      [label]="filtersLabel()"
+      [applyLabel]="filtersApplyLabel()"
+      [closeLabel]="filtersCloseLabel()"
+      [clearLabel]="clearLabel()"
+      [removeLabel]="filtersRemoveLabel()"
+      [activeCount]="filterCount()"
+      [chips]="chips()"
+      [clearDisabled]="clearDisabled()"
+      (cleared)="cleared.emit()"
+      (chipRemoved)="chipRemoved.emit($event)"
+    >
+      <ng-container [ngTemplateOutlet]="filterSlot" />
+    </rs-filter-panel>
+  } @else {
+    <ng-container [ngTemplateOutlet]="filterSlot" />
+  }
+</div>

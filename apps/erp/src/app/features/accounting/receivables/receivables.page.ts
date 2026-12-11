@@ -32,7 +32,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'overdue', label: 'Vencido (Bs)', type: 'number', width: 'var(--size-filter)' },
   { key: 'nextDue', label: 'Próximo vencimiento', width: 'var(--size-filter)' },
   { key: 'storeCredit', label: 'Saldo a favor (Bs)', type: 'number', width: 'var(--size-filter)' },
-  { key: 'actions', label: 'Acciones', type: 'custom', width: 'var(--size-filter)' },
+  { key: 'actions', label: 'Acciones', type: 'custom', action: true, width: 'var(--size-filter)' },
 ];
 
 const STATUS_OPTIONS: SelectOption<ReceivablesStatusFilter>[] = [

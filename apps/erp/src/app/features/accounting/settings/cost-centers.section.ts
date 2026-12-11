@@ -27,7 +27,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'name', label: 'Nombre' },
   { key: 'branch', label: 'Sucursal', width: 'var(--size-card-md)' },
   { key: 'status', label: 'Estado', type: 'status', width: 'var(--size-filter)' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: 'var(--size-control-lg)' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: 'var(--size-control-lg)' },
 ];
 
 /** CN-07 · Cost centers (HU-CON-09). Each branch has its own, created with it; more can be added, and one with entries can only be deactivated. */

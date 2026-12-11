@@ -1,10 +1,16 @@
+@use 'breakpoints' as bp;
+
 :host {
+  min-width: 0; /* shrink inside grid/flex page layouts instead of widening them */
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-4);
-  padding-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  @include bp.up(md) {
+    padding-bottom: var(--space-6);
+  }
 }
 .heading {
   display: flex;
@@ -23,6 +29,7 @@
   font-family: var(--font-family-ui);
   font-size: var(--display-h3-size);
   line-height: var(--display-h3-line-height);
+  overflow-wrap: anywhere;
   font-weight: var(--display-h3-weight);
   letter-spacing: var(--display-h3-tracking);
   color: var(--text-primary);
@@ -34,10 +41,89 @@
   line-height: var(--body-md-line-height);
 }
 .actions {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
-.actions:empty {
+/* secondary actions: inline from md, a dropdown below it */
+.more {
   display: none;
+  &:empty {
+    display: none !important;
+  }
+}
+.more-toggle {
+  order: -1; /* after the actions in the DOM (so the first button is still the first action), before them on screen */
+  display: grid;
+  place-items: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  padding: 0;
+  border: var(--stroke-default) solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  &:hover {
+    background: var(--bg-surface-2);
+  }
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+}
+.more.open {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: var(--size-card-md);
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-modal);
+}
+@include bp.up(md) {
+  .more,
+  .more.open {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    gap: var(--space-3);
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .more-toggle {
+    display: none;
+  }
+}
+
+/* form screens: below md the Cancel / Save actions become a bar fixed to the bottom, so the primary action is always within reach.
+   The shell adds bottom padding to the content so the last fields are not hidden behind it. */
+@include bp.down(md) {
+  :host([data-type='form']) .actions {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-sticky);
+    flex-wrap: nowrap;
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+    background: var(--bg-surface);
+    border-top: var(--stroke-default) solid var(--border-default);
+    box-shadow: var(--shadow-card);
+    > * {
+      flex: 1;
+    }
+  }
 }

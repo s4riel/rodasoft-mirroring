@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .sheet {
   display: grid;
   gap: var(--space-6);
@@ -153,7 +155,7 @@
   gap: var(--space-6);
   min-width: 0;
 }
-@media (max-width: 64rem) {
+@include bp.down(lg) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -182,7 +184,7 @@
 .dimensions.no-diagram {
   grid-template-columns: minmax(0, 1fr);
 }
-@media (max-width: 40rem) {
+@include bp.down(sm) {
   .fields {
     grid-template-columns: minmax(0, 1fr);
   }

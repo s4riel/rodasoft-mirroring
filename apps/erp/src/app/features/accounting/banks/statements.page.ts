@@ -35,7 +35,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'lines', label: 'Líneas', type: 'number', width: 'var(--size-filter)' },
   { key: 'matched', label: 'Conciliadas', type: 'number', width: 'var(--size-filter)' },
   { key: 'imported', label: 'Importado', width: 'var(--size-filter)' },
-  { key: 'actions', label: '', type: 'custom', width: 'var(--size-filter)' },
+  { key: 'actions', label: '', type: 'custom', action: true, width: 'var(--size-filter)' },
 ];
 
 /** The statements imported (HU-CON-17), with the account filter and the removal of one that has no matched line. */

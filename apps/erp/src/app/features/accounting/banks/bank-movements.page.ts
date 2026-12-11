@@ -36,7 +36,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'gloss', label: 'Glosa' },
   { key: 'status', label: 'Estado', type: 'status', width: 'var(--size-filter)' },
   { key: 'amount', label: 'Importe', type: 'number', width: 'var(--size-filter)' },
-  { key: 'actions', label: '', type: 'custom', width: 'var(--size-filter)' },
+  { key: 'actions', label: '', type: 'custom', action: true, width: 'var(--size-filter)' },
 ];
 
 /** The bank movements registered (HU-CON-16), newest first, with the filters of account, type and dates, and the cancellation of one. */

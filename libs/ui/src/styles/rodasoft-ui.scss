@@ -1,3 +1,5 @@
 // Punto de entrada de estilos globales: @use 'rodasoft-ui'; en el styles.scss de cada app.
+// Mixins de breakpoints: @use 'breakpoints' as bp; @include bp.up(lg) { … } (los hojas de componente no deben usar 'rodasoft-ui': emitiría los tokens otra vez)
 @forward 'tokens';
+@forward 'breakpoints';
 @forward 'base';

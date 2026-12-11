@@ -15,13 +15,14 @@
 </div>
 <span class="price">{{ price() }}</span>
 @if (showDetail()) {
-  <button rsIconButton type="button" [label]="detailLabel()" (click)="detail.emit()"><rs-icon name="eye" /></button>
+  <button rsIconButton class="detail" type="button" [label]="detailLabel()" (click)="detail.emit()"><rs-icon name="eye" /></button>
 }
 @if (swapsToEquivalents()) {
-  <button rsButton variant="secondary" type="button" (click)="equivalents.emit()">{{ equivalentsLabel() }}</button>
+  <button rsButton class="action" variant="secondary" type="button" (click)="equivalents.emit()">{{ equivalentsLabel() }}</button>
 } @else {
   <button
     rsButton
+    class="action"
     variant="primary"
     type="button"
     [disabled]="isOut() || addDisabled()"

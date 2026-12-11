@@ -28,7 +28,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'users', label: 'Usuarios', type: 'number' },
   { key: 'permissions', label: 'Permisos', type: 'number' },
   { key: 'kind', label: 'Tipo', type: 'status' },
-  { key: 'actions', label: '', type: 'custom', align: 'end' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end' },
 ];
 
 type Mode = 'create' | 'duplicate' | 'rename';

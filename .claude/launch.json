@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "erp", "runtimeExecutable": "pnpm", "runtimeArgs": ["nx", "serve", "erp"], "port": 4200 },
+    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["nx", "serve", "web"], "port": 4300 }
+  ]
+}

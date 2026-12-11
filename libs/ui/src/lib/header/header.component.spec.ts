@@ -22,7 +22,10 @@ const BRANCHES: BranchOption[] = [
       searchPlaceholder="Buscar productos, clientes, documentos…"
       helpLabel="Ayuda"
       notificationsLabel="Alertas"
+      menuLabel="Abrir menú"
+      searchCloseLabel="Cerrar búsqueda"
       userName="Alberto Andia"
+      (menuToggle)="menuToggles.set(menuToggles() + 1)"
       userRole="Gerencia"
       (searchSubmit)="submitted.set($event)"
       (searchClick)="clicks.set(clicks() + 1)"
@@ -40,6 +43,7 @@ class HostComponent {
   submitted = signal<string | null>(null);
   userClicks = signal(0);
   clicks = signal(0);
+  menuToggles = signal(0);
 }
 
 async function setup() {
@@ -122,5 +126,25 @@ describe('HeaderComponent', () => {
     await fixture.whenStable();
     expect(host.submitted()).toBe('6205');
     expect(host.userClicks()).toBe(1);
+  });
+
+  it('emits menuToggle from the hamburger', async () => {
+    const { el, host, fixture } = await setup();
+    (el.querySelector('.menu-btn') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(host.menuToggles()).toBe(1);
+    expect(el.querySelector('.menu-btn')?.getAttribute('aria-label')).toBe('Abrir menú');
+  });
+
+  it('opens the collapsed search from its icon and closes it again', async () => {
+    const { el, fixture } = await setup();
+    const search = el.querySelector('.search') as HTMLElement;
+    expect(search.classList.contains('open')).toBe(false);
+    (el.querySelector('.search-toggle') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(search.classList.contains('open')).toBe(true);
+    (el.querySelector('.search-close') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(search.classList.contains('open')).toBe(false);
   });
 });

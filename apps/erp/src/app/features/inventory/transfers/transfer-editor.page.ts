@@ -67,7 +67,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'available', label: 'Stock origen', type: 'number' },
   { key: 'quantity', label: 'Cantidad', type: 'custom', align: 'end' },
   { key: 'status', label: 'Estado', type: 'status' },
-  { key: 'actions', label: 'Acciones', type: 'custom', align: 'end' },
+  { key: 'actions', label: 'Acciones', type: 'custom', action: true, align: 'end' },
 ];
 
 const SEARCH_DELAY_MS = 250;

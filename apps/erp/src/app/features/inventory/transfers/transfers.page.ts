@@ -44,7 +44,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'date', label: 'Fecha', type: 'number', width: '8.125rem' },
   // a custom cell: the pill, and a warning next to it when the receipt left an adjustment to review
   { key: 'status', label: 'Estado', type: 'custom', width: '13rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /** IN-05 · Transfers between branches, with filters, loading, empty, error and no-permission states. */

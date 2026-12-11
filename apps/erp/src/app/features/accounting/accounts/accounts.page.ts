@@ -38,7 +38,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'nature', label: 'Naturaleza', width: 'var(--size-filter)' },
   { key: 'postable', label: 'Imputable', type: 'status', width: 'var(--size-filter)' },
   { key: 'status', label: 'Estado', type: 'status', width: 'var(--size-filter)' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: 'var(--size-control-lg)' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: 'var(--size-control-lg)' },
 ];
 
 const STATUS_OPTIONS: SelectOption<string>[] = [

@@ -1,5 +1,6 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 
@@ -25,8 +26,8 @@
 /* the filters are 180 px wide in the Figma filter bar */
 .filters rs-select,
 .filters rs-date-range-picker {
-  flex: 0 0 11.25rem;
-  width: 11.25rem;
+  flex: 0 0 var(--size-date);
+  width: var(--size-date);
 }
 
 .state {

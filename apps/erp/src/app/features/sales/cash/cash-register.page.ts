@@ -44,7 +44,7 @@ const MOVEMENT_COLUMNS: DocTableColumn[] = [
   { key: 'by', label: 'Registró' },
   { key: 'state', label: 'Estado', type: 'status', width: '9rem' },
   { key: 'amount', label: 'Monto', type: 'number' },
-  { key: 'actions', label: '', type: 'custom', width: '4rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, width: '4rem' },
 ];
 
 const METHOD_COLUMNS: DocTableColumn[] = [

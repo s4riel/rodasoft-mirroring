@@ -53,7 +53,7 @@ const BASE_COLUMNS: DocTableColumn[] = [
   { key: 'result', label: 'Stock resultante', type: 'number', width: '9rem' },
 ];
 const VALUE_COLUMN: DocTableColumn = { key: 'value', label: 'Valor', type: 'number', width: '8rem' };
-const ACTIONS_COLUMN: DocTableColumn = { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' };
+const ACTIONS_COLUMN: DocTableColumn = { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' };
 
 /** IN-08 · New stock adjustment: a reason, the products with what to do to each, and confirm. It applies at once. */
 @Component({

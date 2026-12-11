@@ -33,7 +33,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'codes', label: 'CUIS · CUFD vencen', type: 'text', width: '16rem' },
   { key: 'issued', label: 'Emitidas hoy', type: 'number', width: '9rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '13rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const HEALTH_RANK: Record<CodeHealth, number> = { OK: 0, EXPIRING: 1, EXPIRED: 2 };

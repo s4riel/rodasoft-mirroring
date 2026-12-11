@@ -1,0 +1,150 @@
+@use 'breakpoints' as bp;
+
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: block;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+  isolation: isolate;
+}
+// the blur lives on a pseudo-element: a backdrop-filter on the host would become the containing block of the fixed bottom bar
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+// mobile first: [menu] [logo] [tools]; the links show from lg
+.bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--header-height);
+  @include bp.up(lg) {
+    grid-template-columns: 1fr auto 1fr;
+  }
+}
+.menu-btn,
+.tools a {
+  display: grid;
+  place-items: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  &:hover {
+    background: var(--bg-surface-2);
+  }
+}
+.menu-btn {
+  @include bp.up(lg) {
+    display: none;
+  }
+}
+.links {
+  display: none;
+  gap: var(--space-5);
+  font-size: var(--body-md-size);
+  @include bp.up(lg) {
+    display: flex;
+  }
+  a {
+    color: var(--text-muted);
+    font-weight: 500;
+    text-decoration: none;
+    &.active,
+    &:hover {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+  }
+}
+.logo {
+  display: inline-grid;
+  justify-items: center;
+  gap: 3px;
+  font-size: var(--body-md-size);
+  font-weight: 600;
+  letter-spacing: var(--tracking-logo);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.logo-bar {
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand-primary);
+}
+.tools {
+  display: none;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  @include bp.up(md) {
+    display: flex;
+  }
+}
+.skip {
+  position: absolute;
+  left: -999px;
+  &:focus {
+    left: var(--space-4);
+    top: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+  }
+}
+.drawer-links {
+  display: grid;
+  a {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-control-lg);
+    border-bottom: var(--stroke-default) solid var(--border-default);
+    color: var(--text-muted);
+    font-size: var(--body-lg-size);
+    font-weight: 500;
+    text-decoration: none;
+    &.active {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+  }
+}
+// phones: fixed bottom bar
+.bottom-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg-surface);
+  border-top: var(--stroke-default) solid var(--border-default);
+  @include bp.up(md) {
+    display: none;
+  }
+  a {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-1);
+    min-height: var(--size-control-lg);
+    color: var(--text-muted);
+    font-size: var(--body-sm-size);
+    text-decoration: none;
+    &.active {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+  }
+}

@@ -9,6 +9,7 @@ import {
   input,
   model,
 } from '@angular/core';
+import { ScrollXDirective } from '../layout/scroll-x.directive';
 import { TabComponent } from './tab.component';
 
 let nextId = 0;
@@ -16,11 +17,12 @@ let nextId = 0;
 /**
  * Figma: Tabs Active=Products|Specs|Compatibility x State (Default/Hover/Pressed/Focus/Disabled).
  * `selected` is the Active property; the states are CSS (`:hover`, `:active`, `:focus-visible`, `:disabled`).
+ * The tablist scrolls horizontally (snap, edge fade, active tab kept in view) when the tabs do not fit.
  * Keyboard: ArrowLeft/ArrowRight/Home/End move and select (roving tabindex).
  */
 @Component({
   selector: 'rs-tabs',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, ScrollXDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tabs.component.html',
   styleUrl: './tabs.component.scss',

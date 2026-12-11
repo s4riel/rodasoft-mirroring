@@ -1,8 +1,12 @@
 :host {
   display: block;
+  min-width: 0; /* shrink inside grid/flex parents so the list scrolls instead of widening the page */
 }
 .tablist {
   display: flex;
+}
+.tab {
+  flex: none;
 }
 .tab {
   display: inline-flex;

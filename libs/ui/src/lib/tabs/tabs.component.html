@@ -1,6 +1,6 @@
 <!-- the tablist handles arrow keys; the focusable elements are the tabs (roving tabindex) -->
 <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
-<div class="tablist" role="tablist" [attr.aria-label]="label() || null" (keydown)="onKeydown($event)">
+<div class="tablist" rsScrollX role="tablist" [attr.aria-label]="label() || null" (keydown)="onKeydown($event)">
   @for (tab of tabs(); track tab.value()) {
     <button
       type="button"

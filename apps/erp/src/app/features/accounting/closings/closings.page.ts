@@ -43,7 +43,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'status', label: 'Estado', type: 'status', width: 'var(--size-filter)' },
   { key: 'closed', label: 'Cerrado por / el', width: 'var(--size-card-md)' },
   { key: 'pending', label: 'Pendientes' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: 'var(--size-filter)' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: 'var(--size-filter)' },
 ];
 
 const STATE_OF: Record<MonthCloseItemState, ChecklistState> = { OK: 'ok', BLOCKER: 'blocker', WARNING: 'warning', NOT_APPLICABLE: 'na' };

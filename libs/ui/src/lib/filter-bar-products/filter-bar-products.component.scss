@@ -1,4 +1,7 @@
+@use 'breakpoints' as bp;
+
 :host {
+  min-width: 0; /* shrink inside grid/flex page layouts instead of widening them */
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -10,6 +13,7 @@
 .controls,
 .filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -21,6 +25,7 @@
 /* inline: one row in the order search, filters, clear; the two wrappers vanish so their children share the row */
 :host([data-inline]) {
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   .controls,
   .filters {
@@ -29,6 +34,10 @@
   /* the projected filters keep the default order 0, between the search (before) and the clear action (after) */
   .search {
     order: -1;
+    flex-basis: 100%; /* phones: the search takes the whole row, the filters wrap below it */
+    @include bp.up(md) {
+      flex-basis: 0;
+    }
   }
   .clear {
     order: 1;
@@ -60,5 +69,12 @@
   &:focus-visible {
     outline: var(--stroke-focus) solid var(--focus-control);
     outline-offset: var(--focus-offset);
+  }
+}
+
+/* the filters drawer owns "clear" below md */
+:host(:has(.filters rs-filter-panel)) .clear {
+  @include bp.down(md) {
+    display: none;
   }
 }

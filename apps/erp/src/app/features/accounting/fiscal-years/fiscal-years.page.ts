@@ -26,7 +26,7 @@ const YEAR_COLUMNS: DocTableColumn[] = [
   { key: 'from', label: 'Desde', width: 'var(--size-filter)' },
   { key: 'to', label: 'Hasta', width: 'var(--size-filter)' },
   { key: 'status', label: 'Estado', type: 'status', width: 'var(--size-filter)' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: 'var(--size-filter)' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: 'var(--size-filter)' },
 ];
 
 const PERIOD_COLUMNS: DocTableColumn[] = [

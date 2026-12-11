@@ -33,7 +33,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'lastInvoice', label: 'Última factura', type: 'code', width: '10rem' },
   { key: 'cuis', label: 'CUIS', type: 'status', width: '9rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '9rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /**

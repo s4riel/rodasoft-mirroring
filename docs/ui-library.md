@@ -109,3 +109,40 @@ flags are redrawn (the Figma asset host is not reachable from the build sandbox)
 - `rs-file-item` — one row of an upload list: icon or thumbnail (projected), name, detail line, remove button and, while `status="uploading"`, a progress bar with its percentage. `status` is `uploading | done | error`.
 
 Pending in Figma: both were designed from a reference screenshot and still need their component sets in `03 ERP Components`.
+
+## Responsive
+
+The ERP and the website work on desktop, tablet and phone. Plan and phase history: `docs/plans/ui/responsive.md`.
+
+**Scale** (one source: `libs/ui/src/styles/_breakpoints.scss` and `libs/ui/src/lib/layout/breakpoints.ts`, keep them equal):
+
+| Name | min-width | Target |
+|---|---|---|
+| `sm` | 640 | large phone / landscape |
+| `md` | 768 | portrait tablet |
+| `lg` | 1024 | landscape tablet / small laptop |
+| `xl` | 1280 | desktop |
+| `2xl` | 1536 | wide desktop |
+
+**Mixins.** `@use 'breakpoints' as bp;` then `@include bp.up(lg) { … }`, `bp.down(md)`, `bp.between(md, lg)`, `bp.touch`, `bp.container-up(md)`. Never `@use 'rodasoft-ui'` in a component sheet (it re-emits the tokens). No `@media` with literal widths (only `print`, `prefers-reduced-motion` and `pointer: coarse`). Write mobile-first: the base styles serve phones and `up()` adds the larger layouts; `down()` is tolerated in legacy code.
+
+**Tokens.** `--header-height` (56 → 72 from `lg`), `--sidebar-width` (248) / `--sidebar-width-rail` (72), `--space-page` (16 → 24 `md` → 32 `xl`), `--size-touch` (44), `--size-date` / `--size-filter-fluid` (`min(100%, 180px)`), `--z-sticky`, `--z-nav-scrim`, `--z-nav-drawer`. `display-hero`, `stat-xl`, `display-xl`, `h1` and `h2` are fluid `clamp()` values that equal the desktop size from 1280 px up.
+
+**Utilities** (`_base.scss`): `.rs-page`, `.rs-grid-auto` (`--rs-grid-min`, `--rs-grid-gap`), `.rs-form-grid` (`data-cols="2|3"`: 1 column, 2 from `md`, 3 from `xl`) and `.rs-span-all`. `.rs-scroll-x` + `rsScrollX` for strips (tabs, sub-nav). `styles/_scroll.scss` has `shadow` / `sticky` mixins for tables that scroll in a card.
+
+**`BreakpointService`** (`@rodasoft/ui`): signals `isMobile` (< md), `isTablet` (md–lg), `isDesktop` (≥ lg) and `up(bp)`. SSR-safe (desktop on the server). Use it only when behavior (not style) depends on the width.
+
+**Patterns by component**
+- Shell: sidebar `expanded` (≥ xl) / `rail` (lg–xl) / `overlay` (< lg, with the header hamburger); from `lg` the hamburger collapses it and the choice is remembered. Overlay: scrim, Esc, focus trap, closes on navigation and returns focus.
+- Lists: `rs-doc-table` shows cards below `md` (`mobileLayout="cards"`); column metadata `primary`, `secondary`, `action` (row actions, top right of the card) and `hideBelow: 'md' | 'lg'`. `mobileLayout="scroll"` keeps the table with a sticky first column. `rowClickable` + `(rowClick)` make the whole row/card clickable. Filters: `rs-filter-bar-products` with `filtersLabel` (or `rs-filter-panel` alone) collapses into a "Filtros (n)" drawer below `md`.
+- Forms: `rs-form-layout` (main + sticky aside; collapsible summary below `lg`) and `.rs-form-grid`. The primary action stays reachable: `rs-page-header type="form"` turns its actions into a fixed bottom bar below `md`, or use `rs-action-bar`.
+- Page header: secondary actions go in `[rsActionsMore]` and collapse behind a ⋯ button below `md` (`moreLabel`).
+- Modals are full screen below `md` (`100dvh`, sticky header/footer, stacked buttons, safe area). Drawers respect the safe area. `rs-date-range-picker` is a bottom sheet below `md`.
+- Tabs / sub-nav scroll with snap, edge fade and the active item brought into view. Pagination is `‹ 3 de 12 ›` below `md`. `rs-split-pane` shows one pane at a time below `lg` with a switch. Kanban columns are 85 vw with snap on phones. `rs-kpi-card` shrinks its value in narrow containers (container query). `rs-product-table` is cards on phones and scrolls below `xl`.
+- POS: from `lg` the sale panel is `clamp(360px, 36vw, 460px)`; on phones the catalog fills the screen and a bottom bar "N ítems · Bs X · Ver venta" opens the sale as a full-screen sheet.
+- Website: below `lg` a hamburger opens the links in a drawer; below `md` a bottom bar (Inicio, Productos, Buscar, Carrito, Contacto) is fixed.
+- Tooltips open on tap on touch devices; nothing may depend on hover alone.
+
+**Checklist per screen** at 360, 768, 1024 and 1440 px: no horizontal page scroll (only inside tables and kanban), primary action visible, touch targets ≥ 44 px, no illegible truncation, modals usable with the virtual keyboard. Guard: `pnpm nx e2e erp-e2e --grep @responsive` (`tablet` and `mobile` projects, `apps/erp-e2e/src/responsive.spec.ts`).
+
+The `/design-system` page has a **Responsive** section that demos each pattern.

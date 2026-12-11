@@ -47,7 +47,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'days', label: 'Días', type: 'number', width: '9rem' },
   { key: 'balance', label: 'Saldo', type: 'number', width: '13rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '10rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /** A payable row as the list base wants it: with the `id` of the document (the invoice). */

@@ -41,7 +41,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'items', label: 'Ítems', type: 'number', width: '6rem' },
   { key: 'total', label: 'Total', type: 'number', width: '13rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '13rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const FILTER_KEYS = ['supplierId', 'currency', 'status'] as const;
