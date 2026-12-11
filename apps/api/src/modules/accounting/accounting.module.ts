@@ -38,6 +38,10 @@ import { BankReconciliationsController } from './banks/bank-reconciliations.cont
 import { BankReconciliationsService } from './banks/bank-reconciliations.service';
 import { BankStatementsService } from './banks/bank-statements.service';
 import { BanksController } from './banks/banks.controller';
+import { AssetCategoriesService } from './fixed-assets/asset-categories.service';
+import { DepreciationRunsService } from './fixed-assets/depreciation-runs.service';
+import { FixedAssetsController } from './fixed-assets/fixed-assets.controller';
+import { FixedAssetsService } from './fixed-assets/fixed-assets.service';
 import { CollectionsService } from './receivables/collections.service';
 import { ReceivablesController } from './receivables/receivables.controller';
 import { ReceivablesService } from './receivables/receivables.service';
@@ -49,7 +53,7 @@ import { StoreCreditService } from './receivables/store-credit.service';
  * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, BanksController, BankReconciliationsController],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, BanksController, BankReconciliationsController, FixedAssetsController],
   providers: [
     AccountsService,
     AccountsImportService,
@@ -77,6 +81,9 @@ import { StoreCreditService } from './receivables/store-credit.service';
     BankMovementsService,
     BankReconciliationsService,
     BankStatementsService,
+    AssetCategoriesService,
+    FixedAssetsService,
+    DepreciationRunsService,
     CollectionsService,
     ReceivablesService,
     StatementService,

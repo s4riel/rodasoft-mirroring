@@ -74,3 +74,5 @@ export * from './lib/accounting-close';
 export * from './lib/bank-reconciliation';
 export * from './lib/banks';
 export * from './lib/banks-contracts';
+export * from './lib/fixed-assets';
+export * from './lib/fixed-assets-contracts';

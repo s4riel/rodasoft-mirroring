@@ -3,7 +3,7 @@ import type { RoleResolver } from '@rodasoft/domain';
 
 /** The document an event books, and the key that makes the booking happen once (`company, source type, source id, source event`). */
 export interface SourceSpec {
-  sourceType: 'SALE' | 'SALE_RETURN' | 'CASH_SHIFT' | 'CASH_MOVEMENT' | 'GOODS_RECEIPT' | 'PURCHASE_INVOICE' | 'SUPPLIER_PAYMENT' | 'IMPORT_FILE' | 'COLLECTION' | 'STORE_CREDIT_REFUND' | 'BANK_MOVEMENT';
+  sourceType: 'SALE' | 'SALE_RETURN' | 'CASH_SHIFT' | 'CASH_MOVEMENT' | 'GOODS_RECEIPT' | 'PURCHASE_INVOICE' | 'SUPPLIER_PAYMENT' | 'IMPORT_FILE' | 'COLLECTION' | 'STORE_CREDIT_REFUND' | 'BANK_MOVEMENT' | 'FIXED_ASSET' | 'DEPRECIATION_RUN';
   sourceId: string;
   /** Events that book the same thing (a shift closed, then reviewed) share the key, so the second one finds the entry already there. */
   sourceEvent: string;
@@ -51,6 +51,14 @@ export function sourceOf(event: string, payload: Payload): SourceSpec | null {
       return pick('BANK_MOVEMENT', 'movementId', 'bank-movement.registered');
     case 'bank-movement.cancelled':
       return pick('BANK_MOVEMENT', 'movementId', 'bank-movement.cancelled');
+    case 'fixed-asset.registered':
+      return pick('FIXED_ASSET', 'assetId', 'fixed-asset.registered');
+    case 'fixed-asset.disposed':
+      return pick('FIXED_ASSET', 'assetId', 'fixed-asset.disposed');
+    case 'depreciation-run.posted':
+      return pick('DEPRECIATION_RUN', 'runId', 'depreciation-run.posted');
+    case 'depreciation-run.cancelled':
+      return pick('DEPRECIATION_RUN', 'runId', 'depreciation-run.cancelled');
     default:
       return null;
   }

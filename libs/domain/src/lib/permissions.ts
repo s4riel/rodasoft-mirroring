@@ -104,6 +104,8 @@ export const PERMISSIONS = {
   'accounting.banks.manage': 'Gestionar cuentas bancarias, movimientos y extractos',
   'accounting.banks.reconcile': 'Conciliar bancos',
   'accounting.legalBooks.export': 'Generar los libros legales para el notario',
+  'accounting.assets.view': 'Ver activos fijos y depreciación',
+  'accounting.assets.manage': 'Gestionar activos fijos, depreciar y dar de baja',
   'accounting.closings.manage': 'Cerrar períodos contables',
   'accounting.accounts.view': 'Ver plan de cuentas',
   'accounting.accounts.manage': 'Gestionar plan de cuentas',

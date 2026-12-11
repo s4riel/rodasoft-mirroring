@@ -2,7 +2,7 @@ import { CASH_MOVEMENT_CONCEPTS } from './cash-register';
 
 /** The posting roles of the accounting setup (HU-CON-09): what each automatic entry needs to know which account to use. */
 
-export const ACCOUNT_MAPPING_GROUPS = ['SALES', 'TAXES', 'CASH_AND_BANKS', 'INVENTORY_AND_PURCHASES', 'RESULTS'] as const;
+export const ACCOUNT_MAPPING_GROUPS = ['SALES', 'TAXES', 'CASH_AND_BANKS', 'INVENTORY_AND_PURCHASES', 'RESULTS', 'ASSETS'] as const;
 export type AccountMappingGroup = (typeof ACCOUNT_MAPPING_GROUPS)[number];
 
 export const ACCOUNT_MAPPING_GROUP_LABELS: Record<AccountMappingGroup, string> = {
@@ -11,6 +11,7 @@ export const ACCOUNT_MAPPING_GROUP_LABELS: Record<AccountMappingGroup, string> =
   CASH_AND_BANKS: 'Caja y bancos',
   INVENTORY_AND_PURCHASES: 'Inventario y compras',
   RESULTS: 'Resultados',
+  ASSETS: 'Activos fijos',
 };
 
 export interface AccountMappingRole {
@@ -61,6 +62,8 @@ export const ACCOUNT_MAPPING_ROLES: readonly AccountMappingRole[] = [
   { role: 'fx.loss', group: 'RESULTS', label: 'Diferencia de cambio (pérdida)' },
   { role: 'results.accumulated', group: 'RESULTS', label: 'Resultados acumulados' },
   { role: 'results.year', group: 'RESULTS', label: 'Resultados de la gestión' },
+  { role: 'assets.disposal-gain', group: 'ASSETS', label: 'Ganancia en venta de activos fijos' },
+  { role: 'assets.disposal-loss', group: 'ASSETS', label: 'Pérdida en baja de activos fijos' },
 ];
 
 export const CASH_REGISTER_ROLE_PREFIX = 'cash.register:';

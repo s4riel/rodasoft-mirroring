@@ -1,0 +1,77 @@
+<rs-modal variant="form" size="large" closeLabel="Cerrar" heading="Categorías de activos fijos" [(open)]="open">
+  <div class="stack">
+    @if (loadError(); as message) {
+      <rs-note type="danger" role="alert">{{ message }}</rs-note>
+    }
+    @if (formOpen()) {
+      <div class="form-grid" data-testid="category-form">
+        <rs-field label="Código" forId="category-code">
+          <input rsInput id="category-code" data-testid="category-code" type="text" [attr.maxlength]="codeMax" [disabled]="!!editing()" [value]="code()" (input)="code.set($any($event.target).value)" />
+        </rs-field>
+        <rs-field label="Nombre" forId="category-name">
+          <input rsInput id="category-name" data-testid="category-name" type="text" [attr.maxlength]="nameMax" [value]="name()" (input)="name.set($any($event.target).value)" />
+        </rs-field>
+        <rs-field label="Vida útil (años)" forId="category-life">
+          <input rsInput id="category-life" data-testid="category-life" type="number" min="1" [disabled]="!depreciable() || hasAssets()" [value]="usefulLifeYears()" (input)="usefulLifeYears.set($any($event.target).value)" />
+        </rs-field>
+        <rs-field label="Porcentaje de depreciación anual (%)" forId="category-rate">
+          <input rsInput id="category-rate" data-testid="category-rate" type="text" inputmode="decimal" [disabled]="!depreciable() || hasAssets()" [value]="ratePercent()" (input)="ratePercent.set($any($event.target).value)" />
+        </rs-field>
+        <rs-field label="Cuenta del activo" forId="category-asset-account" class="full">
+          <rs-account-picker inputId="category-asset-account" ariaLabel="Cuenta del activo" [accounts]="accountOptions()" [disabled]="hasAssets()" [ngModel]="assetAccountId()" (ngModelChange)="assetAccountId.set($event)" placeholder="Elige una cuenta" searchPlaceholder="Código o nombre" emptyLabel="No hay cuentas que coincidan" clearLabel="Quitar la cuenta" />
+        </rs-field>
+        @if (depreciable()) {
+          <rs-field label="Cuenta de depreciación acumulada" forId="category-accumulated-account">
+            <rs-account-picker inputId="category-accumulated-account" ariaLabel="Cuenta de depreciación acumulada" [accounts]="accountOptions()" [disabled]="hasAssets()" [ngModel]="accumulatedAccountId()" (ngModelChange)="accumulatedAccountId.set($event)" placeholder="Elige una cuenta" searchPlaceholder="Código o nombre" emptyLabel="No hay cuentas que coincidan" clearLabel="Quitar la cuenta" />
+          </rs-field>
+          <rs-field label="Cuenta de gasto (opcional)" forId="category-expense-account">
+            <rs-account-picker inputId="category-expense-account" ariaLabel="Cuenta de gasto" [accounts]="accountOptions()" [disabled]="hasAssets()" [ngModel]="expenseAccountId()" (ngModelChange)="expenseAccountId.set($event)" placeholder="La de «Depreciación de activos»" searchPlaceholder="Código o nombre" emptyLabel="No hay cuentas que coincidan" clearLabel="Quitar la cuenta" />
+          </rs-field>
+        }
+        <div class="checks full">
+          <rs-checkbox [checked]="depreciable()" [disabled]="hasAssets()" (checkedChange)="depreciable.set($event)">Se deprecia</rs-checkbox>
+          <rs-checkbox [checked]="active()" (checkedChange)="active.set($event)">Activa</rs-checkbox>
+        </div>
+        @if (hasAssets()) {
+          <rs-note class="full" type="info">Esta categoría ya tiene activos: sus cuentas y su depreciación no se pueden cambiar.</rs-note>
+        }
+        @if (formError(); as message) {
+          <rs-note class="full" type="danger" role="alert" data-testid="category-form-error">{{ message }}</rs-note>
+        }
+        <div class="dialog-actions full">
+          <button rsButton variant="ghost" type="button" (click)="formOpen.set(false)">Volver a la lista</button>
+          <button rsButton variant="primary" type="button" data-testid="category-save" [disabled]="!canSave()" [loading]="saving()" (click)="save()">Guardar categoría</button>
+        </div>
+      </div>
+    } @else {
+      <div class="status-line">
+        <rs-checkbox [checked]="showInactive()" (checkedChange)="toggleInactive($event)">Mostrar categorías inactivas</rs-checkbox>
+        <button *rsCan="'accounting.assets.manage'" rsButton variant="secondary" type="button" data-testid="category-new" (click)="openCreate()">Nueva categoría</button>
+      </div>
+      @if (data() && data()!.items.length === 0) {
+        <p class="subtitle" data-testid="categories-empty">Aún no hay categorías.</p>
+      }
+      <section aria-label="Categorías">
+        @for (category of data()?.items ?? []; track category.id) {
+          <div class="category-row" [attr.data-testid]="'category-' + category.code">
+            <div class="category-main">
+              <span class="section-title">{{ category.name }}</span>
+              <span class="subtitle">
+                {{ category.depreciable ? category.ratePercent + ' % anual' : 'No se deprecia' }} · {{ category.assetAccount.code }} · {{ category.assetCount }} activo(s)
+              </span>
+            </div>
+            <div class="dialog-actions">
+              @if (category.status === 'INACTIVE') {
+                <rs-status-pill status="idle">Inactiva</rs-status-pill>
+              }
+              <button *rsCan="'accounting.assets.manage'" rsButton variant="ghost" type="button" [attr.data-testid]="'category-edit-' + category.code" (click)="openEdit(category)">Editar</button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="open.set(false)">Cerrar</button>
+  </div>
+</rs-modal>

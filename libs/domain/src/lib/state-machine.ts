@@ -465,6 +465,26 @@ export const bankMovementMachine = createMachine<BankMovementMachineStatus, Bank
   CANCELLED: {},
 });
 
+export type FixedAssetMachineStatus = 'ACTIVE' | 'FULLY_DEPRECIATED' | 'DISPOSED' | 'SOLD';
+export type FixedAssetEvent = 'fullyDepreciate' | 'reactivate' | 'dispose' | 'sell';
+
+/** An asset depreciates until its base is used up; it leaves the books by disposal or sale from either live state. Cancelling the run that finished it brings it back. */
+export const fixedAssetMachine = createMachine<FixedAssetMachineStatus, FixedAssetEvent>({
+  ACTIVE: { fullyDepreciate: 'FULLY_DEPRECIATED', dispose: 'DISPOSED', sell: 'SOLD' },
+  FULLY_DEPRECIATED: { reactivate: 'ACTIVE', dispose: 'DISPOSED', sell: 'SOLD' },
+  DISPOSED: {},
+  SOLD: {},
+});
+
+export type DepreciationRunMachineStatus = 'POSTED' | 'CANCELLED';
+export type DepreciationRunEvent = 'cancel';
+
+/** A depreciation run is posted complete and can only be cancelled (the latest one, with a reason); the worker then posts the mirror of its entry. */
+export const depreciationRunMachine = createMachine<DepreciationRunMachineStatus, DepreciationRunEvent>({
+  POSTED: { cancel: 'CANCELLED' },
+  CANCELLED: {},
+});
+
 export type BankReconciliationStatus = 'OPEN' | 'CLOSED';
 export type BankReconciliationEvent = 'close' | 'reopen';
 

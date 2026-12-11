@@ -36,6 +36,9 @@ import { BankAccountsService } from './banks/bank-accounts.service';
 import { BankMovementsService } from './banks/bank-movements.service';
 import { BankReconciliationsService } from './banks/bank-reconciliations.service';
 import { BankStatementsService } from './banks/bank-statements.service';
+import { AssetCategoriesService } from './fixed-assets/asset-categories.service';
+import { DepreciationRunsService } from './fixed-assets/depreciation-runs.service';
+import { FixedAssetsService } from './fixed-assets/fixed-assets.service';
 import { CollectionsService } from './receivables/collections.service';
 import { ReceivablesService } from './receivables/receivables.service';
 import { StatementService } from './receivables/statement.service';
@@ -69,9 +72,13 @@ export function createAccountingFixture(prefix: string) {
     const statements = new StatementsService(prisma, cls, balances, settings);
     const outbox = new OutboxService(prisma, cls);
     const bankMovementsService = new BankMovementsService(prisma, cls, settings, audit, outbox);
+    const assetCategories = new AssetCategoriesService(prisma, cls, audit);
     return {
       closings: new ClosingsService(prisma, cls, audit, guard, outbox, settings, membership),
       bankAccounts: new BankAccountsService(prisma, cls, audit),
+      assetCategories,
+      fixedAssets: new FixedAssetsService(prisma, cls, audit, outbox, guard, assetCategories),
+      depreciationRuns: new DepreciationRunsService(prisma, cls, audit, outbox, guard),
       bankMovements: bankMovementsService,
       bankStatements: new BankStatementsService(prisma, cls, audit),
       bankReconciliations: new BankReconciliationsService(prisma, cls, audit, settings, bankMovementsService),
@@ -140,6 +147,11 @@ export function createAccountingFixture(prefix: string) {
   async function clean() {
     const companies = [state.companyId, state.otherCompanyId];
     const where = { companyId: { in: companies } };
+    await state.base.depreciationRunLine.deleteMany({ where });
+    await state.base.depreciationRun.deleteMany({ where });
+    await state.base.fixedAsset.deleteMany({ where });
+    await state.base.assetCategory.deleteMany({ where });
+    await state.base.documentSequence.deleteMany({ where: { ...where, key: 'FIXED_ASSET' } });
     await state.base.bankMatch.deleteMany({ where });
     await state.base.bankReconciliation.deleteMany({ where });
     await state.base.bankMovement.updateMany({ where, data: { statementLineId: null, parentMovementId: null } });

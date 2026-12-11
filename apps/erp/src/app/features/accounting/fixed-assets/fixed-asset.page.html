@@ -1,0 +1,143 @@
+<rs-page-header
+  [title]="asset() ? asset()!.number + ' · ' + asset()!.name : 'Activo fijo'"
+  [description]="asset() ? asset()!.category.name + ' · ' + asset()!.branch.name : ''"
+  type="list"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    @if (asset(); as card) {
+      @if (card.disposeBlocked === null) {
+        <button *rsCan="'accounting.assets.manage'" rsButton variant="primary" type="button" data-testid="asset-dispose" (click)="openDispose()">Dar de baja o vender</button>
+      }
+    }
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este activo" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el activo">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el activo" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (asset(); as card) {
+      <div class="status-line">
+        <rs-status-pill [status]="pill(card.status).status" data-testid="asset-status">{{ pill(card.status).label }}</rs-status-pill>
+        <span class="subtitle">Registrado el {{ created(card.createdAt) }}{{ card.createdBy ? ' por ' + card.createdBy : '' }}</span>
+      </div>
+
+      <section class="kpis">
+        <rs-kpi-card label="Valor de adquisición" [value]="bs(card.acquisitionValue)" />
+        <rs-kpi-card label="Depreciación acumulada" [value]="bs(card.accumulated)" data-testid="asset-accumulated" />
+        <rs-kpi-card label="Valor en libros" [value]="bs(card.bookValue)" data-testid="asset-book-value" />
+        <rs-kpi-card label="Por depreciar" [value]="bs(card.remaining)" />
+      </section>
+
+      @if (card.disposal; as disposal) {
+        <rs-note [type]="disposal.kind === 'SALE' ? 'info' : 'warning'" data-testid="asset-disposal">
+          {{ kindLabel[disposal.kind] }} el {{ formatDay(disposal.date) }}: {{ disposal.reason }}
+          @if (disposal.kind === 'SALE') {
+            · Precio {{ bs(disposal.price) }} · Resultado {{ bs(disposal.result) }}
+          }
+          @if (disposal.entry; as entry) {
+            · <a class="row-link" [routerLink]="['/accounting/entries', entry.id]">Asiento {{ entry.number }}</a>
+          }
+        </rs-note>
+      } @else if (card.disposeBlocked) {
+        <rs-note type="info" data-testid="asset-dispose-blocked">{{ blockedText(card.disposeBlocked) }}</rs-note>
+      }
+
+      <dl class="facts" aria-label="Datos del activo">
+        <div class="fact"><dt>Adquisición</dt><dd>{{ sourceLabel[card.acquisitionSource] }} · {{ formatDay(card.acquisitionDate) }}</dd></div>
+        <div class="fact"><dt>Valor residual</dt><dd>{{ bs(card.residualValue) }}</dd></div>
+        <div class="fact"><dt>Depreciación anual</dt><dd>{{ card.categoryRate }} %</dd></div>
+        <div class="fact"><dt>Depreciación desde</dt><dd>{{ periodLabel(card.depreciationStartPeriod) }}</dd></div>
+        <div class="fact"><dt>Centro de costo</dt><dd>{{ card.costCenter?.name ?? '—' }}</dd></div>
+        <div class="fact"><dt>Responsable</dt><dd>{{ card.responsibleUser?.name ?? card.responsibleName ?? '—' }}</dd></div>
+        @if (card.purchaseInvoice; as invoice) {
+          <div class="fact"><dt>Factura de compra</dt><dd>{{ invoice.number }}</dd></div>
+        }
+        @if (card.acquisitionEntry; as entry) {
+          <div class="fact"><dt>Asiento de adquisición</dt><dd><a class="row-link" [routerLink]="['/accounting/entries', entry.id]">{{ entry.number }}</a></dd></div>
+        }
+        @if (card.description) {
+          <div class="fact full"><dt>Descripción</dt><dd>{{ card.description }}</dd></div>
+        }
+      </dl>
+
+      <section class="stack" aria-label="Depreciación contabilizada">
+        <h2 class="section-title">Depreciación contabilizada</h2>
+        @if (card.history.length === 0) {
+          <p class="subtitle" data-testid="asset-history-empty">Aún no se depreció ningún mes.</p>
+        } @else {
+          <rs-doc-table size="md" tableLabel="Depreciación contabilizada" [columns]="historyColumns" [rows]="historyRows()" />
+        }
+      </section>
+
+      @if (card.schedule.length > 0) {
+        <section class="stack" aria-label="Depreciación futura">
+          <h2 class="section-title">Depreciación futura</h2>
+          <rs-doc-table size="md" tableLabel="Depreciación futura" [columns]="scheduleColumns" [rows]="scheduleRows()" />
+        </section>
+      }
+    }
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Dar de baja o vender el activo" [(open)]="disposeOpen">
+  <div class="stack">
+    <div class="form-grid">
+      <rs-field label="Qué ocurre" forId="dispose-kind">
+        <rs-select inputId="dispose-kind" ariaLabel="Qué ocurre" [options]="kindOptions" [value]="kind()" (valueChange)="kind.set($any($event))" />
+      </rs-field>
+      <rs-field label="Fecha" forId="dispose-date">
+        <input rsInput id="dispose-date" data-testid="dispose-date" type="date" [max]="maxDate" [value]="date()" (change)="date.set($any($event.target).value)" />
+      </rs-field>
+      @if (isSale()) {
+        <rs-field label="Precio de venta sin IVA (Bs)" forId="dispose-price">
+          <rs-money-input inputId="dispose-price" ariaLabel="Precio de venta" [ngModel]="price()" (ngModelChange)="price.set($event)" />
+        </rs-field>
+        <rs-field label="Cuenta que recibe el cobro" forId="dispose-counter">
+          <rs-account-picker
+            inputId="dispose-counter"
+            ariaLabel="Cuenta que recibe el cobro"
+            [accounts]="accountOptions()"
+            [ngModel]="counterAccountId()"
+            (ngModelChange)="counterAccountId.set($event)"
+            placeholder="Banco, caja o cuenta por cobrar"
+            searchPlaceholder="Código o nombre"
+            emptyLabel="No hay cuentas que coincidan"
+            clearLabel="Quitar la cuenta"
+          />
+        </rs-field>
+      }
+      <rs-field label="Motivo" forId="dispose-reason" class="full">
+        <textarea rsTextarea id="dispose-reason" data-testid="dispose-reason" rows="3" [attr.maxlength]="reasonMax" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+        <p class="subtitle">Mínimo {{ reasonMin }} caracteres.</p>
+      </rs-field>
+    </div>
+    <rs-note type="info">Se contabiliza la baja del activo con su depreciación acumulada. La diferencia con el precio es una ganancia o una pérdida. La factura de venta se emite desde Ventas.</rs-note>
+    @if (disposeError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="dispose-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="disposeOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="dispose-confirm" [disabled]="!canDispose()" [loading]="saving()" (click)="dispose()">{{ isSale() ? 'Vender activo' : 'Dar de baja' }}</button>
+  </div>
+</rs-modal>

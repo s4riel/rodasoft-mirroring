@@ -26,6 +26,7 @@ export const ACCOUNTING_TABS: readonly AccountingTab[] = [
   { key: 'closings', label: 'Cierres', path: 'closings', permissions: ['accounting.entries.view', 'accounting.closings.manage'] },
   { key: 'receivables', label: 'Cobranzas', path: 'receivables', permissions: ['accounting.receivables.view'] },
   { key: 'banks', label: 'Bancos', path: 'banks', permissions: ['accounting.banks.view'] },
+  { key: 'assets', label: 'Activos fijos', path: 'assets', permissions: ['accounting.assets.view'] },
 ];
 
 /** The screens of receivables that are not tabs, guarded by the same tab: seeing them needs the view permission, collecting needs the collect one. */
@@ -36,3 +37,6 @@ export const RECEIVABLES_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'receiv
 export const BANKS_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'banks') as AccountingTab;
 
 export const canSeeAccountingTab = (tab: AccountingTab, can: (permission: string) => boolean): boolean => tab.permissions.some(can);
+
+/** The fixed assets screens that are not the tab itself (one asset, the depreciation) answer to the same tab. */
+export const ASSETS_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'assets') as AccountingTab;
