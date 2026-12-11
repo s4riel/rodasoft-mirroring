@@ -3,9 +3,9 @@ import { IconComponent } from './icon.component';
 import { ICON_NAMES, ICONS, resolveIcon } from './icons';
 
 describe('icons', () => {
-  it('exposes the 62 Figma glyphs plus info and the 3 derived chevrons', () => {
-    expect(Object.keys(ICONS)).toHaveLength(63);
-    expect(ICON_NAMES).toHaveLength(66);
+  it('exposes the 62 Figma glyphs plus info, the responsive filter glyph and the 3 derived chevrons', () => {
+    expect(Object.keys(ICONS)).toHaveLength(64);
+    expect(ICON_NAMES).toHaveLength(67);
   });
 
   it.each(ICON_NAMES)('%s resolves to a non-empty definition', (name) => {

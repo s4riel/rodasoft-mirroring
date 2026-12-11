@@ -1,0 +1,44 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: clip;
+}
+:host([data-sidebar='expanded']) {
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+:host([data-sidebar='rail']) {
+  grid-template-columns: var(--sidebar-width-rail) minmax(0, 1fr);
+}
+.main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+}
+.content {
+  position: relative;
+  overflow: auto;
+  padding: var(--space-page);
+  padding-bottom: calc(var(--space-page) + env(safe-area-inset-bottom));
+  > * {
+    max-width: var(--content-max);
+  }
+  // below md a form's actions are a bar fixed to the bottom (rs-page-header type=form): leave room for it
+  @include bp.down(md) {
+    &:has(rs-page-header[data-type='form']) {
+      padding-bottom: calc(var(--size-control-lg) + var(--space-10) + env(safe-area-inset-bottom));
+    }
+  }
+}
+.siat {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+}

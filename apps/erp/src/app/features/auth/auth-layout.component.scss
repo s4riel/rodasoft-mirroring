@@ -1,0 +1,71 @@
+@use 'breakpoints' as bp;
+
+// Mobile first: one column, the brand panel is a compact bar (claim and footer hidden); from lg the two-panel layout.
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-surface);
+  @include bp.up(lg) {
+    grid-template-columns: minmax(360px, 5fr) 7fr;
+  }
+}
+.brand-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-page);
+  background: var(--bg-section-dark);
+  color: var(--text-on-dark);
+  @include bp.up(lg) {
+    padding: var(--space-12);
+  }
+}
+.logo {
+  display: inline-grid;
+  gap: 6px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-logo);
+  text-transform: uppercase;
+}
+.bar {
+  width: 36px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--brand-primary);
+}
+.claim,
+.foot {
+  display: none;
+  @include bp.up(lg) {
+    display: grid;
+  }
+}
+.claim {
+  gap: var(--space-3);
+  max-width: 420px;
+  h2 {
+    font-size: var(--display-h1-size);
+    line-height: 1.05;
+  }
+  .rs-eyebrow {
+    color: var(--text-muted-on-section-dark);
+  }
+}
+.foot {
+  color: var(--text-muted-on-section-dark);
+  font-size: var(--text-sm);
+}
+.form-panel {
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) var(--space-page);
+  @include bp.up(lg) {
+    padding: var(--space-8);
+  }
+}
+.form-wrap {
+  width: 100%;
+  max-width: 400px;
+}

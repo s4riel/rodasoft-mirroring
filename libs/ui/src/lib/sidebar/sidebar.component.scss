@@ -1,13 +1,124 @@
+@use 'breakpoints' as bp;
+
 :host {
+  display: block;
+  width: var(--sidebar-width);
+  height: 100%;
+}
+:host([data-mode='rail']) {
+  width: var(--sidebar-width-rail);
+}
+.panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  width: var(--sidebar-width);
+  width: 100%;
   height: 100%;
   padding: var(--space-4);
   overflow: clip;
   background: var(--nav-surface);
   border: var(--stroke-default) solid var(--border-default);
+}
+.scrim {
+  display: none;
+}
+
+/* overlay: off-canvas drawer over the content, with a scrim */
+:host([data-mode='overlay']) {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-nav-drawer);
+  width: auto;
+  height: auto;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear var(--motion-base);
+
+  &.open {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--black) 48%, transparent);
+    opacity: 0;
+    pointer-events: auto;
+    transition: opacity var(--motion-base) var(--ease-out);
+  }
+  .panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(85vw, var(--sidebar-width));
+    height: auto;
+    padding-top: calc(var(--space-4) + env(safe-area-inset-top));
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-modal);
+    pointer-events: auto;
+    transform: translateX(-100%);
+    transition: transform var(--motion-base) var(--ease-out);
+  }
+  &.open .scrim {
+    opacity: 1;
+  }
+  &.open .panel {
+    transform: none;
+  }
+}
+
+/* rail: icons only (72px); the label stays in aria-label and the native tooltip */
+:host([data-mode='rail']) {
+  .panel {
+    align-items: center;
+    padding-inline: var(--space-3);
+  }
+  .wordmark,
+  .text,
+  .badge,
+  .footer {
+    display: none;
+  }
+  .group {
+    width: var(--space-6);
+    height: var(--stroke-default);
+    margin: var(--space-3) 0 var(--space-1);
+    padding: 0;
+    overflow: hidden;
+    background: var(--border-default);
+    font-size: 0;
+  }
+  .body {
+    align-items: center;
+    width: 100%;
+  }
+  .item {
+    justify-content: center;
+    width: var(--size-control-md);
+    padding: 0;
+  }
+  .item .dot {
+    display: block;
+  }
+}
+.dot {
+  display: none;
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--brand-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  :host([data-mode='overlay']),
+  :host([data-mode='overlay']) .scrim,
+  :host([data-mode='overlay']) .panel {
+    transition-duration: 0.01ms;
+  }
 }
 .logo {
   display: flex;

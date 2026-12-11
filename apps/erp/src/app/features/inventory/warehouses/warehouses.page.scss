@@ -1,18 +1,26 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
 .filters {
   display: flex;
+  flex-wrap: wrap;
   flex: 1 1 0; /* fills the filter bar's filter row */
   min-width: 0;
   align-items: center;
   gap: var(--space-3);
+}
+/* the filters share the row (180 px base, growing to fill it) and wrap two per line on phones */
+.filters > * {
+  flex: 1 1 var(--size-filter);
+  min-width: 0;
 }
 .state {
   display: grid;

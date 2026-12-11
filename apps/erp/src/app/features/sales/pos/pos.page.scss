@@ -1,11 +1,16 @@
 @use '../shared/line-drag';
+@use 'breakpoints' as bp;
 
-/* Figma VP-03: full screen (no shell), page background, padding 24, products column + 460 px sale panel, gap 24 */
+/* full screen (no shell), page background, padding 24, products column + 460 px sale panel, gap 24 */
 :host {
   display: block;
   box-sizing: border-box;
   height: 100vh;
-  padding: var(--space-6);
+  height: 100dvh;
+  padding: var(--space-3);
+  @include bp.up(md) {
+    padding: var(--space-6);
+  }
   background: var(--bg-page);
   overflow: hidden;
 }
@@ -30,7 +35,7 @@
 
 /* Figma "Encabezado POS": title and description on the left, "Salir del POS" on the right; 100 px tall in VP-03 */
 .products .header {
-  height: 100px; /* Figma header height, no token */
+  min-height: var(--header-height);
 }
 
 .header {
@@ -72,6 +77,20 @@
   flex: none;
   flex-wrap: wrap;
   gap: var(--space-2);
+  /* below lg (phones, and tablets next to the sale panel): one swipeable row, so the categories do not push the results below the fold */
+  @include bp.down(lg) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, black calc(100% - var(--space-8)), transparent);
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    > * {
+      flex: none;
+    }
+  }
 }
 
 .results {
@@ -110,7 +129,7 @@
   flex-direction: column;
   gap: var(--space-4);
   box-sizing: border-box;
-  width: 460px; /* Figma panel width, no token */
+  width: clamp(22.5rem, 36vw, 28.75rem); /* Figma panel: 460 px from lg, narrower on tablets */
   height: 100%;
   padding: var(--space-6);
   border: var(--stroke-default) solid var(--border-default);
@@ -280,3 +299,101 @@
   width: 100%;
 }
 
+
+/* ── Responsive ── */
+.sale-header .sale-back,
+.cart-bar {
+  display: none;
+}
+.flip {
+  transform: rotate(180deg);
+}
+
+/* tablets in portrait: the sale panel gets narrower so the catalog keeps room */
+@include bp.between(md, lg) {
+  .pos {
+    gap: var(--space-4);
+  }
+  .sale {
+    padding: var(--space-4);
+  }
+}
+
+/* phones: the catalog fills the screen, the sale is a full-screen sheet opened from the bottom bar */
+@include bp.down(md) {
+  .pos {
+    position: relative;
+  }
+  .products {
+    padding-bottom: calc(var(--size-control-lg) + var(--space-4) + env(safe-area-inset-bottom));
+  }
+  .shortcuts {
+    display: none;
+  }
+  .products .header {
+    flex-wrap: wrap;
+  }
+  .cart-bar {
+    position: fixed;
+    inset-inline: var(--space-3);
+    inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom));
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--size-control-lg);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--action-primary);
+    color: var(--action-on-primary);
+    box-shadow: var(--shadow-featured);
+    font: inherit;
+    font-weight: var(--body-md-strong-weight);
+    cursor: pointer;
+    &:focus-visible {
+      outline: var(--stroke-focus) solid var(--focus-control);
+      outline-offset: var(--focus-offset);
+    }
+  }
+  .cart-bar-count {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .cart-bar-total {
+    font-family: var(--font-family-mono);
+  }
+  .cart-bar-action {
+    margin-inline-start: auto;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--action-on-primary);
+    color: var(--action-primary);
+  }
+  .sale {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-nav-drawer);
+    display: none;
+    width: auto;
+    height: 100dvh;
+    padding: var(--space-4);
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+    &.open {
+      display: flex;
+    }
+  }
+  .sale-header .sale-back {
+    display: inline-flex;
+  }
+  .sale-header {
+    justify-content: space-between;
+  }
+  .backdrop .dialog {
+    width: 100%;
+  }
+}

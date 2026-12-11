@@ -1,0 +1,8 @@
+<div class="main"><ng-content select="[rsFormMain]" /></div>
+<aside class="aside" [class.open]="asideOpen()">
+  <button type="button" class="aside-toggle" [attr.aria-expanded]="asideOpen()" (click)="toggleAside()">
+    <span>{{ asideLabel() }}</span>
+    <rs-icon name="chevron-down" [size]="20" />
+  </button>
+  <div class="aside-body"><ng-content select="[rsFormAside]" /></div>
+</aside>

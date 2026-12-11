@@ -30,7 +30,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'warehouses', label: 'Almacenes', type: 'number' },
   { key: 'points', label: 'Puntos de venta', type: 'number' },
   { key: 'status', label: 'Estado', type: 'status' },
-  { key: 'actions', label: '', type: 'custom', align: 'end' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end' },
 ];
 
 type Draft = { code: string; name: string; shortCode: string; city: string; address: string; phone: string };

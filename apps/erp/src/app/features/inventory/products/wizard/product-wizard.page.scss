@@ -1,5 +1,8 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 .layout {
@@ -101,7 +104,7 @@ dd {
   color: var(--text-muted);
 }
 /* the summary goes under the form when the screen is too narrow for both */
-@media (max-width: 1100px) {
+@include bp.down(xl) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }

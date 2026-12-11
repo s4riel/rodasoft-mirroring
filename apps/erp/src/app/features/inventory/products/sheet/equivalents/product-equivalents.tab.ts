@@ -42,7 +42,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'stock', label: 'Stock', type: 'custom', align: 'end' },
   { key: 'price', label: 'Precio (Bs)', type: 'number' },
   { key: 'difference', label: 'Diferencia', type: 'status' },
-  { key: 'actions', label: 'Acciones', type: 'custom', align: 'end' },
+  { key: 'actions', label: 'Acciones', type: 'custom', action: true, align: 'end' },
 ];
 
 /** IN-02b · "Equivalentes" tab: the equivalents of other brands and how each one differs from the original. */

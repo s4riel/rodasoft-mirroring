@@ -1,3 +1,12 @@
+<button
+  type="button"
+  class="icon-btn menu-btn"
+  [attr.aria-label]="menuLabel()"
+  [attr.aria-expanded]="menuExpanded()"
+  [attr.title]="menuLabel() || null"
+  (click)="menuToggle.emit()">
+  <rs-icon name="menu" [size]="24" />
+</button>
 <span class="accent" aria-hidden="true"></span>
 
 <div class="branch" [class.disabled]="branchDisabled()">
@@ -19,7 +28,16 @@
   }
 </div>
 
-<label class="search">
+<button
+  type="button"
+  class="icon-btn search-toggle"
+  [attr.aria-label]="searchLabel() || searchPlaceholder()"
+  [attr.aria-expanded]="searchOpen()"
+  (click)="openSearch()">
+  <rs-icon name="search" [size]="20" />
+</button>
+
+<label class="search" [class.open]="searchOpen()">
   <rs-icon name="search" [size]="24" />
   <input
     #searchInput
@@ -33,6 +51,9 @@
   @if (searchShortcut()) {
     <kbd aria-hidden="true">{{ searchShortcut() }}</kbd>
   }
+  <button type="button" class="icon-btn search-close" [attr.aria-label]="searchCloseLabel()" (click)="closeSearch($event)">
+    <rs-icon name="close" [size]="20" />
+  </button>
 </label>
 
 <div class="actions">

@@ -18,6 +18,8 @@ Check the changed files for:
 7. **Modes:** the screen looks right in light/dark and in both brands without mode-specific code.
 8. **Consistency with the existing screens:** the screen reuses the `libs/ui` components and the layout patterns of the other modules (list, detail, editor) instead of new local controls.
 
+9. **Responsive** (`docs/ui-library.md` · Responsive): no `@media` with literal values: only the mixins of `_breakpoints.scss` (`@use 'breakpoints' as bp;` → `bp.up/down/between/touch`), except `print` and `prefers-reduced-motion`; never `@use 'rodasoft-ui'` in a component sheet. No fixed widths over 320px without `min()` / `max-width`. No loose `100vh` (use `100dvh`). Mobile-first. Lists use `rs-doc-table` with `primary`/`action`/`hideBelow`; forms with an aside use `rs-form-layout`, and their primary action stays reachable on phones (`rs-action-bar` or `rs-page-header type="form"`); filters collapse with `rs-filter-panel`. Checklist at **360, 768, 1024 and 1440 px**: no horizontal page scroll, primary action visible, touch targets of at least 44px, no illegible truncation, modals usable with the virtual keyboard.
+
 If possible, run `pnpm nx run-many -t lint typecheck test -p erp ui` and report the actual result.
 
 Response format:

@@ -33,3 +33,6 @@ export * from './money-input/money-input.component';
 export * from './entry-grid/entry-grid.component';
 export * from './split-pane/split-pane.component';
 export * from './drawer/drawer.component';
+export * from './filter-panel/filter-panel.component';
+export * from './action-bar/action-bar.component';
+export * from './form-layout/form-layout.component';

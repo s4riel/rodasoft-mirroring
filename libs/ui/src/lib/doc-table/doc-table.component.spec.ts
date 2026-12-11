@@ -162,3 +162,73 @@ describe('DocTableComponent', () => {
     });
   });
 });
+
+describe('DocTableComponent · mobile cards', () => {
+  const original = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  @Component({
+    imports: [DocTableComponent, DocTableCellDirective],
+    template: `
+      <rs-doc-table
+        [columns]="columns"
+        [rows]="rows"
+        rowClickable
+        (rowClick)="clicked = $event.id"
+        tableLabel="Facturas"
+      >
+        <ng-template rsDocCell="actions" let-row><button class="act" type="button">⋯</button></ng-template>
+      </rs-doc-table>
+    `,
+  })
+  class CardsHostComponent {
+    clicked = '';
+    readonly columns: DocTableColumn[] = [
+      { key: 'number', label: 'Número', primary: true },
+      { key: 'customer', label: 'Cliente', secondary: true },
+      { key: 'date', label: 'Fecha' },
+      { key: 'branch', label: 'Sucursal', hideBelow: 'md' },
+      { key: 'total', label: 'Total', type: 'number' },
+      { key: 'state', label: 'Estado', type: 'status' },
+      { key: 'actions', label: 'Acciones', type: 'custom', action: true },
+    ];
+    readonly rows: DocTableRow[] = [
+      {
+        id: '1',
+        cells: { number: 'F-001', customer: 'Juan Pérez', date: '01/12', branch: 'Central', total: '120,00', state: { label: 'Emitida', status: 'success' } },
+      },
+    ];
+  }
+
+  it('renders each row as a card with title, subtitle, pairs, status and actions, hiding columns marked hideBelow', async () => {
+    window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as never;
+    const fixture = TestBed.createComponent(CardsHostComponent);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('table')).toBeNull();
+    const card = el.querySelector('li.card') as HTMLElement;
+    expect(card.querySelector('.card-title')?.textContent).toContain('F-001');
+    expect(card.querySelector('.card-subtitle')?.textContent).toContain('Juan Pérez');
+    expect(card.querySelector('rs-status-pill')?.textContent).toContain('Emitida');
+    expect(card.querySelector('.card-actions .act')).not.toBeNull();
+    const labels = Array.from(card.querySelectorAll('dt')).map((d) => d.textContent?.trim());
+    expect(labels).toEqual(['Fecha', 'Total']);
+    card.click();
+    expect(fixture.componentInstance.clicked).toBe('1');
+    fixture.componentInstance.clicked = '';
+    (card.querySelector('.act') as HTMLElement).click();
+    expect(fixture.componentInstance.clicked).toBe('');
+  });
+
+  it('keeps the table (with sticky first column) from md up', async () => {
+    window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as never;
+    const fixture = TestBed.createComponent(CardsHostComponent);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('li.card')).toBeNull();
+    expect(el.querySelector('thead th.stick')).not.toBeNull();
+    expect(el.querySelector('td[data-hide-below="md"]')).not.toBeNull();
+  });
+});

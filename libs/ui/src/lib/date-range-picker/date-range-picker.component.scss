@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   position: relative;
   display: block;
@@ -208,4 +210,28 @@ rs-icon {
 }
 .day.today:not(.in-range) {
   font-weight: var(--body-md-strong-weight);
+}
+
+/* below md the panel is a bottom sheet; !important beats the inline coordinates the component computes for the desktop popover */
+@include bp.down(md) {
+  .panel {
+    inset: auto 0 0 0 !important;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100vw;
+    max-height: 85dvh;
+    overflow-y: auto;
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: var(--shadow-modal);
+  }
+  .side {
+    padding-right: 0;
+    padding-bottom: var(--space-4);
+    border-right: 0;
+    border-bottom: var(--stroke-default) solid var(--border-default);
+  }
+  .preset {
+    min-height: var(--size-touch);
+  }
 }

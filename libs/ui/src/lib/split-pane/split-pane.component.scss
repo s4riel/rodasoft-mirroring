@@ -1,8 +1,56 @@
+@use 'breakpoints' as bp;
+
 :host {
+  min-width: 0; /* shrink inside grid/flex page layouts instead of widening them */
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
+  @include bp.up(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* below lg: one pane at a time, chosen with the switch */
+.switch {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-2);
+  @include bp.up(lg) {
+    display: none;
+  }
+}
+.switch-btn {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: var(--label-md-weight);
+  cursor: pointer;
+  &[aria-pressed='true'] {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-card);
+  }
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+}
+.pane:not(.current) {
+  @include bp.down(lg) {
+    display: none;
+  }
 }
 .pane {
   display: grid;
@@ -38,9 +86,4 @@
 .pane-body:focus-visible {
   outline: var(--stroke-focus) solid var(--focus-control);
   outline-offset: var(--focus-offset);
-}
-@media (max-width: 900px) {
-  :host {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

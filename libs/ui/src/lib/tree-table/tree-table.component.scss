@@ -1,3 +1,5 @@
+@use 'scroll';
+
 :host {
   --_row: var(--size-control-lg); /* same 52 px row as the md DocTable */
   display: block;
@@ -9,7 +11,16 @@
   color: var(--text-primary);
 }
 .scroll {
-  overflow-x: auto;
+  @include scroll.shadow;
+}
+thead th:first-child {
+  @include scroll.sticky(0, var(--bg-surface-2));
+}
+tbody td:first-child {
+  @include scroll.sticky;
+}
+tbody tr:hover td:first-child {
+  background: var(--bg-surface-2);
 }
 table {
   width: 100%;

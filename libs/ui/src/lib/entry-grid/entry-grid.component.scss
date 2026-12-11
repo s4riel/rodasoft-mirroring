@@ -1,10 +1,12 @@
+@use 'scroll';
+
 :host {
+  min-width: 0; /* shrink inside grid/flex page layouts instead of widening them */
   display: grid;
   gap: var(--space-3);
 }
 .scroll {
-  overflow-x: auto;
-  background: var(--bg-surface);
+  @include scroll.shadow;
   border: var(--stroke-default) solid var(--border-default);
   border-radius: var(--radius-md);
 }
@@ -101,4 +103,24 @@ th.amount {
 .state {
   color: var(--text-muted);
   font-size: var(--body-sm-size);
+}
+
+/* the line number and the account stay visible while the amounts scroll on narrow screens */
+.grid th.num,
+.grid td.num {
+  @include scroll.sticky(0, var(--bg-surface-2));
+}
+.grid td.num {
+  background: var(--bg-surface);
+}
+.grid th.account,
+.grid td.account {
+  @include scroll.sticky(var(--size-control-md), var(--bg-surface-2));
+}
+.grid td.account {
+  background: var(--bg-surface);
+}
+.grid tr.invalid td.num,
+.grid tr.invalid td.account {
+  background: var(--status-danger-soft);
 }
