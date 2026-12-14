@@ -1,5 +1,8 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 .kpis {
@@ -9,15 +12,17 @@
 }
 .filters {
   display: flex;
+  flex-wrap: wrap;
   flex: 0 0 auto;
+  max-width: 100%; /* phones: the group gets its own line and wraps inside it */
   min-width: 0;
   align-items: center;
   gap: var(--space-3);
 }
 .filters rs-select,
 .filters rs-date-range-picker {
-  flex: 0 0 11.25rem;
-  width: 11.25rem;
+  flex: 0 0 var(--size-date);
+  width: var(--size-date);
 }
 .state {
   display: grid;
@@ -84,6 +89,19 @@
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* KPI cards: 3-4 columns on desktop, 2 on tablets, 1 on phones */
+@include bp.down(lg) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@include bp.down(sm) {
+  .kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

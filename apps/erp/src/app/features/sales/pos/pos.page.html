@@ -43,7 +43,7 @@
   }
   @default {
     <div class="pos" [attr.inert]="closed() ? '' : null" [attr.aria-hidden]="closed() ? 'true' : null">
-      <section class="column products" aria-label="Productos">
+      <section class="column products" aria-label="Productos" [attr.inert]="sheetMode() ? '' : null">
         <ng-container *ngTemplateOutlet="header" />
 
         <rs-input-group class="search">
@@ -150,8 +150,26 @@
         <p class="shortcuts" data-testid="pos-shortcuts">F2 Buscar · F4 Cliente · F9 Cobrar · Enter Agregar · Espacio Ficha · Esc Limpiar · <span aria-hidden="true">⠿</span> Arrastrar para reordenar</p>
       </section>
 
-      <aside class="sale" aria-labelledby="pos-sale-title">
+      @if (compact()) {
+        <button #cartBar type="button" class="cart-bar" data-testid="pos-cart-bar" [attr.aria-label]="'Ver la venta: ' + lineCount() + ' ítems, ' + totalText()" (click)="openCart()">
+          <span class="cart-bar-count"><rs-icon name="cart" [size]="20" /> {{ lineCount() }} {{ lineCount() === 1 ? 'ítem' : 'ítems' }}</span>
+          <span class="cart-bar-total">{{ totalText() }}</span>
+          <span class="cart-bar-action">Ver venta</span>
+        </button>
+      }
+
+      <aside
+        #saleSheet
+        class="sale"
+        [class.open]="cartOpen()"
+        [attr.role]="sheetMode() ? 'dialog' : null"
+        [attr.aria-modal]="sheetMode() ? 'true' : null"
+        aria-labelledby="pos-sale-title"
+      >
         <div class="sale-header">
+          <button type="button" class="sale-back" rsButton variant="ghost" size="sm" (click)="closeCart()">
+            <rs-icon name="arrow" class="flip" [size]="16" /> Seguir vendiendo
+          </button>
           <h2 id="pos-sale-title" class="sale-title">Venta actual</h2>
         </div>
 

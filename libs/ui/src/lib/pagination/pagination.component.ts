@@ -24,6 +24,7 @@ export function buildPageList(page: number, total: number): (number | null)[] {
 /**
  * Figma: Pagination State=Default|Hover|Pressed|Focus|Disabled.
  * Previous / next buttons plus page numbers; the selected page is filled with action/primary.
+ * Below `md` it is compact: ‹ "3 de 12" › (`ofLabel` is the "de").
  */
 @Component({
   selector: 'rs-pagination',
@@ -42,6 +43,8 @@ export class PaginationComponent {
   readonly previousLabel = input('');
   readonly nextLabel = input('');
   /** Figma ERP pager: previous / next show an arrow and their text instead of a bare chevron. */
+  /** The "of" of the compact summary ("3 de 12") shown below `md`. */
+  readonly ofLabel = input('de');
   readonly showLabels = input(false, { transform: booleanAttribute });
 
   protected readonly items = computed(() => buildPageList(this.page(), this.pageCount()));

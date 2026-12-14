@@ -14,13 +14,14 @@
       <rs-icon name="chevron-down" class="prev" [size]="16" />
     }
   </button>
+  <span class="compact" aria-live="polite">{{ page() }} {{ ofLabel() }} {{ pageCount() }}</span>
   @for (item of items(); track $index) {
     @if (item === null) {
-      <span class="ellipsis" aria-hidden="true">…</span>
+      <span class="ellipsis page" aria-hidden="true">…</span>
     } @else {
       <button
         type="button"
-        class="btn"
+        class="btn page"
         [class.selected]="item === page()"
         [attr.aria-current]="item === page() ? 'page' : null"
         [disabled]="disabled()"

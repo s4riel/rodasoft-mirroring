@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* VP-03e · technical sheet inside the POS. Tokens only; hover/focus are CSS. */
 .sheet,
 .loading {
@@ -74,7 +76,7 @@
   gap: var(--space-4);
   min-width: 0;
 }
-@media (max-width: 48rem) {
+@include bp.down(md) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }

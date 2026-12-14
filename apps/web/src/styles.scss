@@ -1,10 +1,20 @@
 @use 'rodasoft-ui';
+@use 'breakpoints' as bp;
 
 body {
   background: var(--bg-page);
 }
 
 .rs-container {
-  width: min(100% - 32px, var(--container-web));
   margin-inline: auto;
+}
+
+// Phones: room for the fixed bottom bar of rs-site-header.
+@include bp.down(md) {
+  body {
+    padding-bottom: calc(var(--size-control-lg) + env(safe-area-inset-bottom));
+  }
+}
+.rs-container {
+  width: min(100% - 2 * var(--space-4), var(--container-web));
 }

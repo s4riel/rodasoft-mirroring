@@ -1,15 +1,22 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
-  height: 72px; /* Figma header height, no token */
-  padding-right: var(--space-6);
+  gap: var(--space-2);
+  height: var(--header-height);
+  padding-inline: var(--space-2);
+  position: relative;
   background: var(--bg-surface);
   border-bottom: var(--stroke-default) solid var(--border-default);
   font-family: var(--font-family-ui);
   color: var(--text-primary);
 }
+.menu-btn {
+  flex: none;
+}
 .accent {
+  display: none;
   flex: none;
   align-self: center;
   width: 3px; /* Figma accent bar, no token */
@@ -31,7 +38,7 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
   &:has(select):hover:not(.disabled) {
@@ -43,6 +50,19 @@
   }
   &.disabled {
     opacity: 0.55;
+  }
+}
+.name,
+.branch .chevron {
+  display: none;
+}
+@include bp.up(md) {
+  .name,
+  .branch .chevron {
+    display: inline;
+  }
+  .branch {
+    padding: var(--space-2) var(--space-3);
   }
 }
 .name {
@@ -60,28 +80,58 @@ select {
     cursor: not-allowed;
   }
 }
+.search-toggle {
+  margin-left: auto;
+}
+/* below md the field is a full-width bar over the header, opened from the icon; from md it is the inline pill */
 .search {
-  display: flex;
-  flex: 0 1 420px;
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  margin-left: auto;
-  padding: var(--space-2) var(--space-3);
-  border: var(--stroke-default) solid var(--border-default);
-  border-radius: var(--radius-full);
-  background: var(--bg-surface-2);
+  padding: 0 var(--space-4);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+  background: var(--bg-surface);
   cursor: text;
-  &:hover {
-    border-color: var(--border-control);
-  }
-  &:focus-within {
-    border-color: var(--focus-control);
-    outline: var(--stroke-focus) solid var(--focus-control);
-    outline-offset: 0;
+  &.open {
+    display: flex;
   }
   rs-icon {
     flex: none;
+  }
+  kbd {
+    display: none;
+  }
+}
+@include bp.up(md) {
+  .search-toggle,
+  .search-close {
+    display: none !important;
+  }
+  .search,
+  .search.open {
+    position: static;
+    display: flex;
+    flex: 0 1 420px;
+    margin-left: auto;
+    padding: var(--space-2) var(--space-3);
+    border: var(--stroke-default) solid var(--border-default);
+    border-radius: var(--radius-full);
+    background: var(--bg-surface-2);
+    &:hover {
+      border-color: var(--border-control);
+    }
+    &:focus-within {
+      border-color: var(--focus-control);
+      outline: var(--stroke-focus) solid var(--focus-control);
+      outline-offset: 0;
+    }
+    kbd {
+      display: grid;
+    }
   }
 }
 input {
@@ -125,8 +175,8 @@ kbd {
   position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
@@ -151,7 +201,7 @@ kbd {
   border-radius: var(--radius-full);
   background: var(--brand-primary);
   color: var(--brand-on-primary);
-  font-size: 11px;
+  font-size: var(--body-sm-size);
   font-weight: 600;
   line-height: 18px;
   text-align: center;
@@ -162,7 +212,7 @@ kbd {
   align-items: center;
   gap: var(--space-3);
   height: 40px;
-  padding: 0 var(--space-2) 0 var(--space-6);
+  padding: 0 var(--space-1) 0 var(--space-2);
   border: 0;
   border-left: var(--stroke-default) solid var(--border-default);
   border-radius: 0;
@@ -181,7 +231,7 @@ kbd {
   --avatar-color: var(--brand-accent-on-page);
 }
 .who {
-  display: grid;
+  display: none;
   line-height: 1.3;
   strong {
     font-size: var(--body-md-strong-size);
@@ -192,11 +242,21 @@ kbd {
     font-size: var(--body-sm-size);
   }
 }
-@media (max-width: 900px) {
-  .who {
-    display: none;
+@include bp.up(md) {
+  :host {
+    gap: var(--space-4);
+    padding-right: var(--space-6);
+  }
+}
+@include bp.up(lg) {
+  :host {
+    gap: var(--space-6);
+    padding-inline: 0 var(--space-6);
   }
   .user {
-    padding-left: var(--space-3);
+    padding-left: var(--space-6);
+  }
+  .who {
+    display: grid;
   }
 }

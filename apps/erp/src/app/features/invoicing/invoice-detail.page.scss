@@ -1,9 +1,13 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -114,7 +118,7 @@
   justify-content: flex-end;
   gap: var(--space-3);
 }
-@media (max-width: 64rem) {
+@include bp.down(lg) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }

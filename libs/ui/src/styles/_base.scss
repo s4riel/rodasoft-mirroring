@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // Base styles shared by the ERP and the website. Density: ERP 14px (default), website 16px (.rs-density-web).
 
 *,
@@ -214,4 +216,70 @@ kbd {
   font-weight: var(--body-md-weight);
   letter-spacing: var(--body-md-tracking);
   resize: vertical;
+}
+
+// ── Responsive layout utilities (see docs/ui-library.md · Responsive) ──
+// Page content padding: 16 → 24 (md) → 32 (xl), from --space-page.
+.rs-page {
+  padding: var(--space-page);
+}
+
+// Auto-fit grid. Min column width via `--rs-grid-min` (default: --size-card-md, 224px); it never overflows a narrow container.
+.rs-grid-auto {
+  display: grid;
+  gap: var(--rs-grid-gap, var(--space-4));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--rs-grid-min, var(--size-card-md))), 1fr));
+}
+
+// Form fields grid: 1 column on phones, 2 from md and 3 from xl with data-cols="3" (2 columns max with data-cols="2" or none).
+.rs-form-grid {
+  display: grid;
+  gap: var(--rs-grid-gap, var(--space-4));
+  grid-template-columns: minmax(0, 1fr);
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @include bp.up(xl) {
+    &[data-cols='3'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+
+// A field that spans the whole row of an .rs-form-grid.
+.rs-span-all {
+  grid-column: 1 / -1;
+}
+
+// Touch devices: hit targets of at least --size-touch (44px) for the native controls rendered by libs/ui.
+@include bp.touch {
+  .rs-input,
+  .rs-textarea {
+    min-height: var(--size-touch);
+  }
+}
+
+// Horizontal strip (tabs, sub-navigation): see ScrollXDirective. Snap, no scrollbar, fade at the edges that have more content.
+.rs-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  &[data-fade-end] {
+    mask-image: linear-gradient(to right, black calc(100% - var(--space-8)), transparent);
+  }
+  &[data-fade-start] {
+    mask-image: linear-gradient(to left, black calc(100% - var(--space-8)), transparent);
+  }
+  &[data-fade-start][data-fade-end] {
+    mask-image: linear-gradient(to right, transparent, black var(--space-8), black calc(100% - var(--space-8)), transparent);
+  }
+  > * {
+    scroll-snap-align: start;
+  }
 }

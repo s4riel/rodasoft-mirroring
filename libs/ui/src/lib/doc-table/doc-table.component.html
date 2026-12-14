@@ -1,78 +1,172 @@
-<div class="scroll">
-  <table [attr.aria-label]="tableLabel() || null">
-    <thead>
-      <tr>
+<ng-template #cell let-row let-column="column">
+  @switch (typeOf(column)) {
+    @case ('custom') {
+      @if (templateOf(column.key); as template) {
+        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: row }" />
+      }
+    }
+    @case ('status') {
+      @if (statusOf(row.cells[column.key]); as s) {
+        <rs-status-pill [status]="s.status" [icon]="s.icon ?? null" [tooltip]="s.tooltip">{{ s.label }}</rs-status-pill>
+      }
+    }
+    @default {
+      {{ textOf(row.cells[column.key]) }}
+    }
+  }
+</ng-template>
+
+@if (cardsMode()) {
+  <ul class="cards" role="list" [attr.aria-label]="tableLabel() || null">
+    @for (row of rows(); track row.id) {
+      <li
+        class="card"
+        [class.selected]="isSelected(row.id)"
+        [class.clickable]="rowClickable()"
+        [attr.tabindex]="rowClickable() ? 0 : null"
+        [attr.role]="rowClickable() ? 'button' : null"
+        (click)="onRowClick($event, row)"
+        (keydown)="onRowKeydown($event, row)"
+      >
         @if (selectable()) {
-          <th scope="col" class="select"><span class="rs-visually-hidden">{{ selectionHeader() }}</span></th>
+          <span class="pick card-select" [rsTooltip]="isBlocked(row.id) ? maxSelectedLabel() : null">
+            <rs-checkbox [checked]="isSelected(row.id)" [disabled]="isBlocked(row.id)" (checkedChange)="toggle(row.id, $event)">
+              <span class="rs-visually-hidden">{{ row.label ?? row.id }}</span>
+            </rs-checkbox>
+          </span>
         }
-        @for (column of columns(); track column.key) {
-          <th scope="col" [class.num]="isRight(column)" [style.width]="column.width">{{ column.label }}</th>
-        }
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of rows(); track row.id) {
-        <tr [class.selected]="isSelected(row.id)">
-          @if (selectable()) {
-            <td class="select">
-              <span class="pick" [rsTooltip]="isBlocked(row.id) ? maxSelectedLabel() : null" rsTooltipPosition="right">
-                <rs-checkbox [checked]="isSelected(row.id)" [disabled]="isBlocked(row.id)" (checkedChange)="toggle(row.id, $event)">
-                  <span class="rs-visually-hidden">{{ row.label ?? row.id }}</span>
-                </rs-checkbox>
+        <div class="card-head">
+          <div class="card-titles">
+            @if (cardLayout().primary; as column) {
+              <strong class="card-title" [class.code]="typeOf(column) === 'code'">
+                <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: column }" />
+              </strong>
+            }
+            @if (cardLayout().secondary; as column) {
+              <span class="card-subtitle">
+                <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: column }" />
               </span>
-            </td>
-          }
-          @for (column of columns(); track column.key) {
-            <td [class.num]="isRight(column)" [class.code]="typeOf(column) === 'code'">
-              @switch (typeOf(column)) {
-                @case ('custom') {
-                  @if (templateOf(column.key); as template) {
-                    <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: row }" />
-                  }
-                }
-                @case ('status') {
-                  @if (statusOf(row.cells[column.key]); as s) {
-                    <rs-status-pill
-                      [status]="s.status"
-                      [icon]="s.icon ?? null"
-                      [tooltip]="s.tooltip"
-                      >{{ s.label }}</rs-status-pill
-                    >
-                  }
-                }
-                @default {
-                  {{ textOf(row.cells[column.key]) }}
-                }
+            }
+          </div>
+          @if (cardLayout().actions.length > 0) {
+            <div class="card-actions">
+              @for (column of cardLayout().actions; track column.key) {
+                <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: column }" />
               }
-            </td>
+            </div>
           }
-        </tr>
-      } @empty {
-        @if (emptyLabel()) {
-          <tr>
-            <td class="empty" [attr.colspan]="colspan()">{{ emptyLabel() }}</td>
-          </tr>
+        </div>
+        @if (cardLayout().status; as column) {
+          <div class="card-status">
+            <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: column }" />
+          </div>
+        }
+        @if (cardLayout().pairs.length > 0) {
+          <dl class="card-pairs">
+            @for (column of cardLayout().pairs; track column.key) {
+              <div class="pair">
+                <dt>{{ column.label }}</dt>
+                <dd [class.num]="isRight(column)" [class.code]="typeOf(column) === 'code' || typeOf(column) === 'number'">
+                  <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: column }" />
+                </dd>
+              </div>
+            }
+          </dl>
+        }
+      </li>
+    } @empty {
+      @if (emptyLabel()) {
+        <li class="empty-card">{{ emptyLabel() }}</li>
+      }
+    }
+  </ul>
+  @if (totals(); as total) {
+    <dl class="card-totals">
+      @for (column of columns(); track column.key; let first = $first) {
+        @if (!first && textOf(total[column.key])) {
+          <div class="pair">
+            <dt>{{ column.label }}</dt>
+            <dd class="code">{{ textOf(total[column.key]) }}</dd>
+          </div>
         }
       }
-    </tbody>
-    @if (totals(); as total) {
-      <tfoot>
+    </dl>
+  }
+} @else {
+  <div class="scroll">
+    <table [attr.aria-label]="tableLabel() || null">
+      <thead>
         <tr>
           @if (selectable()) {
-            <td class="select"></td>
+            <th scope="col" class="select"><span class="rs-visually-hidden">{{ selectionHeader() }}</span></th>
           }
           @for (column of columns(); track column.key; let first = $first) {
-            @if (first) {
-              <th scope="row">{{ textOf(total[column.key]) }}</th>
-            } @else {
-              <td [class.num]="isRight(column)" [class.code]="typeOf(column) === 'code' || typeOf(column) === 'number'">
-                {{ textOf(total[column.key]) }}
-              </td>
-            }
+            <th
+              scope="col"
+              [class.num]="isRight(column)"
+              [class.stick]="first"
+              [attr.data-hide-below]="column.hideBelow ?? null"
+              [style.width]="column.width"
+            >
+              {{ column.label }}
+            </th>
           }
         </tr>
-      </tfoot>
-    }
-  </table>
-</div>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr [class.selected]="isSelected(row.id)" [class.clickable]="rowClickable()" (click)="onRowClick($event, row)">
+            @if (selectable()) {
+              <td class="select">
+                <span class="pick" [rsTooltip]="isBlocked(row.id) ? maxSelectedLabel() : null" rsTooltipPosition="right">
+                  <rs-checkbox [checked]="isSelected(row.id)" [disabled]="isBlocked(row.id)" (checkedChange)="toggle(row.id, $event)">
+                    <span class="rs-visually-hidden">{{ row.label ?? row.id }}</span>
+                  </rs-checkbox>
+                </span>
+              </td>
+            }
+            @for (column of columns(); track column.key; let first = $first) {
+              <td
+                [class.num]="isRight(column)"
+                [class.code]="typeOf(column) === 'code'"
+                [class.stick]="first"
+                [attr.data-hide-below]="column.hideBelow ?? null"
+              >
+                <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: column }" />
+              </td>
+            }
+          </tr>
+        } @empty {
+          @if (emptyLabel()) {
+            <tr>
+              <td class="empty" [attr.colspan]="colspan()">{{ emptyLabel() }}</td>
+            </tr>
+          }
+        }
+      </tbody>
+      @if (totals(); as total) {
+        <tfoot>
+          <tr>
+            @if (selectable()) {
+              <td class="select"></td>
+            }
+            @for (column of columns(); track column.key; let first = $first) {
+              @if (first) {
+                <th scope="row" class="stick">{{ textOf(total[column.key]) }}</th>
+              } @else {
+                <td
+                  [class.num]="isRight(column)"
+                  [class.code]="typeOf(column) === 'code' || typeOf(column) === 'number'"
+                  [attr.data-hide-below]="column.hideBelow ?? null"
+                >
+                  {{ textOf(total[column.key]) }}
+                </td>
+              }
+            }
+          </tr>
+        </tfoot>
+      }
+    </table>
+  </div>
+}
 <div class="footer"><ng-content select="[slot=footer]" /></div>

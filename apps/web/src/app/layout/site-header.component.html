@@ -1,0 +1,37 @@
+<a class="skip" href="#main-content">Saltar al contenido</a>
+<div class="bar rs-container">
+  <button type="button" class="menu-btn" aria-label="Abrir menú" aria-haspopup="dialog" (click)="menuOpen.set(true)">
+    <rs-icon name="menu" />
+  </button>
+  <nav class="links" aria-label="Principal">
+    @for (l of links; track l.path) {
+      <a [routerLink]="l.path" routerLinkActive="active">{{ l.label }}</a>
+    }
+  </nav>
+  <a class="logo" routerLink="/" [attr.aria-label]="brand() + ', inicio'">
+    <span>{{ brand() }}</span><span class="logo-bar" aria-hidden="true"></span>
+  </a>
+  <div class="tools">
+    <a routerLink="/productos" aria-label="Buscar por código de rodamiento"><rs-icon name="search" /></a>
+    <a routerLink="/carrito" aria-label="Carrito"><rs-icon name="cart" /></a>
+    <a routerLink="/contacto" aria-label="Mi cuenta"><rs-icon name="user" /></a>
+  </div>
+</div>
+
+<rs-drawer [(open)]="menuOpen" [heading]="brand()" closeLabel="Cerrar menú">
+  <!-- following a link closes the drawer -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <nav class="drawer-links" aria-label="Menú principal" (click)="menuOpen.set(false)">
+    @for (l of links; track l.path) {
+      <a [routerLink]="l.path" routerLinkActive="active">{{ l.label }}</a>
+    }
+  </nav>
+</rs-drawer>
+
+<nav class="bottom-bar" aria-label="Acceso rápido">
+  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><rs-icon name="home" [size]="20" /><span>Inicio</span></a>
+  <a routerLink="/productos" routerLinkActive="active"><rs-icon name="inventory" [size]="20" /><span>Productos</span></a>
+  <a routerLink="/productos" aria-label="Buscar por código de rodamiento"><rs-icon name="search" [size]="20" /><span>Buscar</span></a>
+  <a routerLink="/carrito" routerLinkActive="active"><rs-icon name="cart" [size]="20" /><span>Carrito</span></a>
+  <a routerLink="/contacto" routerLinkActive="active"><rs-icon name="whatsapp" [size]="20" /><span>Contacto</span></a>
+</nav>

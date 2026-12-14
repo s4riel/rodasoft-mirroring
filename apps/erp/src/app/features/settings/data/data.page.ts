@@ -16,7 +16,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'trigger', label: 'Origen' },
   { key: 'size', label: 'Tamaño', type: 'number' },
   { key: 'status', label: 'Estado', type: 'status' },
-  { key: 'actions', label: '', type: 'custom', align: 'end' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end' },
 ];
 
 /**

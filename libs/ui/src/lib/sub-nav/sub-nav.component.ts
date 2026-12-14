@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ScrollXDirective } from '../layout/scroll-x.directive';
 
 export interface SubNavItem {
   key: string;
@@ -16,10 +17,11 @@ export interface SubNavItem {
 /**
  * Figma: SubNav Module=Sales|Invoicing|Inventory|... built from SubNav/Item (State=Default|Active, optional badge).
  * Items come via input (e.g. Inventory: Productos, Equivalencias, Almacenes, Transferencias, Ajustes, Kardex).
+ * Scrolls horizontally (snap, edge fade) when the items do not fit, keeping the active one in view after each route change.
  */
 @Component({
   selector: 'rs-sub-nav',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, ScrollXDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sub-nav.component.html',
   styleUrl: './sub-nav.component.scss',

@@ -1,5 +1,6 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 
@@ -12,6 +13,7 @@
 .filters {
   display: flex;
   flex: 0 0 auto; /* the search takes the free width of the row; the filters keep theirs */
+  max-width: 100%; /* phones: the group gets its own line and wraps inside it */
   flex-wrap: wrap;
   min-width: 0;
   align-items: center;
@@ -20,8 +22,8 @@
 
 /* the filters are 180 px wide in the Figma filter bar */
 .filters rs-select {
-  flex: 0 0 11.25rem;
-  width: 11.25rem;
+  flex: 0 0 var(--size-date);
+  width: var(--size-date);
 }
 
 .state {

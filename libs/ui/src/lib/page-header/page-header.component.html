@@ -10,4 +10,19 @@
     <p class="description">{{ text() }}</p>
   }
 </div>
-<div class="actions"><ng-content select="[rsActions]" /></div>
+<div class="actions">
+  <div class="more" #more [class.open]="moreOpen()"><ng-content select="[rsActionsMore]" /></div>
+  <ng-content select="[rsActions]" />
+  @if (hasMore()) {
+    <button
+      type="button"
+      class="more-toggle"
+      [attr.aria-label]="moreLabel() || null"
+      [attr.aria-expanded]="moreOpen()"
+      aria-haspopup="true"
+      (click)="toggleMore()"
+    >
+      <rs-icon name="dots" [size]="20" />
+    </button>
+  }
+</div>
