@@ -120,6 +120,10 @@ th.amount {
 .grid td.account {
   background: var(--bg-surface);
 }
+/* sticky cells each paint in their own layer: lift the one whose account picker is open above the next rows */
+.grid td.account:focus-within {
+  z-index: 2;
+}
 .grid tr.invalid td.num,
 .grid tr.invalid td.account {
   background: var(--status-danger-soft);
