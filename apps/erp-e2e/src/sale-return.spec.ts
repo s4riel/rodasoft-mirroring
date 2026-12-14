@@ -24,11 +24,20 @@ async function reset() {
   const user = await prisma.user.findUnique({ where: { email: EMAIL }, select: { id: true } });
   if (!user) return;
   await prisma.posCheckout.deleteMany({ where: { cashierId: user.id, status: { in: ['OPEN', 'PAYING'] } } });
-  await prisma.cashShift.updateMany({ where: { openedById: user.id, status: 'OPEN' }, data: { status: 'CLOSED', closedAt: new Date() } });
+  await prisma.cashShift.updateMany({
+    where: { openedById: user.id, status: 'OPEN' },
+    data: { status: 'CLOSED', closedAt: new Date() },
+  });
   if (companyId) await prisma.companySetting.deleteMany({ where: { companyId, key: LIMIT_KEY } });
 }
 
-const onHand = async () => (await prisma.stockLevel.findFirstOrThrow({ where: { productId, warehouseId }, select: { quantity: true } })).quantity;
+const onHand = async () =>
+  (
+    await prisma.stockLevel.findFirstOrThrow({
+      where: { productId, warehouseId },
+      select: { quantity: true },
+    })
+  ).quantity;
 
 test.beforeAll(async () => {
   const register = await prisma.cashRegister.findFirstOrThrow({
@@ -74,8 +83,13 @@ async function sellOne(page: Page, openRegister: boolean): Promise<string> {
   const search = page.getByRole('searchbox', { name: 'Buscar producto' });
   await search.fill(code);
   await expect(page.locator('rs-pos-result-row').first()).toContainText(code);
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/checkout/items') && r.request().method() === 'POST'), search.press('Enter')]);
-  await expect(page.getByRole('complementary', { name: 'Venta actual' }).locator('rs-pos-cart-line')).toHaveCount(1);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/checkout/items') && r.request().method() === 'POST'),
+    search.press('Enter'),
+  ]);
+  await expect(
+    page.getByRole('complementary', { name: 'Venta actual' }).locator('rs-pos-cart-line'),
+  ).toHaveCount(1);
 
   await page.keyboard.press('F9');
   const payment = page.getByRole('dialog', { name: 'Cobrar venta' });
@@ -85,7 +99,8 @@ async function sellOne(page: Page, openRegister: boolean): Promise<string> {
 
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
+  const number =
+    (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   expect(number).not.toBe('');
   await done.getByTestId('sale-view').click();
   await expect(page.getByRole('heading', { name: `Venta ${number}`, exact: true })).toBeVisible();
@@ -99,40 +114,54 @@ async function registerReturn(page: Page, destination: 'A stock' | 'A merma') {
   await expect(page.getByTestId('return-sale-caption')).toBeVisible();
 
   await page.getByLabel('Motivo de la devolución').click();
-  await page.locator('li[role="option"]').filter({ hasText: 'Producto con falla de fábrica' }).first().click();
+  await page
+    .locator('li[role="option"]')
+    .filter({ hasText: 'Producto con falla de fábrica' })
+    .first()
+    .click();
   await page.locator('rs-qty-stepper button').last().click();
-  await page.getByRole('group', { name: /Destino de/ }).getByRole('button', { name: destination }).click();
+  await page
+    .getByRole('group', { name: /Destino de/ })
+    .getByRole('button', { name: destination })
+    .click();
   await expect(page.getByTestId('return-note-info')).toContainText('Se emite una nota de crédito y débito');
   await page.getByTestId('return-submit').click();
 }
 
-test('registers a return to stock in cash: the note is pending, the refund is cash and the piece is back', async ({ page }) => {
-  await login(page);
-  const before = await onHand();
-  const sale = await sellOne(page, true);
-  expect(await onHand()).toBe(before - 1);
+test(
+  'registers a return to stock in cash: the note is pending, the refund is cash and the piece is back',
+  { tag: ['@HU-VEN-21'] },
+  async ({ page }) => {
+    await login(page);
+    const before = await onHand();
+    const sale = await sellOne(page, true);
+    expect(await onHand()).toBe(before - 1);
 
-  await registerReturn(page, 'A stock');
-  await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
-  const number = (await page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ }).textContent())?.match(/DEV-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
-  await expect(page.getByTestId('return-subtitle')).toContainText(sale);
-  await expect(page.getByText('Nota de crédito y débito · Pendiente')).toBeVisible();
-  await expect(page.locator('rs-kpi-card', { hasText: 'Reembolso' })).toContainText('Efectivo de caja');
-  await expect(page.getByTestId('return-item').first()).toContainText('A stock');
-  expect(await onHand()).toBe(before);
+    await registerReturn(page, 'A stock');
+    await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
+    const number =
+      (
+        await page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ }).textContent()
+      )?.match(/DEV-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
+    await expect(page.getByTestId('return-subtitle')).toContainText(sale);
+    await expect(page.getByText('Nota de crédito y débito · Pendiente')).toBeVisible();
+    await expect(page.locator('rs-kpi-card', { hasText: 'Reembolso' })).toContainText('Efectivo de caja');
+    await expect(page.getByTestId('return-item').first()).toContainText('A stock');
+    expect(await onHand()).toBe(before);
 
-  // the list shows it and the sale detail links back to it
-  await page.getByTestId('return-back').click();
-  await expect(page.locator('rs-doc-table tbody tr').first()).toContainText(number);
-  await page.goto('/sales/history');
-  await page.locator('rs-doc-table tbody tr').first().getByRole('link').first().click();
-  await expect(page.getByTestId('sale-returns')).toContainText(number);
-  // nothing is left to return and the sale can no longer be cancelled
-  await expect(page.getByTestId('sale-return')).toHaveCount(0);
-  await expect(page.getByTestId('sale-cancel-request')).toHaveCount(0);
-});
+    // the list shows it and the sale detail links back to it
+    await page.getByTestId('return-back').click();
+    await expect(page.locator('rs-doc-table tbody tr').first()).toContainText(number);
+    await page.goto('/sales/history');
+    await page.locator('rs-doc-table tbody tr').first().getByRole('link').first().click();
+    await expect(page.getByTestId('sale-returns')).toContainText(number);
+    // nothing is left to return and the sale can no longer be cancelled
+    await expect(page.getByTestId('sale-return')).toHaveCount(0);
+    await expect(page.getByTestId('sale-cancel-request')).toHaveCount(0);
+  },
+);
 
-test('a piece sent to scrap does not come back to stock', async ({ page }) => {
+test('a piece sent to scrap does not come back to stock', { tag: ['@HU-VEN-21'] }, async ({ page }) => {
   await login(page);
   const before = await onHand();
   await sellOne(page, true);
@@ -144,24 +173,28 @@ test('a piece sent to scrap does not come back to stock', async ({ page }) => {
   expect(await onHand()).toBe(before - 1);
 });
 
-test('above the approval limit the return waits for Management, who approves it on the detail', async ({ page }) => {
-  await prisma.companySetting.upsert({
-    where: { companyId_key: { companyId, key: LIMIT_KEY } },
-    create: { companyId, key: LIMIT_KEY, value: '0.01' },
-    update: { value: '0.01' },
-  });
-  await login(page);
-  const before = await onHand();
-  await sellOne(page, true);
+test(
+  'above the approval limit the return waits for Management, who approves it on the detail',
+  { tag: ['@HU-VEN-21'] },
+  async ({ page }) => {
+    await prisma.companySetting.upsert({
+      where: { companyId_key: { companyId, key: LIMIT_KEY } },
+      create: { companyId, key: LIMIT_KEY, value: '0.01' },
+      update: { value: '0.01' },
+    });
+    await login(page);
+    const before = await onHand();
+    await sellOne(page, true);
 
-  await registerReturn(page, 'A stock');
-  await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
-  await expect(page.locator('rs-status-pill', { hasText: 'Por aprobar' }).first()).toBeVisible();
-  await expect(page.getByText('Nota de crédito y débito · Se emite al aprobar')).toBeVisible();
-  expect(await onHand()).toBe(before - 1);
+    await registerReturn(page, 'A stock');
+    await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
+    await expect(page.locator('rs-status-pill', { hasText: 'Por aprobar' }).first()).toBeVisible();
+    await expect(page.getByText('Nota de crédito y débito · Se emite al aprobar')).toBeVisible();
+    expect(await onHand()).toBe(before - 1);
 
-  await page.getByTestId('return-approve').click();
-  await expect(page.getByTestId('return-decision')).toContainText('Aprobada por');
-  await expect(page.getByText('Nota de crédito y débito · Pendiente')).toBeVisible();
-  expect(await onHand()).toBe(before);
-});
+    await page.getByTestId('return-approve').click();
+    await expect(page.getByTestId('return-decision')).toContainText('Aprobada por');
+    await expect(page.getByText('Nota de crédito y débito · Pendiente')).toBeVisible();
+    expect(await onHand()).toBe(before);
+  },
+);

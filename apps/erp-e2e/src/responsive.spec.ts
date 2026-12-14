@@ -34,7 +34,9 @@ async function expectNoHorizontalScroll(page: Page) {
       main: main ? [main.scrollWidth, main.clientWidth] : [0, 0],
     };
   });
-  expect(widths.document[0], 'the document must not scroll horizontally').toBeLessThanOrEqual(widths.document[1]);
+  expect(widths.document[0], 'the document must not scroll horizontally').toBeLessThanOrEqual(
+    widths.document[1],
+  );
   expect(widths.main[0], 'the main content must not scroll horizontally').toBeLessThanOrEqual(widths.main[1]);
 }
 

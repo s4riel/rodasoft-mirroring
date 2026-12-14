@@ -41,7 +41,9 @@ async function wipe() {
 test.beforeAll(async () => {
   companyId = await demoCompanyId(prisma);
   await wipe();
-  await prisma.companySetting.create({ data: { companyId, key: 'accounting.startDate', value: `${BOUGHT_PERIOD}-01` } });
+  await prisma.companySetting.create({
+    data: { companyId, key: 'accounting.startDate', value: `${BOUGHT_PERIOD}-01` },
+  });
 });
 
 test.afterAll(async () => {
@@ -56,14 +58,23 @@ async function registerAsset(page: Page, name: string, value: string) {
   const dialog = page.getByRole('dialog', { name: 'Nuevo activo fijo' });
   await dialog.getByTestId('asset-name').fill(name);
   await dialog.getByRole('combobox', { name: 'Categoría' }).click();
-  await page.getByRole('listbox', { name: 'Categoría' }).getByRole('option', { name: 'Equipos de computación' }).click();
+  await page
+    .getByRole('listbox', { name: 'Categoría' })
+    .getByRole('option', { name: 'Equipos de computación' })
+    .click();
   await dialog.getByRole('combobox', { name: 'Sucursal' }).click();
   await page.getByRole('listbox', { name: 'Sucursal' }).getByRole('option', { name: 'Huayna Kapac' }).click();
   await dialog.getByRole('combobox', { name: 'Cómo se adquirió' }).click();
-  await page.getByRole('listbox', { name: 'Cómo se adquirió' }).getByRole('option', { name: 'Otra contrapartida' }).click();
+  await page
+    .getByRole('listbox', { name: 'Cómo se adquirió' })
+    .getByRole('option', { name: 'Otra contrapartida' })
+    .click();
   await dialog.getByRole('combobox', { name: 'Cuenta contra la que se registra' }).click();
   await dialog.getByRole('combobox', { name: 'Cuenta contra la que se registra' }).fill('1.1.1.01');
-  await page.getByRole('option', { name: /1.1.1.01/ }).first().click();
+  await page
+    .getByRole('option', { name: /1.1.1.01/ })
+    .first()
+    .click();
   await page.getByTestId('asset-responsible-name').fill('Ana Pérez');
   await page.getByTestId('asset-date').fill(BOUGHT_ON);
   const amount = page.getByLabel('Valor de adquisición', { exact: true });
@@ -74,54 +85,63 @@ async function registerAsset(page: Page, name: string, value: string) {
   await expect(page.getByTestId('asset-status')).toContainText('Activo');
 }
 
-test('registers two assets, depreciates last month, sells one at a gain and the close checklist shows it', async ({ page }) => {
-  await login(page);
+test(
+  'registers two assets, depreciates last month, sells one at a gain and the close checklist shows it',
+  { tag: ['@HU-CON-29', '@HU-CON-30'] },
+  async ({ page }) => {
+    await login(page);
 
-  // ── the register ──
-  await page.goto('/accounting/assets');
-  await registerAsset(page, KEPT, '4800,00');
-  const keptUrl = page.url();
-  await page.goto('/accounting/assets');
-  await registerAsset(page, SOLD, '1200,00');
-  const soldUrl = page.url();
+    // ── the register ──
+    await page.goto('/accounting/assets');
+    await registerAsset(page, KEPT, '4800,00');
+    const keptUrl = page.url();
+    await page.goto('/accounting/assets');
+    await registerAsset(page, SOLD, '1200,00');
+    const soldUrl = page.url();
 
-  // ── last month: 4.800 × 25 % ÷ 12 = 100 and 1.200 × 25 % ÷ 12 = 25 ──
-  await page.goto('/accounting/assets/depreciation');
-  await page.getByTestId('depreciation-period').fill(LAST_PERIOD);
-  await expect(page.getByTestId('depreciation-total')).toContainText('Bs 125,00');
-  await page.getByTestId('depreciation-post').click();
-  await page.getByTestId('depreciation-confirm').click();
-  await expect(page.getByTestId(`run-entry-${LAST_PERIOD}`)).toBeVisible({ timeout: 60_000 }).catch(async () => {
-    await expect(async () => {
-      await page.reload();
-      await expect(page.getByTestId(`run-entry-${LAST_PERIOD}`)).toBeVisible({ timeout: 3_000 });
-    }).toPass({ timeout: 90_000 });
-  });
+    // ── last month: 4.800 × 25 % ÷ 12 = 100 and 1.200 × 25 % ÷ 12 = 25 ──
+    await page.goto('/accounting/assets/depreciation');
+    await page.getByTestId('depreciation-period').fill(LAST_PERIOD);
+    await expect(page.getByTestId('depreciation-total')).toContainText('Bs 125,00');
+    await page.getByTestId('depreciation-post').click();
+    await page.getByTestId('depreciation-confirm').click();
+    await expect(page.getByTestId(`run-entry-${LAST_PERIOD}`))
+      .toBeVisible({ timeout: 60_000 })
+      .catch(async () => {
+        await expect(async () => {
+          await page.reload();
+          await expect(page.getByTestId(`run-entry-${LAST_PERIOD}`)).toBeVisible({ timeout: 3_000 });
+        }).toPass({ timeout: 90_000 });
+      });
 
-  // ── this month: the printer is sold at a gain, after the depreciation up to last month ──
-  await page.goto(soldUrl);
-  await page.getByTestId('asset-dispose').click();
-  await page.getByRole('combobox', { name: 'Qué ocurre' }).click();
-  await page.getByRole('option', { name: 'Venta' }).click();
-  const price = page.getByLabel('Precio de venta', { exact: true });
-  await price.fill('1500,00');
-  await price.blur();
-  await page.getByRole('combobox', { name: 'Cuenta que recibe el cobro' }).click();
-  await page.getByRole('combobox', { name: 'Cuenta que recibe el cobro' }).fill('1.1.1.01');
-  await page.getByRole('option', { name: /1.1.1.01/ }).first().click();
-  await page.getByTestId('dispose-reason').fill('Se vendió la impresora a un tercero');
-  await page.getByTestId('dispose-confirm').click();
-  await expect(page.getByTestId('asset-status')).toContainText('Vendido');
-  // 1.500 + 25 accumulated − 1.200 cost
-  await expect(page.getByTestId('asset-disposal')).toContainText('Resultado Bs 325,00');
+    // ── this month: the printer is sold at a gain, after the depreciation up to last month ──
+    await page.goto(soldUrl);
+    await page.getByTestId('asset-dispose').click();
+    await page.getByRole('combobox', { name: 'Qué ocurre' }).click();
+    await page.getByRole('option', { name: 'Venta' }).click();
+    const price = page.getByLabel('Precio de venta', { exact: true });
+    await price.fill('1500,00');
+    await price.blur();
+    await page.getByRole('combobox', { name: 'Cuenta que recibe el cobro' }).click();
+    await page.getByRole('combobox', { name: 'Cuenta que recibe el cobro' }).fill('1.1.1.01');
+    await page
+      .getByRole('option', { name: /1.1.1.01/ })
+      .first()
+      .click();
+    await page.getByTestId('dispose-reason').fill('Se vendió la impresora a un tercero');
+    await page.getByTestId('dispose-confirm').click();
+    await expect(page.getByTestId('asset-status')).toContainText('Vendido');
+    // 1.500 + 25 accumulated − 1.200 cost
+    await expect(page.getByTestId('asset-disposal')).toContainText('Resultado Bs 325,00');
 
-  // ── the card of the laptop ──
-  await page.goto(keptUrl);
-  await expect(page.getByTestId('asset-accumulated')).toContainText('Bs 100,00');
-  await expect(page.getByTestId('asset-book-value')).toContainText('Bs 4.700,00');
+    // ── the card of the laptop ──
+    await page.goto(keptUrl);
+    await expect(page.getByTestId('asset-accumulated')).toContainText('Bs 100,00');
+    await expect(page.getByTestId('asset-book-value')).toContainText('Bs 4.700,00');
 
-  // ── the month close checklist ──
-  await page.goto('/accounting/closings');
-  await page.getByTestId(`closing-open-${PERIOD}`).click();
-  await expect(page.getByTestId('closing-detail')).toContainText('Depreciación del mes');
-});
+    // ── the month close checklist ──
+    await page.goto('/accounting/closings');
+    await page.getByTestId(`closing-open-${PERIOD}`).click();
+    await expect(page.getByTestId('closing-detail')).toContainText('Depreciación del mes');
+  },
+);

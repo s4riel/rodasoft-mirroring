@@ -54,58 +54,71 @@ async function amount(page: Page, label: string, value: string) {
 
 test.setTimeout(180_000);
 
-test('post a voucher, see the Balance General balance, check the net result against the Estado de Resultados, download the files and generate the Libro Diario with folio 5', async ({ page }) => {
-  await login(page);
+test(
+  'post a voucher, see the Balance General balance, check the net result against the Estado de Resultados, download the files and generate the Libro Diario with folio 5',
+  { tag: ['@HU-CON-19', '@HU-CON-20', '@HU-CON-21', '@HU-CON-22'] },
+  async ({ page }) => {
+    await login(page);
 
-  // ── a manual voucher: Caja against Ventas de mercaderías ──
-  await page.goto('/accounting/entries/new');
-  await page.getByTestId('entry-gloss').fill(GLOSS);
-  await pickAccount(page, 1, '1.1.1.01');
-  await amount(page, 'Debe de la línea 1', '1.000,00');
-  await pickAccount(page, 2, '4.1.1.01');
-  await amount(page, 'Haber de la línea 2', '1.000,00');
-  await expect(page.getByTestId('entry-difference')).toHaveText('0,00');
-  await page.getByTestId('editor-post').click();
-  await expect(page).toHaveURL(/\/accounting\/entries\/[0-9a-f-]{36}$/);
+    // ── a manual voucher: Caja against Ventas de mercaderías ──
+    await page.goto('/accounting/entries/new');
+    await page.getByTestId('entry-gloss').fill(GLOSS);
+    await pickAccount(page, 1, '1.1.1.01');
+    await amount(page, 'Debe de la línea 1', '1.000,00');
+    await pickAccount(page, 2, '4.1.1.01');
+    await amount(page, 'Haber de la línea 2', '1.000,00');
+    await expect(page.getByTestId('entry-difference')).toHaveText('0,00');
+    await page.getByTestId('editor-post').click();
+    await expect(page).toHaveURL(/\/accounting\/entries\/[0-9a-f-]{36}$/);
 
-  // ── HU-CON-19 · the Balance General balances, with the result of the year computed ──
-  await page.goto('/accounting/statements');
-  await expect(page.getByTestId('balance-balanced')).toHaveText('Cuadrado');
-  await expect(page.getByTestId('balance-total-assets')).toHaveText('1.000,00');
-  await expect(page.getByTestId('balance-total-liabilities-equity')).toHaveText('1.000,00');
-  await expect(page.getByTestId('balance-result-of-year')).toHaveText('1.000,00');
+    // ── HU-CON-19 · the Balance General balances, with the result of the year computed ──
+    await page.goto('/accounting/statements');
+    await expect(page.getByTestId('balance-balanced')).toHaveText('Cuadrado');
+    await expect(page.getByTestId('balance-total-assets')).toHaveText('1.000,00');
+    await expect(page.getByTestId('balance-total-liabilities-equity')).toHaveText('1.000,00');
+    await expect(page.getByTestId('balance-result-of-year')).toHaveText('1.000,00');
 
-  // ── an account opens its ledger for the fiscal year up to the date ──
-  await page.getByTestId('balance-account-1.1.1.01').click();
-  await expect(page).toHaveURL(/\/accounting\/ledger\?account=/);
-  await expect(page.getByTestId('ledger-account-line')).toContainText('1.1.1.01');
-  await expect(page.getByTestId('ledger-closing')).toHaveText('1.000,00');
-  await page.goBack();
+    // ── an account opens its ledger for the fiscal year up to the date ──
+    await page.getByTestId('balance-account-1.1.1.01').click();
+    await expect(page).toHaveURL(/\/accounting\/ledger\?account=/);
+    await expect(page.getByTestId('ledger-account-line')).toContainText('1.1.1.01');
+    await expect(page.getByTestId('ledger-closing')).toHaveText('1.000,00');
+    await page.goBack();
 
-  // ── the files of the Balance General ──
-  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByTestId('balance-export-pdf').click()]);
-  expect(pdf.suggestedFilename()).toMatch(/^balance-general-.*\.pdf$/);
-  const [xlsx] = await Promise.all([page.waitForEvent('download'), page.getByTestId('balance-export-xlsx').click()]);
-  expect(xlsx.suggestedFilename()).toMatch(/^balance-general-.*\.xlsx$/);
+    // ── the files of the Balance General ──
+    const [pdf] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('balance-export-pdf').click(),
+    ]);
+    expect(pdf.suggestedFilename()).toMatch(/^balance-general-.*\.pdf$/);
+    const [xlsx] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('balance-export-xlsx').click(),
+    ]);
+    expect(xlsx.suggestedFilename()).toMatch(/^balance-general-.*\.xlsx$/);
 
-  // ── HU-CON-20 · the net result of the Estado de Resultados is the result line of the balance sheet ──
-  await page.getByRole('tab', { name: 'Estado de Resultados' }).click();
-  await expect(page.getByTestId('income-net-result')).toHaveText('1.000,00');
-  await expect(page.getByTestId('income-net-sales')).toHaveText('1.000,00');
+    // ── HU-CON-20 · the net result of the Estado de Resultados is the result line of the balance sheet ──
+    await page.getByRole('tab', { name: 'Estado de Resultados' }).click();
+    await expect(page.getByTestId('income-net-result')).toHaveText('1.000,00');
+    await expect(page.getByTestId('income-net-sales')).toHaveText('1.000,00');
 
-  // ── HU-CON-21 · equity changes and cash flow close ──
-  await page.getByRole('tab', { name: 'Evolución del Patrimonio' }).click();
-  await expect(page.getByTestId('equity-balanced')).toHaveText('Coincide con el Balance General');
-  await page.getByRole('tab', { name: 'Flujo de Efectivo' }).click();
-  await expect(page.getByTestId('cash-balanced')).toHaveText('Cuadrado');
-  await expect(page.getByTestId('cash-end')).toHaveText('1.000,00');
+    // ── HU-CON-21 · equity changes and cash flow close ──
+    await page.getByRole('tab', { name: 'Evolución del Patrimonio' }).click();
+    await expect(page.getByTestId('equity-balanced')).toHaveText('Coincide con el Balance General');
+    await page.getByRole('tab', { name: 'Flujo de Efectivo' }).click();
+    await expect(page.getByTestId('cash-balanced')).toHaveText('Cuadrado');
+    await expect(page.getByTestId('cash-end')).toHaveText('1.000,00');
 
-  // ── HU-CON-22 · the Libro Diario with folio 5; the month is still open, so it is a draft that does not consume folios ──
-  await page.goto('/accounting/legal-books');
-  await expect(page.getByTestId('legal-draft')).toBeVisible();
-  await page.getByTestId('legal-folio-JOURNAL').fill('5');
-  const [book] = await Promise.all([page.waitForEvent('download'), page.getByTestId('legal-generate-JOURNAL').click()]);
-  expect(book.suggestedFilename()).toMatch(/^libro-diario-.*\.pdf$/);
-  await expect(page.getByTestId('legal-history-JOURNAL')).toContainText('folios 5 a');
-  await expect(page.getByTestId('legal-history-JOURNAL')).toContainText('BORRADOR');
-});
+    // ── HU-CON-22 · the Libro Diario with folio 5; the month is still open, so it is a draft that does not consume folios ──
+    await page.goto('/accounting/legal-books');
+    await expect(page.getByTestId('legal-draft')).toBeVisible();
+    await page.getByTestId('legal-folio-JOURNAL').fill('5');
+    const [book] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('legal-generate-JOURNAL').click(),
+    ]);
+    expect(book.suggestedFilename()).toMatch(/^libro-diario-.*\.pdf$/);
+    await expect(page.getByTestId('legal-history-JOURNAL')).toContainText('folios 5 a');
+    await expect(page.getByTestId('legal-history-JOURNAL')).toContainText('BORRADOR');
+  },
+);

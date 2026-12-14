@@ -23,34 +23,45 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('a short receipt is refused and the whole order is received with one receipt', async ({ page }) => {
-  const supplier = await createSupplier(prisma, s, 'Recepción');
-  const order = await createOrder(prisma, s, supplier, { status: 'SENT', quantity: 10, unitCost: '12.5000', number: `E2E-${String(Date.now()).slice(-6)}` });
-  const item = order.items[0].id;
-  await login(page);
+test(
+  'a short receipt is refused and the whole order is received with one receipt',
+  { tag: ['@HU-COM-03', '@HU-COM-13', '@HU-COM-14'] },
+  async ({ page }) => {
+    const supplier = await createSupplier(prisma, s, 'Recepción');
+    const order = await createOrder(prisma, s, supplier, {
+      status: 'SENT',
+      quantity: 10,
+      unitCost: '12.5000',
+      number: `E2E-${String(Date.now()).slice(-6)}`,
+    });
+    const item = order.items[0].id;
+    await login(page);
 
-  // ── CO-09 · "Nueva recepción" lists the orders that can receive ──
-  await page.goto('/purchasing/receipts');
-  await page.getByTestId('receipts-new').or(page.getByTestId('receipts-empty-new')).first().click();
-  await page.getByTestId(`picker-order-${order.number}`).click();
-  await expect(page).toHaveURL(new RegExp(`/purchasing/receipts/new\\?orderId=${order.id}`));
+    // ── CO-09 · "Nueva recepción" lists the orders that can receive ──
+    await page.goto('/purchasing/receipts');
+    await page.getByTestId('receipts-new').or(page.getByTestId('receipts-empty-new')).first().click();
+    await page.getByTestId(`picker-order-${order.number}`).click();
+    await expect(page).toHaveURL(new RegExp(`/purchasing/receipts/new\\?orderId=${order.id}`));
 
-  // ── CO-10/11 · 7 of 10 arrived: the difference is shown and the receipt cannot be confirmed ──
-  await expect(page.getByTestId('receipt-matches')).toBeVisible();
-  await page.getByTestId(`received-${item}`).fill('7');
-  await expect(page.getByTestId('receipt-partial-refused')).toBeVisible();
-  await expect(page.getByTestId('receipt-confirm')).toBeDisabled();
-  expect(await prisma.goodsReceipt.count({ where: { purchaseOrderId: order.id } })).toBe(0);
+    // ── CO-10/11 · 7 of 10 arrived: the difference is shown and the receipt cannot be confirmed ──
+    await expect(page.getByTestId('receipt-matches')).toBeVisible();
+    await page.getByTestId(`received-${item}`).fill('7');
+    await expect(page.getByTestId('receipt-partial-refused')).toBeVisible();
+    await expect(page.getByTestId('receipt-confirm')).toBeDisabled();
+    expect(await prisma.goodsReceipt.count({ where: { purchaseOrderId: order.id } })).toBe(0);
 
-  // ── CO-12 · every piece arrived: the receipt is confirmed and the order is received ──
-  await page.getByTestId(`received-${item}`).fill('10');
-  await expect(page.getByTestId('receipt-matches')).toBeVisible();
-  await page.getByTestId('receipt-confirm').click();
-  await expect(page.getByTestId('receipt-status')).toContainText('Confirmada');
-  await expect(page.getByText('Todo coincide con la orden')).toBeVisible();
-  expect((await prisma.purchaseOrder.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('RECEIVED');
+    // ── CO-12 · every piece arrived: the receipt is confirmed and the order is received ──
+    await page.getByTestId(`received-${item}`).fill('10');
+    await expect(page.getByTestId('receipt-matches')).toBeVisible();
+    await page.getByTestId('receipt-confirm').click();
+    await expect(page.getByTestId('receipt-status')).toContainText('Confirmada');
+    await expect(page.getByText('Todo coincide con la orden')).toBeVisible();
+    expect((await prisma.purchaseOrder.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(
+      'RECEIVED',
+    );
 
-  // ── "Ver kardex" ──
-  await page.getByTestId('receipt-kardex').click();
-  await expect(page).toHaveURL(/\/inventory\/kardex\?/);
-});
+    // ── "Ver kardex" ──
+    await page.getByTestId('receipt-kardex').click();
+    await expect(page).toHaveURL(/\/inventory\/kardex\?/);
+  },
+);

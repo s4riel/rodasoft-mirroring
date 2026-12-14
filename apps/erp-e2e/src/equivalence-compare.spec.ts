@@ -24,46 +24,50 @@ test.beforeEach(async ({ page }) => {
 const check = (page: import('@playwright/test').Page, code: string) =>
   page.getByRole('checkbox', { name: code, exact: true }).check();
 
-test('compares the original with two equivalents, highlights what differs and opens a product', async ({ page }) => {
-  const compare = page.getByRole('button', { name: /Comparar/ });
-  await expect(compare).toBeDisabled();
+test(
+  'compares the original with two equivalents, highlights what differs and opens a product',
+  { tag: ['@HU-INV-12'] },
+  async ({ page }) => {
+    const compare = page.getByRole('button', { name: /Comparar/ });
+    await expect(compare).toBeDisabled();
 
-  await check(page, '6205-2RS');
-  await check(page, '6205-2RSR');
-  await check(page, '6205-DDU');
-  await expect(compare).toHaveText(/Comparar \(3\)/);
-  await expect(compare).toBeEnabled();
-  await compare.click();
+    await check(page, '6205-2RS');
+    await check(page, '6205-2RSR');
+    await check(page, '6205-DDU');
+    await expect(compare).toHaveText(/Comparar \(3\)/);
+    await expect(compare).toBeEnabled();
+    await compare.click();
 
-  await expect(page).toHaveURL(/\/inventory\/equivalences\/compare\?ids=[^&]+&from=/);
-  await expect(page.getByRole('heading', { name: 'Comparar equivalentes', level: 1 })).toBeVisible();
-  const columns = page.locator('thead th.product');
-  await expect(columns).toHaveCount(3);
-  // the original is the reference, the others say how they compare with it
-  await expect(columns.nth(0)).toContainText('6205-2RS');
-  await expect(columns.nth(0)).toContainText('Referencia');
-  await expect(columns.nth(1)).toContainText('Exacta');
-  await expect(columns.nth(2)).toContainText('Con diferencias');
+    await expect(page).toHaveURL(/\/inventory\/equivalences\/compare\?ids=[^&]+&from=/);
+    await expect(page.getByRole('heading', { name: 'Comparar equivalentes', level: 1 })).toBeVisible();
+    const columns = page.locator('thead th.product');
+    await expect(columns).toHaveCount(3);
+    // the original is the reference, the others say how they compare with it
+    await expect(columns.nth(0)).toContainText('6205-2RS');
+    await expect(columns.nth(0)).toContainText('Referencia');
+    await expect(columns.nth(1)).toContainText('Exacta');
+    await expect(columns.nth(2)).toContainText('Con diferencias');
 
-  // measures are equal, the seal is not
-  const seal = page.locator('tbody tr', { hasText: 'Protección / sello' });
-  await expect(seal).toHaveClass(/differs/);
-  await expect(seal).toContainText('Difiere');
-  await expect(page.locator('tbody tr', { hasText: 'Diámetro interior (d)' })).not.toHaveClass(/differs/);
+    // measures are equal, the seal is not
+    const seal = page.locator('tbody tr', { hasText: 'Protección / sello' });
+    await expect(seal).toHaveClass(/differs/);
+    await expect(seal).toContainText('Difiere');
+    await expect(page.locator('tbody tr', { hasText: 'Diámetro interior (d)' })).not.toHaveClass(/differs/);
 
-  // only the differences
-  // the native input sits under the visible track, so the label is what a user clicks
-  await page.getByText('Solo diferencias', { exact: true }).click();
-  await expect(page.getByRole('switch', { name: 'Solo diferencias' })).toBeChecked();
-  await expect(page.locator('tbody tr.differs')).not.toHaveCount(0);
-  await expect(page.locator('tbody tr:not(.differs):not(.group)')).toHaveCount(0);
-  await expect(page.locator('tbody tr', { hasText: 'Diámetro interior (d)' })).toHaveCount(0);
+    // only the differences
+    // the native input sits under the visible track, so the label is what a user clicks
+    await page.getByText('Solo diferencias', { exact: true }).click();
+    await expect(page.getByRole('switch', { name: 'Solo diferencias' })).toBeChecked();
+    await expect(page.locator('tbody tr.differs')).not.toHaveCount(0);
+    await expect(page.locator('tbody tr:not(.differs):not(.group)')).toHaveCount(0);
+    await expect(page.locator('tbody tr', { hasText: 'Diámetro interior (d)' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: /Abrir 6205-DDU/ }).click();
-  await expect(page).toHaveURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
-});
+    await page.getByRole('button', { name: /Abrir 6205-DDU/ }).click();
+    await expect(page).toHaveURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
+  },
+);
 
-test('compares four products and can drop columns down to two', async ({ page }) => {
+test('compares four products and can drop columns down to two', { tag: ['@HU-INV-12'] }, async ({ page }) => {
   await check(page, '6205-2RS');
   await check(page, '6205-2RSR');
   await check(page, '6205-DDU');
@@ -82,8 +86,12 @@ test('compares four products and can drop columns down to two', async ({ page })
   await expect(page.getByRole('button', { name: /Quitar/ })).toHaveCount(0);
 });
 
-test('shows a note instead of a table when the selection is not valid', async ({ page }) => {
-  await page.goto('/inventory/equivalences/compare?ids=only-one');
-  await expect(page.getByText('Selección no válida')).toBeVisible();
-  await expect(page.locator('table')).toHaveCount(0);
-});
+test(
+  'shows a note instead of a table when the selection is not valid',
+  { tag: ['@HU-INV-12'] },
+  async ({ page }) => {
+    await page.goto('/inventory/equivalences/compare?ids=only-one');
+    await expect(page.getByText('Selección no válida')).toBeVisible();
+    await expect(page.locator('table')).toHaveCount(0);
+  },
+);
