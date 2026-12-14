@@ -8,6 +8,7 @@ import type { InvoiceListItem, InvoiceListResponse } from '@rodasoft/domain';
 import { RS_PERMISSIONS } from '@rodasoft/ui';
 import * as fileDownload from '../../core/file-download';
 import { InvoicesPage } from './invoices.page';
+import { toastText } from '../../core/toasts.testing';
 
 const LIST_URL = '/api/v1/invoicing/invoices';
 
@@ -256,7 +257,7 @@ describe('InvoicesPage', () => {
       expect(req.request.body).toEqual({ ids: ['i1', 'i2'] });
       req.flush({ results: [{ id: 'i1', ok: true }, { id: 'i2', ok: false, code: 'CUSTOMER_WITHOUT_EMAIL' }] });
       await settle(h);
-      expect(text(h)).toContain('1 factura enviada · 1 sin correo del cliente');
+      expect(toastText()).toContain('1 factura enviada · 1 sin correo del cliente');
     });
   });
 });

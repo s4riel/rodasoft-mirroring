@@ -59,7 +59,7 @@ test('suppliers are created and listed, and an order is drafted, sent to approva
   // ── CO-03 · a domestic supplier, "Guardar y crear otro" ──
   await page.goto('/purchasing/suppliers');
   await page.getByTestId('suppliers-new').click();
-  await expect(page.getByRole('heading', { name: 'Nuevo proveedor', exact: true }).or(page.getByText('Nuevo proveedor').first())).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nuevo proveedor', exact: true })).toBeVisible();
   await page.locator('#supplier-name').fill(DOMESTIC);
   await page.locator('#supplier-nit').fill(NIT);
   await expect(page.getByTestId('preview-name')).toHaveText(DOMESTIC);
@@ -116,7 +116,7 @@ test('suppliers are created and listed, and an order is drafted, sent to approva
 
   // the draft takes its number, and sending it to approval makes it "Por aprobar"
   await page.getByTestId('order-save-draft').click();
-  await expect(page.getByRole('heading', { name: /Orden OC-\d+/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Orden OC-(?:[A-Z0-9]+-)?\d+/ })).toBeVisible();
   await expect(page.getByTestId('order-status')).toContainText('Borrador');
   await page.getByTestId('order-send-approval').click();
   await expect(page.getByTestId('order-status')).toContainText('Por aprobar');
@@ -130,9 +130,11 @@ test('suppliers are created and listed, and an order is drafted, sent to approva
   await expect(page.getByTestId('order-edit')).toHaveCount(0);
 
   // ── CO-04 · the list shows it as "Por aprobar" with the total in its own currency ──
-  const orderNumber = (await page.getByRole('heading', { name: /Orden OC-\d+/ }).textContent())?.match(/OC-\d+/)?.[0] ?? '';
+  const orderNumber = (await page.getByRole('heading', { name: /Orden OC-(?:[A-Z0-9]+-)?\d+/ }).textContent())?.match(/OC-(?:[A-Z0-9]+-)?\d+/)?.[0] ?? '';
   await page.goto('/purchasing/orders');
   await page.getByLabel('Buscar órdenes de compra').fill(orderNumber);
+  // the order is on the first page already: wait for the filtered list, or the link is clicked on a row being redrawn
+  await expect(page.getByText('1–1 de 1 orden')).toBeVisible();
   const row = page.getByRole('row', { name: new RegExp(orderNumber) });
   await expect(row).toContainText('Por aprobar');
   await expect(row).toContainText('USD 125,00');

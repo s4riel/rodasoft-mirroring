@@ -16,7 +16,6 @@ import {
   QrCodeComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { firstValueFrom } from 'rxjs';
@@ -60,7 +59,6 @@ const LINE_COLUMNS: DocTableColumn[] = [
     RouterLink,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invoice-detail.page.html',

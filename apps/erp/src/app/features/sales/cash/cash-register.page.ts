@@ -17,7 +17,6 @@ import {
   RowActionComponent,
   type RowMenuItem,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -74,7 +73,6 @@ const METHOD_COLUMNS: DocTableColumn[] = [
     RouterLink,
     RowActionComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cash-register.page.html',

@@ -23,7 +23,6 @@ import {
   SkeletonComponent,
   StatusPillComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -93,7 +92,6 @@ const FIELD_ERRORS: Record<string, string> = {
     SkeletonComponent,
     StatusPillComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './supplier-form.page.html',

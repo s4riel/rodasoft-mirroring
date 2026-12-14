@@ -20,7 +20,6 @@ import {
   SelectOption,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { problemOf } from '../../../core/api-error';
@@ -78,7 +77,6 @@ const COLUMNS: DocTableColumn[] = [
     SelectComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './adjustments.page.html',

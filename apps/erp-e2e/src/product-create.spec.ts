@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { PrismaClient } from '@prisma/client';
 import { login } from './support/auth';
 
 /**
@@ -7,6 +8,18 @@ import { login } from './support/auth';
  */
 
 const stamp = () => `E2E${Date.now()}`;
+
+const prisma = new PrismaClient();
+
+/**
+ * The bearing flow links its new product to a demo reference of the same measures (the 6205-2RS). Other specs count the
+ * equivalents of the demo catalog, so the links of the products made here (codes E2E…) are removed at the end.
+ */
+test.afterAll(async () => {
+  const own = { manufacturerCode: { startsWith: 'E2E' } };
+  await prisma.equivalence.deleteMany({ where: { OR: [{ productA: own }, { productB: own }] } });
+  await prisma.$disconnect();
+});
 
 /**
  * Chooses an option of an `rs-select` by its inputId (the combobox button) and the option label. Brand options read
@@ -151,9 +164,9 @@ test('uploads a photo on the last step and saves it with the product', async ({ 
   await expect(page.getByText('Producto creado correctamente.')).toBeVisible();
 });
 
-test('shows the eight root categories as cards', async ({ page }) => {
+test('shows the eleven root categories of the demo catalog as cards', async ({ page }) => {
   await page.goto('/inventory/products/new');
-  await expect(page.getByRole('radio')).toHaveCount(8);
+  await expect(page.getByRole('radio')).toHaveCount(11);
   await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
 });
 

@@ -28,7 +28,6 @@ import {
   SelectComponent,
   SkeletonComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, forkJoin, of, type Observable } from 'rxjs';
@@ -83,7 +82,6 @@ const quantityOf = (text: string): number | null => {
     SelectComponent,
     SkeletonComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-form.page.html',

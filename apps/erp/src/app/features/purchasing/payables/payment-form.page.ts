@@ -23,7 +23,6 @@ import {
   RadioCardGroupComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
@@ -54,7 +53,6 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
     RadioCardGroupComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment-form.page.html',

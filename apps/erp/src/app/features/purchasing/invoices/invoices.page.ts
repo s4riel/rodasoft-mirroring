@@ -16,7 +16,6 @@ import {
   RS_PERMISSIONS,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { RowMenuItem, SelectOption } from '@rodasoft/ui';
@@ -73,7 +72,6 @@ const PERIOD_OPTIONS = 12;
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invoices.page.html',

@@ -29,7 +29,6 @@ import {
   type SelectOption,
   SkeletonComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
@@ -84,7 +83,6 @@ const PERCENT_HINT = 'Ingresa un porcentaje mayor que cero, con hasta 2 decimale
     SelectComponent,
     SkeletonComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './price-bulk-update.page.html',

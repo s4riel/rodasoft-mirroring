@@ -69,8 +69,13 @@ test('filters by warehouse and shows only its movements and its own balance', as
   expect(await closingBalance(page)).toBeLessThanOrEqual(allWarehouses);
 });
 
+/** A day of La Paz as the URL of the kardex writes it (YYYY-MM-DD), `days` before today. */
+const day = (days: number) => new Date(Date.now() - days * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/La_Paz' });
+
 test('shows the ledger of every movement and narrows it by type and search text', async ({ page }) => {
-  await page.goto('/inventory/kardex');
+  // the ledger opens on the current month, and the seed dates its goods receipts weeks back: early in a month there is
+  // no "Compra" in it, so the range covers the last 90 days
+  await page.goto(`/inventory/kardex?from=${day(90)}&to=${day(0)}`);
   await expect(page.getByRole('heading', { name: 'Kardex', level: 1 })).toBeVisible();
 
   const headers = await page.locator('rs-doc-table thead th').allTextContents();
