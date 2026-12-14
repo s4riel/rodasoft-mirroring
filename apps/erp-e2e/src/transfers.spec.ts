@@ -9,7 +9,8 @@ import { login } from './support/auth';
 
 const ORIGIN = 'Huayna Kapac · Principal';
 const DESTINATION = 'Sacaba · Principal';
-const SEARCHED = '6205-2RS';
+/** Not the 6205-2RS: the POS specs sell the first 6205 with stock from this same warehouse and empty it after a few runs. */
+const SEARCHED = '6205-DDU';
 const PASTED = '6206-2RS';
 const PASTED_TOO = '6207-2RS';
 
