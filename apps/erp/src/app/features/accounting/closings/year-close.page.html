@@ -1,0 +1,173 @@
+<rs-page-header [title]="title()" description="Cierra la gestión cuando sus meses estén cerrados: el resultado pasa a Resultados acumulados y la gestión siguiente se abre con los saldos." type="list" [breadcrumbs]="breadcrumbs()" breadcrumbLabel="Ruta de navegación">
+  <div rsActions class="header-actions">
+    <a rsButton variant="secondary" routerLink="/accounting/closings">Volver a Cierres</a>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el cierre de gestión" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('missing') {
+    <section class="state" role="alert" data-testid="year-close-missing">
+      <rs-empty-state-illustrated illustration="error" heading="Esa gestión no existe" description="Elige una gestión desde Cierres." [showAction]="false">
+        <a rsButton variant="secondary" routerLink="/accounting/closings">Ir a Cierres</a>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el cierre de la gestión">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="50%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el cierre de la gestión" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as year) {
+      @if (year.status === 'CLOSED') {
+        <section class="stack" aria-label="Gestión cerrada" data-testid="year-closed">
+          <div class="status-line">
+            <rs-status-pill status="idle" data-testid="year-status">Cerrada</rs-status-pill>
+            <span class="subtitle">Cerrada por {{ year.closedByName ?? '—' }} el {{ formatInstant(year.closedAt) }}</span>
+          </div>
+          @if (year.reopenReason) {
+            <p class="subtitle" data-testid="year-last-reopen">Última reapertura ({{ year.reopenedByName ?? '—' }}, {{ formatInstant(year.reopenedAt) }}): {{ year.reopenReason }}</p>
+          }
+          <h2 class="group-title">Asientos de cierre</h2>
+          @if (year.entries.length === 0) {
+            <rs-note type="info">La gestión no tuvo ingresos ni gastos: no hubo asientos que contabilizar.</rs-note>
+          } @else {
+            <rs-doc-table size="md" tableLabel="Asientos de cierre" [columns]="refColumns" [rows]="entryRows()">
+              <ng-template rsDocCell="number" let-row>
+                <a [routerLink]="['/accounting/entries', row.id]" [attr.data-testid]="'year-entry-' + row.id">{{ row.cells['number'] }}</a>
+              </ng-template>
+            </rs-doc-table>
+          }
+          <h2 class="group-title">Apertura de la gestión {{ year.nextYear }}</h2>
+          <p class="subtitle">Los saldos de activo, pasivo y patrimonio pasan solos a la gestión {{ year.nextYear }}. El asiento de apertura es un documento para imprimir, no un comprobante contabilizado.</p>
+          <div class="downloads">
+            <button rsButton variant="secondary" type="button" data-testid="year-opening-pdf" [loading]="downloading()" (click)="download('pdf')">Descargar apertura {{ year.nextYear }} (PDF)</button>
+            <button rsButton variant="secondary" type="button" data-testid="year-opening-xlsx" [disabled]="downloading()" (click)="download('xlsx')">Descargar apertura {{ year.nextYear }} (Excel)</button>
+          </div>
+          @if (actionError(); as message) {
+            @if (!reopenOpen()) {
+              <rs-note type="danger" role="alert" data-testid="year-error">{{ message }}</rs-note>
+            }
+          }
+          <div class="dialog-actions">
+            <button *rsCan="'accounting.closings.manage'" rsButton variant="secondary" type="button" data-testid="year-reopen" [disabled]="busy()" (click)="askReopen()">Reabrir gestión</button>
+          </div>
+        </section>
+      } @else {
+        <section class="wizard" aria-label="Cierre de gestión">
+          <div class="status-line">
+            <rs-status-pill status="success" data-testid="year-status">Abierta</rs-status-pill>
+            @if (year.reopenReason) {
+              <span class="subtitle" data-testid="year-last-reopen">Reabierta por {{ year.reopenedByName ?? '—' }} el {{ formatInstant(year.reopenedAt) }}: {{ year.reopenReason }}</span>
+            }
+          </div>
+          <rs-steps [steps]="steps" [current]="step()" label="Pasos del cierre de gestión" />
+
+          @switch (step()) {
+            @case (1) {
+              <div class="stack" data-testid="year-step-1">
+                <h2 class="group-title">Lista de verificación</h2>
+                <rs-checklist label="Lista de verificación del cierre de gestión" [stateLabels]="stateLabels" [items]="checklistItems()" />
+                @if (year.checklist.needsInflationConfirmation) {
+                  <rs-checkbox inputId="year-inflation" data-testid="year-inflation" [checked]="inflationConfirmed()" (checkedChange)="inflationConfirmed.set($event)">
+                    Confirmo que el ajuste por inflación está registrado
+                  </rs-checkbox>
+                }
+                @if (!canGoNext()) {
+                  <rs-note type="warning" data-testid="year-blocked">Resuelve los bloqueos para poder continuar.</rs-note>
+                }
+              </div>
+            }
+            @case (2) {
+              <div class="stack" data-testid="year-step-2">
+                <div class="result" [class.profit]="year.resultKind === 'PROFIT'" [class.loss]="year.resultKind === 'LOSS'" data-testid="year-result">{{ resultLabel() }}</div>
+                @for (entry of previews(); track entry.key) {
+                  <section class="entry" [attr.data-testid]="'year-preview-' + entry.key">
+                    <div class="entry-head">
+                      <h2 class="group-title">{{ entry.title }}</h2>
+                      <span class="entry-date">Fecha: {{ formatDay(entry.date) }}</span>
+                    </div>
+                    <rs-doc-table size="md" [tableLabel]="entry.title" [columns]="entryColumns" [rows]="entry.rows" />
+                  </section>
+                } @empty {
+                  <rs-note type="info">La gestión no tiene ingresos ni gastos: se cerrará sin asientos.</rs-note>
+                }
+              </div>
+            }
+            @default {
+              <div class="stack" data-testid="year-step-3">
+                <rs-note type="warning">Una gestión cerrada solo se deshace reabriéndola con un motivo. Los meses seguirán cerrados.</rs-note>
+                <p>Se contabilizarán {{ year.preview.length }} {{ year.preview.length === 1 ? 'asiento' : 'asientos' }} y se abrirá la gestión {{ year.nextYear }} con los saldos de cierre.</p>
+                @if (actionError(); as message) {
+                  @if (!confirmOpen()) {
+                    <rs-note type="danger" role="alert" data-testid="year-error">{{ message }}</rs-note>
+                  }
+                }
+              </div>
+            }
+          }
+
+          <div class="wizard-actions">
+            <button rsButton variant="ghost" type="button" data-testid="year-back" [disabled]="step() === 1" (click)="go(step() - 1)">Atrás</button>
+            @if (step() < 3) {
+              <button rsButton variant="primary" type="button" data-testid="year-next" [disabled]="!canGoNext()" (click)="go(step() + 1)">Siguiente</button>
+            } @else {
+              <button *rsCan="'accounting.closings.manage'" rsButton variant="primary" type="button" data-testid="year-close" [disabled]="!canClose() || busy()" (click)="askClose()">Cerrar gestión</button>
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+}
+
+<rs-modal variant="confirmation" size="default" closeLabel="Cerrar" heading="Cerrar la gestión" [(open)]="confirmOpen">
+  @if (detail(); as year) {
+    <p>Se cerrará la gestión {{ year.year }}. Podrás reabrirla después, con un motivo que quedará registrado.</p>
+  }
+  @if (actionError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="year-confirm-error">{{ message }}</rs-note>
+  }
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="busy()" (click)="confirmOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="year-close-confirm" [loading]="busy()" (click)="close()">Cerrar gestión</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Reabrir la gestión" [(open)]="reopenOpen">
+  <div class="stack">
+    <p class="subtitle">Los asientos de cierre se revierten y la gestión vuelve a abrirse. Los meses siguen cerrados: reábrelos desde Cierres si hace falta. Queda registrado quién la reabrió y por qué.</p>
+    <rs-field label="Motivo" forId="year-reopen-reason" required [hint]="'Entre ' + reasonMin + ' y ' + reasonMax + ' caracteres'" [error]="reasonError()">
+      <textarea
+        rsTextarea
+        id="year-reopen-reason"
+        data-testid="year-reopen-reason"
+        rows="3"
+        [attr.maxlength]="reasonMax"
+        [value]="reopenReason()"
+        (input)="reopenReason.set($any($event.target).value)"
+      ></textarea>
+    </rs-field>
+    @if (actionError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="year-reopen-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="busy()" (click)="reopenOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="year-reopen-confirm" [loading]="busy()" (click)="reopen()">Reabrir gestión</button>
+  </div>
+</rs-modal>

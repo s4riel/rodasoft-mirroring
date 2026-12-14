@@ -23,6 +23,16 @@ import { assertValidLines, displayNumber, lineRows, lockEntry, type LockedEntry 
 
 const asTx = (tx: TenantTransaction) => tx as unknown as Prisma.TransactionClient;
 
+/** A closing entry of the year-end close, posted in one step. */
+export interface YearEndEntry {
+  date: string;
+  gloss: string;
+  lines: EntryLineDraft[];
+  sourceType: string;
+  sourceId: string;
+  sourceEvent: string;
+}
+
 export interface PostHooks {
   /** Runs inside the posting transaction after the entry is locked and found to be a draft, before it is numbered (the opening entry checks its own rules here). */
   before?: (tx: TenantTransaction, entry: LockedEntry, period: OpenPeriod) => Promise<void>;
@@ -87,62 +97,119 @@ export class EntryPostingService {
     if (!isRealDay(day)) throw accountingErrors.entryDateInvalid();
     const reason = input.reason.trim();
     const mirrorId = await this.prisma.tenant.$transaction(async (tx) => {
-      const original = await lockEntry(tx, companyId, id);
-      if (original.status === 'REVERSED') throw accountingErrors.entryAlreadyReversed();
-      if (!journalEntryMachine.can(original.status, 'reverse')) throw accountingErrors.entryNotPosted();
-      const period = await this.guard.assertOpen(tx, companyId, this.guard.periodOf(day));
-      const full = await tx.journalEntry.findFirstOrThrow({ where: { id }, include: { lines: { orderBy: { lineNo: 'asc' } }, fiscalYear: { select: { year: true } } } });
-      const originalNumber = displayNumber(full) ?? id;
-      const number = await this.nextNumber(tx, companyId, period.fiscalYear, full.type);
-      const mirror = await tx.journalEntry.create({
-        select: { id: true },
-        data: {
-          companyId,
-          type: full.type,
-          date: new Date(`${day}T00:00:00.000Z`),
-          period: period.period,
-          fiscalYearId: period.fiscalYearId,
-          number,
-          gloss: `Reversión de ${originalNumber}`.slice(0, 200),
-          status: 'POSTED',
-          origin: 'MANUAL',
-          total: full.total,
-          reversalOfId: id,
-          reversalReason: reason,
-          createdById: this.cls.get('userId') ?? null,
-          postedAt: new Date(),
-          postedById: this.cls.get('userId') ?? null,
-        },
-      });
-      await tx.journalLine.createMany({
-        data: lineRows(
-          companyId,
-          mirror.id,
-          full.lines.map(
-            (line): EntryLineDraft => ({
-              accountId: line.accountId,
-              debit: line.credit.toFixed(2),
-              credit: line.debit.toFixed(2),
-              currency: line.currency,
-              foreignAmount: line.foreignAmount?.toFixed(2) ?? null,
-              exchangeRate: line.exchangeRate?.toFixed(4) ?? null,
-              partyType: line.partyType,
-              partyId: line.partyId,
-              costCenterId: line.costCenterId,
-              bankAccountId: line.bankAccountId,
-              gloss: line.gloss,
-            }),
-          ),
-        ),
-      });
-      await tx.journalEntry.update({ where: { id }, data: { status: journalEntryMachine.next(original.status, 'reverse') } });
-      await this.audit.log(
-        { action: 'accounting.entry.reverse', entity: 'JournalEntry', entityId: id, before: { status: original.status }, after: { status: 'REVERSED', reversalId: mirror.id, reversalNumber: number, reason, date: day } },
-        asTx(tx),
-      );
-      return mirror.id;
+      // the closing entries of a year only come undone with the year (reopening it), never one by one
+      if ((await lockEntry(tx, companyId, id)).type === 'CLOSING') throw accountingErrors.closingEntryLocked();
+      return this.reverseInTx(tx, companyId, id, day, reason, 'OPEN');
     });
     return this.entries.get(mirrorId);
+  }
+
+  /** Reverses a posted entry inside the caller's transaction; the mirror goes to the month of `day`, which must be open (`OPEN`) or closed (`CLOSED`, the year-end close only). */
+  async reverseInTx(tx: TenantTransaction, companyId: string, id: string, day: string, reason: string, mode: 'OPEN' | 'CLOSED'): Promise<string> {
+    const original = await lockEntry(tx, companyId, id);
+    if (original.status === 'REVERSED') throw accountingErrors.entryAlreadyReversed();
+    if (!journalEntryMachine.can(original.status, 'reverse')) throw accountingErrors.entryNotPosted();
+    const period = await this.periodFor(tx, companyId, day, mode);
+    const full = await tx.journalEntry.findFirstOrThrow({ where: { id }, include: { lines: { orderBy: { lineNo: 'asc' } }, fiscalYear: { select: { year: true } } } });
+    const originalNumber = displayNumber(full) ?? id;
+    const number = await this.nextNumber(tx, companyId, period.fiscalYear, full.type);
+    const mirror = await tx.journalEntry.create({
+      select: { id: true },
+      data: {
+        companyId,
+        type: full.type,
+        date: new Date(`${day}T00:00:00.000Z`),
+        period: period.period,
+        fiscalYearId: period.fiscalYearId,
+        number,
+        gloss: `Reversión de ${originalNumber}`.slice(0, 200),
+        status: 'POSTED',
+        origin: 'MANUAL',
+        total: full.total,
+        reversalOfId: id,
+        reversalReason: reason,
+        createdById: this.cls.get('userId') ?? null,
+        postedAt: new Date(),
+        postedById: this.cls.get('userId') ?? null,
+      },
+    });
+    await tx.journalLine.createMany({
+      data: lineRows(
+        companyId,
+        mirror.id,
+        full.lines.map(
+          (line): EntryLineDraft => ({
+            accountId: line.accountId,
+            debit: line.credit.toFixed(2),
+            credit: line.debit.toFixed(2),
+            currency: line.currency,
+            foreignAmount: line.foreignAmount?.toFixed(2) ?? null,
+            exchangeRate: line.exchangeRate?.toFixed(4) ?? null,
+            partyType: line.partyType,
+            partyId: line.partyId,
+            costCenterId: line.costCenterId,
+            bankAccountId: line.bankAccountId,
+            gloss: line.gloss,
+          }),
+        ),
+      ),
+    });
+    await tx.journalEntry.update({ where: { id }, data: { status: journalEntryMachine.next(original.status, 'reverse') } });
+    await this.audit.log(
+      { action: 'accounting.entry.reverse', entity: 'JournalEntry', entityId: id, before: { status: original.status }, after: { status: 'REVERSED', reversalId: mirror.id, reversalNumber: number, reason, date: day } },
+      asTx(tx),
+    );
+    return mirror.id;
+  }
+
+  /**
+   * Creates and posts a closing entry of the year-end close (HU-CON-23) in one step, inside the caller's transaction. `CLOSED` is for December, which the
+   * close requires to be closed already: only `YearCloseService` calls this. Normal vouchers keep going through `postInTx` and `assertOpen`.
+   */
+  async postYearEndInTx(tx: TenantTransaction, companyId: string, draft: YearEndEntry, mode: 'OPEN' | 'CLOSED'): Promise<{ id: string; number: number; fiscalYearId: string }> {
+    if (!isRealDay(draft.date)) throw accountingErrors.entryDateInvalid();
+    if (draft.lines.length < 2) throw accountingErrors.entryEmpty();
+    await assertValidLines(tx, draft.lines);
+    const totals = entryTotals(draft.lines);
+    if (!isBalanced(draft.lines)) throw accountingErrors.entryNotBalanced(totals.debit, totals.credit);
+    const period = await this.periodFor(tx, companyId, draft.date, mode);
+    const number = await this.nextNumber(tx, companyId, period.fiscalYear, 'CLOSING');
+    const userId = this.cls.get('userId') ?? null;
+    const entry = await tx.journalEntry.create({
+      select: { id: true },
+      data: {
+        companyId,
+        type: 'CLOSING',
+        date: new Date(`${draft.date}T00:00:00.000Z`),
+        period: period.period,
+        fiscalYearId: period.fiscalYearId,
+        number,
+        gloss: draft.gloss.slice(0, 200),
+        status: 'POSTED',
+        origin: 'AUTOMATIC',
+        total: totals.debit,
+        sourceType: draft.sourceType,
+        sourceId: draft.sourceId,
+        sourceEvent: draft.sourceEvent,
+        createdById: userId,
+        postedAt: new Date(),
+        postedById: userId,
+      },
+    });
+    await tx.journalLine.createMany({ data: lineRows(companyId, entry.id, draft.lines) });
+    await this.audit.log({ action: 'accounting.entry.post', entity: 'JournalEntry', entityId: entry.id, after: { status: 'POSTED', number, fiscalYear: period.fiscalYear, total: totals.debit, yearEnd: draft.sourceEvent } }, asTx(tx));
+    return { id: entry.id, number, fiscalYearId: period.fiscalYearId };
+  }
+
+  /** The period an entry of `day` goes to: open for the ordinary rule, closed for the year-end close of December. Takes the period lock either way. */
+  private async periodFor(tx: TenantTransaction, companyId: string, day: string, mode: 'OPEN' | 'CLOSED'): Promise<OpenPeriod> {
+    const period = this.guard.periodOf(day);
+    if (mode === 'OPEN') return this.guard.assertOpen(tx, companyId, period);
+    await this.guard.lock(tx, companyId, period);
+    const row = await tx.accountingPeriod.findFirst({ where: { companyId, period }, select: { id: true, fiscalYearId: true, status: true, fiscalYear: { select: { year: true } } } });
+    if (!row) throw accountingErrors.fiscalYearNotFound();
+    if (row.status !== 'CLOSED') throw accountingErrors.periodNotClosed(period);
+    return { id: row.id, fiscalYearId: row.fiscalYearId, fiscalYear: row.fiscalYear.year, period };
   }
 
   /** The line facts of a draft, as the validation reads them. */

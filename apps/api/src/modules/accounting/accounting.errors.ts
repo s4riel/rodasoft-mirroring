@@ -209,4 +209,16 @@ export const accountingErrors = {
   withholdingNotFound: () => new NotFoundException({ code: 'WITHHOLDING_NOT_FOUND', message: 'Withholding voucher not found' }),
   withholdingKindRequired: () => new BadRequestException({ code: 'WITHHOLDING_KIND_REQUIRED', message: 'Say whether the purchase is of goods or services' }),
   taxMonthInvalid: () => new BadRequestException({ code: 'TAX_MONTH_INVALID', message: 'The month is not valid' }),
+  // year-end close (HU-CON-23)
+  yearCloseBlocked: (blockers: string[]) => new ConflictException({ code: 'YEAR_CLOSE_BLOCKED', message: 'The fiscal year cannot close while the checklist has blockers', details: { blockers } }),
+  fiscalYearModified: () => new ConflictException({ code: 'FISCAL_YEAR_MODIFIED', message: 'The fiscal year changed since it was read' }),
+  fiscalYearNotClosed: () => new ConflictException({ code: 'FISCAL_YEAR_NOT_CLOSED', message: 'The fiscal year is not closed' }),
+  fiscalYearAlreadyClosed: () => new ConflictException({ code: 'FISCAL_YEAR_ALREADY_CLOSED', message: 'The fiscal year is already closed' }),
+  nextFiscalYearClosed: (year: number) => new ConflictException({ code: 'NEXT_FISCAL_YEAR_CLOSED', message: 'The next fiscal year is closed: reopen it first', details: { year } }),
+  nextYearFirstMonthClosed: (period: string) =>
+    new ConflictException({ code: 'NEXT_YEAR_FIRST_MONTH_CLOSED', message: 'The first month of the next year is closed: reopen it first', details: { period } }),
+  inflationAdjustmentUnconfirmed: () =>
+    new ConflictException({ code: 'INFLATION_ADJUSTMENT_UNCONFIRMED', message: 'Confirm that the inflation adjustment (UFV) is registered before closing the year' }),
+  closingEntryLocked: () => new ConflictException({ code: 'CLOSING_ENTRY_LOCKED', message: 'A year-end closing entry is undone by reopening the fiscal year' }),
+  yearCloseMappingMissing: (role: string) => new ConflictException({ code: 'YEAR_CLOSE_MAPPING_MISSING', message: 'Map the result accounts of the year-end close first', details: { role } }),
 };

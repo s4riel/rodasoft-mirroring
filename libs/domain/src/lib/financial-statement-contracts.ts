@@ -40,9 +40,9 @@ export interface BalanceSheetResponse {
   level: number;
   rows: FinancialStatementLine[];
   totals: { assets: StatementAmount; liabilities: StatementAmount; equity: StatementAmount; liabilitiesAndEquity: StatementAmount };
-  /** Income minus expense of the fiscal year up to the date, until the year-end close writes it into equity (HU-CON-23). */
+  /** Income minus expense of the fiscal year up to the date; zero once the year-end close (HU-CON-23) wrote it into equity. */
   resultOfYear: StatementAmount;
-  /** Income minus expense of the earlier fiscal years that no closing entry has moved yet. */
+  /** Income minus expense of the earlier fiscal years that no closing entry has moved yet (zero when they are closed). */
   resultOfPriorYears: StatementAmount;
   balanced: boolean;
   /** A month up to the date is still open: the legal files are drafts. */

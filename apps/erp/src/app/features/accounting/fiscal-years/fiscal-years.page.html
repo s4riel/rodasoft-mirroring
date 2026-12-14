@@ -49,6 +49,7 @@
             <button rsButton variant="ghost" type="button" [attr.data-testid]="'year-periods-' + year.year" [attr.aria-pressed]="selectedId() === year.id" (click)="openPeriods(year.id)">
               Ver períodos
             </button>
+            <a *rsCan="'accounting.entries.view'" rsButton variant="ghost" [attr.data-testid]="'year-close-' + year.year" [routerLink]="['/accounting/closings/year', year.id]">Cierre de gestión</a>
           }
         </ng-template>
       </rs-doc-table>

@@ -28,6 +28,8 @@ import type {
   FiscalYearItem,
   MonthCloseDetail,
   MonthCloseListResponse,
+  YearCloseDetail,
+  YearOpeningDocument,
   LedgerQuery,
   LedgerResponse,
   OpeningEntryResponse,
@@ -115,6 +117,23 @@ export class AccountingApi {
   }
   reopenMonth(period: string, reason: string, expectedUpdatedAt: string): Observable<MonthCloseDetail> {
     return this.http.post<MonthCloseDetail>(`${BASE}/closings/${period}/reopen`, { reason, expectedUpdatedAt });
+  }
+
+  // ── Year-end close (HU-CON-23) ──
+  yearClosing(fiscalYearId: string): Observable<YearCloseDetail> {
+    return this.http.get<YearCloseDetail>(`${BASE}/year-closings/${fiscalYearId}`);
+  }
+  closeYear(fiscalYearId: string, expectedUpdatedAt: string, confirmInflationAdjustment: boolean): Observable<YearCloseDetail> {
+    return this.http.post<YearCloseDetail>(`${BASE}/year-closings/${fiscalYearId}/close`, { expectedUpdatedAt, ...(confirmInflationAdjustment ? { confirmInflationAdjustment } : {}) });
+  }
+  reopenYear(fiscalYearId: string, reason: string, expectedUpdatedAt: string): Observable<YearCloseDetail> {
+    return this.http.post<YearCloseDetail>(`${BASE}/year-closings/${fiscalYearId}/reopen`, { reason, expectedUpdatedAt });
+  }
+  yearOpening(fiscalYearId: string): Observable<YearOpeningDocument> {
+    return this.http.get<YearOpeningDocument>(`${BASE}/year-closings/${fiscalYearId}/opening`);
+  }
+  exportYearOpening(fiscalYearId: string, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    return this.http.get(`${BASE}/year-closings/${fiscalYearId}/opening/export`, { params: new HttpParams().set('format', format), responseType: 'blob' });
   }
 
   // ── Setup ──

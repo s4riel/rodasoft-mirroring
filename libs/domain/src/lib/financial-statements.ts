@@ -3,9 +3,9 @@
  * statement. Pure functions over `Decimal`; the API reads the sums from Postgres and the ERP shows what these rules return. Only posted and reversed
  * entries are ever fed into them.
  *
- * Until the year-end close exists (HU-CON-23) no closing entry moves the income and expenses of a fiscal year into equity, so the balance sheet computes
- * that result ("Resultado de la gestión") and the one of the earlier years ("Resultados acumulados") itself. Once closing entries are posted those amounts
- * net to zero and nothing is counted twice.
+ * The balance sheet computes the result of the fiscal year ("Resultado de la gestión") and the one of the earlier years ("Resultados de gestiones anteriores")
+ * for the years that are not closed yet. The year-end close (HU-CON-23) posts closing entries that move those results into equity; the sheet adds every entry,
+ * closing entries included, so once a year is closed those two lines net to zero and nothing is counted twice.
  */
 import {
   STATEMENT_SECTION_LABELS,

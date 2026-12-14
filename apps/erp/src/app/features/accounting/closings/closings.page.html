@@ -14,6 +14,9 @@
       [disabled]="state() !== 'ready' && state() !== 'loading'"
       (valueChange)="onYear($event)"
     />
+    @if (yearId(); as id) {
+      <a *rsCan="'accounting.entries.view'" rsButton variant="secondary" data-testid="closings-year-close" [routerLink]="['/accounting/closings/year', id]">Cierre de gestión</a>
+    }
   </div>
 </rs-page-header>
 
