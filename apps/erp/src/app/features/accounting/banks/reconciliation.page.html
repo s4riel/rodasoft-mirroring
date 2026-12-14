@@ -1,0 +1,230 @@
+<rs-page-header
+  [title]="'Conciliación · ' + (detail()?.account?.name ?? '')"
+  [description]="periodLabel(period())"
+  type="form"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <rs-field label="Mes" forId="recon-period">
+      <input rsInput id="recon-period" data-testid="recon-period" type="month" [max]="maxMonth" [value]="period()" (change)="setPeriod($any($event.target).value)" />
+    </rs-field>
+    <button rsButton variant="secondary" type="button" data-testid="recon-refresh" [disabled]="state() === 'loading'" (click)="load()">Actualizar</button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver la conciliación" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la conciliación">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la conciliación" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as rec) {
+      <div class="status-line">
+        <rs-status-pill [status]="rec.status === 'CLOSED' ? 'idle' : 'success'" data-testid="recon-status">{{ rec.status === 'CLOSED' ? 'Conciliado' : 'Abierto' }}</rs-status-pill>
+        @if (rec.status === 'CLOSED' && rec.closedByName) {
+          <span class="subtitle">Cerrado por {{ rec.closedByName }}</span>
+        }
+        @if (rec.reopenReason && rec.status === 'OPEN') {
+          <span class="subtitle">Reabierto: {{ rec.reopenReason }}</span>
+        }
+      </div>
+
+      @if (!rec.started) {
+        <section class="stack" aria-label="Empezar la conciliación">
+          <rs-note type="info" data-testid="recon-not-started">
+            Esta cuenta aún no se concilia. Indica el saldo que tenían los libros antes de {{ periodLabel(period()) }}; desde ese mes se comparan los libros con el extracto.
+          </rs-note>
+          <div class="form-grid">
+            <rs-field [label]="'Saldo de libros antes del mes (' + currency() + ')'" forId="recon-opening">
+              <rs-money-input inputId="recon-opening" ariaLabel="Saldo de libros antes del mes" [ngModel]="opening()" (ngModelChange)="opening.set($event)" />
+            </rs-field>
+          </div>
+          @if (rec.suggestedOpening) {
+            <p class="subtitle">Según el extracto, el saldo del banco antes del mes es {{ moneyIn(rec.suggestedOpening, currency()) }}.</p>
+          }
+          <div class="dialog-actions">
+            <button *rsCan="'accounting.banks.reconcile'" rsButton variant="primary" type="button" data-testid="recon-start" [disabled]="!opening() || busy()" [loading]="busy()" (click)="start()">Empezar a conciliar</button>
+          </div>
+        </section>
+      }
+
+      @if (rec.previousOpenPeriod; as open) {
+        <rs-note type="warning" data-testid="recon-previous-open">
+          El mes anterior ({{ periodLabel(open) }}) sigue sin conciliarse. Ciérralo primero para conciliar este mes.
+          <button rsButton variant="ghost" type="button" (click)="previous()">Ir a {{ periodLabel(open) }}</button>
+        </rs-note>
+      }
+
+      @if (actionError(); as message) {
+        @if (!voucherOpen()) {
+        <rs-note type="danger" role="alert" data-testid="recon-error">{{ message }}</rs-note>
+        }
+      }
+
+      @if (rec.suggestions.length > 0 && canMatch()) {
+        <rs-note type="info" data-testid="recon-suggestions">
+          Hay {{ rec.suggestions.length }} {{ rec.suggestions.length === 1 ? 'sugerencia' : 'sugerencias' }} de conciliación.
+          <button *rsCan="'accounting.banks.reconcile'" rsButton variant="primary" type="button" data-testid="recon-accept-all" [disabled]="busy()" (click)="acceptAll()">Aceptar sugerencias</button>
+        </rs-note>
+      }
+
+      <section class="kpis" aria-label="Resumen de la conciliación">
+        <rs-kpi-card label="Saldo del extracto" [value]="rec.summary.statementBalance ? moneyIn(rec.summary.statementBalance, currency()) : 'Sin extracto'" />
+        <rs-kpi-card label="Saldo según libros" [value]="moneyIn(rec.summary.bookBalance, currency())" />
+        <rs-kpi-card label="Extracto ajustado" [value]="rec.summary.adjustedStatement ? moneyIn(rec.summary.adjustedStatement, currency()) : '—'" note="Saldo del extracto + partidas de libros que el banco aún no ve" />
+        <rs-kpi-card label="Libros ajustados" [value]="moneyIn(rec.summary.adjustedBook, currency())" note="Saldo de libros + partidas del extracto que los libros no tienen" />
+        <rs-kpi-card label="Diferencia" [value]="rec.summary.difference ? moneyIn(rec.summary.difference, currency()) : '—'" />
+      </section>
+
+      @if (rec.started) {
+        <rs-split-pane startLabel="Extracto del banco" endLabel="Libros de la empresa" [startCount]="rec.statementLines.length" [endCount]="rec.bookLines.length">
+          <div slot="start" class="recon-list" data-testid="recon-statement">
+            @for (line of rec.statementLines; track line.id) {
+              <div class="recon-row" [class.matched]="!!line.groupId" [class.suggested]="!line.groupId && suggestionByLine().has(line.id)" [attr.data-testid]="'recon-s-' + line.id">
+                @if (canMatch() && !line.groupId) {
+                  <rs-checkbox [checked]="pickedStatement().has(line.id)" (checkedChange)="toggleStatement(line.id, $event)"><span class="rs-visually-hidden">Elegir {{ line.description }}</span></rs-checkbox>
+                }
+                <div class="recon-main">
+                  <span class="recon-date">{{ formatDay(line.date) }}</span>
+                  <span class="recon-text">{{ line.description }}@if (line.reference) { · {{ line.reference }} }</span>
+                </div>
+                <span class="recon-amount mono">{{ money(line.amount) }}</span>
+                <div class="recon-actions">
+                  @if (line.groupId) {
+                    <span class="subtitle">Conciliada</span>
+                    @if (isOpen()) {
+                      <button *rsCan="'accounting.banks.reconcile'" rsButton variant="ghost" type="button" [attr.data-testid]="'recon-unmatch-' + line.id" [disabled]="busy()" (click)="unmatch(line.groupId)">Deshacer</button>
+                    }
+                  } @else if (isBooking(line)) {
+                    <span class="subtitle" role="status" [attr.data-testid]="'recon-booking-' + line.id">Contabilizando…</span>
+                  } @else if (canMatch()) {
+                    <button *rsCan="'accounting.banks.reconcile'" rsButton variant="ghost" type="button" [attr.data-testid]="'recon-voucher-' + line.id" [disabled]="busy()" (click)="askVoucher(line)">Crear comprobante</button>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <p class="subtitle recon-empty" data-testid="recon-statement-empty">No hay líneas del extracto en este mes.</p>
+            }
+          </div>
+          <div slot="end" class="recon-list" data-testid="recon-books">
+            @for (line of rec.bookLines; track line.lineId) {
+              <div class="recon-row" [class.matched]="!!line.groupId" [class.suggested]="!line.groupId && suggestionByLine().has(line.lineId)" [attr.data-testid]="'recon-b-' + line.lineId">
+                @if (canMatch() && !line.groupId) {
+                  <rs-checkbox [checked]="pickedBook().has(line.lineId)" (checkedChange)="toggleBook(line.lineId, $event)"><span class="rs-visually-hidden">Elegir {{ line.entryNumber }} {{ line.gloss }} {{ money(line.amount) }}</span></rs-checkbox>
+                }
+                <div class="recon-main">
+                  <span class="recon-date">{{ formatDay(line.date) }}</span>
+                  <span class="recon-text"><a class="row-link" [routerLink]="['/accounting/entries', line.entryId]">{{ line.entryNumber }}</a> · {{ line.gloss }}</span>
+                </div>
+                <span class="recon-amount mono">{{ money(line.amount) }}</span>
+                <div class="recon-actions">
+                  @if (line.groupId) {
+                    <span class="subtitle">Conciliada</span>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <p class="subtitle recon-empty" data-testid="recon-books-empty">No hay líneas de libros de esta cuenta en este mes.</p>
+            }
+          </div>
+        </rs-split-pane>
+
+        @if (rec.suggestions.length > 0 && canMatch()) {
+          <section class="stack" aria-label="Sugerencias">
+            <h2 class="group-title">Sugerencias</h2>
+            @for (suggestion of rec.suggestions; track suggestion.statementLineIds[0]) {
+              <div class="suggestion" [attr.data-testid]="'recon-suggestion-' + suggestion.statementLineIds[0]">
+                <rs-status-pill [status]="suggestion.confidence === 'HIGH' ? 'success' : 'warning'" [attr.data-testid]="'recon-confidence-' + suggestion.statementLineIds[0]">Confianza {{ suggestion.confidence === 'HIGH' ? 'alta' : 'media' }}</rs-status-pill>
+                <span>{{ suggestion.basis === 'EXACT' ? 'Mismo importe' : 'Varias líneas de libros suman el importe' }} · {{ suggestion.statementLineIds.length }} del extracto y {{ suggestion.journalLineIds.length }} de libros</span>
+                <button *rsCan="'accounting.banks.reconcile'" rsButton variant="secondary" type="button" [disabled]="busy()" (click)="acceptOne(suggestion)">Aceptar</button>
+              </div>
+            }
+          </section>
+        }
+
+        @if (canMatch()) {
+          <div class="picked-bar" aria-live="polite">
+            <span>Extracto elegido <strong class="mono" data-testid="recon-picked-statement">{{ money(pickedStatementTotal()) }}</strong></span>
+            <span>Libros elegidos <strong class="mono" data-testid="recon-picked-books">{{ money(pickedBookTotal()) }}</strong></span>
+            <button *rsCan="'accounting.banks.reconcile'" rsButton variant="primary" type="button" data-testid="recon-match" [disabled]="!canMatchPicked() || busy()" (click)="matchPicked()">Conciliar selección</button>
+          </div>
+        }
+
+        @if (rec.status === 'OPEN' && blockerTexts().length > 0 && rec.started) {
+          <rs-note type="warning" data-testid="recon-blockers">
+            <ul class="blockers">
+              @for (text of blockerTexts(); track text) {
+                <li>{{ text }}</li>
+              }
+            </ul>
+          </rs-note>
+        }
+
+        <div class="dialog-actions">
+          @if (rec.status === 'OPEN') {
+            <button *rsCan="'accounting.banks.reconcile'" rsButton variant="primary" type="button" data-testid="recon-close" [disabled]="!rec.summary.canClose || busy()" (click)="closeOpen.set(true)">Cerrar conciliación</button>
+          } @else {
+            <button *rsCan="'accounting.banks.reconcile'" rsButton variant="secondary" type="button" data-testid="recon-reopen" [disabled]="busy()" (click)="reopenReason.set(''); reopenOpen.set(true)">Reabrir</button>
+          }
+        </div>
+      }
+    }
+  }
+}
+
+<rs-modal variant="confirmation" size="default" closeLabel="Cerrar" heading="Cerrar la conciliación" [(open)]="closeOpen">
+  <p>Se cierra la conciliación de {{ periodLabel(period()) }}. Las líneas conciliadas ya no se podrán cambiar ni anular hasta que la reabras.</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="closeOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="recon-close-confirm" [disabled]="busy()" (click)="confirmClose()">Cerrar</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Reabrir la conciliación" [(open)]="reopenOpen">
+  <div class="stack">
+    <rs-field label="Motivo (mínimo 10 caracteres)" forId="recon-reopen-reason">
+      <input rsInput id="recon-reopen-reason" data-testid="recon-reopen-reason" type="text" maxlength="500" [value]="reopenReason()" (input)="reopenReason.set($any($event.target).value)" />
+    </rs-field>
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="reopenOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="recon-reopen-confirm" [disabled]="!canReopen() || busy()" (click)="confirmReopen()">Reabrir</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Crear comprobante" [(open)]="voucherOpen">
+  <div class="stack">
+    @if (voucherLine(); as line) {
+      <p class="subtitle">{{ formatDay(line.date) }} · {{ line.description }} · {{ money(line.amount) }}</p>
+    }
+    <rs-field label="Tipo" forId="recon-voucher-type">
+      <rs-select inputId="recon-voucher-type" ariaLabel="Tipo de comprobante" [options]="voucherTypeOptions()" [value]="voucherType()" (valueChange)="voucherType.set($any($event))" />
+    </rs-field>
+    <rs-field label="Glosa" forId="recon-voucher-gloss">
+      <input rsInput id="recon-voucher-gloss" data-testid="recon-voucher-gloss" type="text" maxlength="200" [value]="voucherGloss()" (input)="voucherGloss.set($any($event.target).value)" />
+    </rs-field>
+    @if (actionError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="recon-voucher-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="voucherOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="recon-voucher-confirm" [disabled]="busy()" [loading]="busy()" (click)="confirmVoucher()">Crear comprobante</button>
+  </div>
+</rs-modal>

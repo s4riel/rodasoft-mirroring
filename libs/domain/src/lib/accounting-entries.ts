@@ -61,6 +61,8 @@ export interface EntryLineDraft {
   partyType?: PartyType | null;
   partyId?: string | null;
   costCenterId?: string | null;
+  /** The bank account (`PaymentAccount`) whose money the line moves: what the bank reconciliation reads (HU-CON-04). */
+  bankAccountId?: string | null;
   gloss?: string | null;
 }
 
@@ -79,6 +81,8 @@ export type EntryLineErrorCode =
   | 'ACCOUNT_INACTIVE'
   | 'PARTY_REQUIRED'
   | 'COST_CENTER_REQUIRED'
+  | 'BANK_ACCOUNT_INVALID'
+  | 'BANK_ACCOUNT_FOREIGN_REQUIRED'
   | 'LINE_AMOUNT_INVALID'
   | 'EXCHANGE_RATE_REQUIRED'
   | 'FOREIGN_AMOUNT_MISMATCH';

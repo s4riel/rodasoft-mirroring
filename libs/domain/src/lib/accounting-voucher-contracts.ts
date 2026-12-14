@@ -22,6 +22,9 @@ export const ENTRY_SOURCE_ROUTES: Record<string, string> = {
   IMPORT_FILE: '/purchasing/imports/:id',
   COLLECTION: '/accounting/receivables/collections/:id',
   STORE_CREDIT_REFUND: '/accounting/receivables/customers/:id',
+  BANK_MOVEMENT: '/accounting/banks/movements/:id',
+  FIXED_ASSET: '/accounting/assets/:id',
+  DEPRECIATION_RUN: '/accounting/assets/depreciation',
 };
 
 /** Spanish display names (UI content). */
@@ -36,6 +39,9 @@ export const ENTRY_SOURCE_LABELS: Record<string, string> = {
   IMPORT_FILE: 'Importación',
   COLLECTION: 'Cobro',
   STORE_CREDIT_REFUND: 'Devolución de saldo a favor',
+  BANK_MOVEMENT: 'Movimiento bancario',
+  FIXED_ASSET: 'Activo fijo',
+  DEPRECIATION_RUN: 'Depreciación mensual',
 };
 
 export interface EntryListQuery {
@@ -88,6 +94,9 @@ export interface EntryLineItem {
   partyName: string | null;
   costCenterId: string | null;
   costCenterName: string | null;
+  /** The bank account the line moves, when its account is a bank one (HU-CON-04). */
+  bankAccountId: string | null;
+  bankAccountName: string | null;
   gloss: string | null;
 }
 
@@ -131,6 +140,8 @@ export interface EntryLineInput {
   partyType?: PartyType | null;
   partyId?: string | null;
   costCenterId?: string | null;
+  /** Optional "Cuenta bancaria" of a line whose account is mapped to a bank role; untagged lines stay out of the reconciliation. */
+  bankAccountId?: string | null;
   gloss?: string | null;
 }
 

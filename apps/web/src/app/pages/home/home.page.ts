@@ -23,7 +23,7 @@ import { BearingHeroComponent } from './bearing-hero.component';
     </section>
 
     <section class="stats">
-      <div class="rs-container grid">
+      <div class="rs-container grid rs-grid-auto">
         @for (s of stats; track s.label) {
           <div>
             <p class="stat">{{ s.value }}</p>
@@ -44,14 +44,14 @@ import { BearingHeroComponent } from './bearing-hero.component';
   styles: `
     .center { text-align: center; display: grid; justify-items: center; gap: var(--space-4); }
     .hero { background: var(--bg-surface); padding: var(--space-16) 0 var(--space-12); display: grid; gap: var(--space-10); }
-    h1 { font-size: clamp(44px, 7vw, var(--text-display-hero)); line-height: 1.05; max-width: 14ch; }
-    h2 { font-size: clamp(32px, 4.5vw, var(--text-display-xl)); line-height: 1.05; }
-    .lead { font-size: 19px; color: var(--text-muted); max-width: 46ch; }
-    .ctas { display: flex; gap: var(--space-5); align-items: center; margin-top: var(--space-2); }
+    h1 { font-size: var(--display-hero-size); line-height: var(--display-hero-line-height); max-width: 14ch; }
+    h2 { font-size: var(--display-xl-size); line-height: var(--display-xl-line-height); }
+    .lead { font-size: var(--body-lg-size); color: var(--text-muted); max-width: 46ch; }
+    .ctas { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; margin-top: var(--space-2); }
     .more { display: inline-flex; align-items: center; gap: 4px; color: var(--status-info); text-decoration: none; font-weight: 500; }
     .stats { background: var(--bg-section-alt); padding: var(--space-16) 0; }
-    .stats .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-8); text-align: center; }
-    .stat { font-size: 64px; font-weight: 600; letter-spacing: var(--tracking-tight); line-height: 1; }
+    .stats .grid { --rs-grid-min: 12.5rem; --rs-grid-gap: var(--space-8); text-align: center; }
+    .stat { font-size: var(--stat-xl-size); font-weight: 600; letter-spacing: var(--tracking-tight); line-height: 1; }
     .muted { color: var(--text-muted); }
     .dark { background: var(--bg-section-dark); color: var(--text-on-dark); padding: var(--space-16) 0; }
     .dark .lead, .dark .rs-eyebrow { color: #a1a1a6; }

@@ -181,10 +181,26 @@ export interface CompanySettings {
   'settings.invitationTtlHours': number;
   /** A collection may pay only part of an open item (HU-CON-03). */
   'accounting.receivables.allowPartial': boolean;
+  /** ITF rate in percent over the USD movements of a bank account (HU-CON-16); to confirm with the accountant. */
+  'accounting.itfRate': string;
+  /** Days around a statement line's date within which a book line is suggested as its match (HU-CON-04). */
+  'accounting.banks.matchDays': number;
+  /** Whether closing a month needs its bank reconciliations closed (HU-CON-06); off: only a warning. */
+  'accounting.closeRequiresBankReconciliation': boolean;
+  /** Whether closing a month needs its depreciation run posted (HU-CON-29); off: only a warning. */
+  'accounting.closeRequiresDepreciation': boolean;
   /** Subject of the e-mail that carries the customer statement (HU-CON-14). */
   'accounting.statement.emailSubject': string;
   /** Whether the year-end close restates non-monetary items by UFV (decision #75). Suspended by CTNAC 03/2020. */
   'accounting.inflationAdjustment': boolean;
+  /** Name of the legal representative printed in the signature block of the statements and books (HU-CON-19, 22). */
+  'accounting.signatures.legalRepName': string;
+  /** Identity card of the legal representative. */
+  'accounting.signatures.legalRepId': string;
+  /** Name of the accountant who signs the statements. */
+  'accounting.signatures.accountantName': string;
+  /** Professional registration (matrícula) of the accountant. */
+  'accounting.signatures.accountantRegistration': string;
 }
 
 export type CompanySettingKey = keyof CompanySettings;
@@ -249,6 +265,14 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'settings.invitationTtlHours': 72,
   'accounting.receivables.allowPartial': true,
   'accounting.statement.emailSubject': 'Estado de cuenta',
+  'accounting.itfRate': '0.30',
+  'accounting.banks.matchDays': 3,
+  'accounting.closeRequiresBankReconciliation': false,
+  'accounting.signatures.legalRepName': '',
+  'accounting.signatures.legalRepId': '',
+  'accounting.signatures.accountantName': '',
+  'accounting.signatures.accountantRegistration': '',
+  'accounting.closeRequiresDepreciation': false,
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */
@@ -262,6 +286,7 @@ const MONEY_SETTING_KEYS: ReadonlySet<CompanySettingKey> = new Set<CompanySettin
   'crm.opportunitySuggestThreshold',
   'accounting.manualEntryApprovalThreshold',
   'accounting.itRate',
+  'accounting.itfRate',
 ]);
 
 /** Settings whose value is one of a closed list. */

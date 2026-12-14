@@ -14,7 +14,6 @@ import {
   PaginationComponent,
   RowActionComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../core/api-error';
@@ -34,7 +33,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'debit', label: 'Débito fiscal (Bs)', type: 'number', width: '11rem' },
   { key: 'credit', label: 'Crédito fiscal (Bs)', type: 'number', width: '11rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '9rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /**
@@ -54,7 +53,6 @@ const COLUMNS: DocTableColumn[] = [
     PaginationComponent,
     RowActionComponent,
     SkeletonComponent,
-    ToastOutletComponent,
     VatPeriodCloseDialog,
     VatPeriodReopenDialog,
   ],

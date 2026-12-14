@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NavGroup, SidebarComponent } from './sidebar.component';
+import { NavGroup, SidebarComponent, SidebarMode } from './sidebar.component';
 
 const GROUPS: NavGroup[] = [
   {
@@ -20,17 +20,20 @@ const GROUPS: NavGroup[] = [
 @Component({
   imports: [SidebarComponent],
   template: `
-    <rs-sidebar [groups]="groups" brandName="Rodalaser" navLabel="Módulos">
+    <rs-sidebar [groups]="groups" brandName="Rodalaser" navLabel="Módulos" [mode]="mode()" [(open)]="open" (closed)="closedCount.set(closedCount() + 1)">
       <p rsSidebarFooter>v1.0</p>
     </rs-sidebar>
   `,
 })
 class HostComponent {
   groups = GROUPS;
+  mode = signal<SidebarMode>('expanded');
+  open = signal(false);
+  closedCount = signal(0);
 }
 
 describe('SidebarComponent', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', component: HostComponent }])] }));
 
   it('renders groups, items, the current indicator and the projected footer', async () => {
     const fixture = TestBed.createComponent(HostComponent);
@@ -54,5 +57,49 @@ describe('SidebarComponent', () => {
     const disabled = fixture.nativeElement.querySelector('.item.disabled') as HTMLElement;
     expect(disabled.tagName).toBe('SPAN');
     expect(disabled.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('rail mode exposes the label through aria-label and title', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.mode.set('rail');
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('rs-sidebar')?.getAttribute('data-mode')).toBe('rail');
+    const link = el.querySelectorAll('a.item')[1] as HTMLElement;
+    expect(link.getAttribute('aria-label')).toBe('Inventario');
+    expect(link.getAttribute('title')).toBe('Inventario');
+  });
+
+  it('overlay mode is inert while closed and closes with Escape, the scrim and a link', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    const host = fixture.componentInstance;
+    host.mode.set('overlay');
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const sidebar = el.querySelector('rs-sidebar') as HTMLElement;
+    expect(sidebar.hasAttribute('inert')).toBe(true);
+
+    host.open.set(true);
+    await fixture.whenStable();
+    expect(sidebar.hasAttribute('inert')).toBe(false);
+    expect(sidebar.classList.contains('open')).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(host.open()).toBe(false);
+    expect(host.closedCount()).toBe(1);
+
+    host.open.set(true);
+    await fixture.whenStable();
+    (el.querySelector('.scrim') as HTMLElement).click();
+    await fixture.whenStable();
+    expect(host.open()).toBe(false);
+
+    host.open.set(true);
+    await fixture.whenStable();
+    (el.querySelectorAll('a.item')[1] as HTMLElement).click();
+    await fixture.whenStable();
+    expect(host.open()).toBe(false);
+    expect(host.closedCount()).toBe(3);
   });
 });

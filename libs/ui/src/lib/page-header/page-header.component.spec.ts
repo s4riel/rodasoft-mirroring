@@ -34,7 +34,7 @@ describe('PageHeaderComponent', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Venta 0001');
     expect(el.querySelector('.description')?.textContent).toContain('Detalle de la venta');
     expect(el.querySelector('.title-row')?.textContent).toContain('Pagada');
-    expect(el.querySelectorAll('.actions button').length).toBe(2);
+    expect(el.querySelectorAll('.actions > button:not(.more-toggle)').length).toBe(2);
     expect(el.querySelector('rs-page-header')?.getAttribute('data-type')).toBe('detail');
   });
 
@@ -45,5 +45,31 @@ describe('PageHeaderComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('rs-breadcrumb')).toBeNull();
     expect(el.querySelector('.description')).toBeNull();
+  });
+
+  it('collapses the secondary actions behind a toggle', async () => {
+    @Component({
+      imports: [PageHeaderComponent],
+      template: `
+        <rs-page-header title="Ventas" moreLabel="Más acciones">
+          <button rsActionsMore class="sec">Exportar</button>
+          <button rsActions class="prim">Nueva</button>
+        </rs-page-header>
+      `,
+    })
+    class MoreHostComponent {}
+    const fixture = TestBed.createComponent(MoreHostComponent);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const toggle = el.querySelector('.more-toggle') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-label')).toBe('Más acciones');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('.more')?.classList.contains('open')).toBe(true);
+    (el.querySelector('.sec') as HTMLElement).click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 });

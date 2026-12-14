@@ -11,7 +11,6 @@ import {
   PageHeaderComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { firstValueFrom } from 'rxjs';
@@ -38,7 +37,7 @@ export function parseAmount(raw: string): string | null {
  */
 @Component({
   selector: 'rs-credit-note-page',
-  imports: [ButtonComponent, EmptyStateIllustratedComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, ToastOutletComponent],
+  imports: [ButtonComponent, EmptyStateIllustratedComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './credit-note.page.html',
   styleUrl: './credit-note.page.scss',

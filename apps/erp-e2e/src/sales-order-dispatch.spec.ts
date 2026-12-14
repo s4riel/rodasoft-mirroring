@@ -32,6 +32,8 @@ async function cleanup() {
     });
     await prisma.dispatch.deleteMany({ where: { companyId, order: { customerId: customer.id } } });
     await prisma.salesOrder.deleteMany({ where: { companyId, customerId: customer.id } });
+    // the worker signs the invoices of the dispatches: their XML goes first
+    await prisma.invoiceDocument.deleteMany({ where: { companyId, invoice: { saleId: { in: sales.map((s) => s.id) } } } });
     await prisma.invoice.deleteMany({ where: { companyId, saleId: { in: sales.map((s) => s.id) } } });
     await prisma.sale.deleteMany({ where: { companyId, customerId: customer.id } });
     await prisma.customer.delete({ where: { id: customer.id } });
@@ -106,7 +108,8 @@ test('an order is dispatched and invoiced in two parts, and the balance waits on
   // the order shows a partial dispatch with the balance pending, and the dispatch with its invoice
   await expect(page.getByText('Despacho parcial').first()).toBeVisible();
   await expect(page.getByText('Pendiente 2')).toBeVisible();
-  await expect(page.getByText('DSP-000')).toBeVisible();
+  // dispatches are numbered per branch: DSP-HK-000001
+  await expect(page.getByText(/DSP-(?:[A-Z0-9]+-)?000/)).toBeVisible();
   const level = await prisma.stockLevel.findUniqueOrThrow({ where: { productId_warehouseId: { productId, warehouseId } } });
   expect(level).toMatchObject({ quantity: 2, reserved: 2 });
   const first = await prisma.sale.findFirstOrThrow({ where: { companyId, customer: { name: CUSTOMER } }, include: { invoice: true } });

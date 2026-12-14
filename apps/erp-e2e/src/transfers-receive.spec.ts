@@ -53,7 +53,7 @@ test('receives a transfer in two steps, closes it with a surplus and leaves a pe
   // IN-24b · "Recibir Productos" turns the same table into the receipt, without leaving the detail
   await page.getByRole('button', { name: 'Recibir Productos' }).click();
   await expect(page).not.toHaveURL(/\/receive/);
-  await expect(page.getByRole('button', { name: 'Recibir todo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Recibir todo', exact: true })).toBeVisible();
 
   // first step: 2 of the 4 pieces of the first product
   await received(page, FIRST).fill('2');
@@ -63,7 +63,7 @@ test('receives a transfer in two steps, closes it with a surplus and leaves a pe
 
   // second step: everything else is counted with "Recibir todo", and the second product also has a surplus piece
   await page.getByRole('button', { name: 'Recibir Productos' }).click();
-  await page.getByRole('button', { name: 'Recibir todo' }).click();
+  await page.getByRole('button', { name: 'Recibir todo', exact: true }).click();
   await page.getByRole('button', { name: 'Finalizar recepción' }).click();
 
   // IN-07 · no shortage, only the surplus typed here
@@ -78,7 +78,8 @@ test('receives a transfer in two steps, closes it with a surplus and leaves a pe
   // the detail: received, with the banner of the adjustment
   await expect(page).toHaveURL(/\/inventory\/transfers\/[0-9a-f-]{36}$/);
   await expect(page.getByText('Recibida', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/Ajuste pendiente AJ-\d+/)).toBeVisible();
+  // the toast says it too ("Recepción finalizada. Ajuste pendiente …"): read the detail
+  await expect(page.getByRole('main').getByText(/Ajuste pendiente AJ-\d+/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Recibir Productos' })).toHaveCount(0);
 });
 

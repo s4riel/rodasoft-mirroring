@@ -84,6 +84,19 @@ describe('Settings tab guard', () => {
     expect(TestBed.inject(Router).serializeUrl(result as never)).toBe('/');
   });
 
+  it('opens the Datos tab, after Integraciones, to who can view the backups', () => {
+    const keys = SETTINGS_TABS.map((tab) => tab.key);
+    expect(keys.indexOf('data')).toBe(keys.indexOf('integrations') + 1);
+    const data = SETTINGS_TABS.find((tab) => tab.key === 'data') as (typeof SETTINGS_TABS)[number];
+    expect(data.path).toBe('data');
+    TestBed.configureTestingModule({ providers: provide(['settings.backups.view']) });
+    expect(TestBed.runInInjectionContext(() => requiresSettingsTab(data)({} as never, {} as never))).toBe(true);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: provide(['settings.integrations.manage', 'settings.company.view']) });
+    const result = TestBed.runInInjectionContext(() => requiresSettingsTab(data)({} as never, {} as never));
+    expect(TestBed.inject(Router).serializeUrl(result as never)).toBe('/');
+  });
+
   it('lets the route through while the context is still loading', () => {
     TestBed.configureTestingModule({ providers: provide([], false) });
     expect(TestBed.runInInjectionContext(() => requiresSettingsTab(numbering)({} as never, {} as never))).toBe(true);

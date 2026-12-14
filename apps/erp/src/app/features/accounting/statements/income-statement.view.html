@@ -1,0 +1,113 @@
+<div class="view-actions">
+  <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="income-export-xlsx" [disabled]="state() !== 'ready'" [loading]="exporting() === 'xlsx'" (click)="export('xlsx')">
+    <rs-icon name="export" [size]="16" /> Exportar Excel
+  </button>
+  <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="income-export-pdf" [disabled]="state() !== 'ready'" [loading]="exporting() === 'pdf'" (click)="export('pdf')">
+    <rs-icon name="export" [size]="16" /> Exportar PDF
+  </button>
+</div>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el Estado de Resultados" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros del Estado de Resultados">
+    <rs-field class="wide" label="Fechas" forId="income-range">
+      <rs-date-range-picker inputId="income-range" placeholder="Rango de fechas" ariaLabel="Rango de fechas" [value]="range()" (valueChange)="setRange($event)" />
+    </rs-field>
+    <rs-field label="Centro de costo" forId="income-center">
+      <rs-select inputId="income-center" ariaLabel="Centro de costo" [options]="centerOptions()" [value]="costCenter()" (valueChange)="setCenter($event)" />
+    </rs-field>
+    <rs-field label="Nivel" forId="income-level">
+      <rs-select inputId="income-level" ariaLabel="Nivel" [options]="levelOptions" [value]="level()" (valueChange)="setLevel($event)" />
+    </rs-field>
+    <div class="switch-field">
+      <rs-switch inputId="income-compare" data-testid="income-compare" [checked]="compare()" (checkedChange)="setCompare($event)">Comparativo</rs-switch>
+    </div>
+  </section>
+
+  @if (exportError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="income-export-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el Estado de Resultados">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el Estado de Resultados" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (statement(); as statement) {
+        @if (statement.draft) {
+          <rs-note type="info" data-testid="income-draft">Hay meses abiertos en este rango: los archivos salen marcados como BORRADOR hasta que se cierren.</rs-note>
+        }
+        @if (statement.unclassified.length > 0) {
+          <rs-note type="warning" data-testid="income-unclassified" title="Cuentas sin sección del estado">
+            Estas cuentas se suman en «Otros (sin clasificar)». Asígnales su sección en el plan de cuentas:
+            @for (account of statement.unclassified; track account.code) {
+              <span class="mono"> {{ account.code }} {{ account.name }}{{ $last ? '.' : ',' }}</span>
+            }
+          </rs-note>
+        }
+        @if (statement.costCenter) {
+          <rs-note type="info" data-testid="income-untagged">
+            Centro de costo {{ centerLabel() }}: las líneas sin centro de costo suman <strong class="mono">{{ signedMoney(statement.untaggedResult) }}</strong> y no están incluidas.
+          </rs-note>
+        }
+        @if (treeRows().length === 1) {
+          <section class="state" data-testid="income-empty">
+            <rs-empty-state-illustrated illustration="empty-catalog" heading="Sin movimientos en el rango" description="No hay ingresos ni gastos contabilizados en estas fechas." [showAction]="false" />
+          </section>
+        } @else {
+          <div class="tree-actions">
+            <button rsButton variant="ghost" type="button" data-testid="income-expand" (click)="expandAll()">Expandir todo</button>
+            <button rsButton variant="ghost" type="button" data-testid="income-collapse" (click)="collapseAll()">Contraer todo</button>
+          </div>
+        }
+        @if (treeRows().length > 1) {
+          <rs-tree-table
+            tableLabel="Estado de Resultados"
+            emptyLabel="No hay cuentas."
+            expandLabel="Expandir"
+            collapseLabel="Contraer"
+            treeColumn="code"
+            [columns]="columns()"
+            [rows]="treeRows()"
+            [(expanded)]="expanded"
+            (rowActivated)="openLedger($event)"
+          >
+            <ng-template rsTreeCell="name" let-row>
+              @if (isAccount(row)) {
+                <button type="button" class="link-button plain" [attr.data-testid]="'income-account-' + row.cells.code" [attr.aria-label]="'Ver el libro mayor de ' + row.label" (click)="openLedger(row.id)">
+                  {{ row.cells.name }}
+                </button>
+              } @else {
+                <span class="strong" [attr.data-testid]="'income-' + row.id">{{ row.cells.name }}</span>
+              }
+            </ng-template>
+          </rs-tree-table>
+        }
+        <div class="statement-total" data-testid="income-totals">
+          <span>{{ formatDay(statement.from) }} al {{ formatDay(statement.to) }} · {{ centerLabel() }}</span>
+          <span>Ventas netas <strong data-testid="income-net-sales">{{ signedMoney(statement.subtotals.netSales.current) }}</strong></span>
+          <span>Utilidad bruta <strong data-testid="income-gross-profit">{{ signedMoney(statement.subtotals.grossProfit.current) }}</strong></span>
+          <span>Resultado neto <strong data-testid="income-net-result">{{ signedMoney(statement.subtotals.netResult.current) }}</strong></span>
+        </div>
+      }
+    }
+  }
+}

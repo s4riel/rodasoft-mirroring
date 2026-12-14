@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* Figma PosResultRow: 72 px row, padding x 16, gap 12, bottom border; info grows, stock 116, price 88 (no tokens) */
 :host {
   display: flex;
@@ -93,4 +95,37 @@
 
 button {
   flex: none;
+}
+
+/* below lg the POS catalog column is narrow (phones, and tablets next to the sale panel): two lines (code, brand and price; then stock and actions), so the actions never leave the row */
+@include bp.down(lg) {
+  :host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'info info price'
+      'stock detail action';
+    row-gap: var(--space-2);
+    column-gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+  .info {
+    grid-area: info;
+  }
+  .stock {
+    grid-area: stock;
+    width: auto;
+    min-width: 0;
+  }
+  .price {
+    grid-area: price;
+    width: auto;
+    align-self: start;
+  }
+  .detail {
+    grid-area: detail;
+  }
+  .action {
+    grid-area: action;
+  }
 }

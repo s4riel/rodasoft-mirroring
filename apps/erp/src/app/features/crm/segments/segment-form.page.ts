@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { validateSegmentRules, type CrmOptions, type SaveSegmentInput, type SegmentPreview, type SegmentRules, type SegmentStatus } from '@rodasoft/domain';
-import { ButtonComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatusPillComponent, ToastOutletComponent, ToastService } from '@rodasoft/ui';
+import { ButtonComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatusPillComponent, ToastService } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { CrmApi } from '../crm-api.service';
@@ -19,7 +19,7 @@ type TermChoice = string | null;
  */
 @Component({
   selector: 'rs-segment-form-page',
-  imports: [ButtonComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatusPillComponent, ToastOutletComponent],
+  imports: [ButtonComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatusPillComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './segment-form.page.html',
   styleUrl: '../crm-form.scss',

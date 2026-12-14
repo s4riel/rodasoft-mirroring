@@ -3,7 +3,7 @@
  * (HU-CON-09). Pure data, proposed for the accountant to confirm: an import replaces it while the company has no posted entry.
  * Names are display content in Spanish; codes follow the mask `[1, 1, 1, 2, 3]`.
  */
-import { type AccountNature, type AccountType, type CashFlowClass, accountNature, accountTypeOfRoot, parentCodeOf } from './accounting-chart';
+import { type AccountNature, type AccountType, type CashFlowClass, type StatementSection, accountNature, accountTypeOfRoot, parentCodeOf } from './accounting-chart';
 
 export interface SeedAccount {
   code: string;
@@ -15,6 +15,8 @@ export interface SeedAccount {
   requiresParty: boolean;
   requiresCostCenter: boolean;
   cashFlowClass: CashFlowClass | null;
+  /** The income statement block of a level-2 group of income and expenses; its descendants inherit it. */
+  statementSection: StatementSection | null;
   currency: 'BOB' | 'USD';
 }
 
@@ -25,6 +27,18 @@ interface Flags {
   cashFlow?: CashFlowClass;
   currency?: 'USD';
 }
+
+/** The income statement block of the level-2 groups of income and expenses (HU-CON-20). */
+const STATEMENT_SECTIONS_BY_GROUP: Readonly<Record<string, StatementSection>> = {
+  '4.1': 'SALES',
+  '4.2': 'SALES_DEDUCTIONS',
+  '4.3': 'OTHER_INCOME',
+  '5.1': 'COST_OF_SALES',
+  '5.2': 'OPERATING_EXPENSE',
+  '5.3': 'OPERATING_EXPENSE',
+  '5.4': 'FINANCIAL_EXPENSE',
+  '5.5': 'INCOME_TAX',
+};
 
 /** `[code, name, flags?]`, parents before children. */
 type Entry = readonly [string, string, Flags?];
@@ -126,6 +140,7 @@ const ENTRIES: readonly Entry[] = [
   ['4.3.1', 'Otros ingresos operativos'],
   ['4.3.1.01', 'Sobrante de caja', { cashFlow: 'OPERATING' }],
   ['4.3.1.02', 'Otros ingresos', { cashFlow: 'OPERATING' }],
+  ['4.3.1.03', 'Ganancia en venta de activos fijos', { cashFlow: 'INVESTING' }],
   ['4.3.2', 'Ingresos financieros'],
   ['4.3.2.01', 'Intereses ganados', { cashFlow: 'OPERATING' }],
   ['4.3.2.02', 'Diferencia de cambio (ganancia)', { cashFlow: 'OPERATING' }],
@@ -148,6 +163,7 @@ const ENTRIES: readonly Entry[] = [
   ['5.2.2.04', 'Honorarios profesionales', { cashFlow: 'OPERATING' }],
   ['5.2.2.05', 'Seguros', { cashFlow: 'OPERATING' }],
   ['5.2.2.06', 'Gastos varios', { cashFlow: 'OPERATING' }],
+  ['5.2.2.07', 'Pérdida en baja de activos fijos', { cashFlow: 'INVESTING' }],
   ['5.2.3', 'Depreciaciones y amortizaciones'],
   ['5.2.3.01', 'Depreciación de activos fijos'],
   ['5.2.3.02', 'Amortización de intangibles'],
@@ -185,6 +201,7 @@ function build(): SeedAccount[] {
       requiresParty: flags.party === true,
       requiresCostCenter: false,
       cashFlowClass: flags.cashFlow ?? null,
+      statementSection: STATEMENT_SECTIONS_BY_GROUP[code] ?? null,
       currency: flags.currency ?? 'BOB',
     };
   });
@@ -215,6 +232,7 @@ export const DEFAULT_ACCOUNT_MAPPINGS: Readonly<Record<string, string>> = {
   'bank.usd': '1.1.1.04',
   'bank.charges': '5.4.1.01',
   'itf.expense': '5.4.1.02',
+  'bank.interest': '4.3.2.01',
   'cash.shortage': '5.4.1.05',
   'cash.surplus': '4.3.1.01',
   'ar.customers': '1.1.2.01',
@@ -228,6 +246,8 @@ export const DEFAULT_ACCOUNT_MAPPINGS: Readonly<Record<string, string>> = {
   'imports.in-transit': '1.1.3.02',
   'expenses.default': '5.2.2.06',
   'depreciation.expense': '5.2.3.01',
+  'assets.disposal-gain': '4.3.1.03',
+  'assets.disposal-loss': '5.2.2.07',
   'fx.gain': '4.3.2.02',
   'fx.loss': '5.4.1.04',
   'results.accumulated': '3.2.1.01',

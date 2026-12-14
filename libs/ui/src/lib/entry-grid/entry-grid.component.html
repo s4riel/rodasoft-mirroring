@@ -7,6 +7,9 @@
         <th scope="col" class="account">Cuenta</th>
         <th scope="col" class="party">Cliente o proveedor</th>
         <th scope="col" class="center">Centro de costo</th>
+        @if (bankAccounts().length > 0) {
+          <th scope="col" class="center">Cuenta bancaria</th>
+        }
         <th scope="col" class="gloss">Glosa</th>
         <th scope="col" class="amount">Debe</th>
         <th scope="col" class="amount">Haber</th>
@@ -21,7 +24,7 @@
             <rs-account-picker
               [accounts]="accounts()"
               [ngModel]="line.accountId"
-              (ngModelChange)="patch(line.key, { accountId: $event })"
+              (ngModelChange)="setAccount(line.key, $event)"
               [disabled]="readonly()"
               [invalid]="isInvalid(line) && !line.accountId"
               [ariaLabel]="'Cuenta de la línea ' + (i + 1)"
@@ -54,6 +57,19 @@
               [inputId]="'entry-center-' + line.key"
             />
           </td>
+          @if (bankAccounts().length > 0) {
+            <td class="center">
+              <rs-select
+                [floating]="true"
+                [options]="bankOptions(line)"
+                [value]="line.bankAccountId"
+                (valueChange)="patch(line.key, { bankAccountId: $any($event) })"
+                [disabled]="readonly() || bankOptions(line).length === 0"
+                placeholder="—"
+                [inputId]="'entry-bank-' + line.key"
+              />
+            </td>
+          }
           <td class="gloss">
             <input
               rsInput

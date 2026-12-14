@@ -2,6 +2,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   AcceptInvitationInput,
+  BackupDownload,
+  BackupsSummary,
+  BackupView,
   BranchItem,
   EffectiveExchangeRate,
   ExchangeRateItem,
@@ -155,6 +158,21 @@ export class SettingsApi {
   }
   testMail(to: string): Observable<MailTestResult> {
     return this.http.post<MailTestResult>(`${BASE}/integrations/mail/test`, { to });
+  }
+
+  // ── Backups (HU-CFG-07) ──
+  backups(): Observable<BackupsSummary> {
+    return this.http.get<BackupsSummary>(`${BASE}/backups`);
+  }
+  runBackup(): Observable<BackupView> {
+    return this.http.post<BackupView>(`${BASE}/backups/run`, {});
+  }
+  backupDownload(id: string): Observable<BackupDownload> {
+    return this.http.get<BackupDownload>(`${BASE}/backups/${id}/download`);
+  }
+  /** The file itself, for the local driver of development (`path` is relative to `/api/v1`). */
+  backupFile(path: string): Observable<Blob> {
+    return this.http.get(`/api/v1/${path}`, { responseType: 'blob' });
   }
 
   // ── Taxes and currencies (HU-CFG-03) ──

@@ -1,0 +1,21 @@
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Descargar respaldo" [(open)]="open">
+  <div class="body">
+    @if (backup(); as b) {
+      <p class="hint">Respaldo del {{ formatInstant(b.startedAt) }} · {{ formatBytes(b.sizeBytes) }}.</p>
+    }
+    <rs-note type="warning" title="Este archivo es confidencial" data-testid="backup-download-warning">
+      Contiene toda la base de datos de las dos empresas, incluidos los datos de clientes y las contraseñas cifradas de los usuarios. Guárdalo en un lugar seguro y no lo compartas.
+    </rs-note>
+    <p class="hint">La descarga queda registrada en la auditoría con tu usuario.</p>
+    @if (started()) {
+      <rs-note type="success" title="Descarga iniciada" data-testid="backup-download-started">Revisa la carpeta de descargas de tu navegador.</rs-note>
+    }
+    @if (error()) {
+      <rs-note type="danger" title="No se pudo descargar el respaldo" role="alert" data-testid="backup-download-error">{{ error() }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="actions">
+    <button rsButton variant="ghost" type="button" (click)="open.set(false)">Cerrar</button>
+    <button rsButton variant="primary" type="button" data-testid="backup-download-confirm" [loading]="busy()" (click)="download()">Descargar</button>
+  </div>
+</rs-modal>

@@ -23,7 +23,6 @@ import {
   SelectOption,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, debounceTime, distinctUntilChanged, map, type Observable, of, switchMap, tap } from 'rxjs';
@@ -90,7 +89,6 @@ const ALL_WAREHOUSES: SelectOption = { value: null, label: 'Todos los almacenes'
     SelectComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kardex.page.html',

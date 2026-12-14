@@ -34,6 +34,7 @@ const audited = (row: AccountRow) => ({
   requiresParty: row.requiresParty,
   requiresCostCenter: row.requiresCostCenter,
   cashFlowClass: row.cashFlowClass,
+  statementSection: row.statementSection,
   status: row.status,
 });
 
@@ -103,6 +104,7 @@ export class AccountsService {
         requiresParty: row.requiresParty,
         requiresCostCenter: row.requiresCostCenter,
         cashFlowClass: row.cashFlowClass,
+        statementSection: row.statementSection,
         status: row.status,
         hasMovements: withMovements.has(row.id),
         childCount: childCount.get(row.id) ?? 0,
@@ -131,6 +133,7 @@ export class AccountsService {
       requiresParty: row.requiresParty,
       requiresCostCenter: row.requiresCostCenter,
       cashFlowClass: row.cashFlowClass,
+      statementSection: row.statementSection,
       status: row.status,
       hasMovements: movements > 0,
       childCount,
@@ -171,6 +174,7 @@ export class AccountsService {
             requiresParty: input.requiresParty ?? false,
             requiresCostCenter: input.requiresCostCenter ?? false,
             cashFlowClass: input.cashFlowClass ?? null,
+            statementSection: input.statementSection ?? null,
           },
         });
         // a parent never takes entries: its movements would escape the roll-up of its children
@@ -227,6 +231,7 @@ export class AccountsService {
         if (input.requiresParty !== undefined) data.requiresParty = input.requiresParty;
         if (input.requiresCostCenter !== undefined) data.requiresCostCenter = input.requiresCostCenter;
         if (input.cashFlowClass !== undefined) data.cashFlowClass = input.cashFlowClass;
+        if (input.statementSection !== undefined) data.statementSection = input.statementSection;
 
         const row = await tx.account.update({ where: { id }, data });
         await this.audit.log({ action: 'accounting.account.update', entity: 'Account', entityId: id, before: audited(current), after: audited(row) }, tx as unknown as Prisma.TransactionClient);

@@ -15,7 +15,6 @@ import {
   RowActionComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import type { RowMenuItem, SelectOption } from '@rodasoft/ui';
 import { catchError, of } from 'rxjs';
@@ -34,7 +33,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'items', label: 'Ítems', type: 'number', width: '6rem' },
   { key: 'value', label: 'Valor', type: 'number', width: '13rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '10rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const FILTER_KEYS = ['supplierId', 'branchId', 'status'] as const;
@@ -61,7 +60,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './receipts.page.html',

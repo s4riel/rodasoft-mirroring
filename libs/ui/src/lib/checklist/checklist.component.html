@@ -1,0 +1,16 @@
+<ul [attr.aria-label]="label() || null">
+  @for (item of items(); track item.key) {
+    <li class="item" [class.ok]="item.state === 'ok'" [class.blocker]="item.state === 'blocker'" [class.warning]="item.state === 'warning'" [class.na]="item.state === 'na'">
+      <span class="mark" aria-hidden="true"><rs-icon [name]="icon(item.state)" [size]="16" /></span>
+      <span class="text">
+        <span class="label">{{ item.label }}<span class="sr-only"> — {{ stateLabels()[item.state] }}</span></span>
+        @if (item.detail) {
+          <span class="detail">{{ item.detail }}</span>
+        }
+      </span>
+      @if (item.link; as link) {
+        <a rsLink class="link" [routerLink]="link.route" [queryParams]="link.queryParams">{{ link.label }}</a>
+      }
+    </li>
+  }
+</ul>

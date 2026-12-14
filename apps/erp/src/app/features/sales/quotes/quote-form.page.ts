@@ -15,7 +15,6 @@ import {
   PosCartLineComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, of } from 'rxjs';
@@ -50,7 +49,6 @@ const SEARCH_DELAY_MS = 300;
     PosCartLineComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quote-form.page.html',

@@ -111,7 +111,7 @@ export class EntriesService {
       where: { id },
       include: {
         ...ENTRY_WITH_YEAR,
-        lines: { orderBy: { lineNo: 'asc' }, include: { account: { select: { code: true, name: true } }, costCenter: { select: { name: true } } } },
+        lines: { orderBy: { lineNo: 'asc' }, include: { account: { select: { code: true, name: true } }, costCenter: { select: { name: true } }, bankAccount: { select: { name: true } } } },
         attachments: { orderBy: { createdAt: 'asc' } },
         reversalOf: { select: { id: true, type: true, number: true, fiscalYear: { select: { year: true } } } },
         reversals: { select: { id: true, type: true, number: true, fiscalYear: { select: { year: true } } }, take: 1 },
@@ -138,6 +138,8 @@ export class EntriesService {
       partyName: line.partyId ? (parties.get(line.partyId) ?? null) : null,
       costCenterId: line.costCenterId,
       costCenterName: line.costCenter?.name ?? null,
+      bankAccountId: line.bankAccountId,
+      bankAccountName: line.bankAccount?.name ?? null,
       gloss: line.gloss,
     }));
     const debit = lines.reduce((acc, line) => acc.add(Decimal.of(line.debit)), Decimal.zero());
@@ -256,6 +258,7 @@ export class EntriesService {
           partyType: line.partyType,
           partyId: line.partyId,
           costCenterId: line.costCenterId,
+          bankAccountId: line.bankAccountId,
           gloss: line.gloss,
         })),
       });

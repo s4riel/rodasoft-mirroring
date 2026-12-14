@@ -1,0 +1,87 @@
+<rs-modal variant="form" size="large" closeLabel="Cerrar" heading="Nuevo activo fijo" [(open)]="open">
+  <div class="stack">
+    @if (loadError(); as message) {
+      <rs-note type="danger" role="alert">{{ message }}</rs-note>
+    }
+    <div class="form-grid">
+      <rs-field label="Nombre" forId="asset-name" class="full">
+        <input rsInput id="asset-name" data-testid="asset-name" type="text" [attr.maxlength]="nameMax" [value]="name()" (input)="name.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Descripción (opcional)" forId="asset-description" class="full">
+        <textarea rsTextarea id="asset-description" rows="2" [attr.maxlength]="descriptionMax" [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
+      </rs-field>
+      <rs-field label="Categoría" forId="asset-category">
+        <rs-select inputId="asset-category" ariaLabel="Categoría" placeholder="Elige la categoría" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($any($event))" />
+      </rs-field>
+      <rs-field label="Sucursal" forId="asset-branch">
+        <rs-select inputId="asset-branch" ariaLabel="Sucursal" placeholder="Elige la sucursal" [options]="branchOptions()" [value]="branchId()" (valueChange)="pickBranch($any($event))" />
+      </rs-field>
+      <rs-field label="Centro de costo" forId="asset-cost-center">
+        <rs-select inputId="asset-cost-center" ariaLabel="Centro de costo" placeholder="El de la sucursal" [options]="costCenterOptions()" [value]="costCenterId()" (valueChange)="costCenterId.set($any($event))" />
+      </rs-field>
+      <rs-field label="Responsable" forId="asset-responsible-user">
+        <rs-select inputId="asset-responsible-user" ariaLabel="Responsable" placeholder="Un usuario del sistema" [options]="userOptions()" [value]="responsibleUserId()" (valueChange)="responsibleUserId.set($any($event))" />
+      </rs-field>
+      <rs-field label="O escribe el nombre del responsable" forId="asset-responsible-name" class="full">
+        <input rsInput id="asset-responsible-name" data-testid="asset-responsible-name" type="text" [attr.maxlength]="responsibleMax" [value]="responsibleName()" (input)="responsibleName.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Cómo se adquirió" forId="asset-source" class="full">
+        <rs-select inputId="asset-source" ariaLabel="Cómo se adquirió" [options]="sourceOptions" [value]="source()" (valueChange)="source.set($any($event))" />
+      </rs-field>
+      @if (source() === 'PURCHASE_INVOICE') {
+        <rs-field label="Factura de compra (opcional)" forId="asset-invoice" class="full">
+          <rs-select inputId="asset-invoice" ariaLabel="Factura de compra" placeholder="Sin factura vinculada" [options]="invoiceOptions()" [value]="purchaseInvoiceId()" (valueChange)="pickInvoice($any($event))" />
+        </rs-field>
+      }
+      @if (source() === 'OTHER') {
+        <rs-field label="Cuenta contra la que se registra" forId="asset-counter" class="full">
+          <rs-account-picker
+            inputId="asset-counter"
+            ariaLabel="Cuenta contra la que se registra"
+            [accounts]="accountOptions()"
+            [ngModel]="counterAccountId()"
+            (ngModelChange)="counterAccountId.set($event)"
+            placeholder="Elige una cuenta"
+            searchPlaceholder="Código o nombre"
+            emptyLabel="No hay cuentas que coincidan"
+            clearLabel="Quitar la cuenta"
+          />
+        </rs-field>
+      }
+      <rs-field [label]="source() === 'EXISTING' ? 'Fecha de adquisición' : 'Fecha de compra'" forId="asset-date">
+        <input rsInput id="asset-date" data-testid="asset-date" type="date" [max]="maxDate" [value]="acquisitionDate()" (change)="acquisitionDate.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Valor de adquisición (Bs)" forId="asset-value">
+        <rs-money-input inputId="asset-value" ariaLabel="Valor de adquisición" [ngModel]="acquisitionValue()" (ngModelChange)="acquisitionValue.set($event)" />
+      </rs-field>
+      <rs-field label="Valor residual (Bs)" forId="asset-residual">
+        <rs-money-input inputId="asset-residual" ariaLabel="Valor residual" [ngModel]="residualValue()" (ngModelChange)="residualValue.set($event)" />
+      </rs-field>
+      @if (source() === 'EXISTING') {
+        <rs-field label="Depreciación acumulada (Bs)" forId="asset-accumulated">
+          <rs-money-input inputId="asset-accumulated" ariaLabel="Depreciación acumulada" [ngModel]="accumulatedAtStart()" (ngModelChange)="accumulatedAtStart.set($event)" />
+        </rs-field>
+        <rs-field label="Acumulada hasta el" forId="asset-accumulated-date">
+          <input rsInput id="asset-accumulated-date" data-testid="asset-accumulated-date" type="date" [max]="maxDate" [value]="accumulatedAsOf()" (change)="accumulatedAsOf.set($any($event.target).value)" />
+        </rs-field>
+        <rs-note class="full" type="info">Un activo que ya existía entra por el asiento de apertura: aquí solo se registra su ficha, sin generar otro asiento.</rs-note>
+      }
+      @if (category(); as selected) {
+        <rs-note class="full" type="info">
+          @if (selected.depreciable) {
+            Se deprecia al {{ selected.ratePercent }} % anual{{ selected.usefulLifeYears ? ' (' + selected.usefulLifeYears + ' años)' : '' }}, desde el mes siguiente a la adquisición.
+          } @else {
+            Esta categoría no se deprecia.
+          }
+        </rs-note>
+      }
+    </div>
+    @if (submitError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="asset-form-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="open.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="asset-save" [disabled]="!canSave()" [loading]="saving()" (click)="save()">Registrar activo</button>
+  </div>
+</rs-modal>

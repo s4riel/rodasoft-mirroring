@@ -9,8 +9,13 @@ import type { PrismaService } from '../../common/prisma/prisma.service';
 import { SettingsService } from '../../common/settings/settings.service';
 import { createPosFixture, type Caller } from '../sales/pos/pos.int-fixture';
 import { BooksExportService } from './books/books-export.service';
+import { AccountBalancesService } from './books/account-balances';
+import { LegalBooksService } from './legal-books/legal-books.service';
+import { StatementsExportService } from './statements/statements-export.service';
+import { StatementsService } from './statements/statements.service';
 import { LedgerService } from './books/ledger.service';
 import { TrialBalanceService } from './books/trial-balance.service';
+import { ClosingsService } from './closings/closings.service';
 import { EntriesService } from './entries/entries.service';
 import { EntryAttachmentsService } from './entries/entry-attachments.service';
 import { EntryPostingService } from './entries/entry-posting.service';
@@ -27,6 +32,13 @@ import { provisionAccounting } from './provisioning/provision-accounting';
 import { CostCentersService } from './setup/cost-centers.service';
 import { ExchangeRatesService } from './setup/exchange-rates.service';
 import { MappingsService } from './setup/mappings.service';
+import { BankAccountsService } from './banks/bank-accounts.service';
+import { BankMovementsService } from './banks/bank-movements.service';
+import { BankReconciliationsService } from './banks/bank-reconciliations.service';
+import { BankStatementsService } from './banks/bank-statements.service';
+import { AssetCategoriesService } from './fixed-assets/asset-categories.service';
+import { DepreciationRunsService } from './fixed-assets/depreciation-runs.service';
+import { FixedAssetsService } from './fixed-assets/fixed-assets.service';
 import { CollectionsService } from './receivables/collections.service';
 import { ReceivablesService } from './receivables/receivables.service';
 import { StatementService } from './receivables/statement.service';
@@ -37,6 +49,12 @@ export function createAccountingFixture(prefix: string) {
   const { state } = pos;
   const prisma = state.base as unknown as PrismaService;
   const settings = new SettingsService(prisma);
+  /** Permissions of the accounting callers (the closings read them for the row actions); none unless granted. */
+  const accountingPermissions = new Map<string, string[]>();
+  const membership = { permissions: async (id: string) => new Set(accountingPermissions.get(id) ?? []) } as never;
+  function grantAccounting(caller: Caller, ...permissions: string[]) {
+    accountingPermissions.set(caller.membershipId, permissions);
+  }
 
   /** The accounting services as one caller sees them, in the given company. */
   function accounting(caller: Caller = state.cashier, companyId: string = state.companyId) {
@@ -49,15 +67,30 @@ export function createAccountingFixture(prefix: string) {
     const entries = new EntriesService(prisma, cls, audit, sources);
     const posting = new EntryPostingService(prisma, cls, audit, guard, entries);
     const ledger = new LedgerService(prisma, cls, sources);
-    const trialBalance = new TrialBalanceService(prisma, cls);
+    const balances = new AccountBalancesService(prisma, cls);
+    const trialBalance = new TrialBalanceService(prisma, balances);
+    const statements = new StatementsService(prisma, cls, balances, settings);
     const outbox = new OutboxService(prisma, cls);
+    const bankMovementsService = new BankMovementsService(prisma, cls, settings, audit, outbox);
+    const assetCategories = new AssetCategoriesService(prisma, cls, audit);
     return {
+      closings: new ClosingsService(prisma, cls, audit, guard, outbox, settings, membership),
+      bankAccounts: new BankAccountsService(prisma, cls, audit),
+      assetCategories,
+      fixedAssets: new FixedAssetsService(prisma, cls, audit, outbox, guard, assetCategories),
+      depreciationRuns: new DepreciationRunsService(prisma, cls, audit, outbox, guard),
+      bankMovements: bankMovementsService,
+      bankStatements: new BankStatementsService(prisma, cls, audit),
+      bankReconciliations: new BankReconciliationsService(prisma, cls, audit, settings, bankMovementsService),
       collections: new CollectionsService(prisma, cls, settings, audit, outbox),
       receivables: new ReceivablesService(prisma, cls, audit),
       statement: new StatementService(prisma, cls, audit, outbox, settings),
       storeCredit: new StoreCreditService(prisma, cls, audit, outbox),
       ledger,
       trialBalance,
+      statements,
+      statementsExporter: new StatementsExportService(prisma, cls, statements, audit),
+      legalBooks: new LegalBooksService(prisma, cls, audit, settings, balances, statements, trialBalance),
       bookExporter: new BooksExportService(prisma, cls, ledger, trialBalance, audit),
       entries,
       posting,
@@ -114,12 +147,26 @@ export function createAccountingFixture(prefix: string) {
   async function clean() {
     const companies = [state.companyId, state.otherCompanyId];
     const where = { companyId: { in: companies } };
+    await state.base.depreciationRunLine.deleteMany({ where });
+    await state.base.depreciationRun.deleteMany({ where });
+    await state.base.fixedAsset.deleteMany({ where });
+    await state.base.assetCategory.deleteMany({ where });
+    await state.base.documentSequence.deleteMany({ where: { ...where, key: 'FIXED_ASSET' } });
+    await state.base.bankMatch.deleteMany({ where });
+    await state.base.bankReconciliation.deleteMany({ where });
+    await state.base.bankMovement.updateMany({ where, data: { statementLineId: null, parentMovementId: null } });
+    await state.base.bankStatementLine.deleteMany({ where });
+    await state.base.bankStatement.deleteMany({ where });
+    await state.base.bankMovement.deleteMany({ where });
     await state.base.collectionAllocation.deleteMany({ where });
     await state.base.collectionTender.deleteMany({ where });
     await state.base.collection.deleteMany({ where });
     await state.base.storeCreditRefund.deleteMany({ where });
     await state.base.journalAttachment.deleteMany({ where });
     await state.base.pendingPosting.deleteMany({ where });
+    await state.base.outboxEvent.deleteMany({ where: { companyId: { in: companies }, type: 'entry.generate' } });
+    await state.base.vatPeriod.deleteMany({ where });
+    await state.base.legalBookExport.deleteMany({ where });
     await state.base.journalLine.deleteMany({ where });
     await state.base.journalEntry.updateMany({ where, data: { reversalOfId: null } });
     await state.base.journalEntry.deleteMany({ where });
@@ -152,5 +199,5 @@ export function createAccountingFixture(prefix: string) {
     return state.base.paymentAccount.create({ data: { companyId, name: `Cuenta ${randomUUID().slice(0, 4)}`, bankName: 'Banco Unión', accountNumber: randomUUID().slice(0, 10), currency } });
   }
 
-  return { ...pos, state, prisma, accounting, provision, account, postEntry, clean, teardown, setSetting, newPaymentAccount };
+  return { ...pos, state, prisma, accounting, provision, account, postEntry, grantAccounting, clean, teardown, setSetting, newPaymentAccount };
 }

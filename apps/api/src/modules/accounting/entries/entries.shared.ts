@@ -14,7 +14,7 @@ import { accountingErrors } from '../accounting.errors';
 export const asDate = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
 
 /** The part of a tenant client the shared helpers read (the client and its transactions both fit). */
-type Reader = Pick<TenantTransaction, 'account' | 'customer' | 'supplier' | 'costCenter'>;
+type Reader = Pick<TenantTransaction, 'account' | 'customer' | 'supplier' | 'costCenter' | 'paymentAccount' | 'accountMapping'>;
 
 /** What validation needs to know about the accounts a voucher touches. */
 export async function loadAccountFacts(db: Pick<Reader, 'account'>, ids: readonly string[]): Promise<Map<string, AccountFacts>> {
@@ -40,6 +40,7 @@ export function normalizeLine(line: EntryLineInput): EntryLineDraft {
     partyType: line.partyId ? (line.partyType ?? null) : null,
     partyId: line.partyType ? (line.partyId ?? null) : null,
     costCenterId: line.costCenterId ?? null,
+    bankAccountId: line.bankAccountId ?? null,
     gloss: line.gloss?.trim() || null,
   };
 }
@@ -54,16 +55,32 @@ export async function assertValidLines(db: Reader, lines: readonly EntryLineDraf
   const customers = [...new Set(lines.filter((line) => line.partyType === 'CUSTOMER' && line.partyId).map((line) => line.partyId as string))];
   const suppliers = [...new Set(lines.filter((line) => line.partyType === 'SUPPLIER' && line.partyId).map((line) => line.partyId as string))];
   const centers = [...new Set(lines.filter((line) => line.costCenterId).map((line) => line.costCenterId as string))];
-  const [foundCustomers, foundSuppliers, foundCenters] = await Promise.all([
+  const banks = [...new Set(lines.filter((line) => line.bankAccountId).map((line) => line.bankAccountId as string))];
+  const [foundCustomers, foundSuppliers, foundCenters, foundBanks, bankLedger] = await Promise.all([
     customers.length ? db.customer.findMany({ where: { id: { in: customers } }, select: { id: true } }) : [],
     suppliers.length ? db.supplier.findMany({ where: { id: { in: suppliers } }, select: { id: true } }) : [],
     centers.length ? db.costCenter.findMany({ where: { id: { in: centers } }, select: { id: true } }) : [],
+    banks.length ? db.paymentAccount.findMany({ where: { id: { in: banks } }, select: { id: true, currency: true } }) : [],
+    // a line can only be tagged when its account is one of the bank ledger accounts
+    banks.length ? db.accountMapping.findMany({ where: { accountId: { not: null }, OR: [{ role: { in: banks.map((id) => `bank:${id}`) } }, { role: { in: ['bank.bob', 'bank.usd'] } }] }, select: { accountId: true, role: true } }) : [],
   ]);
   const knownParty = new Set([...foundCustomers, ...foundSuppliers].map((row) => row.id));
   const knownCenters = new Set(foundCenters.map((row) => row.id));
+  const knownBanks = new Set(foundBanks.map((row) => row.id));
+  const bankCurrency = new Map(foundBanks.map((row) => [row.id, row.currency]));
+  // a tag is valid on the ledger account of THAT bank account (`bank:<id>`), or on the generic account of its currency when it has no mapping of its own
+  const ledgerOf = (bankId: string): Set<string> => {
+    const own = bankLedger.filter((row) => row.role === `bank:${bankId}`).map((row) => row.accountId as string);
+    if (own.length > 0) return new Set(own);
+    const generic = bankCurrency.get(bankId) === 'USD' ? 'bank.usd' : 'bank.bob';
+    return new Set(bankLedger.filter((row) => row.role === generic).map((row) => row.accountId as string));
+  };
   lines.forEach((line, index) => {
     if (line.partyId && !knownParty.has(line.partyId)) errors.push({ line: index + 1, code: 'PARTY_REQUIRED' });
     if (line.costCenterId && !knownCenters.has(line.costCenterId)) errors.push({ line: index + 1, code: 'COST_CENTER_REQUIRED' });
+    if (line.bankAccountId && (!knownBanks.has(line.bankAccountId) || !ledgerOf(line.bankAccountId).has(line.accountId))) errors.push({ line: index + 1, code: 'BANK_ACCOUNT_INVALID' });
+    // the balance of a USD account is the sum of the foreign amounts: a tagged line without one would count as zero
+    else if (line.bankAccountId && bankCurrency.get(line.bankAccountId) === 'USD' && (!line.foreignAmount || line.currency !== 'USD')) errors.push({ line: index + 1, code: 'BANK_ACCOUNT_FOREIGN_REQUIRED' });
   });
   if (errors.length > 0) throw accountingErrors.entryLinesInvalid(errors);
 }
@@ -85,6 +102,7 @@ export function lineRows(companyId: string, entryId: string, lines: readonly Ent
     partyType: line.partyType ?? null,
     partyId: line.partyId ?? null,
     costCenterId: line.costCenterId ?? null,
+    bankAccountId: line.bankAccountId ?? null,
     gloss: line.gloss ?? null,
   }));
 }

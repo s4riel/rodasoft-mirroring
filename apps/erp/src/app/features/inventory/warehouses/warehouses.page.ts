@@ -17,7 +17,6 @@ import {
   SelectComponent,
   SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
   TooltipDirective,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
@@ -38,7 +37,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'products', label: 'Productos', type: 'number' },
   { key: 'units', label: 'Unidades', type: 'number' },
   { key: 'status', label: 'Estado', type: 'status' },
-  { key: 'actions', label: 'Acciones', type: 'custom', align: 'end' },
+  { key: 'actions', label: 'Acciones', type: 'custom', action: true, align: 'end' },
 ];
 
 /** IN-14 · Warehouses of every branch the user operates, with filters, loading, empty, error and no-permission states. */
@@ -57,7 +56,6 @@ const COLUMNS: DocTableColumn[] = [
     PaginationComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

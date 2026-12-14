@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: contents;
 }
@@ -118,7 +120,7 @@
     outline-offset: var(--focus-offset);
   }
 }
-@media (max-width: 640px) {
+@include bp.down(sm) {
   .nav {
     position: absolute;
     top: 50%;

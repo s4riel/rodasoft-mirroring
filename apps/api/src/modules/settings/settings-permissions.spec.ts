@@ -2,6 +2,7 @@ import { Reflector } from '@nestjs/core';
 import { DEFAULT_ROLES, type Permission } from '@rodasoft/domain';
 import { IS_PUBLIC } from '../auth/decorators';
 import { REQUIRED_ANY_PERMISSIONS, REQUIRED_PERMISSIONS } from '../access/require-permissions.decorator';
+import { BackupsController } from './backups/backups.controller';
 import { BranchesController } from './branches/branches.controller';
 import { CompanyController } from './company/company.controller';
 import { IntegrationsController } from './integrations/integrations.controller';
@@ -57,6 +58,10 @@ describe('Settings permissions', () => {
     [IntegrationsController, 'saveMail', 'settings.integrations.manage'],
     [IntegrationsController, 'disableMail', 'settings.integrations.manage'],
     [IntegrationsController, 'testMail', 'settings.integrations.manage'],
+    [BackupsController, 'summary', 'settings.backups.view'],
+    [BackupsController, 'run', 'settings.backups.manage'],
+    [BackupsController, 'download', 'settings.backups.manage'],
+    [BackupsController, 'file', 'settings.backups.manage'],
   ] as [Controller, string, Permission][])('%p.%s needs %s', (controller, method, permission) => {
     expect(all(controller, method)).toEqual([permission]);
   });
@@ -66,12 +71,18 @@ describe('Settings permissions', () => {
   });
 
   it('every route of the module asks for a permission, except the two public invitation calls', () => {
-    for (const controller of [CompanyController, BranchesController, UsersController, RolesController, TaxesController, NumberingController, ParametersController, OverviewController, IntegrationsController]) {
+    for (const controller of [CompanyController, BranchesController, UsersController, RolesController, TaxesController, NumberingController, ParametersController, OverviewController, IntegrationsController, BackupsController]) {
       for (const method of methodsOf(controller)) {
         expect(all(controller, method)?.length || any(controller, method)?.length).toBeTruthy();
       }
     }
     expect(Reflect.getMetadata(IS_PUBLIC, InvitationsController)).toBe(true);
+  });
+
+  it('the backup file holds every company: management sees the list, only the administrator runs and downloads', () => {
+    expect(DEFAULT_ROLES['admin']?.permissions).toEqual(expect.arrayContaining(['settings.backups.view', 'settings.backups.manage']));
+    expect(DEFAULT_ROLES['management']?.permissions).toContain('settings.backups.view');
+    expect(DEFAULT_ROLES['management']?.permissions).not.toContain('settings.backups.manage');
   });
 
   it('only the administrator can edit roles by default, and the manager of the company can run every other screen', () => {

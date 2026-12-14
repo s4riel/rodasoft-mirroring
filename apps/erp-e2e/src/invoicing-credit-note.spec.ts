@@ -50,8 +50,8 @@ test('a return of a valid invoice leaves a pending note that, once validated by 
     await page.locator('rs-qty-stepper button').last().click();
     await page.getByRole('group', { name: /Destino de/ }).getByRole('button', { name: 'A stock' }).click();
     await page.getByTestId('return-submit').click();
-    await expect(page.getByRole('heading', { name: /^Devolución DEV-\d{6}$/ })).toBeVisible();
-    const returnNumber = (await page.getByRole('heading', { name: /^Devolución DEV-\d{6}$/ }).textContent())?.match(/DEV-\d{6}/)?.[0] ?? '';
+    await expect(page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ })).toBeVisible();
+    const returnNumber = (await page.getByRole('heading', { name: /^Devolución DEV-(?:[A-Z0-9]+-)?\d{6}$/ }).textContent())?.match(/DEV-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
 
     // the note was born with the return, still waiting for the SIAT
     const note = await prisma.creditNote.findFirstOrThrow({ where: { invoiceId: invoice.id }, include: { items: true } });

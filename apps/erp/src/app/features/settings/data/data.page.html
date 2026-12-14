@@ -1,0 +1,82 @@
+<rs-page-header
+  title="Datos"
+  description="Respaldos de la base de datos de la plataforma: se hace uno cada día y puedes pedir otro cuando quieras."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <button *rsCan="'settings.backups.manage'" rsButton variant="primary" type="button" data-testid="backup-run" [loading]="starting()" [disabled]="state() !== 'ready' || running()" (click)="runNow()">
+      Respaldar ahora
+    </button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los respaldos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los respaldos">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los respaldos" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @case ('ready') {
+    @if (runError()) {
+      <rs-note type="danger" title="No se pudo iniciar el respaldo" role="alert" data-testid="backup-run-error">{{ runError() }}</rs-note>
+    }
+
+    <section class="card last" data-testid="backup-last" aria-labelledby="backup-last-title">
+      <header class="last-head">
+        <h2 id="backup-last-title" class="group-title">Último respaldo exitoso</h2>
+        @if (running()) {
+          <rs-status-pill status="info" data-testid="backup-running">Respaldo en curso…</rs-status-pill>
+        } @else if (last(); as l) {
+          <rs-status-pill [status]="statusOf[l.status].status">{{ statusOf[l.status].label }}</rs-status-pill>
+        }
+      </header>
+      @if (last(); as l) {
+        <div class="facts">
+          <rs-data-field label="Fecha" icon="calendar" data-testid="backup-last-date">{{ formatInstant(l.finishedAt ?? l.startedAt) }} · {{ timeAgo(l.finishedAt ?? l.startedAt) }}</rs-data-field>
+          <rs-data-field label="Tamaño" icon="document" data-testid="backup-last-size">{{ formatBytes(l.sizeBytes) }}</rs-data-field>
+        </div>
+      } @else {
+        <p class="subtitle" data-testid="backup-last-empty">Todavía no hay ningún respaldo exitoso.</p>
+      }
+      @if (healthReason(); as reason) {
+        <rs-note type="warning" title="Atención" data-testid="backup-attention">{{ reason }}</rs-note>
+      }
+    </section>
+
+    @if (rows().length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay respaldos" description="El primero se hace a la hora programada; también puedes pedirlo ahora." [showAction]="false" />
+      </section>
+    } @else {
+      <rs-doc-table size="md" tableLabel="Respaldos" [columns]="columns" [rows]="rows()">
+        <ng-template rsDocCell="actions" let-row>
+          @if (backupOf(row.id); as backup) {
+            <div class="row-actions">
+              @if (backup.status === 'SUCCEEDED') {
+                <button *rsCan="'settings.backups.manage'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'backup-download-' + backup.id" [attr.aria-label]="'Descargar el respaldo del ' + formatInstant(backup.startedAt)" (click)="askDownload(backup)">Descargar</button>
+              }
+            </div>
+          }
+        </ng-template>
+      </rs-doc-table>
+    }
+  }
+}
+
+<rs-backup-download-dialog [(open)]="downloadOpen" [backup]="downloading()" />

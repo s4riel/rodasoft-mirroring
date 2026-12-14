@@ -14,6 +14,7 @@ import { RS_PERMISSIONS } from '@rodasoft/ui';
 import { ContextStore } from '../../../../core/context.store';
 import { PRODUCT_SHEET_ROUTE } from './product-sheet.routes';
 import { ProductSheetPage } from './product-sheet.page';
+import { toastText } from '../../../../core/toasts.testing';
 
 @Component({ template: '' })
 class EditStubPage {}
@@ -502,7 +503,7 @@ describe('ProductSheetPage', () => {
       await settle(h);
       respond(detail({ status: 'INACTIVE' }));
       await settle(h);
-      expect(text(h)).toContain('Producto desactivado');
+      expect(toastText()).toContain('Producto desactivado');
       expect(text(h)).toContain('Producto inactivo');
       expect(button(h, 'Reactivar')).toBeDefined();
       expect(button(h, 'Desactivar')).toBeUndefined();
@@ -524,7 +525,7 @@ describe('ProductSheetPage', () => {
       await settle(h);
       respond(detail());
       await settle(h);
-      expect(text(h)).toContain('Producto reactivado');
+      expect(toastText()).toContain('Producto reactivado');
       expect(text(h)).not.toContain('Producto inactivo');
     });
 
@@ -538,7 +539,7 @@ describe('ProductSheetPage', () => {
       await settle(h);
       respond(detail());
       await settle(h);
-      expect(text(h)).toContain('El estado del producto cambió.');
+      expect(toastText()).toContain('El estado del producto cambió.');
     });
   });
 

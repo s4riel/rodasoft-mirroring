@@ -97,7 +97,7 @@ export function ledgerColumnsOf(includesCost: boolean): DocTableColumn[] {
   if (includesCost) {
     columns.push({ key: 'unitCost', label: 'Costo unit.', type: 'number', width: '8rem' }, { key: 'value', label: 'Valor', type: 'number', width: '8rem' });
   }
-  columns.push({ key: 'pill', label: 'Tipo', type: 'custom', width: '10rem' }, { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' });
+  columns.push({ key: 'pill', label: 'Tipo', type: 'custom', width: '10rem' }, { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' });
   return columns;
 }
 

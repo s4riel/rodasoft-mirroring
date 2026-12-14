@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { ContextBarComponent, IconComponent, NavGroup, SidebarComponent, StatusPillComponent } from '@rodasoft/ui';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { BreakpointService, HeaderComponent, NavGroup, SidebarComponent, StatusPillComponent, ToastOutletComponent, ToastService } from '@rodasoft/ui';
 import { AuthService } from '../core/auth/auth.service';
 import { ContextStore } from '../core/context.store';
 import { InvoicingStatusStore } from '../core/invoicing-status.store';
@@ -8,75 +9,97 @@ import { TenantService } from '../core/tenant.service';
 import { CrmPendingBadgeService } from '../features/crm/activities/crm-pending-badge.service';
 import { ERP_NAV, navItemVisible } from './navigation';
 
-/** Base template 1 · Shell: Sidebar 248 px + ContextBar + content (max 1440 px). */
+const SIDEBAR_KEY = 'rs.sidebar';
+
+function readPreference(): 'expanded' | 'rail' | null {
+  try {
+    const v = localStorage.getItem(SIDEBAR_KEY);
+    return v === 'expanded' || v === 'rail' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Base template 1 · Shell: Sidebar + Header + content (max 1440 px). Responsive sidebar: expanded (248 px) from `xl`, rail (72 px) from `lg`,
+ * off-canvas overlay below `lg` (hamburger in the header). From `lg` the hamburger collapses/expands it and the choice is remembered.
+ */
 @Component({
   selector: 'rs-shell',
-  imports: [RouterOutlet, SidebarComponent, ContextBarComponent, IconComponent, StatusPillComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, StatusPillComponent, ToastOutletComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-sidebar]': 'sidebarMode()' },
   template: `
-    <rs-sidebar [groups]="navGroups()" [brandName]="tenant.name()" navLabel="Módulos">
+    <rs-sidebar [groups]="navGroups()" [brandName]="tenant.name()" navLabel="Módulos" [mode]="sidebarMode()" [(open)]="menuOpen">
       <div rsSidebarFooter class="siat">
         <span class="rs-eyebrow">SIAT</span>
         <rs-status-pill [status]="siat().status" [tooltip]="siat().hint" data-testid="siat-pill">{{ siat().label }}</rs-status-pill>
       </div>
     </rs-sidebar>
     <div class="main">
-      <rs-context-bar
-        [company]="ctx.company()?.tradeName ?? tenant.name()"
+      <rs-header
         [branches]="ctx.branches()"
         [allowAll]="ctx.canViewAll()"
         [branchId]="ctx.branchId()"
         (branchIdChange)="ctx.setBranch($event)"
-        companyLabel="Empresa"
+        menuLabel="Menú de navegación"
+        [menuExpanded]="menuExpanded()"
+        searchCloseLabel="Cerrar búsqueda"
+        (menuToggle)="toggleMenu()"
         branchLabel="Sucursal"
         allLabel="Todas las sucursales"
-        description="Empresa definida por la URL&#10;Sucursal según el usuario">
-        <div rsContextActions class="actions">
-          <button type="button" class="icon-btn" aria-label="Buscar (Ctrl + K)" title="Buscar (Ctrl + K)">
-            <rs-icon name="search" />
-          </button>
-          <button type="button" class="icon-btn" aria-label="Alertas"><rs-icon name="bell" /></button>
-          <div class="user">
-            <span class="avatar" aria-hidden="true">{{ initials() }}</span>
-            <span class="who">
-              <strong>{{ auth.user()?.name }}</strong>
-              <small class="rs-muted">{{ ctx.context()?.role?.name }}</small>
-            </span>
-            <button type="button" class="icon-btn" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="auth.logout()">
-              <rs-icon name="logout" />
-            </button>
-          </div>
-        </div>
-      </rs-context-bar>
+        searchLabel="Búsqueda global"
+        searchPlaceholder="Buscar productos, clientes, documentos…"
+        helpLabel="Ayuda"
+        notificationsLabel="Alertas"
+        [userName]="auth.user()?.name ?? ''"
+        [userRole]="ctx.context()?.role?.name ?? ''"
+        userMenuLabel="Cerrar sesión"
+        (searchClick)="comingSoon('La búsqueda global')"
+        (helpClick)="comingSoon('La ayuda')"
+        (notificationsClick)="comingSoon('Las alertas')"
+        (userClick)="auth.logout()" />
       <main class="content"><router-outlet /></main>
     </div>
+    <rs-toast-outlet closeLabel="Cerrar" />
   `,
-  styles: `
-    :host { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); height: 100vh; overflow: clip; }
-    .main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; overflow: clip; }
-    .content { position: relative; overflow: auto; padding: var(--space-8); }
-    .content > * { max-width: var(--content-max); }
-    .siat { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg-surface-2); }
-    .actions { display: flex; align-items: center; gap: var(--space-2); }
-    .icon-btn {
-      width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-full);
-      border: 0; background: transparent; color: var(--text-muted); cursor: pointer;
-    }
-    .icon-btn:hover { background: var(--bg-surface-2); color: var(--text-primary); }
-    .user { display: flex; align-items: center; gap: var(--space-3); padding-left: var(--space-3); border-left: 1px solid var(--border-default); }
-    .avatar {
-      width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-      background: var(--action-primary); color: var(--action-on-primary); font-weight: 600; font-size: 13px;
-    }
-    .who { display: grid; line-height: 1.2; }
-  `,
+  styleUrl: './shell.component.scss',
 })
 export class ShellComponent {
   protected readonly auth = inject(AuthService);
   protected readonly ctx = inject(ContextStore);
   protected readonly tenant = inject(TenantService);
+  private readonly toast = inject(ToastService);
   private readonly invoicingStatus = inject(InvoicingStatusStore);
   private readonly crmPending = inject(CrmPendingBadgeService);
+  private readonly breakpoints = inject(BreakpointService);
+  private readonly router = inject(Router);
+  private readonly desktop = this.breakpoints.isDesktop;
+  private readonly wide = this.breakpoints.up('xl');
+
+  /** The user's choice from `lg` up (null: follow the width). Remembered between visits. */
+  private readonly preference = signal<'expanded' | 'rail' | null>(readPreference());
+  protected readonly menuOpen = signal(false);
+  protected readonly sidebarMode = computed<'expanded' | 'rail' | 'overlay'>(() => {
+    if (!this.desktop()) return 'overlay';
+    return this.preference() ?? (this.wide() ? 'expanded' : 'rail');
+  });
+  protected readonly menuExpanded = computed(() => (this.sidebarMode() === 'overlay' ? this.menuOpen() : this.sidebarMode() === 'expanded'));
+
+  protected toggleMenu(): void {
+    const mode = this.sidebarMode();
+    if (mode === 'overlay') {
+      this.menuOpen.update((v) => !v);
+      return;
+    }
+    const next = mode === 'expanded' ? 'rail' : 'expanded';
+    this.preference.set(next);
+    try {
+      localStorage.setItem(SIDEBAR_KEY, next);
+    } catch {
+      /* storage unavailable: the choice lasts for the session */
+    }
+  }
 
   /** The "Facturación" item carries the count of invoices the SIAT has not accepted (not issued + rejected). */
   protected readonly navGroups = computed<NavGroup[]>(() => {
@@ -110,7 +133,17 @@ export class ShellComponent {
     };
   });
 
+  protected comingSoon(feature: string): void {
+    this.toast.info(`${feature} se implementará próximamente`);
+  }
+
   constructor() {
+    // following a link closes the overlay menu
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => e instanceof NavigationEnd && this.menuOpen.set(false));
+    // leaving the overlay mode (the window grew) must not leave it open
+    effect(() => {
+      if (this.sidebarMode() !== 'overlay') this.menuOpen.set(false);
+    });
     this.invoicingStatus.start();
     this.crmPending.start();
     // the shell goes away with the session (logout), and the polling with it
@@ -119,12 +152,4 @@ export class ShellComponent {
       this.crmPending.stop();
     });
   }
-
-  protected readonly initials = computed(() =>
-    (this.auth.user()?.name ?? '?')
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase())
-      .join(''),
-  );
 }

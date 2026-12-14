@@ -37,6 +37,11 @@
     <rs-field label="Flujo de efectivo" forId="account-flow">
       <rs-select inputId="account-flow" ariaLabel="Flujo de efectivo" [options]="flowOptions" [value]="form().cashFlowClass" (valueChange)="$event && set('cashFlowClass', $any($event))" />
     </rs-field>
+    @if (takesSection()) {
+      <rs-field label="Sección en Estado de Resultados" forId="account-section">
+        <rs-select inputId="account-section" ariaLabel="Sección en Estado de Resultados" [options]="sectionOptions" [value]="form().statementSection" (valueChange)="$event && set('statementSection', $any($event))" />
+      </rs-field>
+    }
     <div class="switch">
       <rs-switch inputId="account-party" [checked]="form().requiresParty" (checkedChange)="set('requiresParty', $event)" />
       <label for="account-party">Exige tercero</label>

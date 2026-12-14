@@ -1,0 +1,38 @@
+<rs-page-header
+  title="Estados financieros"
+  description="Balance General, Estado de Resultados, Evolución del Patrimonio y Flujo de Efectivo, listos para exportar."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@if (needsYear()) {
+  <section class="filter-row" aria-label="Gestión del estado financiero">
+    <rs-field label="Gestión" forId="statements-year">
+      <rs-select inputId="statements-year" ariaLabel="Gestión" [options]="yearOptions()" [value]="fiscalYearId() ?? null" (valueChange)="setYear($event)" />
+    </rs-field>
+  </section>
+}
+
+<rs-tabs label="Estados financieros" [(selected)]="tab">
+  <rs-tab value="balance-sheet" label="Balance General">
+    @if (tab() === 'balance-sheet') {
+      <rs-balance-sheet-view />
+    }
+  </rs-tab>
+  <rs-tab value="income-statement" label="Estado de Resultados">
+    @if (tab() === 'income-statement') {
+      <rs-income-statement-view />
+    }
+  </rs-tab>
+  <rs-tab value="equity-changes" label="Evolución del Patrimonio">
+    @if (tab() === 'equity-changes') {
+      <rs-equity-changes-view [fiscalYearId]="fiscalYearId()" />
+    }
+  </rs-tab>
+  <rs-tab value="cash-flow" label="Flujo de Efectivo">
+    @if (tab() === 'cash-flow') {
+      <rs-cash-flow-view [fiscalYearId]="fiscalYearId()" />
+    }
+  </rs-tab>
+</rs-tabs>

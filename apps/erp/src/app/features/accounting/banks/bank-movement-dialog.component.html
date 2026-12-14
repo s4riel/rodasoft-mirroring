@@ -1,0 +1,52 @@
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Nuevo movimiento bancario" [(open)]="open">
+  <div class="stack">
+    @if (loadError(); as message) {
+      <rs-note type="danger" role="alert">{{ message }}</rs-note>
+    }
+    <div class="form-grid">
+      <rs-field label="Tipo" forId="bank-mv-type">
+        <rs-select inputId="bank-mv-type" ariaLabel="Tipo de movimiento" [options]="typeOptions" [value]="type()" (valueChange)="setType($any($event))" />
+      </rs-field>
+      <rs-field label="Fecha" forId="bank-mv-date">
+        <input rsInput id="bank-mv-date" data-testid="bank-mv-date" type="date" [max]="maxDate" [value]="date()" (change)="date.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field [label]="isTransfer() ? 'Cuenta de origen' : 'Cuenta bancaria'" forId="bank-mv-account" class="full">
+        <rs-select inputId="bank-mv-account" ariaLabel="Cuenta bancaria" placeholder="Elige la cuenta" [options]="accountOptions()" [value]="bankAccountId()" (valueChange)="bankAccountId.set($any($event))" />
+      </rs-field>
+      @if (isTransfer()) {
+        <rs-field label="Cuenta de destino" forId="bank-mv-counter" class="full">
+          <rs-select inputId="bank-mv-counter" ariaLabel="Cuenta de destino" placeholder="Elige la cuenta" [options]="counterOptions()" [value]="counterAccountId()" (valueChange)="counterAccountId.set($any($event))" />
+        </rs-field>
+      }
+      <rs-field [label]="'Importe (' + (account()?.currency ?? 'Bs') + ')'" forId="bank-mv-amount">
+        <rs-money-input inputId="bank-mv-amount" ariaLabel="Importe del movimiento" [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
+      </rs-field>
+      @if (needsRate()) {
+        <rs-field label="Tipo de cambio (Bs por USD)" forId="bank-mv-rate">
+          <rs-money-input inputId="bank-mv-rate" ariaLabel="Tipo de cambio" [ngModel]="exchangeRate()" (ngModelChange)="exchangeRate.set($event)" />
+        </rs-field>
+      }
+      <rs-field label="Referencia (opcional)" forId="bank-mv-reference">
+        <input rsInput id="bank-mv-reference" data-testid="bank-mv-reference" type="text" maxlength="60" [value]="reference()" (input)="reference.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Glosa" forId="bank-mv-gloss" class="full">
+        <input rsInput id="bank-mv-gloss" data-testid="bank-mv-gloss" type="text" maxlength="200" [value]="gloss()" (input)="gloss.set($any($event.target).value)" />
+      </rs-field>
+    </div>
+    @if (isCash()) {
+      <rs-note type="info" data-testid="bank-mv-cash-note">{{ cashNote() }}</rs-note>
+    }
+    @if (itf(); as suggested) {
+      <rs-checkbox data-testid="bank-mv-itf" [checked]="withItf()" (checkedChange)="withItf.set($event)">
+        Registrar también el ITF: {{ account()?.currency }} {{ money(suggested) }} (tasa {{ context()?.itfRate ?? '' }}%) como un segundo movimiento «ITF»
+      </rs-checkbox>
+    }
+    @if (submitError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="bank-mv-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="open.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="bank-mv-save" [disabled]="!canSave()" [loading]="saving()" (click)="save()">Registrar movimiento</button>
+  </div>
+</rs-modal>

@@ -129,6 +129,7 @@ export class EntryPostingService {
               partyType: line.partyType,
               partyId: line.partyId,
               costCenterId: line.costCenterId,
+              bankAccountId: line.bankAccountId,
               gloss: line.gloss,
             }),
           ),
@@ -157,6 +158,7 @@ export class EntryPostingService {
       partyType: line.partyType,
       partyId: line.partyId,
       costCenterId: line.costCenterId,
+      bankAccountId: line.bankAccountId,
       gloss: line.gloss,
     }));
   }

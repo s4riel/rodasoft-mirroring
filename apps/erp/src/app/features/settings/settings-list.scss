@@ -1,15 +1,19 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
 .filters {
   display: flex;
+  flex-wrap: wrap;
   flex: 0 0 auto; /* the search takes the free width of the row; the filters keep theirs */
+  max-width: 100%; /* phones: the group gets its own line and wraps inside it */
   min-width: 0;
   align-items: center;
   gap: var(--space-3);
@@ -88,6 +92,7 @@
 }
 .check-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-4);
@@ -98,7 +103,8 @@
 }
 .check-text {
   display: grid;
-  flex: 1;
+  flex: 1 1 var(--size-card-md); /* the action wraps below the text once the row is narrower than text + action */
+  min-width: 0;
   gap: var(--space-1);
 }
 .form-grid {

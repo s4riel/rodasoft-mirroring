@@ -30,7 +30,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'branch', label: 'Sucursal' },
   { key: 'example', label: 'Próximo número', type: 'code' },
   { key: 'last', label: 'Último emitido', type: 'number' },
-  { key: 'actions', label: '', type: 'custom', align: 'end' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end' },
 ];
 
 const MODULES: Record<NumberingSeries['module'], string> = { SALES: 'Ventas', PURCHASING: 'Compras', CRM: 'CRM', INVOICING: 'Facturación', ACCOUNTING: 'Contabilidad' };

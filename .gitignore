@@ -31,3 +31,6 @@ test-results/
 playwright-report/
 
 storage-local/
+
+# local backups of development (HU-CFG-07)
+backups-local/

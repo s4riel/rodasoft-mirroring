@@ -16,7 +16,6 @@ import {
   SelectComponent,
   SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { forkJoin } from 'rxjs';
@@ -60,7 +59,6 @@ const FLOAT_MESSAGES: Record<OpeningFloatError, string> = {
     RouterLink,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cash-opening.page.html',

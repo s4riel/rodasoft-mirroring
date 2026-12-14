@@ -41,6 +41,15 @@ export class MailProcessor extends WorkerHost {
       case 'settings.mail-test':
         await this.sendTest(companyId, p['to'], p['requestedAt']);
         break;
+      case 'backup.failed':
+        // HU-CFG-07: the alert of a failed backup goes out through the system transport (no company)
+        await this.send(
+          null,
+          p['email'],
+          'Falló el respaldo de la base de datos · Rodasoft',
+          `<p>El último respaldo de la base de datos no terminó.</p><p>${escapeHtml(p['error'])}</p><p>Revisa Configuración › Datos en el ERP.</p>`,
+        );
+        break;
       case 'auth.password-reset':
         await this.send(
           companyId,

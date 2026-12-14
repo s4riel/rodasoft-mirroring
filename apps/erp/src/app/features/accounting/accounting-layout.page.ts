@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { NoteComponent, SubNavComponent, SubNavItem, ToastOutletComponent } from '@rodasoft/ui';
+import { NoteComponent, SubNavComponent, SubNavItem } from '@rodasoft/ui';
 import { ContextStore } from '../../core/context.store';
 import { ACCOUNTING_TABS, canSeeAccountingTab } from './accounting-tabs';
 import { PendingCountStore } from './vouchers/pending-count.store';
@@ -8,7 +8,7 @@ import { PendingCountStore } from './vouchers/pending-count.store';
 /** Accounting section: sub-navigation + the active tab. Each tab shows only to those who hold its permission. */
 @Component({
   selector: 'rs-accounting-layout-page',
-  imports: [NoteComponent, RouterOutlet, SubNavComponent, ToastOutletComponent],
+  imports: [NoteComponent, RouterOutlet, SubNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './accounting-layout.page.html',
   styleUrl: './accounting-layout.page.scss',

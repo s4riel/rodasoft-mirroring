@@ -6,6 +6,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import type { SaleDetail, SalesLineSpec } from '@rodasoft/domain';
 import { RS_PERMISSIONS } from '@rodasoft/ui';
 import { SaleDetailPage } from './sale-detail.page';
+import { toastText } from '../../../core/toasts.testing';
 
 const URL = '/api/v1/sales/sales/s1';
 
@@ -290,7 +291,7 @@ describe('SaleDetailPage', () => {
       http.expectOne(URL).flush(detail());
       await settle(f);
       expect(testId(f, 'sale-cancel-pending')).toBeNull();
-      expect(el(f).textContent).toContain('Esta venta no tiene una solicitud de anulación pendiente.');
+      expect(toastText()).toContain('Esta venta no tiene una solicitud de anulación pendiente.');
     });
 
     it('shows the request and the withdrawal in the history', async () => {

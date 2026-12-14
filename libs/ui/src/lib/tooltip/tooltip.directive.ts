@@ -15,10 +15,11 @@ import { TooltipComponent, TooltipPosition } from './tooltip.component';
 let nextId = 0;
 const GAP = 8; // distance between host and bubble (space-2)
 const VIEWPORT_MARGIN = 8;
+const TOUCH_HIDE_MS = 3000;
 
 /**
  * Tooltip on hover and keyboard focus: `<button rsTooltip="Texto" rsTooltipPosition="bottom">`.
- * The bubble is attached to <body> (position: fixed), linked with aria-describedby and closed with ESC.
+ * The bubble is attached to <body> (position: fixed), linked with aria-describedby and closed with ESC. On touch a tap opens it.
  */
 @Directive({
   selector: '[rsTooltip]',
@@ -28,6 +29,7 @@ const VIEWPORT_MARGIN = 8;
     '(focusin)': 'show()',
     '(focusout)': 'hide()',
     '(keydown.escape)': 'hide()',
+    '(pointerdown)': 'onPointerDown($event)',
   },
 })
 export class TooltipDirective implements OnDestroy {
@@ -61,6 +63,26 @@ export class TooltipDirective implements OnDestroy {
     this.place(el);
     this.host.nativeElement.setAttribute('aria-describedby', this.id);
     this.ref = ref;
+  }
+
+  /** Touch has no hover: a tap opens the bubble and the next tap anywhere (or a few seconds) closes it. */
+  protected onPointerDown(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') return;
+    if (this.ref) {
+      this.hide();
+      return;
+    }
+    this.show();
+    if (!this.ref) return;
+    const win = this.document.defaultView;
+    const close = (e?: Event) => {
+      if (e && this.host.nativeElement.contains(e.target as Node)) return;
+      this.hide();
+      this.document.removeEventListener('pointerdown', close, true);
+      if (timer !== undefined) win?.clearTimeout(timer);
+    };
+    const timer = win?.setTimeout(() => close(), TOUCH_HIDE_MS);
+    this.document.addEventListener('pointerdown', close, true);
   }
 
   hide(): void {

@@ -71,6 +71,21 @@ describe('AccountFormDialog', () => {
     expect(fixture.componentInstance.open()).toBe(false);
   });
 
+  it('offers the income statement section only to income and expense accounts and sends the one chosen (HU-CON-20)', async () => {
+    const fixture = await open((host) => host.edited.set(account({ id: 'x1', code: '5.2.1.01', name: 'Sueldos', level: 4, parentId: 'x', type: 'EXPENSE', nature: 'DEBIT', isPostable: true, statementSection: 'OPERATING_EXPENSE', updatedAt: '2026-12-01T10:00:00.000Z' })));
+    expect(document.querySelector('#account-section')).not.toBeNull();
+    save();
+    const request = httpOf().expectOne('/api/v1/accounting/accounts/x1');
+    expect(request.request.body).toMatchObject({ statementSection: 'OPERATING_EXPENSE' });
+    request.flush(account({ id: 'x1' }));
+    fixture.detectChanges();
+  });
+
+  it('hides the income statement section for an asset account', async () => {
+    await open((host) => host.parent.set(account({ id: 'a111', code: '1.1.1', level: 3 })));
+    expect(document.querySelector('#account-section')).toBeNull();
+  });
+
   it('edits with the version it loaded, so a concurrent change is refused', async () => {
     const edited = account({ id: 'a11101', code: '1.1.1.01', name: 'Caja', level: 4, parentId: 'a111', isPostable: true, updatedAt: '2026-12-01T10:00:00.000Z' });
     const fixture = await open((host) => host.edited.set(edited));

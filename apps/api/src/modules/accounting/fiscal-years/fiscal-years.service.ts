@@ -43,7 +43,7 @@ export async function insertFiscalYear(tx: Pick<TenantTransaction, 'fiscalYear'>
   });
 }
 
-/** Fiscal years and their monthly periods (HU-CON-08). Closing and reopening them belongs to the closes (HU-CON-06). */
+/** Fiscal years and their monthly periods (HU-CON-08). Closing and reopening a month is `closings/closings.service.ts` (HU-CON-06); closing a year is HU-CON-23. */
 @Injectable()
 export class FiscalYearsService {
   constructor(

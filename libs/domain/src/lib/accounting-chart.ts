@@ -11,6 +11,20 @@ export type CashFlowClass = (typeof CASH_FLOW_CLASSES)[number];
 
 export type AccountStatus = 'ACTIVE' | 'INACTIVE';
 
+/** The blocks of the income statement an income or expense account can belong to (HU-CON-20). */
+export const STATEMENT_SECTIONS = ['SALES', 'SALES_DEDUCTIONS', 'COST_OF_SALES', 'OPERATING_EXPENSE', 'OTHER_INCOME', 'FINANCIAL_EXPENSE', 'OTHER_EXPENSE', 'INCOME_TAX'] as const;
+export type StatementSection = (typeof STATEMENT_SECTIONS)[number];
+export const STATEMENT_SECTION_LABELS: Record<StatementSection, string> = {
+  SALES: 'Ventas',
+  SALES_DEDUCTIONS: 'Descuentos y devoluciones sobre ventas',
+  COST_OF_SALES: 'Costo de ventas',
+  OPERATING_EXPENSE: 'Gastos de operación',
+  OTHER_INCOME: 'Otros ingresos',
+  FINANCIAL_EXPENSE: 'Gastos financieros',
+  OTHER_EXPENSE: 'Otros gastos',
+  INCOME_TAX: 'Impuesto sobre las utilidades (IUE)',
+};
+
 /** Spanish display names (UI content). */
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   ASSET: 'Activo',

@@ -18,7 +18,6 @@ import {
   SelectComponent,
   SkeletonComponent,
   StatusPillComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { RowMenuItem, SelectOption } from '@rodasoft/ui';
@@ -37,7 +36,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'discount', label: 'Dto.', type: 'text', width: '6rem' },
   { key: 'balance', label: 'Saldo por cobrar', type: 'number', width: '10rem' },
   { key: 'term', label: 'Plazo de crédito', type: 'custom', width: '11rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const FILTER_KEYS = ['sector', 'term', 'seller'] as const;
@@ -61,7 +60,6 @@ const FILTER_KEYS = ['sector', 'term', 'seller'] as const;
     SelectComponent,
     SkeletonComponent,
     StatusPillComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customers.page.html',

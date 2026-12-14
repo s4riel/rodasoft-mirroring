@@ -1,9 +1,11 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -14,13 +16,14 @@
 }
 .filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
 /* the filters are 180 px wide in the Figma filter bar */
 .filters rs-select {
-  flex: 0 0 11.25rem;
-  width: 11.25rem;
+  flex: 0 0 var(--size-date);
+  width: var(--size-date);
 }
 .state {
   display: grid;

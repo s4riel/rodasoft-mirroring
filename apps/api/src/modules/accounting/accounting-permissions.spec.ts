@@ -4,10 +4,13 @@ import { REQUIRED_ANY_PERMISSIONS, REQUIRED_PERMISSIONS } from '../access/requir
 import { AccountsController } from './accounts/accounts.controller';
 import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
 import { BooksController } from './books/books.controller';
+import { ClosingsController } from './closings/closings.controller';
 import { EntriesController } from './entries/entries.controller';
 import { OpeningEntryController } from './opening/opening-entry.controller';
 import { PendingPostingsController } from './pending-postings/pending-postings.controller';
 import { ReceivablesController } from './receivables/receivables.controller';
+import { LegalBooksController } from './legal-books/legal-books.controller';
+import { StatementsController } from './statements/statements.controller';
 import { SetupController } from './setup/setup.controller';
 
 type Controller = new (...args: never[]) => unknown;
@@ -57,6 +60,25 @@ describe('Accounting permissions', () => {
     expect(all(BooksController, method)).toEqual(['accounting.reports.view']);
   });
 
+  it.each(['balanceSheet', 'exportBalanceSheet', 'incomeStatement', 'exportIncomeStatement', 'equityChanges', 'exportEquityChanges', 'cashFlow', 'exportCashFlow'])(
+    'StatementsController.%s needs accounting.reports.view',
+    (method) => {
+      expect(all(StatementsController, method)).toEqual(['accounting.reports.view']);
+    },
+  );
+
+  it.each(['list', 'export'])('LegalBooksController.%s needs accounting.legalBooks.export', (method) => {
+    expect(all(LegalBooksController, method)).toEqual(['accounting.legalBooks.export']);
+  });
+
+  it.each(['close', 'reopen'])('ClosingsController.%s needs accounting.closings.manage', (method) => {
+    expect(all(ClosingsController, method)).toEqual(['accounting.closings.manage']);
+  });
+
+  it.each(['list', 'detail'])('ClosingsController.%s needs the entries view or the close permission', (method) => {
+    expect(any(ClosingsController, method)).toEqual(['accounting.entries.view', 'accounting.closings.manage']);
+  });
+
   it('retrying or dismissing a pending posting needs accounting.entries.post', () => {
     expect(all(PendingPostingsController, 'retry')).toEqual(['accounting.entries.post']);
     expect(all(PendingPostingsController, 'dismiss')).toEqual(['accounting.entries.post']);
@@ -81,7 +103,7 @@ describe('Accounting permissions', () => {
   });
 
   it('every route has a permission', () => {
-    for (const controller of [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, ReceivablesController]) {
+    for (const controller of [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, ReceivablesController, StatementsController, LegalBooksController]) {
       for (const method of methodsOf(controller)) expect(all(controller, method) ?? any(controller, method)).toBeDefined();
     }
   });

@@ -39,7 +39,8 @@ async function register(page: import('@playwright/test').Page, supplierName: str
 test('invoices are registered, one with an observed NIT, and a supplier is paid in part', async ({ page }) => {
   const good = await createSupplier(prisma, s, 'Con crédito');
   const observed = await createSupplier(prisma, s, 'NIT observado');
-  await prisma.supplier.update({ where: { id: observed.id }, data: { nit: '9991234567', nitStatus: 'OBSERVED', nitVerifiedAt: null } });
+  // the simulated SIN observes NITs that start with 999; the demo supplier PR-003 already holds 9991234567
+  await prisma.supplier.update({ where: { id: observed.id }, data: { nit: `999${String(Date.now()).slice(-7)}`, nitStatus: 'OBSERVED', nitVerifiedAt: null } });
   await login(page);
 
   // ── CO-19 · Bs 4.800 con crédito fiscal: Bs 624 of credit, due in 30 days ──

@@ -1,0 +1,32 @@
+<ng-template #filters><ng-content /></ng-template>
+
+@if (collapsed()) {
+  <button type="button" rsButton variant="secondary" class="trigger" aria-haspopup="dialog" (click)="open.set(true)">
+    <rs-icon name="filter" [size]="16" />
+    {{ label() }}@if (activeCount() > 0) {
+      ({{ activeCount() }})
+    }
+  </button>
+  @if (chips().length > 0) {
+    <div class="chips">
+      @for (chip of chips(); track chip.key) {
+        <rs-filter-chip
+          size="m"
+          [selected]="true"
+          [label]="chip.label"
+          [removeLabel]="removeLabel() + ' ' + chip.label"
+          (selectedChange)="chipRemoved.emit(chip.key)"
+        />
+      }
+    </div>
+  }
+  <rs-drawer [(open)]="open" [heading]="label()" [closeLabel]="closeLabel()">
+    <div class="drawer-filters"><ng-container [ngTemplateOutlet]="filters" /></div>
+    <div slot="footer" class="drawer-actions">
+      <button type="button" rsButton variant="ghost" [disabled]="clearDisabled()" (click)="clear()">{{ clearLabel() }}</button>
+      <button type="button" rsButton (click)="open.set(false)">{{ applyLabel() }}</button>
+    </div>
+  </rs-drawer>
+} @else {
+  <ng-container [ngTemplateOutlet]="filters" />
+}

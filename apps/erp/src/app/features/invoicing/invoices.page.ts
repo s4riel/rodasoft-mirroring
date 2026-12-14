@@ -19,7 +19,6 @@ import {
   RowActionComponent,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
@@ -52,7 +51,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'date', label: 'Fecha', type: 'number', width: '10rem' },
   { key: 'total', label: 'Total', type: 'number', width: '9rem' },
   { key: 'status', label: 'Estado SIAT', type: 'status', width: '14rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /** FS-01/02/13 · SIAT invoices: the day indicators, the filters, the list with its row menu, and the empty, loading, error and no-permission states. */
@@ -77,7 +76,6 @@ const COLUMNS: DocTableColumn[] = [
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invoices.page.html',

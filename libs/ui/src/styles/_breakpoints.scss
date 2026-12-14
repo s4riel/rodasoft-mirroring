@@ -1,0 +1,64 @@
+// Single breakpoint scale of the design system. Keep in sync with libs/ui/src/lib/layout/breakpoints.ts.
+//   sm 640 · large phone / landscape      md 768 · portrait tablet      lg 1024 · landscape tablet / small laptop
+//   xl 1280 · desktop                     2xl 1536 · wide desktop
+// Usage (apps and components): @use 'breakpoints' as bp;  →  @include bp.up(lg) { … }  (never @use 'rodasoft-ui' in a component sheet: it re-emits the tokens)
+// Mobile-first: base styles serve phones, `up()` adds the larger layouts. `down()` is allowed when migrating legacy code.
+
+@use 'sass:map';
+
+$breakpoints: (
+  'sm': 640px,
+  'md': 768px,
+  'lg': 1024px,
+  'xl': 1280px,
+  '2xl': 1536px,
+);
+
+@function bp-value($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error 'Unknown breakpoint `#{$name}`. Use one of: #{map.keys($breakpoints)}.';
+  }
+  @return map.get($breakpoints, $name);
+}
+
+/// Styles from the breakpoint (inclusive) and wider.
+@mixin up($name) {
+  @media (min-width: bp-value($name)) {
+    @content;
+  }
+}
+
+/// Styles strictly below the breakpoint.
+@mixin down($name) {
+  @media (max-width: bp-value($name) - 0.02px) {
+    @content;
+  }
+}
+
+/// Styles from `$from` (inclusive) up to `$to` (exclusive).
+@mixin between($from, $to) {
+  @media (min-width: bp-value($from)) and (max-width: bp-value($to) - 0.02px) {
+    @content;
+  }
+}
+
+/// Touch devices (coarse primary pointer).
+@mixin touch {
+  @media (pointer: coarse) {
+    @content;
+  }
+}
+
+/// Container query from the breakpoint width, for components living in containers of variable width.
+/// The ancestor needs `container-type: inline-size` (optionally named via `$container`).
+@mixin container-up($name, $container: null) {
+  @if $container {
+    @container #{$container} (min-width: #{bp-value($name)}) {
+      @content;
+    }
+  } @else {
+    @container (min-width: #{bp-value($name)}) {
+      @content;
+    }
+  }
+}

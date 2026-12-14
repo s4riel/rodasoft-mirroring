@@ -17,7 +17,6 @@ import {
   StatusPillComponent,
   StatusTimelineComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
@@ -72,7 +71,6 @@ const DISPATCH_COLUMNS: DocTableColumn[] = [
     StatusPillComponent,
     StatusTimelineComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-detail.page.html',

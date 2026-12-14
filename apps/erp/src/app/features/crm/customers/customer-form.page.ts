@@ -14,7 +14,6 @@ import {
   SkeletonComponent,
   StatusPillComponent,
   TextareaDirective,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
@@ -83,7 +82,6 @@ const NO_CREDIT: CreditValue = { mode: 'CASH', termDays: null, until: '', discou
     SkeletonComponent,
     StatusPillComponent,
     TextareaDirective,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customer-form.page.html',

@@ -453,3 +453,43 @@ export const storeCreditRefundMachine = createMachine<StoreCreditRefundMachineSt
   REFUNDED: { cancel: 'CANCELLED' },
   CANCELLED: {},
 });
+
+// ── Banks (HU-CON-16, 04) ──
+
+export type BankMovementMachineStatus = 'REGISTERED' | 'CANCELLED';
+export type BankMovementEvent = 'cancel';
+
+/** A bank movement is registered complete and can only be cancelled (with a reason); the worker then posts the mirror of its entry. */
+export const bankMovementMachine = createMachine<BankMovementMachineStatus, BankMovementEvent>({
+  REGISTERED: { cancel: 'CANCELLED' },
+  CANCELLED: {},
+});
+
+export type FixedAssetMachineStatus = 'ACTIVE' | 'FULLY_DEPRECIATED' | 'DISPOSED' | 'SOLD';
+export type FixedAssetEvent = 'fullyDepreciate' | 'reactivate' | 'dispose' | 'sell';
+
+/** An asset depreciates until its base is used up; it leaves the books by disposal or sale from either live state. Cancelling the run that finished it brings it back. */
+export const fixedAssetMachine = createMachine<FixedAssetMachineStatus, FixedAssetEvent>({
+  ACTIVE: { fullyDepreciate: 'FULLY_DEPRECIATED', dispose: 'DISPOSED', sell: 'SOLD' },
+  FULLY_DEPRECIATED: { reactivate: 'ACTIVE', dispose: 'DISPOSED', sell: 'SOLD' },
+  DISPOSED: {},
+  SOLD: {},
+});
+
+export type DepreciationRunMachineStatus = 'POSTED' | 'CANCELLED';
+export type DepreciationRunEvent = 'cancel';
+
+/** A depreciation run is posted complete and can only be cancelled (the latest one, with a reason); the worker then posts the mirror of its entry. */
+export const depreciationRunMachine = createMachine<DepreciationRunMachineStatus, DepreciationRunEvent>({
+  POSTED: { cancel: 'CANCELLED' },
+  CANCELLED: {},
+});
+
+export type BankReconciliationStatus = 'OPEN' | 'CLOSED';
+export type BankReconciliationEvent = 'close' | 'reopen';
+
+/** A reconciliation (one per bank account and month) closes when the statement and the books agree; reopening needs a reason. */
+export const bankReconciliationMachine = createMachine<BankReconciliationStatus, BankReconciliationEvent>({
+  OPEN: { close: 'CLOSED' },
+  CLOSED: { reopen: 'OPEN' },
+});

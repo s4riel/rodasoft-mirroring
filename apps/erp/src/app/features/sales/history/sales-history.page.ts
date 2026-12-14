@@ -19,7 +19,6 @@ import {
   RS_PERMISSIONS,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
@@ -55,7 +54,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'items', label: 'Ítems', type: 'number', width: '6.25rem' },
   { key: 'total', label: 'Total', type: 'number', width: '9rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '13rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /** VP-01a/b/c/d · Sales made: filters, the list with its row menu, and the loading, empty, error and no-permission states. */
@@ -76,7 +75,6 @@ const COLUMNS: DocTableColumn[] = [
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sales-history.page.html',

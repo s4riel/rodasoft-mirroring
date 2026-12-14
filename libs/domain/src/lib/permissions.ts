@@ -15,6 +15,8 @@ export const PERMISSIONS = {
   'settings.taxes.manage': 'Gestionar impuestos y tipo de cambio',
   'settings.numbering.manage': 'Gestionar numeración de documentos',
   'settings.integrations.manage': 'Gestionar integraciones',
+  'settings.backups.view': 'Ver respaldos',
+  'settings.backups.manage': 'Descargar y ejecutar respaldos',
   'audit.view': 'Ver registro de auditoría',
 
   // Inventory
@@ -98,7 +100,12 @@ export const PERMISSIONS = {
   'accounting.reports.view': 'Ver libros y reportes contables',
   'accounting.receivables.view': 'Ver cuentas por cobrar',
   'accounting.receivables.collect': 'Registrar cobros',
+  'accounting.banks.view': 'Ver bancos y movimientos bancarios',
+  'accounting.banks.manage': 'Gestionar cuentas bancarias, movimientos y extractos',
   'accounting.banks.reconcile': 'Conciliar bancos',
+  'accounting.legalBooks.export': 'Generar los libros legales para el notario',
+  'accounting.assets.view': 'Ver activos fijos y depreciación',
+  'accounting.assets.manage': 'Gestionar activos fijos, depreciar y dar de baja',
   'accounting.closings.manage': 'Cerrar períodos contables',
   'accounting.accounts.view': 'Ver plan de cuentas',
   'accounting.accounts.manage': 'Gestionar plan de cuentas',
@@ -135,7 +142,8 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
   admin: { name: 'Administrador', permissions: ALL_PERMISSIONS },
   management: {
     name: 'Gerencia',
-    permissions: ALL_PERMISSIONS.filter((p) => !p.startsWith('settings.roles')),
+    // the backup file holds the data of every company: only the administrator downloads or runs it
+    permissions: ALL_PERMISSIONS.filter((p) => !p.startsWith('settings.roles') && p !== 'settings.backups.manage'),
   },
   cashier: {
     name: 'Cajero',

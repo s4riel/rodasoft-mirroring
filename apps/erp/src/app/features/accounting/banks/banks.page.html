@@ -1,0 +1,127 @@
+<rs-page-header
+  title="Bancos"
+  description="Las cuentas bancarias de la empresa, sus movimientos y la conciliación con el extracto."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+>
+  <div rsActions class="header-actions">
+    <a rsButton variant="secondary" data-testid="banks-movements-link" routerLink="/accounting/bank-movements">Movimientos</a>
+    <a *rsCan="'accounting.banks.manage'" rsButton variant="secondary" data-testid="banks-import" routerLink="/accounting/bank-statements/import">
+      <rs-icon name="import" [size]="16" /> Importar extracto
+    </a>
+    <button *rsCan="'accounting.banks.manage'" rsButton variant="secondary" type="button" data-testid="banks-new-movement" [disabled]="accounts().length === 0" (click)="newMovement('DEPOSIT')">Nuevo movimiento</button>
+    <button *rsCan="'accounting.banks.manage'" rsButton variant="primary" type="button" data-testid="banks-new" (click)="openCreate()">
+      <rs-icon name="plus" [size]="16" /> Nueva cuenta
+    </button>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los bancos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando las cuentas bancarias">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="30%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las cuentas" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    <section class="filter-row" aria-label="Filtros de cuentas">
+      <rs-checkbox [checked]="showInactive()" (checkedChange)="toggleInactive($event)">Mostrar cuentas inactivas</rs-checkbox>
+    </section>
+    @if (accounts().length === 0) {
+      <section class="state" data-testid="banks-empty">
+        <rs-empty-state-illustrated illustration="empty-catalog" heading="Aún no hay cuentas bancarias" description="Crea la primera cuenta para registrar depósitos, transferencias y conciliar el extracto." [showAction]="false" />
+      </section>
+    } @else {
+      <section class="cards" aria-label="Cuentas bancarias">
+        @for (account of accounts(); track account.id) {
+          <article class="bank-card" [class.inactive]="account.status === 'INACTIVE'" [attr.data-testid]="'bank-card-' + account.id">
+            <div class="bank-card-head">
+              <div>
+                <h2 class="bank-name">{{ account.name }}</h2>
+                <p class="bank-meta">{{ account.bankName }} · {{ account.accountNumber }} · {{ account.currency }}</p>
+              </div>
+              @if (account.status === 'INACTIVE') {
+                <rs-status-pill status="idle">Inactiva</rs-status-pill>
+              }
+            </div>
+            <p class="bank-balance" [attr.data-testid]="'bank-balance-' + account.id">{{ moneyIn(account.bookBalance, account.currency) }}</p>
+            <dl class="bank-facts">
+              <div>Cuenta contable: @if (account.ledgerAccount; as ledger) { {{ ledger.code }} · {{ ledger.name }} } @else { <strong>sin asignar</strong> }</div>
+              <div>Conciliada hasta: {{ account.lastReconciledPeriod ? periodLabel(account.lastReconciledPeriod) : 'aún no' }}</div>
+              @if (account.posMethods.length > 0) {
+                <div>Recibe del punto de venta: @for (method of account.posMethods; track method; let last = $last) { {{ methodLabel(method) }}{{ last ? '' : ', ' }} }</div>
+              }
+            </dl>
+            @if (!account.ledgerAccount) {
+              <rs-note type="warning">Esta cuenta no tiene cuenta contable: sus asientos esperan hasta que la asignes.</rs-note>
+            }
+            <div class="bank-actions">
+              <a rsButton variant="secondary" [routerLink]="['/accounting/banks', account.id]" [attr.data-testid]="'bank-open-' + account.id">Ver movimientos</a>
+              <a rsButton variant="secondary" [routerLink]="['/accounting/banks', account.id, 'reconciliation', currentPeriod]" [attr.data-testid]="'bank-reconcile-' + account.id">Conciliar</a>
+              <a *rsCan="'accounting.banks.view'" rsButton variant="secondary" [routerLink]="['/accounting/bank-statements']" [queryParams]="{ bankAccountId: account.id }">Extractos</a>
+              <button *rsCan="'accounting.banks.manage'" rsButton variant="ghost" type="button" [attr.data-testid]="'bank-edit-' + account.id" (click)="openEdit(account)">Editar</button>
+              @if (account.status === 'ACTIVE') {
+                <button *rsCan="'accounting.banks.manage'" rsButton variant="ghost" type="button" [attr.data-testid]="'bank-deactivate-' + account.id" (click)="setActive(account, false)">Desactivar</button>
+              } @else {
+                <button *rsCan="'accounting.banks.manage'" rsButton variant="ghost" type="button" (click)="setActive(account, true)">Activar</button>
+              }
+            </div>
+          </article>
+        }
+      </section>
+    }
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" [heading]="editing() ? 'Editar cuenta bancaria' : 'Nueva cuenta bancaria'" [(open)]="formOpen">
+  <div class="stack">
+    <div class="form-grid">
+      <rs-field label="Nombre" forId="bank-name" class="full">
+        <input rsInput id="bank-name" data-testid="bank-name" type="text" maxlength="80" [value]="name()" (input)="name.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Banco" forId="bank-bank-name">
+        <input rsInput id="bank-bank-name" data-testid="bank-bank-name" type="text" maxlength="80" [value]="bankName()" (input)="bankName.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Número de cuenta" forId="bank-number">
+        <input rsInput id="bank-number" data-testid="bank-number" type="text" maxlength="40" [value]="accountNumber()" (input)="accountNumber.set($any($event.target).value)" />
+      </rs-field>
+      <rs-field label="Moneda" forId="bank-currency">
+        <rs-select inputId="bank-currency" ariaLabel="Moneda" [options]="currencyOptions" [value]="currency()" [disabled]="!!editing()" (valueChange)="currency.set($any($event))" />
+      </rs-field>
+      <rs-field label="Cuenta contable" forId="bank-ledger">
+        <rs-select inputId="bank-ledger" ariaLabel="Cuenta contable" placeholder="La de la moneda por defecto" [options]="ledgerSelectOptions()" [value]="ledgerAccountId()" (valueChange)="ledgerAccountId.set($any($event))" />
+      </rs-field>
+    </div>
+    <fieldset class="stack">
+      <legend class="subtitle">Cobros del punto de venta que entran a esta cuenta</legend>
+      <div class="checks">
+        @for (method of posMethods; track method.value) {
+          <rs-checkbox [checked]="hasMethod(method.value)" (checkedChange)="toggleMethod(method.value, $event)">{{ method.label }}</rs-checkbox>
+        }
+      </div>
+    </fieldset>
+    @if (formError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="bank-form-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="formOpen.set(false)">Cancelar</button>
+    <button rsButton variant="primary" type="button" data-testid="bank-save" [disabled]="!canSave()" [loading]="saving()" (click)="save()">Guardar</button>
+  </div>
+</rs-modal>
+
+<rs-bank-movement-dialog [(open)]="movementOpen" [initialType]="movementType()" [initialAccountId]="movementAccountId()" (saved)="load()" />

@@ -55,10 +55,17 @@ export type OutboxType =
   | 'collection.cancelled'
   | 'store-credit.refunded'
   | 'store-credit.refund-cancelled'
+  | 'bank-movement.registered'
+  | 'bank-movement.cancelled'
+  | 'fixed-asset.registered'
+  | 'fixed-asset.disposed'
+  | 'depreciation-run.posted'
+  | 'depreciation-run.cancelled'
   | 'customer-statement.email'
   | 'import-file.confirmed'
   | 'crm.activity.reminder'
-  | 'settings.mail-test';
+  | 'settings.mail-test'
+  | 'settings.backup-run';
 
 type Tx = Prisma.TransactionClient | PrismaService | TenantTransaction;
 

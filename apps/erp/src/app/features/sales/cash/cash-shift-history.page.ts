@@ -21,7 +21,6 @@ import {
   SelectComponent,
   type SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { problemOf } from '../../../core/api-error';
@@ -48,7 +47,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'sales', label: 'Ventas', type: 'number', width: '9rem' },
   { key: 'difference', label: 'Diferencia', type: 'number', width: '9rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '12rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,7 +74,6 @@ const parseDay = (raw: string | null): string | null => (raw !== null && DAY.tes
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cash-shift-history.page.html',

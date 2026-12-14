@@ -14,7 +14,6 @@ import {
   SelectComponent,
   SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { problemOf } from '../../../core/api-error';
@@ -33,7 +32,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'products', label: 'Ítems', type: 'number', width: '6.25rem' },
   { key: 'date', label: 'Enviada', type: 'number', width: '8.125rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '10rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '8rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '8rem' },
 ];
 
 /** IN-24a · Transfers on their way to the user's branches: what is in transit and what was received in part. */
@@ -50,7 +49,6 @@ const COLUMNS: DocTableColumn[] = [
     RouterLink,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transfers-incoming.page.html',

@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EntryGridAccount, EntryGridComponent, EntryGridLine, newEntryGridLine } from './entry-grid.component';
+import { EntryGridAccount, EntryGridBankAccount, EntryGridComponent, EntryGridLine, newEntryGridLine } from './entry-grid.component';
 
 const ACCOUNTS: EntryGridAccount[] = [
   { id: 'cash', code: '1.1.1.01', name: 'Caja' },
@@ -10,10 +10,11 @@ const ACCOUNTS: EntryGridAccount[] = [
 
 @Component({
   imports: [EntryGridComponent],
-  template: `<rs-entry-grid [(lines)]="lines" [accounts]="accounts" [invalidLines]="invalid()" (saveRequested)="saved = saved + 1" />`,
+  template: `<rs-entry-grid [(lines)]="lines" [accounts]="accounts" [bankAccounts]="banks" [invalidLines]="invalid()" (saveRequested)="saved = saved + 1" />`,
 })
 class Host {
   readonly accounts = ACCOUNTS;
+  banks: EntryGridBankAccount[] = [];
   readonly lines = signal<readonly EntryGridLine[]>([newEntryGridLine(), newEntryGridLine()]);
   readonly invalid = signal<readonly number[]>([]);
   saved = 0;
@@ -120,5 +121,37 @@ describe('EntryGridComponent', () => {
     host.invalid.set([host.lines()[1]?.key ?? 0]);
     fixture.detectChanges();
     expect(el.querySelectorAll('tbody tr.invalid')).toHaveLength(1);
+  });
+  describe('bank account column', () => {
+    const BANKS: EntryGridBankAccount[] = [
+      { value: 'b1', label: 'Cuenta Unión', ledgerAccountId: 'cash' },
+      { value: 'b2', label: 'Cuenta Mercantil', ledgerAccountId: 'cash' },
+      { value: 'b3', label: 'Cuenta Ganadero', ledgerAccountId: 'ar' },
+    ];
+
+    it('is hidden when the company has no bank accounts and shown when it has', () => {
+      const none = setup();
+      expect(none.el.textContent).not.toContain('Cuenta bancaria');
+      TestBed.resetTestingModule();
+      const fixture = TestBed.createComponent(Host);
+      fixture.componentInstance.banks = BANKS;
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cuenta bancaria');
+    });
+
+    it('offers only the bank accounts of the ledger account of the line, picks the only one, and clears it when the account changes', () => {
+      const fixture = TestBed.createComponent(Host);
+      fixture.componentInstance.banks = BANKS;
+      fixture.detectChanges();
+      const grid = fixture.debugElement.children[0]?.componentInstance as EntryGridComponent & { setAccount(key: number, id: string | null): void; bankOptions(line: EntryGridLine): unknown[] };
+      const key = fixture.componentInstance.lines()[0].key;
+      grid.setAccount(key, 'cash');
+      expect(fixture.componentInstance.lines()[0].bankAccountId).toBeNull();
+      expect(grid.bankOptions(fixture.componentInstance.lines()[0])).toHaveLength(2);
+      grid.setAccount(key, 'ar');
+      expect(fixture.componentInstance.lines()[0].bankAccountId).toBe('b3');
+      grid.setAccount(key, 'exp');
+      expect(fixture.componentInstance.lines()[0].bankAccountId).toBeNull();
+    });
   });
 });

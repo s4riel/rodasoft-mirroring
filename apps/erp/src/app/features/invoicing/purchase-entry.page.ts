@@ -10,7 +10,6 @@ import {
   NoteComponent,
   PageHeaderComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { firstValueFrom } from 'rxjs';
@@ -28,7 +27,7 @@ type LoadState = 'loading' | 'ready' | 'error' | 'forbidden' | 'not-found';
  */
 @Component({
   selector: 'rs-purchase-entry-page',
-  imports: [ButtonComponent, EmptyStateIllustratedComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SkeletonComponent, ToastOutletComponent],
+  imports: [ButtonComponent, EmptyStateIllustratedComponent, FieldComponent, InputDirective, NoteComponent, PageHeaderComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './purchase-entry.page.html',
   styleUrl: './purchase-entry.page.scss',

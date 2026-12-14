@@ -20,7 +20,7 @@ import { canSeePurchasingTab, PURCHASING_TABS } from './purchasing-tabs';
     }
   `,
   styles: `
-    :host { display: grid; gap: var(--space-6); }
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   `,
 })
 export class PurchasingLayoutPage {

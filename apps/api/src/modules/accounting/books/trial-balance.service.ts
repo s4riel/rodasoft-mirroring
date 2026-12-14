@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { Decimal, TRIAL_BALANCE_MAX_LEVEL, isTrialBalanced, laPazToday, rollupTrialBalance, type TrialBalanceQuery, type TrialBalanceResponse } from '@rodasoft/domain';
-import { ClsService } from 'nestjs-cls';
-import type { AppClsStore } from '../../../common/cls';
+import { TRIAL_BALANCE_MAX_LEVEL, isTrialBalanced, laPazToday, rollupTrialBalance, type TrialBalanceQuery, type TrialBalanceResponse } from '@rodasoft/domain';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { accountingErrors } from '../accounting.errors';
 import { dayOf } from '../accounting-validation';
+import { AccountBalancesService } from './account-balances';
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -18,7 +16,7 @@ const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 export class TrialBalanceService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly cls: ClsService<AppClsStore>,
+    private readonly balances: AccountBalancesService,
   ) {}
 
   async get(query: TrialBalanceQuery): Promise<TrialBalanceResponse> {
@@ -40,7 +38,7 @@ export class TrialBalanceService {
     const to = dayOf(last.endDate);
     const [accounts, sums, openMonths] = await Promise.all([
       this.prisma.tenant.account.findMany({ select: { id: true, code: true, name: true, level: true, parentId: true, type: true, nature: true, isPostable: true } }),
-      this.sums(from, to),
+      this.balances.sums({ from, to }),
       this.prisma.tenant.accountingPeriod.count({ where: { status: 'OPEN', fiscalYearId: last.fiscalYearId, period: { gte: first.period, lte: last.period } } }),
     ]);
     const rolled = rollupTrialBalance(accounts, sums, level);
@@ -56,19 +54,5 @@ export class TrialBalanceService {
       balanced: isTrialBalanced(rolled.totals),
       draft: openMonths > 0,
     };
-  }
-
-  /** Debits and credits per account over the range: one grouped statement. The SQL does not go through the tenant extension, so it filters `company_id`. */
-  private async sums(from: string, to: string): Promise<Map<string, { debit: string; credit: string }>> {
-    const companyId = this.cls.get('companyId');
-    if (!companyId) throw new Error('The trial balance needs a company in the request context');
-    const rows = await this.prisma.$queryRaw<{ account_id: string; debit: Prisma.Decimal; credit: Prisma.Decimal }[]>`
-      SELECT l.account_id, SUM(l.debit) AS debit, SUM(l.credit) AS credit
-      FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
-      WHERE l.company_id = ${companyId}::uuid AND e.company_id = ${companyId}::uuid
-        AND e.status::text IN ('POSTED', 'REVERSED')
-        AND e.date >= ${from}::date AND e.date <= ${to}::date
-      GROUP BY l.account_id`;
-    return new Map(rows.map((row) => [row.account_id, { debit: Decimal.of(row.debit.toFixed(2)).toString(), credit: Decimal.of(row.credit.toFixed(2)).toString() }]));
   }
 }

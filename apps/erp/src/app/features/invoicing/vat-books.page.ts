@@ -25,7 +25,6 @@ import {
   SelectComponent,
   type SelectOption,
   SkeletonComponent,
-  ToastOutletComponent,
 } from '@rodasoft/ui';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { problemOf } from '../../core/api-error';
@@ -50,7 +49,7 @@ const SALES_COLUMNS: DocTableColumn[] = [
   { key: 'total', label: 'Importe (Bs)', type: 'number', width: '10rem' },
   { key: 'debit', label: 'Débito fiscal (Bs)', type: 'number', width: '10rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '12rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const PURCHASE_COLUMNS: DocTableColumn[] = [
@@ -60,7 +59,7 @@ const PURCHASE_COLUMNS: DocTableColumn[] = [
   { key: 'total', label: 'Importe (Bs)', type: 'number', width: '10rem' },
   { key: 'credit', label: 'Crédito fiscal (Bs)', type: 'number', width: '10rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '12rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 /**
@@ -82,7 +81,6 @@ const PURCHASE_COLUMNS: DocTableColumn[] = [
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
     VatBookExportDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

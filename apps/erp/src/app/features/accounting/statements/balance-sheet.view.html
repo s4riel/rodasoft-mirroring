@@ -1,0 +1,96 @@
+<div class="view-actions">
+  <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="balance-export-xlsx" [disabled]="state() !== 'ready'" [loading]="exporting() === 'xlsx'" (click)="export('xlsx')">
+    <rs-icon name="export" [size]="16" /> Exportar Excel
+  </button>
+  <button *rsCan="'accounting.reports.view'" rsButton variant="secondary" type="button" data-testid="balance-export-pdf" [disabled]="state() !== 'ready'" [loading]="exporting() === 'pdf'" (click)="export('pdf')">
+    <rs-icon name="export" [size]="16" /> Exportar PDF
+  </button>
+</div>
+
+@if (state() === 'forbidden') {
+  <section class="state">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el Balance General" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+  <section class="filter-row" aria-label="Filtros del Balance General">
+    <rs-field label="Fecha de corte" forId="balance-date">
+      <input rsInput id="balance-date" data-testid="balance-date" type="date" [value]="date()" (change)="setDate($any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Nivel" forId="balance-level">
+      <rs-select inputId="balance-level" ariaLabel="Nivel" [options]="levelOptions" [value]="level()" (valueChange)="setLevel($event)" />
+    </rs-field>
+    <div class="switch-field">
+      <rs-switch inputId="balance-compare" data-testid="balance-compare" [checked]="compare()" (checkedChange)="setCompare($event)">Comparativo</rs-switch>
+    </div>
+  </section>
+
+  @if (exportError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="balance-export-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el Balance General">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="14%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el Balance General" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (sheet(); as sheet) {
+        @if (sheet.draft) {
+          <rs-note type="info" data-testid="balance-draft">Hay meses abiertos hasta esta fecha: los archivos salen marcados como BORRADOR hasta que se cierren.</rs-note>
+        }
+        @if (treeRows().length === 0) {
+          <section class="state" data-testid="balance-empty">
+            <rs-empty-state-illustrated illustration="empty-catalog" heading="Sin saldos a esta fecha" description="No hay comprobantes contabilizados hasta la fecha de corte." [showAction]="false" />
+          </section>
+        } @else {
+          <div class="tree-actions">
+            <button rsButton variant="ghost" type="button" data-testid="balance-expand" (click)="expandAll()">Expandir todo</button>
+            <button rsButton variant="ghost" type="button" data-testid="balance-collapse" (click)="collapseAll()">Contraer todo</button>
+          </div>
+          <rs-tree-table
+            tableLabel="Balance General"
+            emptyLabel="No hay cuentas."
+            expandLabel="Expandir"
+            collapseLabel="Contraer"
+            treeColumn="code"
+            [columns]="columns()"
+            [rows]="treeRows()"
+            [(expanded)]="expanded"
+            (rowActivated)="openLedger($event)"
+          >
+            <ng-template rsTreeCell="name" let-row>
+              @if (isAccount(row.id)) {
+                <button type="button" class="link-button plain" [attr.data-testid]="'balance-account-' + row.cells.code" [attr.aria-label]="'Ver el libro mayor de ' + row.label" (click)="openLedger(row.id)">
+                  {{ row.cells.name }}
+                </button>
+              } @else {
+                <span class="computed">{{ row.cells.name }}</span>
+              }
+            </ng-template>
+          </rs-tree-table>
+        }
+        <div class="statement-total" data-testid="balance-totals">
+          <span>Al {{ formatDay(sheet.date) }} · Nivel {{ sheet.level }}</span>
+          <span>Total Activo <strong data-testid="balance-total-assets">{{ signedMoney(sheet.totals.assets.current) }}</strong></span>
+          <span>Total Pasivo + Patrimonio <strong data-testid="balance-total-liabilities-equity">{{ signedMoney(sheet.totals.liabilitiesAndEquity.current) }}</strong></span>
+          <span>Resultado de la gestión (calculado) <strong data-testid="balance-result-of-year">{{ signedMoney(sheet.resultOfYear.current) }}</strong></span>
+          <rs-status-pill data-testid="balance-balanced" [status]="sheet.balanced ? 'success' : 'danger'">{{ sheet.balanced ? 'Cuadrado' : 'Descuadrado' }}</rs-status-pill>
+        </div>
+      }
+    }
+  }
+}

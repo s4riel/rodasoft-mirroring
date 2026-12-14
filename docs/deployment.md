@@ -142,7 +142,36 @@ Solo agrega al catálogo las claves que faltan y se las da a los roles de sistem
 
 ### 3.6 Respaldos
 
-Railway tiene funciones de respaldos y recuperación a un punto en el tiempo (páginas *Backups* y *Point-in-Time Recovery* de su documentación); **[VERIFICAR]** qué plan las incluye y su retención. Aparte, mantén un `pg_dump` diario hacia un almacenamiento externo (Cloudflare R2 o S3) y **prueba la restauración cada mes** (el contrato lo exige). Los scripts `infra/scripts/backup-offsite.sh` y `restore.sh` sirven de base.
+Railway tiene funciones de respaldos y recuperación a un punto en el tiempo (páginas *Backups* y *Point-in-Time Recovery* de su documentación); **[VERIFICAR]** qué plan las incluye y su retención. Eso queda en el mismo proveedor que la base, así que **no cuenta como respaldo externo**: el ERP hace el suyo (HU-CFG-07) y lo guarda fuera.
+
+**Cómo funciona.** El worker corre `pg_dump --format=custom` de **toda la base** (Rodalaser y Rodamentin comparten la base, así que el archivo trae las dos empresas) todos los días a las 03:00 de La Paz y lo sube en streaming a un bucket compatible con S3. Cada ejecución queda en la tabla `backups` y se ve en **Configuración › Datos** (lista, último respaldo exitoso, "Respaldar ahora" y descarga con enlace firmado de 5 minutos; la descarga queda en la auditoría). Se conservan 30 días y, siempre, los últimos 7 exitosos. La imagen del worker trae `pg_dump` 17, que respalda servidores 16 y 17: si Railway sube la base a otra versión mayor, sube también `postgresql-client-NN` en `infra/docker/Dockerfile`.
+
+**Crear el bucket (Cloudflare R2, recomendado).**
+
+1. Cloudflare → *R2* → *Create bucket* `rodasoft-backups` (sin acceso público).
+2. *R2* → *Manage API tokens* → *Create API token* con permiso **Object Read & Write** limitado a ese bucket. Anota el *Access Key ID*, el *Secret Access Key* y el endpoint `https://<account-id>.r2.cloudflarestorage.com`.
+3. Opcional: una regla de ciclo de vida que borre a los 45 días lo que el ERP no haya vencido (el ERP ya borra los vencidos).
+4. Carga en el **worker** y en la **API** las variables `BACKUP_STORAGE=s3`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION=auto`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` y `BACKUP_S3_SECRET_ACCESS_KEY` (plantillas `infra/env.railway-worker.example` y `env.railway-api.example`). Solo el worker necesita además `BACKUP_ENABLED`, `BACKUP_CRON`, `BACKUP_RETENTION_DAYS` y, si quieres un aviso cuando falle, `BACKUP_ALERT_EMAIL`.
+5. Después de desplegar, corre `pnpm staging:db:sync-permissions` (o el equivalente de producción): hay dos permisos nuevos, `settings.backups.view` (administrador y gerencia) y `settings.backups.manage` (solo administrador; descargar y ejecutar).
+
+Railway Buckets, AWS S3 y Backblaze B2 también sirven con las mismas variables, pero Railway Buckets queda en el mismo proveedor que la base: no es un respaldo externo.
+
+**Restaurar (en una base nueva).** Nunca restaures encima de la base en uso.
+
+```bash
+# 1. Descarga el archivo desde Configuración › Datos (o del bucket) y verifica su sha256 contra la fila de la tabla backups.
+# 2. Crea una base vacía (misma versión mayor de Postgres o más nueva) y restaura:
+createdb -h HOST -U USUARIO rodasoft_restore
+pg_restore --no-owner --no-privileges --dbname "postgresql://USUARIO:CLAVE@HOST:5432/rodasoft_restore" rodasoft-20261209-0300.dump
+# 3. Comprueba: conteo de empresas, usuarios, ventas y el último asiento contable.
+psql "postgresql://USUARIO:CLAVE@HOST:5432/rodasoft_restore" -c "select (select count(*) from companies) empresas, (select count(*) from invoices) facturas, (select max(created_at) from audit_logs) ultima_auditoria;"
+```
+
+**Prueba mensual de restauración (lo exige el contrato).** El primer día hábil de cada mes: descarga el último respaldo, restáuralo en una base nueva con los pasos de arriba, ejecuta las comprobaciones del paso 3 y arranca la API contra esa base en tu equipo (`DATABASE_URL=...`) para entrar al ERP. Anota la fecha, el archivo, el tiempo que tardó y el resultado; borra la base de prueba al terminar. Si falla, trátalo como incidente: el respaldo de ese día no sirve.
+
+**En Windows (desarrollo).** El worker llama a `pg_dump` del PATH. Si no lo tienes instalado, apunta `BACKUP_PG_DUMP_CMD` a un wrapper que use el contenedor de Postgres de `docker-compose.yml`: `BACKUP_PG_DUMP_CMD=docker compose exec -T postgres pg_dump` (el worker agrega `--format=custom --no-owner --no-privileges --dbname=<URL>`; la URL debe ser alcanzable desde dentro del contenedor, p. ej. `postgresql://rodasoft:rodasoft@localhost:5432/rodasoft`, y se define con `BACKUP_DATABASE_URL`). En desarrollo el almacenamiento es una carpeta (`BACKUP_STORAGE=local`, `BACKUP_LOCAL_DIR=./backups-local`).
+
+Los scripts `infra/scripts/backup-offsite.sh` y `restore.sh` siguen sirviendo para un VPS sin el worker.
 
 ---
 

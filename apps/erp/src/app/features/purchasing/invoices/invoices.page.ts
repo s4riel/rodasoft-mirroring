@@ -16,7 +16,6 @@ import {
   RS_PERMISSIONS,
   SelectComponent,
   SkeletonComponent,
-  ToastOutletComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { RowMenuItem, SelectOption } from '@rodasoft/ui';
@@ -45,7 +44,7 @@ const COLUMNS: DocTableColumn[] = [
   { key: 'total', label: 'Total', type: 'number', width: '12rem' },
   { key: 'credit', label: 'Crédito fiscal', type: 'number', width: '12rem' },
   { key: 'status', label: 'Estado', type: 'status', width: '10rem' },
-  { key: 'actions', label: '', type: 'custom', align: 'end', width: '3.5rem' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: '3.5rem' },
 ];
 
 const FILTER_KEYS = ['supplierId', 'period', 'status'] as const;
@@ -73,7 +72,6 @@ const PERIOD_OPTIONS = 12;
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
-    ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invoices.page.html',

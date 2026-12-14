@@ -19,7 +19,7 @@ describe('Accounting setup (integration, real Postgres)', () => {
       const payment = await fx.newPaymentAccount('BOB');
       await fx.provision();
       const groups = await accountant().mappings.list();
-      expect(groups.map((group) => group.label)).toEqual(['Ventas', 'Impuestos', 'Caja y bancos', 'Inventario y compras', 'Resultados']);
+      expect(groups.map((group) => group.label)).toEqual(['Ventas', 'Impuestos', 'Caja y bancos', 'Inventario y compras', 'Resultados', 'Activos fijos']);
       const items = groups.flatMap((group) => group.items);
       for (const { role } of ACCOUNT_MAPPING_ROLES) expect(items.find((item) => item.role === role)?.accountCode).not.toBeNull();
       expect(items.find((item) => item.role === 'vat.debit')).toMatchObject({ accountCode: '2.1.2.01', accountName: 'Débito fiscal IVA' });

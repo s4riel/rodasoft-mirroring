@@ -1,0 +1,32 @@
+<div class="switch" role="group" [attr.aria-label]="switchLabel() || null">
+  <button type="button" class="switch-btn" [attr.aria-pressed]="active() === 'start'" (click)="active.set('start')">
+    {{ startLabel() }}
+    @if (startCount() !== null) {
+      <span class="pane-count">{{ startCount() }}</span>
+    }
+  </button>
+  <button type="button" class="switch-btn" [attr.aria-pressed]="active() === 'end'" (click)="active.set('end')">
+    {{ endLabel() }}
+    @if (endCount() !== null) {
+      <span class="pane-count">{{ endCount() }}</span>
+    }
+  </button>
+</div>
+<section class="pane" [class.current]="active() === 'start'">
+  <header class="pane-head">
+    <h2 class="pane-title" [id]="uid + '-start'">{{ startLabel() }}</h2>
+    @if (startCount() !== null) {
+      <span class="pane-count" data-testid="split-pane-start-count">{{ startCount() }}</span>
+    }
+  </header>
+  <div class="pane-body" tabindex="0" role="region" [attr.aria-labelledby]="uid + '-start'"><ng-content select="[slot=start]" /></div>
+</section>
+<section class="pane" [class.current]="active() === 'end'">
+  <header class="pane-head">
+    <h2 class="pane-title" [id]="uid + '-end'">{{ endLabel() }}</h2>
+    @if (endCount() !== null) {
+      <span class="pane-count" data-testid="split-pane-end-count">{{ endCount() }}</span>
+    }
+  </header>
+  <div class="pane-body" tabindex="0" role="region" [attr.aria-labelledby]="uid + '-end'"><ng-content select="[slot=end]" /></div>
+</section>

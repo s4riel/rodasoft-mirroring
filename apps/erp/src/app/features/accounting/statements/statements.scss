@@ -1,0 +1,38 @@
+/* Styles shared by the four statements (HU-CON-19, 20, 21); the filters and the summary come from ../books/books.scss. */
+.view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.statement-total,
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+.statement-total strong,
+.check-row strong {
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+.strong {
+  color: var(--text-primary);
+  font-weight: var(--body-md-strong-weight);
+}
+.computed {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.mono {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
