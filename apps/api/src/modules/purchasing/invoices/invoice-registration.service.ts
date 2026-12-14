@@ -73,6 +73,8 @@ export class PurchaseInvoiceRegistrationService {
         currency: draft.currency,
         total: draft.total.toFixed(2),
         withVatCredit: draft.withVatCredit,
+        documentKind: draft.documentKind,
+        withholdingKind: draft.withholdingKind,
         notes: draft.notes,
         draft: false,
         expectedUpdatedAt,
@@ -86,13 +88,20 @@ export class PurchaseInvoiceRegistrationService {
     const userId = this.requireUser();
     const supplier = await this.prisma.tenant.supplier.findFirst({ where: { id: input.supplierId } });
     if (!supplier) throw purchasingErrors.supplierNotFound();
-    const authorizationCode = (input.authorizationCode ?? '').trim();
+    const documentKind = input.documentKind ?? 'INVOICE';
+    const noInvoice = documentKind === 'NO_INVOICE';
+    // a receipt has no authorization code and no VAT credit, and it is paid in Bs (the withholding is booked in Bs)
+    const authorizationCode = noInvoice ? '' : (input.authorizationCode ?? '').trim();
+    const withVatCredit = noInvoice ? false : input.withVatCredit;
     const invoiceNumber = input.invoiceNumber.trim();
-    const errors = validatePurchaseInvoice({ origin: supplier.origin, invoiceNumber, authorizationCode, date: input.date, total: input.total });
+    const errors = validatePurchaseInvoice({ origin: supplier.origin, invoiceNumber, authorizationCode, date: input.date, total: input.total, documentKind });
     if (errors.length > 0) throw purchasingErrors.validation(errors);
+    if (noInvoice && !input.withholdingKind) throw purchasingErrors.withholdingKindRequired();
+    if (noInvoice && input.currency !== 'BOB') throw purchasingErrors.noInvoiceCurrency();
+    const withholdingKind = input.withholdingKind ?? 'GOODS';
     const total = Decimal.of(input.total).toString();
     const period = input.date.slice(0, 7);
-    const writesBook = !input.draft && supplier.origin === 'DOMESTIC';
+    const writesBook = !input.draft && supplier.origin === 'DOMESTIC' && !noInvoice;
     // a closed period no longer changes: refuse before anything else (the transaction checks again under the period lock)
     if (writesBook && (await this.guard.isClosed(companyId, period))) throw vatPeriodErrors.closed(period);
 
@@ -114,7 +123,7 @@ export class PurchaseInvoiceRegistrationService {
           : links.order?.currency === 'USD'
             ? links.order.exchangeRate.toFixed(4)
             : Decimal.of(await this.settings.usdRate(tx), COST_SCALE).toString();
-      const figures = input.draft ? null : purchaseInvoiceFigures({ origin: supplier.origin, nitStatus: supplier.nitStatus, withVatCredit: input.withVatCredit, total, exchangeRate: rate });
+      const figures = input.draft ? null : purchaseInvoiceFigures({ origin: supplier.origin, nitStatus: supplier.nitStatus, withVatCredit, total, exchangeRate: rate, documentKind });
       const status = figures === null ? 'DRAFT' : purchaseInvoiceMachine.next('DRAFT', figures.status === 'OBSERVED' ? 'registerObserved' : 'register');
       const now = new Date();
       const data = {
@@ -127,7 +136,9 @@ export class PurchaseInvoiceRegistrationService {
         currency: input.currency,
         exchangeRate: rate,
         total,
-        withVatCredit: input.withVatCredit,
+        withVatCredit,
+        documentKind,
+        withholdingKind,
         vatCredit: figures?.vatCredit ?? '0.00',
         status: status as 'DRAFT' | 'REGISTERED' | 'OBSERVED',
         dueDate: new Date(`${payableDueDate(input.date, supplier.paymentTermDays)}T00:00:00Z`),
@@ -193,7 +204,9 @@ export class PurchaseInvoiceRegistrationService {
             currency: input.currency,
             total,
             vatCredit: data.vatCredit,
-            withVatCredit: input.withVatCredit,
+            withVatCredit,
+            documentKind,
+            withholdingKind: noInvoice ? withholdingKind : null,
             bookStatus: figures?.writesBook ? figures.bookStatus : null,
             period,
           },

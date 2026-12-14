@@ -4,6 +4,7 @@ import {
   cashMovementMachine,
   checkUpload,
   Decimal,
+  exceedsBankingThreshold,
   expenseExceedsCash,
   InvalidTransitionError,
   needsExpenseApproval,
@@ -84,7 +85,11 @@ export class CashMovementsService {
       if (isCashMovementKeyConflict(err)) throw cashMovementErrors.idempotencyKeyReused();
       throw err;
     }
-    return this.summary.movementDetail(movementId);
+    const detail = await this.summary.movementDetail(movementId);
+    // a cash expense that big should have gone through the bank to keep the VAT credit of its invoice (HU-CON-28): a warning, never a block
+    if (valid.value.type !== 'EXPENSE') return detail;
+    const threshold = await this.settings.get('accounting.bankingThreshold');
+    return exceedsBankingThreshold(valid.value.amount.toString(), threshold) ? { ...detail, warnings: [{ code: 'BANKING_THRESHOLD', threshold }] } : detail;
   }
 
   private async runCreate(

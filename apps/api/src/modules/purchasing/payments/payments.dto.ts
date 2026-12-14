@@ -109,6 +109,28 @@ export class PaymentWriteDto {
   @ApiProperty({ description: 'true schedules the payment: it lowers no balance until it is paid' })
   @IsBoolean()
   schedule!: boolean;
+
+  @ApiPropertyOptional({ description: 'The company assumes the withholding of the purchases without invoice: the supplier gets the whole amount' })
+  @IsOptional()
+  @IsBoolean()
+  assumeWithholding?: boolean;
+}
+
+export class WithholdingPreviewDto {
+  @ApiProperty()
+  @IsUUID()
+  supplierId!: string;
+
+  @ApiProperty()
+  @IsBoolean()
+  assume!: boolean;
+
+  @ApiProperty({ type: [PaymentAllocationDto] })
+  @IsArray()
+  @ArrayMaxSize(SUPPLIER_PAYMENT_MAX_ALLOCATIONS)
+  @ValidateNested({ each: true })
+  @Type(() => PaymentAllocationDto)
+  allocations!: PaymentAllocationDto[];
 }
 
 export class PaymentCommandDto {

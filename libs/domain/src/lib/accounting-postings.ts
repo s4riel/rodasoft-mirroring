@@ -291,6 +291,8 @@ export interface SupplierPaymentFacts {
   bankAccountId?: string | null;
   /** Amounts in the payment currency, with the rate their invoice was booked at. */
   allocations: readonly { amount: string; invoiceRate: string }[];
+  /** Withholdings of the allocations to purchases without invoice (HU-CON-27): in Bs, `grossedUp` when the company assumes them. */
+  withholdings?: readonly { iueAmount: string; itAmount: string; grossedUp: boolean }[];
 }
 
 export function supplierPaymentEntry(facts: SupplierPaymentFacts, resolve: RoleResolver): BuildResult {
@@ -302,10 +304,21 @@ export function supplierPaymentEntry(facts: SupplierPaymentFacts, resolve: RoleR
     payable = payable.add(bookedAt);
     paid = paid.add(money(allocation.amount));
   }
-  const bankBob = facts.currency === 'USD' ? paid.mul(Decimal.of(facts.paymentRate, 4), 2) : paid;
+  const bankGross = facts.currency === 'USD' ? paid.mul(Decimal.of(facts.paymentRate, 4), 2) : paid;
+  // a withholding is kept by the company for the tax office: the bank pays less, unless the company assumes it (then it is an expense on top)
+  let withheld = zero;
+  let assumed = zero;
+  for (const withholding of facts.withholdings ?? []) {
+    const amount = money(withholding.iueAmount).add(money(withholding.itAmount));
+    withheld = withheld.add(amount);
+    if (withholding.grossedUp) assumed = assumed.add(amount);
+  }
+  const bankBob = bankGross.sub(withheld.sub(assumed));
   out.add('debit', 'ap.suppliers', payable, party('SUPPLIER', facts.supplierId));
+  out.add('debit', 'withholdings.assumed', assumed);
+  out.add('credit', 'withholdings.payable', withheld);
   out.add('credit', facts.bankRoles, bankBob, { ...(facts.currency === 'USD' ? { currency: 'USD' as const, foreignAmount: paid.toString(), exchangeRate: facts.paymentRate } : { currency: 'BOB' as const }), ...bankTag(facts.bankAccountId) });
-  const difference = payable.sub(bankBob);
+  const difference = payable.sub(bankGross);
   if (difference.isNegative()) out.add('debit', 'fx.loss', difference.neg());
   else out.add('credit', 'fx.gain', difference);
   return out.result(`Pago a proveedor ${facts.number}`);
@@ -401,3 +414,75 @@ export const PENDING_REASON_CODES = [
   'OPENING_NOT_POSTED',
 ] as const;
 export type PendingReasonCode = (typeof PENDING_REASON_CODES)[number];
+
+// ── Taxes (HU-CON-25, 26) ──
+
+export interface VatSettlementFacts {
+  period: string;
+  fiscalDebit: string;
+  /** The part of the available credit the debit uses. */
+  creditUsed: string;
+  toPay: string;
+}
+
+/** Settles the month's IVA: the debit is cleared against the credit and what is left becomes "IVA por pagar"; the credit not used stays carried in `vat.credit`. */
+export function vatSettlementEntry(facts: VatSettlementFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  out.add('debit', 'vat.debit', money(facts.fiscalDebit));
+  out.add('credit', 'vat.credit', money(facts.creditUsed));
+  out.add('credit', 'vat.payable', money(facts.toPay));
+  return out.result(`Liquidación del IVA ${facts.period}`);
+}
+
+export interface ItSettlementFacts {
+  period: string;
+  /** The IUE credit that offsets the IT. */
+  iueCompensated: string;
+}
+
+/** Clears the part of the month's IT that the IUE paid for the year before covers; the rest of `it.payable` is what gets paid. */
+export function itSettlementEntry(facts: ItSettlementFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const amount = money(facts.iueCompensated);
+  out.add('debit', 'it.payable', amount);
+  out.add('credit', 'iue.receivable', amount);
+  return out.result(`Liquidación del IT ${facts.period}`);
+}
+
+export interface IueProvisionFacts {
+  year: string;
+  iue: string;
+}
+
+export function iueProvisionEntry(facts: IueProvisionFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const amount = money(facts.iue);
+  out.add('debit', 'iue.expense', amount);
+  out.add('credit', 'iue.payable', amount);
+  return out.result(`Provisión del IUE ${facts.year}`);
+}
+
+export interface TaxPaymentFacts {
+  /** Spanish name of the form, for the gloss. */
+  label: string;
+  period: string;
+  /** Role of the liability that is paid (`vat.payable`, `it.payable`, `iue.payable`, `withholdings.payable`). */
+  payableRole: string;
+  amount: string;
+  bankRoles: readonly string[];
+  bankAccountId?: string | null;
+  /** The IUE paid becomes a credit against the IT of the following year: debit `iue.receivable`, credit `iue.compensation`. */
+  iueCredit?: boolean;
+}
+
+export function taxPaymentEntry(facts: TaxPaymentFacts, resolve: RoleResolver): BuildResult {
+  const out = new Lines(resolve);
+  const amount = money(facts.amount);
+  out.add('debit', facts.payableRole, amount);
+  out.add('credit', facts.bankRoles, amount, { currency: 'BOB', ...bankTag(facts.bankAccountId) });
+  if (facts.iueCredit) {
+    out.add('debit', 'iue.receivable', amount);
+    out.add('credit', 'iue.compensation', amount);
+  }
+  return out.result(`Pago de ${facts.label} ${facts.period}`);
+}

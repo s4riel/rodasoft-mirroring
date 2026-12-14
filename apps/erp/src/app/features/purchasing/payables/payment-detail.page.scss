@@ -87,3 +87,45 @@
   gap: var(--space-3);
   margin-top: var(--space-4);
 }
+
+.card-title {
+  margin: 0;
+  font-size: var(--heading-sm-size);
+  color: var(--text-primary);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--body-md-size);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--mono-md-size);
+}
+
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: var(--space-3) var(--space-2);
+    text-align: left;
+    border-bottom: var(--stroke-default) solid var(--border-default);
+  }
+
+  .num {
+    text-align: right;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

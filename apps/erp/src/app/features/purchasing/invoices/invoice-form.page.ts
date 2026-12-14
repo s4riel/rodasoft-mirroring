@@ -11,10 +11,15 @@ import {
   PURCHASE_INVOICE_NUMBER_MAX,
   purchaseInvoiceFigures,
   validatePurchaseInvoice,
+  PURCHASE_DOCUMENT_KIND_LABELS,
+  WITHHOLDING_KIND_LABELS,
+  WITHHOLDING_KINDS,
   type Currency,
+  type PurchaseDocumentKind,
   type PurchaseInvoiceDetail,
   type PurchaseInvoiceFormContext,
   type SupplierListItem,
+  type WithholdingKind,
 } from '@rodasoft/domain';
 import {
   ButtonComponent,
@@ -93,6 +98,8 @@ export class PurchaseInvoiceFormPage {
 
   protected readonly supplierId = signal<string | null>(null);
   protected readonly invoiceNumber = signal('');
+  protected readonly documentKind = signal<PurchaseDocumentKind>('INVOICE');
+  protected readonly withholdingKind = signal<WithholdingKind>('GOODS');
   protected readonly authorizationCode = signal('');
   protected readonly date = signal(laPazToday(new Date()));
   protected readonly currency = signal<Currency>('BOB');
@@ -107,7 +114,11 @@ export class PurchaseInvoiceFormPage {
   protected readonly supplier = computed(() => this.suppliers().find((supplier) => supplier.id === this.supplierId()) ?? null);
   protected readonly foreign = computed(() => this.supplier()?.origin === 'FOREIGN');
   protected readonly observed = computed(() => !!this.supplier() && this.supplier()!.origin === 'DOMESTIC' && this.supplier()!.nitStatus !== 'VERIFIED');
-  protected readonly creditDisabled = computed(() => this.foreign() || this.observed());
+  /** A purchase without invoice (a receipt): no authorization code, no VAT credit, in bolivianos, and the payment withholds IUE and IT. */
+  protected readonly noInvoice = computed(() => this.documentKind() === 'NO_INVOICE');
+  protected readonly kindLabels = PURCHASE_DOCUMENT_KIND_LABELS;
+  protected readonly withholdingOptions: SelectOption[] = WITHHOLDING_KINDS.map((value) => ({ value, label: WITHHOLDING_KIND_LABELS[value] }));
+  protected readonly creditDisabled = computed(() => this.foreign() || this.observed() || this.noInvoice());
   protected readonly rate = computed(() => (this.currency() === 'USD' ? (this.existing()?.exchangeRate ?? this.context()?.usdExchangeRate ?? '1.0000') : '1.0000'));
   protected readonly rateText = computed(() => (this.currency() === 'USD' ? `Bs ${this.rate().replace('.', ',')} por USD` : 'No aplica en bolivianos'));
 
@@ -116,7 +127,7 @@ export class PurchaseInvoiceFormPage {
   protected readonly figures = computed(() => {
     const supplier = this.supplier();
     if (!supplier || !this.totalValid()) return null;
-    return purchaseInvoiceFigures({ origin: supplier.origin, nitStatus: supplier.nitStatus, withVatCredit: this.withVatCredit(), total: this.totalText(), exchangeRate: this.rate() });
+    return purchaseInvoiceFigures({ origin: supplier.origin, nitStatus: supplier.nitStatus, withVatCredit: !this.noInvoice() && this.withVatCredit(), total: this.totalText(), exchangeRate: this.rate() });
   });
   protected readonly creditText = computed(() => (this.figures() ? formatMoney(this.figures()!.vatCredit, this.currency()) : formatMoney('0.00', this.currency())));
   protected readonly dueDateText = computed(() => {
@@ -135,9 +146,10 @@ export class PurchaseInvoiceFormPage {
       authorizationCode: this.authorizationCode(),
       date: this.date(),
       total: this.total().replace(',', '.').trim(),
+      documentKind: this.documentKind(),
     });
     for (const check of checks) {
-      if (check.field === 'invoiceNumber') out['invoiceNumber'] = 'Escribe el número de la factura.';
+      if (check.field === 'invoiceNumber') out['invoiceNumber'] = this.noInvoice() ? 'Escribe el número del recibo.' : 'Escribe el número de la factura.';
       if (check.field === 'authorizationCode') out['authorizationCode'] = 'Escribe el código de autorización.';
       if (check.field === 'date') out['date'] = 'Elige una fecha válida.';
       if (check.field === 'total') out['total'] = 'Escribe un total mayor que cero, con hasta dos decimales.';
@@ -192,6 +204,8 @@ export class PurchaseInvoiceFormPage {
     this.existing.set(detail);
     this.setSupplier(detail.supplier.id);
     this.invoiceNumber.set(detail.invoiceNumber);
+    this.documentKind.set(detail.documentKind);
+    this.withholdingKind.set(detail.withholdingKind);
     this.authorizationCode.set(detail.authorizationCode);
     this.date.set(detail.date);
     this.currency.set(detail.currency);
@@ -215,6 +229,17 @@ export class PurchaseInvoiceFormPage {
       .subscribe({ next: (detail) => this.termDays.set(detail.paymentTermDays), error: () => this.termDays.set(null) });
   }
 
+  protected setDocumentKind(value: unknown) {
+    if (value !== 'INVOICE' && value !== 'NO_INVOICE') return;
+    this.documentKind.set(value);
+    // the withholding of a receipt is taken in bolivianos
+    if (value === 'NO_INVOICE') this.currency.set('BOB');
+  }
+
+  protected setWithholdingKind(value: unknown) {
+    if (value === 'GOODS' || value === 'SERVICES') this.withholdingKind.set(value);
+  }
+
   protected setCurrency(value: unknown) {
     if (value === 'BOB' || value === 'USD') this.currency.set(value);
   }
@@ -235,7 +260,9 @@ export class PurchaseInvoiceFormPage {
     const body = {
       supplierId: this.supplierId() as string,
       invoiceNumber: this.invoiceNumber().trim(),
-      authorizationCode: this.foreign() ? null : this.authorizationCode().trim(),
+      documentKind: this.documentKind(),
+      ...(this.noInvoice() ? { withholdingKind: this.withholdingKind() } : {}),
+      authorizationCode: this.foreign() || this.noInvoice() ? null : this.authorizationCode().trim(),
       date: this.date(),
       purchaseOrderId: existing ? (existing.order?.id ?? null) : (context?.order?.id ?? null),
       goodsReceiptId: existing ? (existing.receipt?.id ?? null) : (context?.receipt?.id ?? null),

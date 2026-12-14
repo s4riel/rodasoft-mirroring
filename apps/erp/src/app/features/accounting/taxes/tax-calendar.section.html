@@ -1,0 +1,45 @@
+<section class="stack" [attr.aria-label]="label()">
+  <div class="filter-row">
+    <rs-select inputId="tax-year" ariaLabel="Gestión" [options]="yearOptions()" [value]="yearText()" (valueChange)="setYear($any($event))" />
+  </div>
+
+  @switch (state()) {
+    @case ('forbidden') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los impuestos" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+      </section>
+    }
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el calendario tributario">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el calendario" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @for (item of upcoming(); track item.form + item.period) {
+        <rs-note [type]="item.state === 'OVERDUE' ? 'danger' : 'warning'" data-testid="tax-upcoming">
+          {{ formLabels[item.form] }} · {{ periodText(item.form, item.period) }}: {{ dueText(item.days).toLowerCase() }} ({{ formatDay(item.dueDate) }}).
+        </rs-note>
+      }
+      @if (items().length === 0) {
+        <section class="state" data-testid="tax-empty">
+          <rs-empty-state-illustrated illustration="empty-catalog" heading="No hay obligaciones en esta gestión" description="Cuando la gestión tenga meses, aparecerán aquí sus vencimientos." [showAction]="false" />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Obligaciones tributarias" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="actions" let-row>
+            <a rsButton variant="ghost" [routerLink]="link(row.id)" [attr.data-testid]="'tax-open-' + row.id.replace(':', '-')" [attr.aria-label]="'Abrir ' + row.label">Abrir</a>
+          </ng-template>
+        </rs-doc-table>
+      }
+    }
+  }
+</section>

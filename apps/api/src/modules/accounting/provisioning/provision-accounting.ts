@@ -6,6 +6,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import {
   ASSET_DISPOSAL_ACCOUNT_CODES,
+  TAX_ACCOUNT_CODES,
   BOLIVIAN_CHART_OF_ACCOUNTS,
   DS24051_CATEGORIES,
   DEFAULT_ACCOUNT_MAPPINGS,
@@ -100,8 +101,8 @@ export async function provisionAccounting(db: Db, companyId: string, now: Date =
     result.costCenters += 1;
   }
 
-  // 3b. the accounts the fixed-assets module added to the standard chart (HU-CON-30), for a company that already had its chart
-  for (const code of Object.values(ASSET_DISPOSAL_ACCOUNT_CODES)) {
+  // 3b. the accounts the fixed-assets (HU-CON-30) and taxes (HU-CON-25, 27) modules added to the standard chart, for a company that already had its chart
+  for (const code of [...Object.values(ASSET_DISPOSAL_ACCOUNT_CODES), ...Object.values(TAX_ACCOUNT_CODES)]) {
     const seed = BOLIVIAN_CHART_OF_ACCOUNTS.find((account) => account.code === code);
     if (!seed || (await db.account.count({ where: { companyId, code } })) > 0) continue;
     const parentCode = parentCodeOf(code);

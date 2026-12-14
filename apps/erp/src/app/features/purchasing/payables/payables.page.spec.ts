@@ -15,6 +15,8 @@ class StubPage {}
 const row = (over: Partial<PayableRow> = {}): PayableRow => ({
   invoiceId: 'i1',
   invoiceNumber: '12345',
+  documentKind: 'INVOICE',
+  withholdingKind: 'GOODS',
   supplierId: 's1',
   supplierName: 'Distribuidora Andina',
   date: '2026-10-13',

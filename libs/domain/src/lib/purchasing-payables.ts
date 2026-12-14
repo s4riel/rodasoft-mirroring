@@ -5,6 +5,7 @@
  */
 import { Decimal, MONEY_SCALE, type Currency, type CurrencyTotals } from './money';
 import { amountInBob } from './purchasing-invoices';
+import type { PurchaseDocumentKind, WithholdingKind } from './taxes';
 
 export const SUPPLIER_PAYMENT_STATUSES = ['SCHEDULED', 'PAID', 'CANCELLED'] as const;
 export type SupplierPaymentStatus = (typeof SUPPLIER_PAYMENT_STATUSES)[number];
@@ -144,6 +145,9 @@ export interface PayableRow {
   total: string;
   balance: string;
   status: PayableStatus;
+  /** `NO_INVOICE`: paying it withholds IUE and IT (HU-CON-27). */
+  documentKind: PurchaseDocumentKind;
+  withholdingKind: WithholdingKind;
 }
 
 export interface PayablesResponse {
@@ -174,6 +178,8 @@ export interface SupplierPaymentWriteRequest {
   allocations: SupplierPaymentAllocationRequest[];
   /** "Programar": a scheduled payment lowers no balance until it is paid. */
   schedule: boolean;
+  /** "Asumir retención": the company pays the withholding of the purchases without invoice on top, so the supplier gets the whole amount (HU-CON-27). */
+  assumeWithholding?: boolean;
 }
 
 export interface SupplierPaymentLine {
@@ -195,6 +201,10 @@ export interface SupplierPaymentDetail {
   account: { id: string; name: string; bankName: string; accountLabel: string };
   total: string;
   lines: SupplierPaymentLine[];
+  /** The withholdings of the allocations to purchases without invoice (HU-CON-27). */
+  withholdings: { id: string; number: string; invoiceNumber: string; kind: WithholdingKind; base: string; iueAmount: string; itAmount: string; total: string; grossedUp: boolean }[];
+  /** What goes out of the bank: the total less the withholdings the company keeps, or the whole total when it assumes them. */
+  bankTotal: string;
   paidAt: string | null;
   paidBy: string | null;
   cancelledAt: string | null;
@@ -215,6 +225,8 @@ export interface PayableInvoiceOption {
   total: string;
   balance: string;
   status: PayableStatus;
+  documentKind: PurchaseDocumentKind;
+  withholdingKind: WithholdingKind;
 }
 
 export interface PaymentFormContext {

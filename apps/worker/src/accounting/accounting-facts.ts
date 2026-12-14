@@ -24,6 +24,12 @@ import {
   saleReturnEntry,
   storeCreditRefundEntry,
   supplierPaymentEntry,
+  vatSettlementEntry,
+  itSettlementEntry,
+  iueProvisionEntry,
+  taxPaymentEntry,
+  TAX_PAYABLE_ROLE,
+  TAX_FORM_LABELS,
   type EntryLineDraft,
 } from '@rodasoft/domain';
 import { PrismaService } from '../common/prisma.service';
@@ -47,6 +53,9 @@ type Db = Pick<
   | 'bankMovement'
   | 'fixedAsset'
   | 'depreciationRun'
+  | 'taxReturn'
+  | 'withholding'
+  | 'fiscalYear'
   | 'paymentAccount'
   | 'costCenter'
   | 'journalEntry'
@@ -127,6 +136,14 @@ export class AccountingFacts {
         return this.depreciationRunPosted(spec.sourceId);
       case 'depreciation-run.cancelled':
         return this.depreciationRunCancelled(spec.sourceId, outboxId);
+      case 'tax-return.filed':
+        return this.taxReturnFiled(spec.sourceId);
+      case 'tax-return.reopened':
+        return this.taxReturnReopened(spec.sourceId, payload, outboxId);
+      case 'tax-return.paid':
+        return this.taxReturnPaid(spec.sourceId);
+      case 'iue.provisioned':
+        return this.iueProvisioned(spec.sourceId);
       default:
         return { kind: 'SKIP', reason: 'EVENT_NOT_BOOKED' };
     }
@@ -361,6 +378,7 @@ export class AccountingFacts {
     const payment = await this.db.supplierPayment.findFirst({ where: { id: paymentId, companyId: this.companyId }, include: { allocations: { include: { invoice: { select: { exchangeRate: true } } } } } });
     if (!payment) return pending('SOURCE_NOT_FOUND');
     const when = payment.paidAt ?? payment.createdAt;
+    const withholdings = await this.db.withholding.findMany({ where: { companyId: this.companyId, paymentId, status: 'ACTIVE' }, select: { iueAmount: true, itAmount: true, grossedUp: true } });
     return {
       kind: 'ENTRY',
       day: dayOfDate(payment.date),
@@ -376,6 +394,7 @@ export class AccountingFacts {
             bankRoles: bankRolesOf(payment.paymentAccountId, payment.currency),
             bankAccountId: payment.paymentAccountId,
             allocations: payment.allocations.map((allocation) => ({ amount: dec(allocation.amount), invoiceRate: dec(allocation.invoice.exchangeRate, 4) })),
+            withholdings: withholdings.map((row) => ({ iueAmount: dec(row.iueAmount), itAmount: dec(row.itAmount), grossedUp: row.grossedUp })),
           },
           resolve,
         ),
@@ -586,6 +605,83 @@ export class AccountingFacts {
     const run = await this.db.depreciationRun.findFirst({ where: { id: runId, companyId: this.companyId }, select: { period: true, createdAt: true } });
     if (!run) return pending('SOURCE_NOT_FOUND');
     return this.reversalOf({ sourceType: 'DEPRECIATION_RUN', sourceId: runId, sourceEvent: 'depreciation-run.posted' }, run.period, run.createdAt, `Anulación de depreciación ${run.period}`, outboxId);
+  }
+
+  // ── Taxes (HU-CON-25, 26) ──
+
+  private async taxReturnRow(returnId: string) {
+    return this.db.taxReturn.findFirst({ where: { id: returnId, companyId: this.companyId } });
+  }
+
+  /** The settlement of a filed F-200 (IVA) or F-400 (IT), dated the last day of its period. */
+  private async taxReturnFiled(returnId: string): Promise<Prepared> {
+    const row = await this.taxReturnRow(returnId);
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    const figures = (row.figures ?? {}) as Record<string, string>;
+    const when = row.filedAt ?? row.createdAt;
+    const number = `${row.form} ${row.period}`;
+    if (row.form === 'F200') {
+      return {
+        kind: 'ENTRY',
+        day: lastDayOfPeriod(row.period),
+        sourceNumber: number,
+        sourceDate: when,
+        build: (resolve) => vatSettlementEntry({ period: row.period, fiscalDebit: dec(figures['fiscalDebit']), creditUsed: dec(figures['creditUsed']), toPay: dec(figures['toPay']) }, resolve),
+      };
+    }
+    if (row.form === 'F400') {
+      return {
+        kind: 'ENTRY',
+        day: lastDayOfPeriod(row.period),
+        sourceNumber: number,
+        sourceDate: when,
+        build: (resolve) => itSettlementEntry({ period: row.period, iueCompensated: dec(figures['iueCompensated']) }, resolve),
+      };
+    }
+    return { kind: 'SKIP', reason: 'NO_SETTLEMENT_ENTRY' };
+  }
+
+  /** Reopening mirrors the settlement entry of the cycle that was filed. */
+  private async taxReturnReopened(returnId: string, payload: Record<string, unknown>, outboxId: string | null): Promise<Prepared> {
+    const row = await this.taxReturnRow(returnId);
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;
+    return this.reversalOf({ sourceType: 'TAX_RETURN', sourceId: returnId, sourceEvent: `tax-return.filed:${cycle}` }, `${row.form} ${row.period}`, row.filedAt ?? row.createdAt, `Reapertura de ${TAX_FORM_LABELS[row.form]} ${row.period}`, outboxId);
+  }
+
+  /** The payment of a return: the liability goes out of the bank account; the IUE paid also becomes a credit against the next years' IT. */
+  private async taxReturnPaid(returnId: string): Promise<Prepared> {
+    const row = await this.taxReturnRow(returnId);
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    if (!row.paidOn || !row.paymentAccountId || !row.paidAmount) return pending('SOURCE_NOT_FOUND');
+    const payableRole = TAX_PAYABLE_ROLE[row.form];
+    if (!payableRole) return { kind: 'SKIP', reason: 'NO_PAYABLE_ROLE' };
+    const accountId = row.paymentAccountId;
+    const amount = dec(row.paidAmount);
+    return {
+      kind: 'ENTRY',
+      day: dayOfDate(row.paidOn),
+      sourceNumber: `${row.form} ${row.period}`,
+      sourceDate: row.paidAt ?? row.createdAt,
+      build: (resolve) =>
+        taxPaymentEntry({ label: TAX_FORM_LABELS[row.form], period: row.period, payableRole, amount, bankRoles: bankRolesOf(accountId, 'BOB'), bankAccountId: accountId, iueCredit: row.form === 'F500' }, resolve),
+    };
+  }
+
+  /** The provision of the IUE, dated the last day of the fiscal year. */
+  private async iueProvisioned(returnId: string): Promise<Prepared> {
+    const row = await this.taxReturnRow(returnId);
+    if (!row) return pending('SOURCE_NOT_FOUND');
+    const fiscalYear = await this.db.fiscalYear.findFirst({ where: { companyId: this.companyId, year: Number(row.period) }, select: { endDate: true } });
+    if (!fiscalYear || !row.provisionAmount) return pending('SOURCE_NOT_FOUND');
+    const amount = dec(row.provisionAmount);
+    return {
+      kind: 'ENTRY',
+      day: dayOfDate(fiscalYear.endDate),
+      sourceNumber: `F500 ${row.period}`,
+      sourceDate: row.provisionedAt ?? row.createdAt,
+      build: (resolve) => iueProvisionEntry({ year: row.period, iue: amount }, resolve),
+    };
   }
 
   private async importFile(importFileId: string, payload: Record<string, unknown>): Promise<Prepared> {

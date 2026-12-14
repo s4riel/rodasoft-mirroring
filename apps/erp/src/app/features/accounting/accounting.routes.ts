@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { accountingHomeRedirect, requiresAccountingTab } from './accounting-permission.guard';
-import { ACCOUNTING_TABS, ASSETS_TAB, BANKS_TAB, COLLECT_TAB, RECEIVABLES_TAB } from './accounting-tabs';
+import { ACCOUNTING_TABS, ASSETS_TAB, BANKS_TAB, COLLECT_TAB, RECEIVABLES_TAB, TAXES_TAB } from './accounting-tabs';
 
 /** Every tab of the accounting section and the screen it opens. */
 const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
@@ -18,6 +18,7 @@ const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
   receivables: { loadComponent: () => import('./receivables/receivables.page').then((m) => m.ReceivablesPage) },
   banks: { loadComponent: () => import('./banks/banks.page').then((m) => m.BanksPage) },
   assets: { loadComponent: () => import('./fixed-assets/fixed-assets.page').then((m) => m.FixedAssetsPage) },
+  taxes: { loadComponent: () => import('./taxes/taxes.page').then((m) => m.TaxesPage) },
 };
 
 const ENTRIES_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'entries') as (typeof ACCOUNTING_TABS)[number];
@@ -116,6 +117,14 @@ export const ACCOUNTING_ROUTES: Route[] = [
         canActivate: [requiresAccountingTab(ASSETS_TAB)],
         data: { title: 'Activo fijo' },
         loadComponent: () => import('./fixed-assets/fixed-asset.page').then((m) => m.FixedAssetPage),
+      },
+      // one tax return of a period (HU-CON-25, 26)
+      {
+        path: 'taxes/:form/:period',
+        title: 'Declaración · ERP',
+        canActivate: [requiresAccountingTab(TAXES_TAB)],
+        data: { title: 'Declaración' },
+        loadComponent: () => import('./taxes/tax-return.page').then((m) => m.TaxReturnPage),
       },
       // the banks screens that are not tabs (HU-CON-16, 17)
       {

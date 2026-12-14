@@ -209,6 +209,10 @@ export class CashMovementDialog {
           this.saving.set(false);
           this.open.set(false);
           this.toast.success(movement.status === 'PENDING' ? 'Egreso enviado a aprobación' : this.isExpense() ? 'Egreso registrado' : 'Ingreso registrado');
+          // an expense over the banking threshold is allowed, but the accountant should know (HU-CON-28)
+          if (movement.warnings?.some((warning) => warning.code === 'BANKING_THRESHOLD')) {
+            this.toast.warning('Este egreso en efectivo supera el monto de bancarización: figurará en el reporte de riesgo de Impuestos.');
+          }
           this.registered.emit(movement);
         },
         error: (err: unknown) => {

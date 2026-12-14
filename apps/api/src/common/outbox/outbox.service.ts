@@ -61,9 +61,14 @@ export type OutboxType =
   | 'fixed-asset.disposed'
   | 'depreciation-run.posted'
   | 'depreciation-run.cancelled'
+  | 'tax-return.filed'
+  | 'tax-return.reopened'
+  | 'tax-return.paid'
+  | 'iue.provisioned'
   | 'customer-statement.email'
   | 'import-file.confirmed'
   | 'crm.activity.reminder'
+  | 'tax.reminder'
   | 'settings.mail-test'
   | 'settings.backup-run';
 

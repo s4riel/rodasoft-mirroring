@@ -3,10 +3,13 @@ import {
   COST_SCALE,
   Decimal,
   paymentTotal,
+  withholdingFor,
   supplierPaymentMachine,
   validateAllocations,
   type SupplierPaymentDetail,
   type SupplierPaymentWriteRequest,
+  type WithholdingPreviewRequest,
+  type WithholdingPreviewResponse,
 } from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
@@ -14,6 +17,8 @@ import type { AppClsStore } from '../../../common/cls';
 import { OutboxService } from '../../../common/outbox/outbox.service';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
+import { createWithholdings, type WithholdingFact } from '../../accounting/taxes/withholdings.service';
+import { loadWithholdingRates } from '../../accounting/taxes/taxes.shared';
 import { nextPurchasingNumber } from '../purchasing-numbering';
 import { purchasingErrors } from '../purchasing.errors';
 import { loadInvoiceBalances, type InvoiceBalance } from '../payables/payable-balances';
@@ -82,7 +87,16 @@ export class SupplierPaymentsService {
           allocations: { create: input.allocations.map((allocation) => ({ companyId, invoiceId: allocation.invoiceId, amount: Decimal.of(allocation.amount).toString() })) },
         },
       });
-      if (!input.schedule) await this.publishPaid(tx, { id: payment.id, number, supplierId: supplier.id, currency, rate, total, accountId: account.id, method: input.method, invoices: input.allocations }, companyId, userId);
+      // the purchases without invoice withhold IUE and IT: rows now, so a scheduled payment already knows what it will keep
+      const withholdings = await createWithholdings(tx, {
+        companyId,
+        paymentId: payment.id,
+        assume: input.assumeWithholding === true,
+        allocations: input.allocations,
+        invoices: new Map(invoices.map((invoice) => [invoice.id, { documentKind: invoice.documentKind, withholdingKind: invoice.withholdingKind }])),
+        rates: await loadWithholdingRates(this.settings, tx),
+      });
+      if (!input.schedule) await this.publishPaid(tx, { id: payment.id, number, supplierId: supplier.id, currency, rate, total, accountId: account.id, method: input.method, invoices: input.allocations, withholdings }, companyId, userId);
       await this.audit.log(
         {
           action: input.schedule ? 'purchasing.payment.schedule' : 'purchasing.payment.pay',
@@ -114,7 +128,9 @@ export class SupplierPaymentsService {
 
       const to = supplierPaymentMachine.next(payment.status, 'pay');
       await tx.supplierPayment.update({ where: { id }, data: { status: to, paidAt: new Date(), paidById: userId } });
-      await this.publishPaid(tx, { id, number: row.number, supplierId: row.supplierId, currency: row.currency, rate: row.exchangeRate.toFixed(4), total: row.total.toFixed(2), accountId: row.paymentAccountId, method: row.method, invoices: allocations }, companyId, userId);
+      const stored = await tx.withholding.findMany({ where: { paymentId: id, status: 'ACTIVE' }, orderBy: { number: 'asc' }, select: { number: true, invoiceId: true, iueAmount: true, itAmount: true, grossedUp: true } });
+      const withholdings = stored.map((item): WithholdingFact => ({ number: item.number, invoiceId: item.invoiceId, iueAmount: item.iueAmount.toFixed(2), itAmount: item.itAmount.toFixed(2), grossedUp: item.grossedUp }));
+      await this.publishPaid(tx, { id, number: row.number, supplierId: row.supplierId, currency: row.currency, rate: row.exchangeRate.toFixed(4), total: row.total.toFixed(2), accountId: row.paymentAccountId, method: row.method, invoices: allocations, withholdings }, companyId, userId);
       await this.audit.log({ action: 'purchasing.payment.pay', entity: 'SupplierPayment', entityId: id, before: { status: payment.status }, after: { number: row.number, status: to, total: row.total.toFixed(2) } }, asClient(tx));
     }, WRITE_TRANSACTION_OPTIONS);
     return this.detail(id);
@@ -128,9 +144,30 @@ export class SupplierPaymentsService {
       if (!supplierPaymentMachine.can(payment.status, 'cancel')) throw purchasingErrors.paymentNotPending(payment.status);
       const to = supplierPaymentMachine.next(payment.status, 'cancel');
       await tx.supplierPayment.update({ where: { id }, data: { status: to, cancelledAt: new Date() } });
+      await tx.withholding.updateMany({ where: { paymentId: id }, data: { status: 'CANCELLED' } });
       await this.audit.log({ action: 'purchasing.payment.cancel', entity: 'SupplierPayment', entityId: id, before: { status: payment.status }, after: { status: to } }, asClient(tx));
     });
     return this.detail(id);
+  }
+
+  /** What a payment would withhold on its allocations to purchases without invoice: the form shows it before paying. */
+  async previewWithholdings(input: WithholdingPreviewRequest): Promise<WithholdingPreviewResponse> {
+    const rates = await loadWithholdingRates(this.settings);
+    const invoices = await this.prisma.tenant.purchaseInvoice.findMany({
+      where: { id: { in: input.allocations.map((allocation) => allocation.invoiceId) }, supplierId: input.supplierId, documentKind: 'NO_INVOICE' },
+      select: { id: true, withholdingKind: true },
+    });
+    const kinds = new Map(invoices.map((invoice) => [invoice.id, invoice.withholdingKind]));
+    let total = Decimal.zero();
+    const rows: WithholdingPreviewResponse['rows'] = [];
+    for (const allocation of input.allocations) {
+      const kind = kinds.get(allocation.invoiceId);
+      if (!kind) continue;
+      const result = withholdingFor(allocation.amount, kind, rates, input.assume);
+      total = total.add(Decimal.of(result.total));
+      rows.push({ invoiceId: allocation.invoiceId, kind, base: result.base, iueAmount: result.iueAmount, itAmount: result.itAmount, total: result.total, netToSupplier: result.netToSupplier });
+    }
+    return { rows, total: total.toString() };
   }
 
   async detail(id: string): Promise<SupplierPaymentDetail> {
@@ -140,6 +177,7 @@ export class SupplierPaymentsService {
         supplier: { select: { id: true, code: true, name: true } },
         paymentAccount: { select: { id: true, name: true, bankName: true, accountNumber: true } },
         allocations: { orderBy: { id: 'asc' }, include: { invoice: { select: { invoiceNumber: true } } } },
+        withholdings: { where: { status: 'ACTIVE' }, orderBy: { number: 'asc' }, include: { invoice: { select: { invoiceNumber: true } } } },
       },
     });
     if (!payment) throw purchasingErrors.paymentNotFound();
@@ -158,6 +196,18 @@ export class SupplierPaymentsService {
       account: { id: payment.paymentAccount.id, name: payment.paymentAccount.name, bankName: payment.paymentAccount.bankName, accountLabel: accountLabel(payment.paymentAccount.accountNumber) },
       total: payment.total.toFixed(2),
       lines: payment.allocations.map((allocation) => ({ invoiceId: allocation.invoiceId, invoiceNumber: allocation.invoice.invoiceNumber, amount: allocation.amount.toFixed(2) })),
+      withholdings: payment.withholdings.map((item) => ({
+        id: item.id,
+        number: item.number,
+        invoiceNumber: item.invoice.invoiceNumber,
+        kind: item.kind,
+        base: item.base.toFixed(2),
+        iueAmount: item.iueAmount.toFixed(2),
+        itAmount: item.itAmount.toFixed(2),
+        total: item.iueAmount.add(item.itAmount).toFixed(2),
+        grossedUp: item.grossedUp,
+      })),
+      bankTotal: payment.withholdings.reduce((acc, item) => (item.grossedUp ? acc : acc.sub(item.iueAmount).sub(item.itAmount)), payment.total).toFixed(2),
       paidAt: payment.paidAt?.toISOString() ?? null,
       paidBy: nameOf(payment.paidById),
       cancelledAt: payment.cancelledAt?.toISOString() ?? null,
@@ -193,13 +243,24 @@ export class SupplierPaymentsService {
 
   private async publishPaid(
     tx: TenantTransaction,
-    payment: { id: string; number: string; supplierId: string; currency: string; rate: string; total: string; accountId: string; method: string; invoices: readonly { invoiceId: string; amount: string }[] },
+    payment: {
+      id: string;
+      number: string;
+      supplierId: string;
+      currency: string;
+      rate: string;
+      total: string;
+      accountId: string;
+      method: string;
+      invoices: readonly { invoiceId: string; amount: string }[];
+      withholdings: readonly WithholdingFact[];
+    },
     companyId: string,
     userId: string,
   ): Promise<void> {
     await this.outbox.publish(
       'supplier-payment.paid',
-      { paymentId: payment.id, number: payment.number, supplierId: payment.supplierId, currency: payment.currency, exchangeRate: payment.rate, total: payment.total, paymentAccountId: payment.accountId, method: payment.method, allocations: payment.invoices, userId },
+      { paymentId: payment.id, number: payment.number, supplierId: payment.supplierId, currency: payment.currency, exchangeRate: payment.rate, total: payment.total, paymentAccountId: payment.accountId, method: payment.method, allocations: payment.invoices, withholdings: payment.withholdings, userId },
       { tx, companyId, idempotencyKey: `supplier-payment.paid:${payment.id}` },
     );
   }

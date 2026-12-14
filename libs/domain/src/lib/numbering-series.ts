@@ -4,6 +4,7 @@ import { CRM_DOCUMENT_SERIES } from './crm';
 import { PURCHASING_DOCUMENT_SERIES } from './purchasing';
 import { RECEIVABLES_DOCUMENT_SERIES } from './receivables';
 import { SALES_DOCUMENT_SERIES } from './sales-numbering';
+import { WITHHOLDING_SERIES } from './taxes';
 
 /** A document series the company can tune in Settings → Numeración (HU-CFG-04): its counter key, default prefix and digits. */
 export interface NumberingSeriesDef {
@@ -36,6 +37,7 @@ export const NUMBERING_SERIES: readonly NumberingSeriesDef[] = [
   { ...RECEIVABLES_DOCUMENT_SERIES.storeCreditRefund, module: 'ACCOUNTING', label: 'Devoluciones de saldo a favor', perBranch: false },
   { ...BANK_DOCUMENT_SERIES.movement, module: 'ACCOUNTING', label: 'Movimientos bancarios', perBranch: false },
   { ...FIXED_ASSET_SERIES, module: 'ACCOUNTING', label: 'Activos fijos', perBranch: false },
+  { ...WITHHOLDING_SERIES, module: 'ACCOUNTING', label: 'Comprobantes de retención', perBranch: false },
 ];
 
 /** Series that settings only shows: SIAT numbers the invoices and the books number the vouchers. */

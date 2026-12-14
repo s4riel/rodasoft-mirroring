@@ -8,6 +8,8 @@ import type {
   SupplierPaymentDetail,
   SupplierPaymentWriteRequest,
   SupplierStatement,
+  WithholdingPreviewRequest,
+  WithholdingPreviewResponse,
 } from '@rodasoft/domain';
 import type { Observable } from 'rxjs';
 
@@ -50,6 +52,16 @@ export class PayablesApi {
 
   payment(id: string): Observable<SupplierPaymentDetail> {
     return this.http.get<SupplierPaymentDetail>(`${BASE}/payments/${id}`);
+  }
+
+  /** What the payment would withhold on its purchases without invoice (HU-CON-27). */
+  previewWithholdings(body: WithholdingPreviewRequest): Observable<WithholdingPreviewResponse> {
+    return this.http.post<WithholdingPreviewResponse>(`${BASE}/payments/withholding-preview`, body);
+  }
+
+  /** The withholding voucher (PDF) of one withholding of a payment. */
+  withholdingVoucher(id: string): Observable<Blob> {
+    return this.http.get(`/api/v1/accounting/withholdings/${id}/pdf`, { responseType: 'blob' });
   }
 
   create(body: SupplierPaymentWriteRequest): Observable<SupplierPaymentDetail> {

@@ -4,6 +4,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import type { CashMovementDetail, CashShiftDetail, ManualCashMovementType } from '@rodasoft/domain';
+import { ToastService } from '@rodasoft/ui';
 import { ContextStore } from '../../../core/context.store';
 import { CashMovementDialog } from './cash-movement.dialog';
 import { movementDetail, shiftDetail } from './cash.testing';
@@ -208,6 +209,18 @@ describe('CashMovementDialog', () => {
     const { fixture, el } = await setup();
     await type(fixture, '#cash-movement-amount', '971');
     expect(el.querySelector('[data-testid="cash-movement-exceeds"]')?.textContent).toContain('Bs 970,00');
+  });
+
+  it('warns that an expense over the banking threshold goes into the risk report, without blocking it', async () => {
+    const { fixture, el, host, dialog } = await setup();
+    const warning = jest.spyOn(TestBed.inject(ToastService), 'warning');
+    dialog.concept.set('FREIGHT');
+    await type(fixture, '#cash-movement-amount', '60000');
+    submit(el);
+    http.expectOne(URL).flush(movementDetail({ status: 'POSTED', warnings: [{ code: 'BANKING_THRESHOLD', threshold: '50000' }] }));
+    await fixture.whenStable();
+    expect(host.open()).toBe(false);
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining('bancarización'));
   });
 
   it('tells the cashier an expense went to approval', async () => {

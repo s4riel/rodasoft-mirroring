@@ -25,6 +25,7 @@ export const ENTRY_SOURCE_ROUTES: Record<string, string> = {
   BANK_MOVEMENT: '/accounting/banks/movements/:id',
   FIXED_ASSET: '/accounting/assets/:id',
   DEPRECIATION_RUN: '/accounting/assets/depreciation',
+  TAX_RETURN: '/accounting/taxes',
 };
 
 /** Spanish display names (UI content). */
@@ -42,6 +43,7 @@ export const ENTRY_SOURCE_LABELS: Record<string, string> = {
   BANK_MOVEMENT: 'Movimiento bancario',
   FIXED_ASSET: 'Activo fijo',
   DEPRECIATION_RUN: 'Depreciación mensual',
+  TAX_RETURN: 'Declaración de impuestos',
 };
 
 export interface EntryListQuery {

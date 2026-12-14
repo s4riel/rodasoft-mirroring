@@ -57,6 +57,7 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'inventory.adjustment.pending': QUEUE.inventory,
   // HU-CRM-10: a reminder of a due activity, only for companies whose `crm.reminderChannels` has EMAIL (decision #65)
   'crm.activity.reminder': QUEUE.mail,
+  'tax.reminder': QUEUE.mail,
   // HU-COM-12: the order PDF travels in the payload; the worker only delivers it
   'purchase-order.email': QUEUE.mail,
   // HU-CFG-05: the "send a test e-mail" button of Settings › Integraciones; the worker writes the result into mail_settings
@@ -80,6 +81,10 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'fixed-asset.disposed': QUEUE.accounting,
   'depreciation-run.posted': QUEUE.accounting,
   'depreciation-run.cancelled': QUEUE.accounting,
+  'tax-return.filed': QUEUE.accounting,
+  'tax-return.reopened': QUEUE.accounting,
+  'tax-return.paid': QUEUE.accounting,
+  'iue.provisioned': QUEUE.accounting,
   'customer-statement.email': QUEUE.mail,
   'import-file.confirmed': QUEUE.accounting,
 };

@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { Decimal, payableBalance, type Currency } from '@rodasoft/domain';
+import { Decimal, payableBalance, type Currency, type PurchaseDocumentKind, type WithholdingKind } from '@rodasoft/domain';
 import type { TenantClient } from '../../../common/prisma/prisma.service';
 
 /** The part of a tenant client (or of its transaction) the balances read. */
@@ -20,6 +20,8 @@ export interface InvoiceBalance {
   paid: string;
   /** `total − paid`: what is still owed. A scheduled payment lowers nothing. */
   balance: string;
+  documentKind: PurchaseDocumentKind;
+  withholdingKind: WithholdingKind;
 }
 
 const day = (date: Date): string => date.toISOString().slice(0, 10);
@@ -42,6 +44,8 @@ export async function loadInvoiceBalances(db: BalanceDb, where: Prisma.PurchaseI
       currency: true,
       exchangeRate: true,
       total: true,
+      documentKind: true,
+      withholdingKind: true,
       supplier: { select: { name: true, currency: true } },
     },
   });
@@ -67,6 +71,8 @@ export async function loadInvoiceBalances(db: BalanceDb, where: Prisma.PurchaseI
       total: invoice.total.toFixed(2),
       paid: amountPaid,
       balance: payableBalance(invoice.total.toFixed(2), amountPaid),
+      documentKind: invoice.documentKind,
+      withholdingKind: invoice.withholdingKind,
     };
   });
 }
