@@ -3,6 +3,9 @@ import { Prisma } from '@prisma/client';
 import {
   clampPage,
   clampPageSize,
+  keysetAfter,
+  toCursorPage,
+  type CursorPage,
   movementWindowStart,
   type ProductMovementItem,
   type ProductMovementsResponse,
@@ -12,8 +15,33 @@ import {
 } from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import type { AppClsStore } from '../../common/cls';
+import { keysetRequestOf } from '../../common/pagination/keyset-request';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import type { ListMovementsQueryDto } from './dto';
+
+const MOVEMENT_SELECT = {
+  id: true,
+  type: true,
+  quantity: true,
+  balanceAfter: true,
+  refType: true,
+  refNumber: true,
+  createdAt: true,
+  warehouse: { select: { id: true, name: true, branch: { select: { id: true, name: true } } } },
+} satisfies Prisma.StockMovementSelect;
+
+function toMovementItem(r: Prisma.StockMovementGetPayload<{ select: typeof MOVEMENT_SELECT }>): ProductMovementItem {
+  return {
+    id: r.id,
+    date: r.createdAt.toISOString(),
+    type: r.type,
+    document: { refType: r.refType, refNumber: r.refNumber },
+    quantity: r.quantity,
+    balanceAfter: r.balanceAfter,
+    branch: r.warehouse.branch,
+    warehouse: { id: r.warehouse.id, name: r.warehouse.name },
+  };
+}
 
 /**
  * Read side of stock (HU-INV-05): the movements tab and the stock per warehouse of the product sheet.
@@ -27,12 +55,26 @@ export class StockQueriesService {
   ) {}
 
   /** Movements newest first, with the balance after each one. `unit_cost` is never returned. */
-  async movements(productId: string, query: ListMovementsQueryDto): Promise<ProductMovementsResponse> {
+  async movements(productId: string, query: ListMovementsQueryDto & { keyset?: undefined; cursor?: undefined }): Promise<ProductMovementsResponse>;
+  async movements(productId: string, query: ListMovementsQueryDto): Promise<ProductMovementsResponse | CursorPage<ProductMovementItem>>;
+  async movements(productId: string, query: ListMovementsQueryDto): Promise<ProductMovementsResponse | CursorPage<ProductMovementItem>> {
     await this.assertProduct(productId);
     const page = clampPage(query.page);
     const pageSize = clampPageSize(query.pageSize);
     const scope = await this.scope(query.branchId);
     const where: Prisma.StockMovementWhereInput = { productId, warehouse: scope };
+
+    const keyset = keysetRequestOf(query);
+    if (keyset) {
+      // cursor mode: only the page of movements (no count and no summary KPIs)
+      const rows = await this.prisma.tenant.stockMovement.findMany({
+        where: keyset.after ? { AND: [where, keysetAfter('createdAt', keyset.after) as Prisma.StockMovementWhereInput] } : where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: keyset.limit + 1,
+        select: MOVEMENT_SELECT,
+      });
+      return toCursorPage(rows, keyset.limit, toMovementItem, (row) => ({ at: row.createdAt, id: row.id }));
+    }
 
     const windowStart = movementWindowStart(new Date(), query.days ?? 30);
     const [total, rows, inflow, outflow, balance] = await Promise.all([
@@ -42,16 +84,7 @@ export class StockQueriesService {
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
-        select: {
-          id: true,
-          type: true,
-          quantity: true,
-          balanceAfter: true,
-          refType: true,
-          refNumber: true,
-          createdAt: true,
-          warehouse: { select: { id: true, name: true, branch: { select: { id: true, name: true } } } },
-        },
+        select: MOVEMENT_SELECT,
       }),
       this.prisma.tenant.stockMovement.aggregate({
         where: { ...where, createdAt: { gte: windowStart }, quantity: { gt: 0 } },
@@ -67,16 +100,7 @@ export class StockQueriesService {
       }),
     ]);
 
-    const items: ProductMovementItem[] = rows.map((r) => ({
-      id: r.id,
-      date: r.createdAt.toISOString(),
-      type: r.type,
-      document: { refType: r.refType, refNumber: r.refNumber },
-      quantity: r.quantity,
-      balanceAfter: r.balanceAfter,
-      branch: r.warehouse.branch,
-      warehouse: { id: r.warehouse.id, name: r.warehouse.name },
-    }));
+    const items = rows.map(toMovementItem);
 
     return {
       items,

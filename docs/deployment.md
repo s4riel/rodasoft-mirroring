@@ -106,6 +106,13 @@ Railway tiene 4 regiones: **US West (California), US East (Virginia), EU West (�
 
 **Worker:** `NODE_ENV`, `DATABASE_URL`, `REDIS_URL`, `SMTP_URL`, `MAIL_FROM`, `OUTBOX_BATCH` (y `SECRETS_KEY`, la misma que la API: el worker la usa para abrir el token de las invitaciones de usuario y, cuando use SIAT, las credenciales).
 
+### 3.4.1 Pool de conexiones, compresión y proxy de la API
+
+- **Pool de conexiones.** Prisma abre por defecto `num_cpus * 2 + 1` conexiones por proceso. Fija el tamaño en la URL: `DATABASE_URL=...?connection_limit=10&pool_timeout=20` (si la URL ya tiene `?`, usa `&`). Regla: `(réplicas de API + worker) × connection_limit` debe quedar por debajo de `max_connections` de Postgres (100 por defecto) con margen para respaldos y consola. Si hay muchas réplicas, pon PgBouncer en modo transacción y agrega `&pgbouncer=true`.
+- **Compresión.** La API comprime las respuestas con el middleware `compression` de `main.ts`, porque en Railway no hay Caddy delante. Las descargas ya comprimidas (zip, imágenes) se omiten.
+- **Medición.** Cada respuesta lleva `Server-Timing: app;dur=…` y la API registra la duración por ruta (aviso a partir de 500 ms). Ver `docs/performance.md`.
+- **Salto extra de Vercel (opción, no aplicada).** `vercel.json` reescribe `/api/*` de Vercel a Railway, lo que agrega un salto de red. Alternativa: que el ERP llame directo a `https://api.X` (configurar la URL de la API del ERP y `CORS_ORIGINS`) y quitar la reescritura. No se cambió: requiere decidir cookies/CORS entre dominios.
+
 ### 3.5 Seed de producción
 
 El seed actual crea las empresas de ejemplo y al administrador con la contraseña por defecto `Rodalaser.2026`. **No uses eso en producción.** Define `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` fuertes, o crea un seed de producción aparte con los datos reales (NIT, sucursales, almacenes). Ejecútalo una vez, con `railway run` o desde una máquina con acceso a la base, y cambia la contraseña en el primer ingreso.

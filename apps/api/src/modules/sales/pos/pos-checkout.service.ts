@@ -169,7 +169,11 @@ export class PosCheckoutService {
       await this.lockEditable(tx, cart.id);
       const current = await tx.posCheckoutItem.findMany({ where: { checkoutId: cart.id }, select: { id: true } });
       if (!isSameLineSet(current.map((line) => line.id), dto.itemIds)) throw posErrors.orderMismatch();
-      for (const [index, id] of dto.itemIds.entries()) await tx.posCheckoutItem.update({ where: { id }, data: { sortOrder: index } });
+      // one statement for the whole cart instead of one UPDATE per line (the ids were already checked against the cart's lines)
+      await tx.$executeRaw`
+        UPDATE pos_checkout_items AS item SET sort_order = (ordered.position - 1)::int
+        FROM unnest(${dto.itemIds}::uuid[]) WITH ORDINALITY AS ordered(id, position)
+        WHERE item.id = ordered.id AND item.checkout_id = ${cart.id}::uuid`;
       return this.load(tx, cart.id, shift);
     });
   }

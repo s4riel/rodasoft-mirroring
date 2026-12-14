@@ -578,6 +578,7 @@ model Brand {
 
   @@unique([companyId, name])
   @@index([companyId, countryId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "brands_name_trgm_idx")
   @@map("brands")
 }
 
@@ -601,6 +602,7 @@ model Category {
 
   @@unique([companyId, parentId, name])
   @@index([companyId, parentId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "categories_name_trgm_idx")
   @@map("categories")
 }
 
@@ -696,6 +698,9 @@ model Product {
   @@index([companyId, countryId])
   @@index([companyId, createdAt(sort: Desc), id])
   @@index([companyId, sinProductCode])
+  @@index([sku(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_sku_trgm_idx")
+  @@index([manufacturerCode(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_manufacturer_code_trgm_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")
   @@map("products")
 }
 
@@ -883,6 +888,7 @@ model Transfer {
   @@index([companyId, status, createdAt])
   @@index([companyId, originWarehouseId])
   @@index([companyId, destinationWarehouseId])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "transfers_number_trgm_idx")
   @@map("transfers")
 }
 
@@ -1249,6 +1255,9 @@ model Customer {
   @@index([companyId, documentNumber])
   @@index([companyId, assignedUserId])
   @@index([companyId, sectorId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_name_trgm_idx")
+  @@index([code(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_code_trgm_idx")
+  @@index([documentNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_document_number_trgm_idx")
   @@map("customers")
 }
 
@@ -1512,6 +1521,7 @@ model Sale {
   @@index([companyId, createdById, createdAt(sort: Desc)])
   @@index([companyId, shiftId])
   @@index([companyId, customerId])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "sales_number_trgm_idx")
   @@map("sales")
 }
 
@@ -1604,6 +1614,8 @@ model Invoice {
   @@index([companyId, status])
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, issuedAt])
+  @@index([customerTaxName(ops: raw("gin_trgm_ops"))], type: Gin, map: "invoices_customer_tax_name_trgm_idx")
+  @@index([customerDocumentNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "invoices_customer_document_number_trgm_idx")
   @@map("invoices")
 }
 
@@ -1663,6 +1675,7 @@ model Quote {
   @@unique([companyId, number])
   @@index([companyId, status, createdAt(sort: Desc)])
   @@index([companyId, customerId])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "quotes_number_trgm_idx")
   @@map("quotes")
 }
 
@@ -1817,6 +1830,7 @@ model SaleReturn {
   @@unique([companyId, idempotencyKey])
   @@index([companyId, saleId])
   @@index([companyId, status, createdAt(sort: Desc)])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "sale_returns_number_trgm_idx")
   @@map("sale_returns")
 }
 
@@ -2245,6 +2259,7 @@ model Supplier {
   @@unique([companyId, code])
   @@unique([companyId, nit])
   @@index([companyId, status])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "suppliers_name_trgm_idx")
   @@map("suppliers")
 }
 
@@ -2311,6 +2326,7 @@ model PurchaseOrder {
   @@unique([companyId, number])
   @@index([companyId, status])
   @@index([companyId, supplierId])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "purchase_orders_number_trgm_idx")
   @@map("purchase_orders")
 }
 
@@ -2434,6 +2450,7 @@ model PurchaseInvoice {
   @@index([companyId, status])
   @@index([companyId, supplierId])
   @@index([companyId, date])
+  @@index([invoiceNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "purchase_invoices_invoice_number_trgm_idx")
   @@map("purchase_invoices")
 }
 
@@ -2981,6 +2998,8 @@ model Account {
 
   @@unique([companyId, code])
   @@index([companyId, parentId])
+  @@index([code(ops: raw("gin_trgm_ops"))], type: Gin, map: "accounts_code_trgm_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "accounts_name_trgm_idx")
   @@map("accounts")
 }
 

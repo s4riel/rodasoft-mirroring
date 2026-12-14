@@ -2,6 +2,8 @@
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS unaccent;
 CREATE EXTENSION IF NOT EXISTS citext;
+-- Query statistics (needs shared_preload_libraries=pg_stat_statements, set in docker-compose)
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 
 -- Base separada para las pruebas de integración
 CREATE DATABASE rodasoft_test OWNER rodasoft;

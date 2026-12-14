@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   clampPage,
+  keysetAfter,
+  toCursorPage,
+  type CursorPage,
   Decimal,
   INVOICE_LEGEND_DEFAULT,
   INVOICE_PAGE_SIZE_DEFAULT,
@@ -18,6 +21,7 @@ import {
 import { EnvironmentCode, siatQrUrl } from '@rodasoft/siat';
 import { ClsService } from 'nestjs-cls';
 import type { AppClsStore } from '../../common/cls';
+import { keysetRequestOf } from '../../common/pagination/keyset-request';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { MembershipService } from '../access/membership.service';
 import { dayStart, nextDayStart } from '../inventory/business-days';
@@ -80,7 +84,9 @@ export class InvoiceQueriesService {
     };
   }
 
-  async list(query: ListInvoicesQueryDto): Promise<InvoiceListResponse> {
+  async list(query: ListInvoicesQueryDto & { keyset?: undefined; cursor?: undefined }): Promise<InvoiceListResponse>;
+  async list(query: ListInvoicesQueryDto): Promise<InvoiceListResponse | CursorPage<InvoiceListItem>>;
+  async list(query: ListInvoicesQueryDto): Promise<InvoiceListResponse | CursorPage<InvoiceListItem>> {
     const scope = await this.scope();
     const page = clampPage(query.page);
     const pageSize = Math.min(query.pageSize ?? INVOICE_PAGE_SIZE_DEFAULT, INVOICE_PAGE_SIZE_MAX);
@@ -104,6 +110,21 @@ export class InvoiceQueriesService {
     if (query.to) createdAt.lt = nextDayStart(query.to);
     if (createdAt.gte && createdAt.lt && createdAt.gte >= createdAt.lt) throw invoicingErrors.invalidFilter('The date range is empty');
     if (createdAt.gte || createdAt.lt) and.push({ createdAt });
+    const keyset = keysetRequestOf(query);
+    if (keyset) {
+      // cursor mode: only the page. No count, no OFFSET and no KPIs (the classic mode keeps serving those)
+      if (keyset.after) and.push(keysetAfter('createdAt', keyset.after) as Prisma.InvoiceWhereInput);
+      const [permissions, page] = await Promise.all([
+        this.permissions(),
+        this.prisma.tenant.invoice.findMany({
+          where: { AND: and },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: keyset.limit + 1,
+          select: LIST_SELECT,
+        }),
+      ]);
+      return toCursorPage(page, keyset.limit, (row) => this.item(row, permissions), (row) => ({ at: row.createdAt, id: row.id }));
+    }
     const where: Prisma.InvoiceWhereInput = { AND: and };
 
     const today = laPazToday(new Date());
