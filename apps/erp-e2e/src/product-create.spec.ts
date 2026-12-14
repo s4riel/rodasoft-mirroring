@@ -1,6 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { login } from './support/auth';
+import { choose } from './support/layout';
 
 /**
  * HU-INV-06 · creation wizard (IN-03). Needs the demo catalog from `pnpm db:seed`: the 6205-2RS (SKF, 25 × 52 × 15)
@@ -21,15 +22,6 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-/**
- * Chooses an option of an `rs-select` by its inputId (the combobox button) and the option label. Brand options read
- * "SKF SKF" (logo text, then label), so the label is matched at the start of the name.
- */
-async function choose(page: Page, inputId: string, label: string) {
-  await page.locator(`#${inputId}`).click();
-  await page.getByRole('option', { name: new RegExp(`^${label}\\b`) }).click();
-}
-
 async function startCategory(page: Page, category: string) {
   await page.goto('/inventory/products/new');
   await page.getByRole('radio', { name: new RegExp(category) }).click();
@@ -40,8 +32,8 @@ async function startCategory(page: Page, category: string) {
 /** Fills the identification step; the live code check runs after the typing stops. */
 async function identify(page: Page, code: string, brand: string, subcategory?: string) {
   await page.locator('#wizard-code').fill(code);
-  await choose(page, 'wizard-brand', brand);
-  if (subcategory) await choose(page, 'wizard-subcategory', subcategory);
+  await choose(page, 'wizard-brand', new RegExp(`^${brand}\\b`));
+  if (subcategory) await choose(page, 'wizard-subcategory', new RegExp(`^${subcategory}\\b`));
 }
 
 const next = (page: Page) => page.getByRole('button', { name: 'Siguiente' }).click();

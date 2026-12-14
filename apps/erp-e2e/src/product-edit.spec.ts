@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { login } from './support/auth';
+import { choose } from './support/layout';
 
 /**
  * HU-INV-07 · edit a product (IN-20a, IN-20b). Needs the demo catalog from `pnpm db:seed`: the 6205-2RS has stock
@@ -9,12 +10,6 @@ import { login } from './support/auth';
 
 const stamp = () => `E2E${Date.now()}`;
 
-/** Chooses an option of an `rs-select` by its inputId (the combobox button) and the option label. */
-async function choose(page: Page, inputId: string, label: string) {
-  await page.locator(`#${inputId}`).click();
-  await page.getByRole('option', { name: new RegExp(`^${label}\\b`) }).click();
-}
-
 const next = (page: Page) => page.getByRole('button', { name: 'Siguiente' }).click();
 
 /** Creates a product of a category with 4 steps (no stock, so no movements) and opens its sheet. */
@@ -23,7 +18,7 @@ async function createLubricant(page: Page, code: string) {
   await page.getByRole('radio', { name: /Lubricantes y grasas/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.locator('#wizard-code').fill(code);
-  await choose(page, 'wizard-brand', 'SKF');
+  await choose(page, 'wizard-brand', /^SKF\b/);
   await next(page);
   await page.locator('#attr-material').fill('Aluminio');
   await page.locator('#attr-mainMeasure').fill('1 L');

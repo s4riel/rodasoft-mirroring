@@ -1,18 +1,13 @@
 import { expect, Page, test } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { login } from './support/auth';
+import { chip, choose } from './support/layout';
 
 /**
  * HU-INV-16 · quick stock adjustment from the product sheet (IN-17). Needs the demo catalog from `pnpm db:seed`. Each test
  * puts back what it takes, so the stock of the seeded catalog ends where it started; the adjustments stay in the history
  * of the 6205-2RS, which only adds movements.
  */
-
-/** Chooses an option of an `rs-select` by its inputId (the combobox button) and the exact option label. */
-async function choose(page: Page, inputId: string, label: string) {
-  await page.locator(`#${inputId}`).click();
-  await page.getByRole('dialog').getByRole('option', { name: label, exact: true }).click();
-}
 
 async function openSheet(page: Page) {
   await page.goto('/inventory/products?search=6205-2RS');
@@ -29,9 +24,9 @@ async function openSheet(page: Page) {
 
 const BRANCH = 'Huayna Kapac';
 const WAREHOUSE = 'Principal';
+/** Options of the selects of the dialog: the exact label, searched inside the dialog. */
+const inDialog = (page: Page) => ({ exact: true, scope: page.getByRole('dialog') });
 const confirm = (page: Page) => page.getByRole('dialog').getByRole('button', { name: 'Confirmar ajuste' });
-const chip = (page: Page, label: string) =>
-  page.getByRole('dialog').locator('rs-filter-chip button', { hasText: label });
 
 /**
  * Opens the dialog on the warehouse of the tests (the branch has several, so it also asks for the warehouse) and reads its
@@ -40,9 +35,9 @@ const chip = (page: Page, label: string) =>
 async function openOnWarehouse(page: Page): Promise<number> {
   await page.getByRole('button', { name: 'Ajustar stock' }).click();
   const dialog = page.getByRole('dialog');
-  await choose(page, 'adjust-branch', BRANCH);
-  await choose(page, 'adjust-warehouse', WAREHOUSE);
-  await chip(page, 'Corrección de conteo').click();
+  await choose(page, 'adjust-branch', BRANCH, inDialog(page));
+  await choose(page, 'adjust-warehouse', WAREHOUSE, inDialog(page));
+  await chip(page, 'Corrección de conteo', page.getByRole('dialog'));
   await dialog.locator('#adjust-quantity').fill('0');
   const note = dialog.locator('rs-note');
   await expect(note).toContainText('→ 0');
@@ -57,9 +52,9 @@ async function adjust(
   reason: string,
 ): Promise<string> {
   await openOnWarehouse(page);
-  await chip(page, kind).click();
+  await chip(page, kind, page.getByRole('dialog'));
   await page.getByRole('dialog').locator('#adjust-quantity').fill(quantity);
-  await choose(page, 'adjust-reason', reason);
+  await choose(page, 'adjust-reason', reason, inDialog(page));
   await confirm(page).click();
   const toast = page.getByText(/Ajuste AJ-\d{6} registrado/).last();
   await expect(toast).toBeVisible();
@@ -128,10 +123,10 @@ test(
 
     // nothing can be confirmed until kind, quantity and reason are set
     await expect(confirm(page)).toBeDisabled();
-    await chip(page, 'Salida').click();
+    await chip(page, 'Salida', page.getByRole('dialog'));
     await dialog.locator('#adjust-quantity').fill('3');
     await expect(confirm(page)).toBeDisabled();
-    await choose(page, 'adjust-reason', 'Merma');
+    await choose(page, 'adjust-reason', 'Merma', inDialog(page));
     await dialog.locator('#adjust-note').fill('Golpe durante el traslado');
     await expect(dialog.locator('rs-note')).toContainText(`Stock resultante: ${before - 3} piezas`);
     await expect(dialog.locator('rs-note')).toContainText(`${before} − 3.`);
@@ -171,7 +166,7 @@ test(
     const before = await openOnWarehouse(page);
     const dialog = page.getByRole('dialog');
     await dialog.locator('#adjust-quantity').fill(String(before));
-    await choose(page, 'adjust-reason', 'Error de conteo');
+    await choose(page, 'adjust-reason', 'Error de conteo', inDialog(page));
     await expect(dialog).toContainText('El conteo es igual al stock actual');
     await expect(confirm(page)).toBeDisabled();
 
@@ -183,7 +178,7 @@ test(
     // count back up to the seeded stock
     await openOnWarehouse(page);
     await dialog.locator('#adjust-quantity').fill(String(before));
-    await choose(page, 'adjust-reason', 'Error de conteo');
+    await choose(page, 'adjust-reason', 'Error de conteo', inDialog(page));
     await confirm(page).click();
     await expect(dialog).toHaveCount(0);
   },
@@ -195,9 +190,9 @@ test(
   async ({ page }) => {
     await openOnWarehouse(page);
     const dialog = page.getByRole('dialog');
-    await chip(page, 'Salida').click();
+    await chip(page, 'Salida', page.getByRole('dialog'));
     await dialog.locator('#adjust-quantity').fill('1');
-    await choose(page, 'adjust-reason', 'Otro');
+    await choose(page, 'adjust-reason', 'Otro', inDialog(page));
     await expect(confirm(page)).toBeDisabled();
     await dialog.locator('#adjust-note').fill('Muestra para un cliente');
     await expect(confirm(page)).toBeEnabled();
