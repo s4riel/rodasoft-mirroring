@@ -242,14 +242,16 @@ export class StatementsService {
   async cashFlow(fiscalYearId: string | undefined): Promise<CashFlowResponse> {
     const year = await this.fiscalYearById(fiscalYearId);
     const accounts = await this.balances.accounts();
-    const [before, opening, end, inYear, header] = await Promise.all([
+    const [before, opening, inYear, header] = await Promise.all([
       this.balances.sums({ before: year.start }),
       this.balances.sums({ from: year.start, to: year.end, onlyType: 'OPENING' }),
-      this.balances.sums({ to: year.end }),
       // the net result is the real one of the year: a year-end closing entry (HU-CON-23) must not zero it
       this.balances.sums({ from: year.start, to: year.end, excludeClosing: true }),
       loadBookHeader(this.prisma, this.companyId(), year.start, year.end),
     ]);
+    // the end balances leave out the closing entries of this very year too: they only move the result between accounts, and counting them next to the
+    // computed net result would count it twice (the closings of the years before are in `before`, which is where the year starts from)
+    const end = addSums(before, inYear);
     // the opening entry brings the balances of the previous year in: they are the start, not a flow of the year
     const flow = buildCashFlow({ accounts, start: addSums(before, opening), end, netResult: netResultOf(accounts, inYear).toString() });
     return { fiscalYear: year.year, from: year.start, to: year.end, ...flow, draft: header.draft };

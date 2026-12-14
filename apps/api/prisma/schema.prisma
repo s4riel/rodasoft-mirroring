@@ -2986,16 +2986,21 @@ model Account {
 
 /// A fiscal year, named after the calendar year in which it ends. Its 12 periods are created with it.
 model FiscalYear {
-  id         String           @id @default(uuid(7)) @db.Uuid
-  companyId  String           @map("company_id") @db.Uuid
-  year       Int
-  startDate  DateTime         @map("start_date") @db.Date
-  endDate    DateTime         @map("end_date") @db.Date
-  status     FiscalYearStatus @default(OPEN)
-  closedAt   DateTime?        @map("closed_at") @db.Timestamptz(3)
-  closedById String?          @map("closed_by_id") @db.Uuid
-  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id           String           @id @default(uuid(7)) @db.Uuid
+  companyId    String           @map("company_id") @db.Uuid
+  year         Int
+  startDate    DateTime         @map("start_date") @db.Date
+  endDate      DateTime         @map("end_date") @db.Date
+  status       FiscalYearStatus @default(OPEN)
+  closedAt     DateTime?        @map("closed_at") @db.Timestamptz(3)
+  closedById   String?          @map("closed_by_id") @db.Uuid
+  /// how many times the year was closed: a reopened year that is closed again books its closing entries again under the next cycle
+  closeCycle   Int              @default(0) @map("close_cycle")
+  reopenedAt   DateTime?        @map("reopened_at") @db.Timestamptz(3)
+  reopenedById String?          @map("reopened_by_id") @db.Uuid
+  reopenReason String?          @map("reopen_reason")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company          Company            @relation(fields: [companyId], references: [id])
   periods          AccountingPeriod[]

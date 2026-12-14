@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { accountingHomeRedirect, requiresAccountingTab } from './accounting-permission.guard';
-import { ACCOUNTING_TABS, ASSETS_TAB, BANKS_TAB, COLLECT_TAB, RECEIVABLES_TAB, TAXES_TAB } from './accounting-tabs';
+import { ACCOUNTING_TABS, ASSETS_TAB, BANKS_TAB, CLOSINGS_TAB, COLLECT_TAB, RECEIVABLES_TAB, TAXES_TAB } from './accounting-tabs';
 
 /** Every tab of the accounting section and the screen it opens. */
 const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
@@ -102,6 +102,14 @@ export const ACCOUNTING_ROUTES: Route[] = [
         canActivate: [requiresAccountingTab(RECEIVABLES_TAB)],
         data: { title: 'Estado de cuenta' },
         loadComponent: () => import('./receivables/statement.page').then((m) => m.StatementPage),
+      },
+      // the year-end close (HU-CON-23): one fiscal year, reached from the "Cierres" tab
+      {
+        path: 'closings/year/:fiscalYearId',
+        title: 'Cierre de gestión · ERP',
+        canActivate: [requiresAccountingTab(CLOSINGS_TAB)],
+        data: { title: 'Cierre de gestión' },
+        loadComponent: () => import('./closings/year-close.page').then((m) => m.YearClosePage),
       },
       // the fixed assets screens that are not the tab (HU-CON-29, 30); "depreciation" goes before ":id" so it is not read as an id
       {

@@ -44,3 +44,6 @@ export const ASSETS_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'assets') as
 
 /** The tax return screens (one form of one period) answer to the same tab. */
 export const TAXES_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'taxes') as AccountingTab;
+
+/** The year-end close (one fiscal year) answers to the same tab as the monthly close. */
+export const CLOSINGS_TAB = ACCOUNTING_TABS.find((tab) => tab.key === 'closings') as AccountingTab;

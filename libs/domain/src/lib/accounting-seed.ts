@@ -257,4 +257,5 @@ export const DEFAULT_ACCOUNT_MAPPINGS: Readonly<Record<string, string>> = {
   'fx.loss': '5.4.1.04',
   'results.accumulated': '3.2.1.01',
   'results.year': '3.2.2.01',
+  'inflation.aitb': '4.3.3.01',
 };

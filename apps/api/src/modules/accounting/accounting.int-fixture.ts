@@ -16,6 +16,9 @@ import { StatementsService } from './statements/statements.service';
 import { LedgerService } from './books/ledger.service';
 import { TrialBalanceService } from './books/trial-balance.service';
 import { ClosingsService } from './closings/closings.service';
+import { YearCloseService } from './closings/year-close.service';
+import { YearOpeningExportService } from './closings/year-opening-export.service';
+import { YearOpeningService } from './closings/year-opening.service';
 import { EntriesService } from './entries/entries.service';
 import { EntryAttachmentsService } from './entries/entry-attachments.service';
 import { EntryPostingService } from './entries/entry-posting.service';
@@ -78,12 +81,17 @@ export function createAccountingFixture(prefix: string) {
     const bankMovementsService = new BankMovementsService(prisma, cls, settings, audit, outbox);
     const assetCategories = new AssetCategoriesService(prisma, cls, audit);
     const taxCalendar = new TaxCalendarService(prisma, cls, settings);
+    const taxReturns = new TaxReturnsService(prisma, cls, audit, outbox, guard, settings, statements, taxCalendar);
+    const yearOpening = new YearOpeningService(prisma, balances);
     return {
       taxCalendar,
-      taxReturns: new TaxReturnsService(prisma, cls, audit, outbox, guard, settings, statements, taxCalendar),
+      taxReturns,
       withholdings: new WithholdingsService(prisma, cls, audit),
       bankingRisk: new BankingRiskService(prisma, cls, settings, audit),
       closings: new ClosingsService(prisma, cls, audit, guard, outbox, settings, membership),
+      yearClose: new YearCloseService(prisma, cls, audit, guard, posting, balances, settings, membership, taxReturns),
+      yearOpening,
+      yearOpeningExporter: new YearOpeningExportService(prisma, cls, yearOpening, statements, audit),
       bankAccounts: new BankAccountsService(prisma, cls, audit),
       assetCategories,
       fixedAssets: new FixedAssetsService(prisma, cls, audit, outbox, guard, assetCategories),
@@ -99,7 +107,7 @@ export function createAccountingFixture(prefix: string) {
       trialBalance,
       statements,
       statementsExporter: new StatementsExportService(prisma, cls, statements, audit),
-      legalBooks: new LegalBooksService(prisma, cls, audit, settings, balances, statements, trialBalance),
+      legalBooks: new LegalBooksService(prisma, cls, audit, settings, balances, statements, trialBalance, yearOpening),
       bookExporter: new BooksExportService(prisma, cls, ledger, trialBalance, audit),
       entries,
       posting,

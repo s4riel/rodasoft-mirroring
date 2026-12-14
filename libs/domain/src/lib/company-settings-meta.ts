@@ -119,7 +119,7 @@ export const COMPANY_SETTING_META: Readonly<Record<CompanySettingKey, SettingMet
   'accounting.bankingThreshold': { label: 'Bancarización desde (Bs)', help: 'Una compra o un pago desde este monto debería hacerse por banco para no perder el crédito fiscal.', control: 'money' },
   'accounting.taxHolidays': { label: 'Feriados tributarios', help: 'Fechas (AAAA-MM-DD) separadas por coma. Un vencimiento que cae en feriado o fin de semana pasa al siguiente día hábil.', control: 'text' },
   'accounting.vatCarriedCreditStart': { label: 'Saldo a favor del IVA inicial (Bs)', help: 'Crédito fiscal que la empresa arrastra a su primer F-200.', control: 'money' },
-  'accounting.inflationAdjustment': { label: 'Ajuste por inflación en el cierre', help: 'El cierre de gestión reexpresa las partidas no monetarias por UFV.', control: 'switch' },
+  'accounting.inflationAdjustment': { label: 'Ajuste por inflación en el cierre', help: 'El cierre de gestión verifica que el asiento del ajuste por inflación (UFV) esté registrado como comprobante manual.', control: 'switch' },
   'settings.invitationTtlHours': { label: 'Vigencia de una invitación (horas)', help: 'Horas que el enlace de invitación de un usuario sigue siendo válido.', control: 'integer' },
 };
 

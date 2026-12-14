@@ -17,6 +17,10 @@ import { LedgerService } from './books/ledger.service';
 import { TrialBalanceService } from './books/trial-balance.service';
 import { ClosingsController } from './closings/closings.controller';
 import { ClosingsService } from './closings/closings.service';
+import { YearCloseController } from './closings/year-close.controller';
+import { YearCloseService } from './closings/year-close.service';
+import { YearOpeningExportService } from './closings/year-opening-export.service';
+import { YearOpeningService } from './closings/year-opening.service';
 import { EntriesController } from './entries/entries.controller';
 import { EntriesService } from './entries/entries.service';
 import { EntryAttachmentsService } from './entries/entry-attachments.service';
@@ -58,12 +62,15 @@ import { StoreCreditService } from './receivables/store-credit.service';
  * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, BanksController, BankReconciliationsController, FixedAssetsController, TaxesController],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, YearCloseController, BanksController, BankReconciliationsController, FixedAssetsController, TaxesController],
   providers: [
     AccountsService,
     AccountsImportService,
     FiscalYearsService,
     ClosingsService,
+    YearCloseService,
+    YearOpeningService,
+    YearOpeningExportService,
     MappingsService,
     CostCentersService,
     ExchangeRatesService,

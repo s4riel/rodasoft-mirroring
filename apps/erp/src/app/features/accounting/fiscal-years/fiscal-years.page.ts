@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { AccountingPeriodItem, FiscalYearItem } from '@rodasoft/domain';
 import {
   ButtonComponent,
@@ -26,7 +27,7 @@ const YEAR_COLUMNS: DocTableColumn[] = [
   { key: 'from', label: 'Desde', width: 'var(--size-filter)' },
   { key: 'to', label: 'Hasta', width: 'var(--size-filter)' },
   { key: 'status', label: 'Estado', type: 'status', width: 'var(--size-filter)' },
-  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: 'var(--size-filter)' },
+  { key: 'actions', label: '', type: 'custom', action: true, align: 'end', width: 'var(--size-card-lg)' },
 ];
 
 const PERIOD_COLUMNS: DocTableColumn[] = [
@@ -43,6 +44,7 @@ const PERIOD_COLUMNS: DocTableColumn[] = [
 @Component({
   selector: 'rs-fiscal-years-page',
   imports: [
+    RouterLink,
     ButtonComponent,
     CanDirective,
     DocTableCellDirective,

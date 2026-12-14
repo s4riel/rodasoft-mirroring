@@ -18,6 +18,7 @@ import {
   validateIueAdjustments,
   vatPeriodMachine,
   type IueAdjustment,
+  type IueProvisionFact,
   type TaxEntryRef,
   type TaxForm,
   type TaxReturnBlocker,
@@ -88,6 +89,23 @@ export class TaxReturnsService {
   async detail(form: string, period: string): Promise<TaxReturnDetail> {
     this.check(form, period);
     return this.read(this.prisma.tenant as unknown as Db, form as TaxForm, period);
+  }
+
+  /**
+   * Where the IUE of a fiscal year stands for the year-end close (HU-CON-23): `DONE` when its provision entry is posted, `NOT_APPLICABLE` when the year has no
+   * taxable profit (nothing to provision), `PENDING` otherwise (not provisioned yet, or the entry is still waiting for the worker). The year-end close passes its
+   * transaction (after `lockTaxReturns`), so the answer cannot change before the close commits.
+   */
+  async iueProvisionState(year: number, tx?: TenantTransaction): Promise<IueProvisionFact> {
+    const period = String(year);
+    const db = (tx ?? this.prisma.tenant) as unknown as Db;
+    const row = await db.taxReturn.findFirst({ where: { form: 'F500', period }, include: ROW_INCLUDE });
+    if (row?.provisionAmount) {
+      const posted = await db.journalEntry.count({ where: { sourceType: SOURCE_TYPE, sourceId: row.id, sourceEvent: 'iue.provisioned', status: 'POSTED' } });
+      return posted > 0 ? 'DONE' : 'PENDING';
+    }
+    const computed = await this.compute(db, 'F500', period, row);
+    return Decimal.of(computed.figures['iue'] ?? '0.00').isZero() ? 'NOT_APPLICABLE' : 'PENDING';
   }
 
   /** Saves what a person types before filing: the F-500 adjustments or the F-608 amount. */
