@@ -14,6 +14,8 @@ class StubPage {}
 const invoice = (over: Partial<PurchaseInvoiceDetail> = {}): PurchaseInvoiceDetail => ({
   id: 'i1',
   invoiceNumber: '12345',
+  documentKind: 'INVOICE',
+  withholdingKind: 'GOODS',
   authorizationCode: '3004005001',
   status: 'REGISTERED',
   supplier: { id: 's1', code: 'PR-001', name: 'Distribuidora Andina', origin: 'DOMESTIC', nit: '1020304110', nitStatus: 'VERIFIED' },

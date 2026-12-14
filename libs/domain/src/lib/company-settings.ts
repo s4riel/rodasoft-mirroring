@@ -1,5 +1,6 @@
 import { DEFAULT_ACCOUNT_CODE_MASK, isValidCodeMask } from './accounting-chart';
 import { isValidFiscalYearEnd } from './fiscal-year';
+import { isTaxHolidayText } from './taxes';
 import { ROUNDING_MODES, type RoundingMode } from './sales-pricing';
 
 /** How the POS sales reach the books (decision #66): one entry per document or one summary per day and branch. */
@@ -15,6 +16,7 @@ export function validateSettingValue(key: CompanySettingKey, value: unknown): 'P
     if (!(POS_POSTING_MODES as readonly unknown[]).includes(value)) return 'SETTING_INVALID';
     return (SUPPORTED_POS_POSTING_MODES as readonly unknown[]).includes(value) ? null : 'POSTING_MODE_NOT_SUPPORTED';
   }
+  if (key === 'accounting.taxHolidays') return typeof value === 'string' && isTaxHolidayText(value) ? null : 'SETTING_INVALID';
   return null;
 }
 
@@ -193,6 +195,21 @@ export interface CompanySettings {
   'accounting.statement.emailSubject': string;
   /** Whether the year-end close restates non-monetary items by UFV (decision #75). Suspended by CTNAC 03/2020. */
   'accounting.inflationAdjustment': boolean;
+  /** IUE rate in percent of the taxable result (HU-CON-26); to confirm with the accountant. */
+  'accounting.iueRate': string;
+  /** Withholding rates in percent for a purchase without invoice (HU-CON-27): goods pay IUE + IT, services pay IUE + IT; to confirm with the accountant. */
+  'accounting.withholdingGoodsIueRate': string;
+  'accounting.withholdingGoodsItRate': string;
+  'accounting.withholdingServicesIueRate': string;
+  'accounting.withholdingServicesItRate': string;
+  /** Days before a tax due date in which the reminder is e-mailed (HU-CON-24). */
+  'accounting.taxReminderDays': number;
+  /** From this total (Bs) a purchase or a cash expense should go through the bank (HU-CON-28, Ley 843 Bancarización). */
+  'accounting.bankingThreshold': string;
+  /** Days that roll a tax due date to the next business day, `YYYY-MM-DD` separated by commas (HU-CON-24). */
+  'accounting.taxHolidays': string;
+  /** VAT credit the company carries into its first F-200 (HU-CON-25). */
+  'accounting.vatCarriedCreditStart': string;
   /** Name of the legal representative printed in the signature block of the statements and books (HU-CON-19, 22). */
   'accounting.signatures.legalRepName': string;
   /** Identity card of the legal representative. */
@@ -273,6 +290,15 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'accounting.signatures.accountantName': '',
   'accounting.signatures.accountantRegistration': '',
   'accounting.closeRequiresDepreciation': false,
+  'accounting.iueRate': '25',
+  'accounting.withholdingGoodsIueRate': '5',
+  'accounting.withholdingGoodsItRate': '3',
+  'accounting.withholdingServicesIueRate': '12.5',
+  'accounting.withholdingServicesItRate': '3',
+  'accounting.taxReminderDays': 3,
+  'accounting.bankingThreshold': '50000',
+  'accounting.taxHolidays': '',
+  'accounting.vatCarriedCreditStart': '0',
 };
 
 /** Money thresholds are decimal strings, never JSON numbers (CLAUDE.md: money is never `number`). */
@@ -287,6 +313,13 @@ const MONEY_SETTING_KEYS: ReadonlySet<CompanySettingKey> = new Set<CompanySettin
   'accounting.manualEntryApprovalThreshold',
   'accounting.itRate',
   'accounting.itfRate',
+  'accounting.iueRate',
+  'accounting.withholdingGoodsIueRate',
+  'accounting.withholdingGoodsItRate',
+  'accounting.withholdingServicesIueRate',
+  'accounting.withholdingServicesItRate',
+  'accounting.bankingThreshold',
+  'accounting.vatCarriedCreditStart',
 ]);
 
 /** Settings whose value is one of a closed list. */

@@ -106,6 +106,8 @@ export const PERMISSIONS = {
   'accounting.legalBooks.export': 'Generar los libros legales para el notario',
   'accounting.assets.view': 'Ver activos fijos y depreciación',
   'accounting.assets.manage': 'Gestionar activos fijos, depreciar y dar de baja',
+  'accounting.taxes.view': 'Ver el calendario tributario, las declaraciones y las retenciones',
+  'accounting.taxes.manage': 'Presentar y pagar declaraciones, generar la provisión del IUE y recibir recordatorios',
   'accounting.closings.manage': 'Cerrar períodos contables',
   'accounting.accounts.view': 'Ver plan de cuentas',
   'accounting.accounts.manage': 'Gestionar plan de cuentas',

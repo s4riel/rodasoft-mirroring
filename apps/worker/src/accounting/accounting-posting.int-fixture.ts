@@ -137,6 +137,9 @@ export async function cleanup(): Promise<void> {
   await prisma.collectionTender.deleteMany({ where });
   await prisma.collection.deleteMany({ where });
   await prisma.storeCreditRefund.deleteMany({ where });
+  await prisma.withholding.deleteMany({ where });
+  await prisma.taxReminder.deleteMany({ where });
+  await prisma.taxReturn.deleteMany({ where });
   await prisma.supplierPaymentAllocation.deleteMany({ where });
   await prisma.supplierPayment.deleteMany({ where });
   await prisma.paymentAccount.deleteMany({ where });

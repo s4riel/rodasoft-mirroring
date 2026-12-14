@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -10,6 +10,9 @@ import {
   type PaymentFormContext,
   type SupplierListItem,
   type SupplierPaymentMethod,
+  type WithholdingPreviewRequest,
+  type WithholdingPreviewResponse,
+  WITHHOLDING_KIND_LABELS,
 } from '@rodasoft/domain';
 import {
   ButtonComponent,
@@ -23,6 +26,7 @@ import {
   RadioCardGroupComponent,
   SelectComponent,
   SkeletonComponent,
+  SwitchComponent,
   ToastService,
 } from '@rodasoft/ui';
 import type { SelectOption } from '@rodasoft/ui';
@@ -53,6 +57,7 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
     RadioCardGroupComponent,
     SelectComponent,
     SkeletonComponent,
+    SwitchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment-form.page.html',
@@ -88,6 +93,13 @@ export class PaymentFormPage {
   protected readonly saving = signal(false);
   protected readonly submitError = signal<string | null>(null);
 
+  /** "Asumir retención" (HU-CON-27): the company pays the withholding of the receipts on top, so the supplier gets the whole amount. */
+  protected readonly assume = signal(false);
+  protected readonly preview = signal<WithholdingPreviewResponse | null>(null);
+  protected readonly previewError = signal<string | null>(null);
+  protected readonly kindLabels = WITHHOLDING_KIND_LABELS;
+  private previewSeq = 0;
+
   protected readonly breadcrumbs = [
     { label: 'Inicio', link: '/' },
     { label: 'Compras', link: '/purchasing' },
@@ -109,8 +121,22 @@ export class PaymentFormPage {
     if (this.selected().length === 0) return false;
     return validateAllocations(this.selected().map((invoice) => ({ invoiceId: invoice.invoiceId, amount: this.typedAmount(invoice.invoiceId), balance: invoice.balance })), this.context()?.allowPartialPayments ?? true) === null;
   });
+  /** The documents of this payment that are purchases without invoice: the ones that are withheld. */
+  protected readonly receipts = computed(() => this.selected().filter((invoice) => invoice.documentKind === 'NO_INVOICE'));
+  private readonly previewRequest = computed<WithholdingPreviewRequest | null>(() => {
+    const supplierId = this.supplierId();
+    if (!supplierId || this.receipts().length === 0 || !this.amountsValid()) return null;
+    return { supplierId, assume: this.assume(), allocations: this.receipts().map((invoice) => ({ invoiceId: invoice.invoiceId, amount: Decimal.of(this.typedAmount(invoice.invoiceId)).toString() })) };
+  });
+  protected readonly invoiceNumberOf = (invoiceId: string): string => this.invoices().find((invoice) => invoice.invoiceId === invoiceId)?.invoiceNumber ?? '';
   protected readonly total = computed(() => this.selected().reduce((sum, invoice) => (/^\d{1,12}(\.\d{1,2})?$/.test(this.typedAmount(invoice.invoiceId)) ? sum.add(Decimal.of(this.typedAmount(invoice.invoiceId))) : sum), Decimal.zero()).toString());
   protected readonly totalText = computed(() => formatMoney(this.total(), this.currency() ?? 'BOB'));
+  /** What leaves the bank: the total less the withholding the company keeps (nothing is kept back when it assumes it). */
+  protected readonly bankText = computed(() => {
+    const withheld = this.preview() && !this.assume() ? Decimal.of(this.preview()!.total) : Decimal.zero();
+    return formatMoney(Decimal.of(this.total()).sub(withheld).toString(), this.currency() ?? 'BOB');
+  });
+  protected readonly withheldText = computed(() => formatMoney(this.preview()?.total ?? '0.00', 'BOB'));
 
   protected readonly errors = computed<Record<string, string>>(() => {
     if (!this.submitted()) return {};
@@ -126,6 +152,32 @@ export class PaymentFormPage {
 
   constructor() {
     this.load();
+    effect(() => {
+      const request = this.previewRequest();
+      untracked(() => this.refreshPreview(request));
+    });
+  }
+
+  private refreshPreview(request: WithholdingPreviewRequest | null) {
+    const seq = ++this.previewSeq;
+    this.previewError.set(null);
+    if (!request) {
+      this.preview.set(null);
+      return;
+    }
+    this.api
+      .previewWithholdings(request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          if (seq === this.previewSeq) this.preview.set(response);
+        },
+        error: (err: unknown) => {
+          if (seq !== this.previewSeq) return;
+          this.preview.set(null);
+          this.previewError.set(purchasingMessage(problemOf(err)));
+        },
+      });
   }
 
   protected load() {
@@ -213,6 +265,7 @@ export class PaymentFormPage {
         reference: this.reference().trim() || null,
         allocations: this.selected().map((invoice) => ({ invoiceId: invoice.invoiceId, amount: Decimal.of(this.typedAmount(invoice.invoiceId)).toString() })),
         schedule,
+        ...(this.receipts().length > 0 ? { assumeWithholding: this.assume() } : {}),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

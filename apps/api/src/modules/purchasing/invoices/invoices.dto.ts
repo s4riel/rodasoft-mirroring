@@ -5,7 +5,11 @@ import {
   PURCHASE_INVOICE_NUMBER_MAX,
   PURCHASE_INVOICE_STATUSES,
   PURCHASING_PAGE_SIZE_MAX,
+  PURCHASE_DOCUMENT_KINDS,
+  WITHHOLDING_KINDS,
   type Currency,
+  type PurchaseDocumentKind,
+  type WithholdingKind,
   type PurchaseInvoiceStatus,
 } from '@rodasoft/domain';
 import { Transform, Type } from 'class-transformer';
@@ -113,6 +117,16 @@ export class InvoiceWriteDto {
   @ApiProperty()
   @IsBoolean()
   withVatCredit!: boolean;
+
+  @ApiPropertyOptional({ enum: PURCHASE_DOCUMENT_KINDS, description: 'NO_INVOICE: a receipt without VAT credit whose payments withhold IUE and IT' })
+  @IsOptional()
+  @IsIn([...PURCHASE_DOCUMENT_KINDS])
+  documentKind?: PurchaseDocumentKind;
+
+  @ApiPropertyOptional({ enum: WITHHOLDING_KINDS })
+  @IsOptional()
+  @IsIn([...WITHHOLDING_KINDS])
+  withholdingKind?: WithholdingKind;
 
   @ApiPropertyOptional({ maxLength: PURCHASE_INVOICE_NOTES_MAX })
   @IsOptional()

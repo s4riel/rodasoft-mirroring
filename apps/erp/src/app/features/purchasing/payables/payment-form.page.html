@@ -88,8 +88,50 @@
         @if (errors()['documents']) {
           <p class="error" role="alert">{{ errors()['documents'] }}</p>
         }
+        @if (receipts().length > 0) {
+          <section class="withholding" aria-label="Retención de compras sin factura" data-testid="payment-withholding">
+            <h3 class="card-title">Retención de compras sin factura</h3>
+            <p class="muted">Se retienen el IUE y el IT de los recibos y se emite un comprobante por cada uno.</p>
+            <rs-switch inputId="payment-assume" onText="Sí" offText="No" data-testid="payment-assume" [checked]="assume()" (checkedChange)="assume.set($event)">Asumir la retención (el proveedor recibe el monto completo)</rs-switch>
+            @if (previewError(); as message) {
+              <rs-note type="danger" role="alert" data-testid="payment-withholding-error">{{ message }}</rs-note>
+            }
+            @if (preview(); as current) {
+              <div class="table-wrap">
+                <table class="lines" data-testid="payment-withholding-rows">
+                  <thead>
+                    <tr>
+                      <th scope="col">Recibo</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col" class="num">Base (Bs)</th>
+                      <th scope="col" class="num">IUE (Bs)</th>
+                      <th scope="col" class="num">IT (Bs)</th>
+                      <th scope="col" class="num">Retención (Bs)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of current.rows; track row.invoiceId) {
+                      <tr>
+                        <td class="mono">{{ invoiceNumberOf(row.invoiceId) }}</td>
+                        <td>{{ kindLabels[row.kind] }}</td>
+                        <td class="num">{{ row.base }}</td>
+                        <td class="num">{{ row.iueAmount }}</td>
+                        <td class="num">{{ row.itAmount }}</td>
+                        <td class="num">{{ row.total }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
         <dl class="totals">
-          <div class="grand"><dt>Total del pago</dt><dd data-testid="payment-total">{{ totalText() }}</dd></div>
+          <div><dt>Total de los documentos</dt><dd data-testid="payment-total">{{ totalText() }}</dd></div>
+          @if (receipts().length > 0) {
+            <div><dt>{{ assume() ? 'Retención que asume la empresa' : 'Retención' }}</dt><dd data-testid="payment-withheld">{{ withheldText() }}</dd></div>
+            <div class="grand"><dt>Sale del banco</dt><dd data-testid="payment-bank">{{ bankText() }}</dd></div>
+          }
         </dl>
       }
     </section>

@@ -30,7 +30,8 @@ describe('vatPeriodMachine', () => {
     expect(vatPeriodMachine.next('CLOSED', 'reopen')).toBe('OPEN');
     expect(() => vatPeriodMachine.next('FILED', 'reopen')).toThrow(InvalidTransitionError);
     expect(() => vatPeriodMachine.next('OPEN', 'file')).toThrow(InvalidTransitionError);
-    expect(vatPeriodMachine.events('FILED')).toEqual([]);
+    expect(vatPeriodMachine.events('FILED')).toEqual(['unfile']);
+    expect(vatPeriodMachine.next('FILED', 'unfile')).toBe('CLOSED');
   });
 });
 

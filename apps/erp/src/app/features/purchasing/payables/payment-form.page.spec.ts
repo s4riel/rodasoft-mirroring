@@ -31,9 +31,9 @@ const context = (over: Partial<PaymentFormContext> = {}): PaymentFormContext => 
   ],
   allowPartialPayments: true,
   invoices: [
-    { invoiceId: 'i1', invoiceNumber: 'F-1', date: '2026-10-13', dueDate: '2026-11-12', currency: 'BOB', total: '4800.00', balance: '3000.00', status: 'OVERDUE' },
-    { invoiceId: 'i2', invoiceNumber: 'F-2', date: '2026-11-01', dueDate: '2026-12-01', currency: 'BOB', total: '500.00', balance: '500.00', status: 'CURRENT' },
-    { invoiceId: 'i3', invoiceNumber: 'F-3', date: '2026-11-01', dueDate: '2026-12-01', currency: 'USD', total: '100.00', balance: '100.00', status: 'CURRENT' },
+    { invoiceId: 'i1', invoiceNumber: 'F-1', documentKind: 'INVOICE', withholdingKind: 'GOODS', date: '2026-10-13', dueDate: '2026-11-12', currency: 'BOB', total: '4800.00', balance: '3000.00', status: 'OVERDUE' },
+    { invoiceId: 'i2', invoiceNumber: 'F-2', documentKind: 'INVOICE', withholdingKind: 'GOODS', date: '2026-11-01', dueDate: '2026-12-01', currency: 'BOB', total: '500.00', balance: '500.00', status: 'CURRENT' },
+    { invoiceId: 'i3', invoiceNumber: 'F-3', documentKind: 'INVOICE', withholdingKind: 'GOODS', date: '2026-11-01', dueDate: '2026-12-01', currency: 'USD', total: '100.00', balance: '100.00', status: 'CURRENT' },
   ],
   ...over,
 });
@@ -136,6 +136,28 @@ describe('PaymentFormPage', () => {
     await h.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/purchasing/payables/payments/p1');
     expect(success).toHaveBeenCalledWith('Pago PG-0009 registrado');
+  });
+
+  it('previews the withholding of a receipt, shows what leaves the bank and sends "asumir retención"', async () => {
+    const receipt = { invoiceId: 'i4', invoiceNumber: 'R-1', documentKind: 'NO_INVOICE' as const, withholdingKind: 'SERVICES' as const, date: '2026-11-01', dueDate: '2026-12-01', currency: 'BOB' as const, total: '1000.00', balance: '1000.00', status: 'CURRENT' as const };
+    const h = await open('/purchasing/payables/payments/new?supplierId=s1', context({ invoices: [receipt] }));
+    type(h, 'amount-i4', '1000');
+    const preview = http.expectOne('/api/v1/purchasing/payments/withholding-preview');
+    expect(preview.request.body).toMatchObject({ supplierId: 's1', assume: false, allocations: [{ invoiceId: 'i4', amount: '1000.00' }] });
+    preview.flush({ rows: [{ invoiceId: 'i4', kind: 'SERVICES', base: '1000.00', iueAmount: '125.00', itAmount: '30.00', total: '155.00', netToSupplier: '845.00' }], total: '155.00' });
+    h.detectChanges();
+    expect(text(h)).toContain('155,00');
+    expect(byId(h, 'payment-bank')?.textContent).toContain('845,00');
+    (page as unknown as { assume: { set(v: boolean): void } }).assume.set(true);
+    h.detectChanges();
+    http.expectOne('/api/v1/purchasing/payments/withholding-preview').flush({ rows: [], total: '177.14' });
+    h.detectChanges();
+    expect(byId(h, 'payment-bank')?.textContent).toContain('1.000,00');
+    (page as unknown as { setAccount: (value: unknown) => void }).setAccount('a1');
+    (byId(h, 'payment-pay') as HTMLButtonElement).click();
+    const request = http.expectOne('/api/v1/purchasing/payments');
+    expect(request.request.body.assumeWithholding).toBe(true);
+    request.flush({ id: 'p1', number: 'PG-0009' } as SupplierPaymentDetail);
   });
 
   it('schedules a payment', async () => {

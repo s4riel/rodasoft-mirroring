@@ -175,6 +175,23 @@ describe('PurchaseInvoiceFormPage', () => {
     expect(el(h).querySelector('rs-switch input')?.hasAttribute('disabled')).toBe(true);
   });
 
+  it('registers a purchase without invoice: no authorization, no credit, in bolivianos, with its withholding kind', async () => {
+    const h = await open();
+    await chooseSupplier(h);
+    (page as unknown as { setDocumentKind: (value: unknown) => void }).setDocumentKind('NO_INVOICE');
+    (page as unknown as { setWithholdingKind: (value: unknown) => void }).setWithholdingKind('SERVICES');
+    h.detectChanges();
+    expect(byId(h, 'invoice-authorization')).toBeNull();
+    expect(byId(h, 'invoice-no-credit')).not.toBeNull();
+    write(h, 'invoice-number', 'R-77');
+    write(h, 'invoice-date', '2026-10-13');
+    write(h, 'invoice-total', '1000');
+    (byId(h, 'invoice-register') as HTMLButtonElement).click();
+    const request = http.expectOne('/api/v1/purchasing/invoices');
+    expect(request.request.body).toMatchObject({ documentKind: 'NO_INVOICE', withholdingKind: 'SERVICES', authorizationCode: null, currency: 'BOB', withVatCredit: false, total: '1000.00' });
+    request.flush({ id: 'i9', invoiceNumber: 'R-77' } as PurchaseInvoiceDetail);
+  });
+
   it('shows the error of the server and stays on the form', async () => {
     const h = await open();
     await chooseSupplier(h);

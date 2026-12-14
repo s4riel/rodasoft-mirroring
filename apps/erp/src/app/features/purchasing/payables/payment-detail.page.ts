@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { SupplierPaymentDetail } from '@rodasoft/domain';
+import { WITHHOLDING_KIND_LABELS, type SupplierPaymentDetail } from '@rodasoft/domain';
 import {
   ButtonComponent,
   CanDirective,
@@ -17,6 +17,7 @@ import {
   ToastService,
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
+import { saveBlob } from '../../../core/file-download';
 import { formatDay, formatInstantDay, formatMoney, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_PILLS, purchasingMessage } from '../purchasing-format';
 import { PayablesApi } from './payables-api.service';
 
@@ -59,6 +60,7 @@ export class PaymentDetailPage {
   private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
 
   protected readonly columns = COLUMNS;
+  protected readonly withholdingKinds = WITHHOLDING_KIND_LABELS;
   protected readonly formatDay = formatDay;
   protected readonly formatInstantDay = formatInstantDay;
   protected readonly methods = PAYMENT_METHOD_LABELS;
@@ -75,6 +77,7 @@ export class PaymentDetailPage {
     { label: this.detail()?.number ?? 'Pago' },
   ]);
   protected readonly pill = computed(() => (this.detail() ? PAYMENT_STATUS_PILLS[this.detail()!.status] : null));
+  protected readonly bankText = computed(() => (this.detail() ? formatMoney(this.detail()!.bankTotal, this.detail()!.currency) : ''));
   protected readonly totalText = computed(() => (this.detail() ? formatMoney(this.detail()!.total, this.detail()!.currency) : ''));
   protected readonly rows = computed(() =>
     (this.detail()?.lines ?? []).map((line) => ({
@@ -135,5 +138,13 @@ export class PaymentDetailPage {
           this.load();
         },
       });
+  }
+
+  /** Downloads the voucher of one withholding (HU-CON-27). */
+  protected downloadVoucher(id: string, number: string) {
+    this.api
+      .withholdingVoucher(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (blob) => saveBlob(blob, `comprobante-${number}.pdf`), error: (err: unknown) => this.toast.danger(purchasingMessage(problemOf(err))) });
   }
 }
