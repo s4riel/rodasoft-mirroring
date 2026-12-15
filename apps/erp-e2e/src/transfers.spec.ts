@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { login } from './support/auth';
+import { choose } from './support/layout';
 
 /**
  * HU-INV-18 · transfers: list (IN-05) and editor (IN-06a to IN-06d). Needs the demo catalog from `pnpm db:seed`, whose
@@ -13,12 +14,6 @@ const DESTINATION = 'Sacaba · Principal';
 const SEARCHED = '6205-DDU';
 const PASTED = '6206-2RS';
 const PASTED_TOO = '6207-2RS';
-
-/** Chooses an option of an `rs-select` by its inputId (the combobox button) and the exact option label. */
-async function choose(page: Page, inputId: string, label: string) {
-  await page.locator(`#${inputId}`).click();
-  await page.locator('li[role="option"]').filter({ hasText: label }).click();
-}
 
 const line = (page: Page, code: string) =>
   page.locator('rs-doc-table tbody tr').filter({ has: page.getByText(code, { exact: true }) });

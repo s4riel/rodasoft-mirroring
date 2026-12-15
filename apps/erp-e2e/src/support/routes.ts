@@ -1,0 +1,187 @@
+/**
+ * The ERP routes the responsive sweep walks (`responsive-<module>.spec.ts`), one list per module.
+ *
+ * The list is maintained by hand but checked against the route files of the app (`apps/erp/src/app/features/**` `*.routes.ts` and
+ * `*-tabs.ts`) by the test "every route of the ERP is swept" in `responsive.spec.ts`: a route added to the app without an entry here
+ * (or an entry here that no route file defines) fails that test. Print routes (`…/print`, they leave the shell and are meant for paper)
+ * and `/design-system` are not swept; `OMITTED` names what else is left out and why.
+ *
+ * `:name` segments are ids; `support/routes-data.ts` reads (or creates) one real row per name, so a detail page shows a document and not
+ * its "not found" state.
+ */
+
+export type RouteModule = 'sales' | 'inventory' | 'crm' | 'invoicing' | 'purchasing' | 'accounting' | 'settings';
+
+export interface SweptRoute {
+  /** Path with `:name` placeholders for ids, from the root of the ERP. */
+  path: string;
+  /** Backlog stories of the screen: they become the `@HU-…` tags of its test. */
+  stories: string[];
+}
+
+const r = (path: string, ...stories: string[]): SweptRoute => ({ path, stories });
+
+export const ROUTES: Record<RouteModule | 'home', SweptRoute[]> = {
+  home: [r('/', 'HU-CFG-01')],
+  sales: [
+    r('/sales/quotes', 'HU-VEN-16'),
+    r('/sales/quotes/new', 'HU-VEN-16', 'HU-VEN-17'),
+    r('/sales/quotes/:quote', 'HU-VEN-16', 'HU-VEN-18'),
+    r('/sales/orders', 'HU-VEN-19'),
+    r('/sales/orders/:salesOrder', 'HU-VEN-19', 'HU-VEN-20'),
+    r('/sales/history', 'HU-VEN-12'),
+    r('/sales/history/:sale', 'HU-VEN-12', 'HU-VEN-13'),
+    r('/sales/history/:cancellingSale/cancellation', 'HU-VEN-33', 'HU-VEN-34'),
+    r('/sales/returns', 'HU-VEN-21'),
+    r('/sales/returns/new', 'HU-VEN-21'),
+    r('/sales/returns/:saleReturn', 'HU-VEN-21'),
+    r('/sales/cash-register', 'HU-VEN-22'),
+    r('/sales/cash-register/history', 'HU-VEN-24'),
+    r('/sales/cash-register/open', 'HU-VEN-22'),
+    r('/sales/cash-register/close', 'HU-VEN-23'),
+    r('/sales/cash-register/shifts/:shift/review', 'HU-VEN-24', 'HU-VEN-25'),
+    r('/sales/cash-register/movements/:cashMovement', 'HU-VEN-25'),
+    r('/sales/prices', 'HU-VEN-26'),
+    r('/sales/prices/bulk', 'HU-VEN-27'),
+    r('/sales/approvals', 'HU-VEN-29'),
+  ],
+  inventory: [
+    r('/inventory/products', 'HU-INV-01'),
+    r('/inventory/products/new', 'HU-INV-02'),
+    r('/inventory/products/new/:category', 'HU-INV-02'),
+    r('/inventory/products/:product', 'HU-INV-03'),
+    r('/inventory/products/:product/equivalents', 'HU-INV-03'),
+    r('/inventory/products/:product/movements', 'HU-INV-03'),
+    r('/inventory/products/:product/stock', 'HU-INV-03'),
+    r('/inventory/products/:product/edit', 'HU-INV-02'),
+    r('/inventory/products/:draftProduct/draft', 'HU-INV-02'),
+    r('/inventory/equivalences', 'HU-INV-05'),
+    r('/inventory/equivalences/compare', 'HU-INV-05'),
+    r('/inventory/equivalences/new', 'HU-INV-05'),
+    r('/inventory/warehouses', 'HU-INV-06'),
+    r('/inventory/warehouses/new', 'HU-INV-06'),
+    r('/inventory/warehouses/:warehouse/edit', 'HU-INV-06'),
+    r('/inventory/transfers', 'HU-INV-07'),
+    r('/inventory/transfers/incoming', 'HU-INV-08'),
+    r('/inventory/transfers/new', 'HU-INV-07'),
+    r('/inventory/transfers/:draftTransfer/edit', 'HU-INV-07'),
+    r('/inventory/transfers/:transfer', 'HU-INV-07', 'HU-INV-08'),
+    r('/inventory/adjustments', 'HU-INV-09'),
+    r('/inventory/adjustments/new', 'HU-INV-09'),
+    r('/inventory/adjustments/:adjustment', 'HU-INV-09'),
+    r('/inventory/kardex', 'HU-INV-10'),
+  ],
+  crm: [
+    r('/crm/customers', 'HU-CRM-01'),
+    r('/crm/customers/new', 'HU-CRM-01'),
+    r('/crm/customers/:customer', 'HU-CRM-06'),
+    r('/crm/customers/:customer/edit', 'HU-CRM-01'),
+    r('/crm/opportunities', 'HU-CRM-02'),
+    r('/crm/opportunities/new', 'HU-CRM-02'),
+    r('/crm/opportunities/:opportunity', 'HU-CRM-09'),
+    r('/crm/opportunities/:opportunity/edit', 'HU-CRM-02'),
+    r('/crm/follow-up', 'HU-CRM-03'),
+    r('/crm/follow-up/overdue', 'HU-CRM-10'),
+    r('/crm/segments', 'HU-CRM-04'),
+    r('/crm/segments/new', 'HU-CRM-04'),
+    r('/crm/segments/:segment/edit', 'HU-CRM-11'),
+    r('/crm/credits', 'HU-CRM-05'),
+    r('/crm/credits/:customer', 'HU-CRM-05'),
+  ],
+  invoicing: [
+    r('/invoicing', 'HU-FAC-01'),
+    r('/invoicing/cancellations', 'HU-FAC-10'),
+    r('/invoicing/invoices/:invoice', 'HU-FAC-04'),
+    r('/invoicing/invoices/:invoice/credit-note', 'HU-FAC-12'),
+    r('/invoicing/notes', 'HU-FAC-11'),
+    r('/invoicing/notes/:creditNote', 'HU-FAC-11'),
+    r('/invoicing/status', 'HU-FAC-13'),
+    r('/invoicing/books', 'HU-FAC-18'),
+    r('/invoicing/books/periods', 'HU-FAC-21'),
+    r('/invoicing/books/purchases/:purchaseEntry', 'HU-FAC-19'),
+    r('/invoicing/settings', 'HU-FAC-22'),
+    r('/invoicing/settings/credentials', 'HU-FAC-23'),
+    r('/invoicing/settings/points-of-sale', 'HU-FAC-24'),
+    r('/invoicing/settings/catalogs', 'HU-FAC-25'),
+    r('/invoicing/settings/homologation', 'HU-FAC-26'),
+  ],
+  purchasing: [
+    r('/purchasing/suppliers', 'HU-COM-07'),
+    r('/purchasing/suppliers/new', 'HU-COM-07'),
+    r('/purchasing/suppliers/:supplier', 'HU-COM-08'),
+    r('/purchasing/suppliers/:supplier/edit', 'HU-COM-07'),
+    r('/purchasing/orders', 'HU-COM-09'),
+    r('/purchasing/orders/new', 'HU-COM-09'),
+    r('/purchasing/orders/:purchaseOrder', 'HU-COM-10'),
+    r('/purchasing/orders/:draftPurchaseOrder/edit', 'HU-COM-09'),
+    r('/purchasing/receipts', 'HU-COM-13'),
+    r('/purchasing/receipts/new', 'HU-COM-13'),
+    r('/purchasing/receipts/:receipt', 'HU-COM-14'),
+    r('/purchasing/imports', 'HU-COM-15'),
+    r('/purchasing/imports/:importFile', 'HU-COM-15', 'HU-COM-16'),
+    r('/purchasing/imports/:importFile/costs', 'HU-COM-16'),
+    r('/purchasing/imports/:importFile/apportionment', 'HU-COM-17'),
+    r('/purchasing/invoices', 'HU-COM-18'),
+    r('/purchasing/invoices/new', 'HU-COM-18'),
+    r('/purchasing/invoices/:purchaseInvoice', 'HU-COM-19'),
+    r('/purchasing/invoices/:purchaseInvoice/edit', 'HU-COM-18'),
+    r('/purchasing/payables', 'HU-COM-20'),
+    r('/purchasing/payables/payments/new', 'HU-COM-20'),
+    r('/purchasing/payables/payments/:payment', 'HU-COM-20'),
+    r('/purchasing/payables/suppliers/:supplier', 'HU-COM-20'),
+  ],
+  accounting: [
+    r('/accounting/accounts', 'HU-CON-01'),
+    r('/accounting/fiscal-years', 'HU-CON-08'),
+    r('/accounting/settings', 'HU-CON-09'),
+    r('/accounting/entries', 'HU-CON-02'),
+    r('/accounting/entries/new', 'HU-CON-10'),
+    r('/accounting/entries/:entry', 'HU-CON-11'),
+    r('/accounting/entries/:draftEntry/edit', 'HU-CON-10'),
+    r('/accounting/pending', 'HU-CON-12'),
+    r('/accounting/ledger', 'HU-CON-18'),
+    r('/accounting/trial-balance', 'HU-CON-19'),
+    r('/accounting/statements', 'HU-CON-20'),
+    r('/accounting/legal-books', 'HU-CON-22'),
+    r('/accounting/opening', 'HU-CON-13'),
+    r('/accounting/closings', 'HU-CON-06'),
+    r('/accounting/receivables', 'HU-CON-03'),
+    r('/accounting/collections', 'HU-CON-14'),
+    r('/accounting/collections/:collection', 'HU-CON-14'),
+    r('/accounting/aging', 'HU-CON-15'),
+    r('/accounting/customers/:customer/collect', 'HU-CON-14'),
+    r('/accounting/customers/:customer/statement', 'HU-CON-15'),
+    r('/accounting/banks', 'HU-CON-04'),
+    r('/accounting/banks/:bank', 'HU-CON-16'),
+    r('/accounting/banks/:bank/reconciliation/:period', 'HU-CON-17'),
+    r('/accounting/bank-movements', 'HU-CON-16'),
+    r('/accounting/bank-statements', 'HU-CON-17'),
+    r('/accounting/bank-statements/import', 'HU-CON-17'),
+    r('/accounting/assets', 'HU-CON-29'),
+    r('/accounting/assets/depreciation', 'HU-CON-30'),
+    r('/accounting/assets/:asset', 'HU-CON-29'),
+  ],
+  settings: [
+    r('/settings/overview', 'HU-CFG-01'),
+    r('/settings/company', 'HU-CFG-01'),
+    r('/settings/branches', 'HU-CFG-01'),
+    r('/settings/users', 'HU-CFG-02'),
+    r('/settings/roles', 'HU-CFG-02'),
+    r('/settings/taxes', 'HU-CFG-03'),
+    r('/settings/numbering', 'HU-CFG-04'),
+    r('/settings/integrations', 'HU-CFG-05'),
+    r('/settings/data', 'HU-CFG-07'),
+    r('/settings/parameters', 'HU-CFG-01'),
+  ],
+};
+
+/** Route-file paths that are deliberately not in `ROUTES`, with the reason (checked by the same test). */
+export const OMITTED: Record<string, string> = {
+  'sales/pos': 'full-screen route outside the shell: it has its own tests in responsive.spec.ts (it needs an open shift)',
+  'design-system': 'developer showcase of libs/ui, not a screen of the ERP',
+  login: 'public auth screens are not part of the ERP shell',
+  'forgot-password': 'public auth screen',
+  'reset-password': 'public auth screen',
+  'accept-invitation': 'public auth screen',
+  'auth/callback': 'OAuth redirect without a screen',
+};

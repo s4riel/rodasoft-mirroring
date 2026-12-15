@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
-import { expect, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { login } from './support/auth';
+import { choose } from './support/layout';
 import { waitForMail } from './support/mail';
 
 /**
@@ -15,12 +16,6 @@ const run = Date.now().toString().slice(-6);
 const INVITEE = `invitado-${run}@rodalaser.test`;
 const ROLE = `Rol E2E ${run}`;
 let companyId = '';
-
-/** Chooses an option of an `rs-select` by its inputId and the option label. */
-async function choose(page: Page, inputId: string, label: string) {
-  await page.locator(`#${inputId}`).click();
-  await page.getByRole('option', { name: label, exact: true }).click();
-}
 
 async function cleanup() {
   const users = await prisma.user.findMany({
@@ -67,7 +62,7 @@ test(
     const dialog = page.getByRole('dialog', { name: 'Invitar usuario' });
     await dialog.getByTestId('user-email').fill(INVITEE);
     await dialog.getByTestId('user-name').fill(`Invitado E2E ${run}`);
-    await choose(page, 'user-role-field', 'Cajero');
+    await choose(page, 'user-role-field', 'Cajero', { exact: true });
     // only one branch: switch "all branches" off and tick it
     // the native input sits under the visible track, so the label is what a user clicks
     await dialog.getByText('Acceso a sucursales', { exact: true }).click();

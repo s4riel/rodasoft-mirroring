@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { login } from './support/auth';
+import { choose } from './support/layout';
 
 /**
  * HU-INV-21 · receive a transfer piece by piece: Por recibir (IN-24a), the receipt (IN-24b) and the differences (IN-07).
@@ -11,11 +12,6 @@ const ORIGIN = 'Huayna Kapac · Principal';
 const DESTINATION = 'Sacaba · Principal';
 const FIRST = '6206-2RS';
 const SECOND = '6207-2RS';
-
-async function choose(page: Page, inputId: string, label: string) {
-  await page.locator(`#${inputId}`).click();
-  await page.locator('li[role="option"]').filter({ hasText: label }).click();
-}
 
 const modal = (page: Page) => page.getByRole('dialog');
 const received = (page: Page, code: string) =>
