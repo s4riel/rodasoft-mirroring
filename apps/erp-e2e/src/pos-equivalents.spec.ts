@@ -23,10 +23,16 @@ const productIds: string[] = [];
 async function reset() {
   const user = await prisma.user.findUnique({ where: { email: EMAIL }, select: { id: true } });
   if (!user) return;
-  const carts = await prisma.posCheckout.findMany({ where: { cashierId: user.id, status: 'OPEN' }, select: { id: true } });
+  const carts = await prisma.posCheckout.findMany({
+    where: { cashierId: user.id, status: 'OPEN' },
+    select: { id: true },
+  });
   await prisma.posCheckoutItem.deleteMany({ where: { checkoutId: { in: carts.map((c) => c.id) } } });
   await prisma.posCheckout.deleteMany({ where: { id: { in: carts.map((c) => c.id) } } });
-  await prisma.cashShift.updateMany({ where: { openedById: user.id, status: 'OPEN' }, data: { status: 'CLOSED', closedAt: new Date() } });
+  await prisma.cashShift.updateMany({
+    where: { openedById: user.id, status: 'OPEN' },
+    data: { status: 'CLOSED', closedAt: new Date() },
+  });
 }
 
 test.beforeAll(async () => {
@@ -38,11 +44,28 @@ test.beforeAll(async () => {
     select: { id: true, companyId: true, warehouseId: true },
   });
   const { companyId } = register;
-  await prisma.cashShift.create({ data: { number: `T-${Math.random().toString(36).slice(2, 10)}`, companyId, registerId: register.id, openingFloat: '500.00', openedById: user.id } });
+  await prisma.cashShift.create({
+    data: {
+      number: `T-${Math.random().toString(36).slice(2, 10)}`,
+      companyId,
+      registerId: register.id,
+      openingFloat: '500.00',
+      openedById: user.id,
+    },
+  });
 
-  const category = await prisma.category.findFirstOrThrow({ where: { companyId, name: 'Rígidos de bolas' }, select: { id: true } });
-  const skf = await prisma.brand.findFirstOrThrow({ where: { companyId, name: 'SKF' }, select: { id: true } });
-  const fag = await prisma.brand.findFirstOrThrow({ where: { companyId, name: 'FAG' }, select: { id: true } });
+  const category = await prisma.category.findFirstOrThrow({
+    where: { companyId, name: 'Rígidos de bolas' },
+    select: { id: true },
+  });
+  const skf = await prisma.brand.findFirstOrThrow({
+    where: { companyId, name: 'SKF' },
+    select: { id: true },
+  });
+  const fag = await prisma.brand.findFirstOrThrow({
+    where: { companyId, name: 'FAG' },
+    select: { id: true },
+  });
   const dimensions = { innerDiameter: '77', outerDiameter: '150', width: '33' };
   const create = (code: string, brandId: string, seal: string, sku: string) =>
     prisma.product.create({
@@ -66,9 +89,14 @@ test.beforeAll(async () => {
 
   // Deliberate exception to "stock only through StockMovementService": e2e fixture row, removed in afterAll, like the seed
   // and the integration fixtures. The original has no stock here, the equivalent has 7.
-  await prisma.stockLevel.create({ data: { companyId, productId: equivalent.id, warehouseId: register.warehouseId, quantity: 7 } });
-  const [productAId, productBId] = original.id < equivalent.id ? [original.id, equivalent.id] : [equivalent.id, original.id];
-  await prisma.equivalence.create({ data: { companyId, productAId, productBId, notes: NOTE, approvedAt: new Date() } });
+  await prisma.stockLevel.create({
+    data: { companyId, productId: equivalent.id, warehouseId: register.warehouseId, quantity: 7 },
+  });
+  const [productAId, productBId] =
+    original.id < equivalent.id ? [original.id, equivalent.id] : [equivalent.id, original.id];
+  await prisma.equivalence.create({
+    data: { companyId, productAId, productBId, notes: NOTE, approvedAt: new Date() },
+  });
 });
 
 test.afterAll(async () => {
@@ -79,36 +107,40 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('the cashier opens the equivalents of an out-of-stock product and adds one to the sale', async ({ page }) => {
-  await login(page);
-  await page.goto('/sales/pos');
+test(
+  'the cashier opens the equivalents of an out-of-stock product and adds one to the sale',
+  { tag: ['@HU-VEN-03'] },
+  async ({ page }) => {
+    await login(page);
+    await page.goto('/sales/pos');
 
-  const sale = page.getByRole('complementary', { name: 'Venta actual' });
-  await page.getByRole('searchbox', { name: 'Buscar producto' }).fill(ORIGINAL);
-  const row = page.locator('rs-pos-result-row').filter({ hasText: ORIGINAL });
-  await expect(row).toContainText('Agotado aquí');
-  // an out-of-stock product is not added: its action is Equivalentes
-  await expect(row.getByRole('button', { name: `Agregar ${ORIGINAL}` })).toHaveCount(0);
+    const sale = page.getByRole('complementary', { name: 'Venta actual' });
+    await page.getByRole('searchbox', { name: 'Buscar producto' }).fill(ORIGINAL);
+    const row = page.locator('rs-pos-result-row').filter({ hasText: ORIGINAL });
+    await expect(row).toContainText('Agotado aquí');
+    // an out-of-stock product is not added: its action is Equivalentes
+    await expect(row.getByRole('button', { name: `Agregar ${ORIGINAL}` })).toHaveCount(0);
 
-  await row.getByRole('button', { name: 'Equivalentes' }).click();
-  const panel = page.locator('rs-pos-equivalents-panel');
-  await expect(panel).toContainText(`Sin stock de ${ORIGINAL} en`);
-  await expect(panel).toContainText('equivalentes disponibles');
-  const equivalentRow = panel.locator('rs-pos-result-row').filter({ hasText: EQUIVALENT });
-  await expect(equivalentRow).toContainText(`Con diferencias · ${NOTE} · FAG`);
-  await expect(equivalentRow).toContainText(/7 en /);
-  await expect(equivalentRow).toContainText('Bs 310,00');
+    await row.getByRole('button', { name: 'Equivalentes' }).click();
+    const panel = page.locator('rs-pos-equivalents-panel');
+    await expect(panel).toContainText(`Sin stock de ${ORIGINAL} en`);
+    await expect(panel).toContainText('equivalentes disponibles');
+    const equivalentRow = panel.locator('rs-pos-result-row').filter({ hasText: EQUIVALENT });
+    await expect(equivalentRow).toContainText(`Con diferencias · ${NOTE} · FAG`);
+    await expect(equivalentRow).toContainText(/7 en /);
+    await expect(equivalentRow).toContainText('Bs 310,00');
 
-  // a second click closes the panel
-  await row.getByRole('button', { name: 'Equivalentes' }).click();
-  await expect(panel).toHaveCount(0);
-  await row.getByRole('button', { name: 'Equivalentes' }).click();
-  await expect(panel).toBeVisible();
+    // a second click closes the panel
+    await row.getByRole('button', { name: 'Equivalentes' }).click();
+    await expect(panel).toHaveCount(0);
+    await row.getByRole('button', { name: 'Equivalentes' }).click();
+    await expect(panel).toBeVisible();
 
-  // Agregar puts the equivalent in the cart
-  await equivalentRow.getByRole('button', { name: `Agregar ${EQUIVALENT}` }).click();
-  const line = sale.locator('rs-pos-cart-line');
-  await expect(line).toHaveCount(1);
-  await expect(line).toContainText(EQUIVALENT);
-  await expect(sale.getByTestId('pos-total')).toHaveText('Bs 310,00');
-});
+    // Agregar puts the equivalent in the cart
+    await equivalentRow.getByRole('button', { name: `Agregar ${EQUIVALENT}` }).click();
+    const line = sale.locator('rs-pos-cart-line');
+    await expect(line).toHaveCount(1);
+    await expect(line).toContainText(EQUIVALENT);
+    await expect(sale.getByTestId('pos-total')).toHaveText('Bs 310,00');
+  },
+);

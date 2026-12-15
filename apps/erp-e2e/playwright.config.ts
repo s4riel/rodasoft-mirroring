@@ -9,6 +9,8 @@ const erpUrl = process.env['E2E_ERP_URL'] ?? 'http://rodalaser.localhost:4200';
 
 export default defineConfig({
   testDir: './src',
+  // refuses to run unless DATABASE_URL names an e2e database (the specs wipe data of the demo company)
+  globalSetup: './src/support/global-setup.ts',
   fullyParallel: false,
   workers: 1,
   retries: process.env['CI'] ? 1 : 0,

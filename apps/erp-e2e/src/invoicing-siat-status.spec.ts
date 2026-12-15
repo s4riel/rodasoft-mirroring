@@ -17,7 +17,8 @@ async function resetMode() {
 }
 
 test.beforeAll(async () => {
-  companyId = (await prisma.company.findFirstOrThrow({ where: { slug: 'rodalaser' }, select: { id: true } })).id;
+  companyId = (await prisma.company.findFirstOrThrow({ where: { slug: 'rodalaser' }, select: { id: true } }))
+    .id;
   await resetMode();
 });
 
@@ -26,39 +27,53 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('renews the CUFD of a point of sale and tests the connection; offline refuses the renewal and keeps the old CUFD', async ({ page }) => {
-  await login(page);
-  const point = await prisma.siatPointOfSale.findFirstOrThrow({ where: { companyId }, orderBy: [{ branch: { code: 'asc' } }, { code: 'asc' }], select: { id: true, code: true } });
+test(
+  'renews the CUFD of a point of sale and tests the connection; offline refuses the renewal and keeps the old CUFD',
+  { tag: ['@HU-FAC-13'] },
+  async ({ page }) => {
+    await login(page);
+    const point = await prisma.siatPointOfSale.findFirstOrThrow({
+      where: { companyId },
+      orderBy: [{ branch: { code: 'asc' } }, { code: 'asc' }],
+      select: { id: true, code: true },
+    });
 
-  await page.goto('/invoicing/status');
-  await expect(page.getByRole('heading', { name: 'Estado del sistema SIAT', level: 1 })).toBeVisible();
-  await expect(page.getByTestId('siat-headline')).toBeVisible();
-  await expect(page.locator('rs-doc-table tbody tr').first()).toBeVisible();
+    await page.goto('/invoicing/status');
+    await expect(page.getByRole('heading', { name: 'Estado del sistema SIAT', level: 1 })).toBeVisible();
+    await expect(page.getByTestId('siat-headline')).toBeVisible();
+    await expect(page.locator('rs-doc-table tbody tr').first()).toBeVisible();
 
-  // online: the renewal stores a new CUFD that expires in about a day
-  const firstRow = page.locator('rs-doc-table tbody tr').first();
-  await firstRow.getByRole('button').last().click();
-  await page.getByRole('menuitem', { name: 'Renovar CUFD' }).click();
-  await expect(page.getByText(`CUFD del punto de venta ${point.code} renovado`)).toBeVisible();
-  const renewed = await prisma.siatPointOfSale.findUniqueOrThrow({ where: { id: point.id }, select: { cufd: true, cufdExpiresAt: true } });
-  expect(renewed.cufd).toMatch(/^SIMCUFD-/);
-  expect((renewed.cufdExpiresAt as Date).getTime()).toBeGreaterThan(Date.now() + 20 * 3_600_000);
+    // online: the renewal stores a new CUFD that expires in about a day
+    const firstRow = page.locator('rs-doc-table tbody tr').first();
+    await firstRow.getByRole('button').last().click();
+    await page.getByRole('menuitem', { name: 'Renovar CUFD' }).click();
+    await expect(page.getByText(`CUFD del punto de venta ${point.code} renovado`)).toBeVisible();
+    const renewed = await prisma.siatPointOfSale.findUniqueOrThrow({
+      where: { id: point.id },
+      select: { cufd: true, cufdExpiresAt: true },
+    });
+    expect(renewed.cufd).toMatch(/^SIMCUFD-/);
+    expect((renewed.cufdExpiresAt as Date).getTime()).toBeGreaterThan(Date.now() + 20 * 3_600_000);
 
-  // test the connection: it is recorded as online
-  await page.getByTestId('siat-test-connection').click();
-  await expect(page.getByText('El SIAT responde: conexión en línea')).toBeVisible();
-  await expect(page.getByTestId('siat-headline')).toContainText('SIAT en línea');
+    // test the connection: it is recorded as online
+    await page.getByTestId('siat-test-connection').click();
+    await expect(page.getByText('El SIAT responde: conexión en línea')).toBeVisible();
+    await expect(page.getByTestId('siat-headline')).toContainText('SIAT en línea');
 
-  // offline: the connection test says so and the renewal is refused, keeping the CUFD it had
-  await prisma.companySetting.upsert({
-    where: { companyId_key: { companyId, key: MODE_KEY } },
-    create: { companyId, key: MODE_KEY, value: 'OFFLINE' },
-    update: { value: 'OFFLINE' },
-  });
-  await page.getByTestId('siat-test-connection').click();
-  await expect(page.getByTestId('siat-headline')).toContainText('Error de conexión con el SIAT');
-  await firstRow.getByRole('button').last().click();
-  await page.getByRole('menuitem', { name: 'Renovar CUFD' }).click();
-  await expect(page.getByText('El SIAT no responde en este momento').first()).toBeVisible();
-  expect((await prisma.siatPointOfSale.findUniqueOrThrow({ where: { id: point.id }, select: { cufd: true } })).cufd).toBe(renewed.cufd);
-});
+    // offline: the connection test says so and the renewal is refused, keeping the CUFD it had
+    await prisma.companySetting.upsert({
+      where: { companyId_key: { companyId, key: MODE_KEY } },
+      create: { companyId, key: MODE_KEY, value: 'OFFLINE' },
+      update: { value: 'OFFLINE' },
+    });
+    await page.getByTestId('siat-test-connection').click();
+    await expect(page.getByTestId('siat-headline')).toContainText('Error de conexión con el SIAT');
+    await firstRow.getByRole('button').last().click();
+    await page.getByRole('menuitem', { name: 'Renovar CUFD' }).click();
+    await expect(page.getByText('El SIAT no responde en este momento').first()).toBeVisible();
+    expect(
+      (await prisma.siatPointOfSale.findUniqueOrThrow({ where: { id: point.id }, select: { cufd: true } }))
+        .cufd,
+    ).toBe(renewed.cufd);
+  },
+);

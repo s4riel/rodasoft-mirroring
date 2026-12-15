@@ -28,9 +28,19 @@ test.beforeAll(async () => {
   });
   companyId = membership.companyId;
   await cleanup();
-  const product = await prisma.product.findFirstOrThrow({ where: { companyId, status: 'ACTIVE' }, orderBy: { manufacturerCode: 'asc' } });
+  const product = await prisma.product.findFirstOrThrow({
+    where: { companyId, status: 'ACTIVE' },
+    orderBy: { manufacturerCode: 'asc' },
+  });
   const customer = await prisma.customer.create({
-    data: { companyId, name: CUSTOMER, documentType: 1, documentNumber: '55443322', email: 'seguimiento@e2e.test', phone: '70000000' },
+    data: {
+      companyId,
+      name: CUSTOMER,
+      documentType: 1,
+      documentNumber: '55443322',
+      email: 'seguimiento@e2e.test',
+      phone: '70000000',
+    },
   });
   const quote = await prisma.quote.create({
     data: {
@@ -42,7 +52,18 @@ test.beforeAll(async () => {
       subtotal: product.salePrice,
       total: product.salePrice,
       createdById: membership.userId,
-      items: { create: [{ companyId, productId: product.id, quantity: 1, unitPrice: product.salePrice, lineTotal: product.salePrice, sortOrder: 0 }] },
+      items: {
+        create: [
+          {
+            companyId,
+            productId: product.id,
+            quantity: 1,
+            unitPrice: product.salePrice,
+            lineTotal: product.salePrice,
+            sortOrder: 0,
+          },
+        ],
+      },
     },
   });
   quoteId = quote.id;
@@ -53,7 +74,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('a quote is sent, expires and is renewed', async ({ page }) => {
+test('a quote is sent, expires and is renewed', { tag: ['@HU-VEN-17', '@HU-VEN-18'] }, async ({ page }) => {
   await login(page);
   await page.goto(`/sales/quotes/${quoteId}`);
   await expect(page.getByText('Borrador').first()).toBeVisible();
@@ -64,10 +85,15 @@ test('a quote is sent, expires and is renewed', async ({ page }) => {
   await page.getByTestId('quote-send-confirm').click();
   await expect(page.getByText('Enviada').first()).toBeVisible();
   await expect(page.getByText('seguimiento@e2e.test')).toBeVisible();
-  expect(await prisma.outboxEvent.count({ where: { companyId, type: 'sales.quote-email' } })).toBeGreaterThan(0);
+  expect(await prisma.outboxEvent.count({ where: { companyId, type: 'sales.quote-email' } })).toBeGreaterThan(
+    0,
+  );
 
   // the days go by: the detail says it expired even though the nightly job has not run
-  await prisma.quote.update({ where: { id: quoteId }, data: { validUntil: new Date(Date.now() - 3 * 86_400_000) } });
+  await prisma.quote.update({
+    where: { id: quoteId },
+    data: { validUntil: new Date(Date.now() - 3 * 86_400_000) },
+  });
   await page.reload();
   await expect(page.getByText('La cotización venció')).toBeVisible();
   await expect(page.getByTestId('quote-send')).toHaveCount(0);

@@ -22,10 +22,19 @@ async function reset() {
   const user = await prisma.user.findUnique({ where: { email: EMAIL }, select: { id: true } });
   if (!user) return;
   await prisma.posCheckout.deleteMany({ where: { cashierId: user.id, status: { in: ['OPEN', 'PAYING'] } } });
-  await prisma.cashShift.updateMany({ where: { openedById: user.id, status: 'OPEN' }, data: { status: 'CLOSED', closedAt: new Date() } });
+  await prisma.cashShift.updateMany({
+    where: { openedById: user.id, status: 'OPEN' },
+    data: { status: 'CLOSED', closedAt: new Date() },
+  });
 }
 
-const onHand = async () => (await prisma.stockLevel.findFirstOrThrow({ where: { productId, warehouseId }, select: { quantity: true } })).quantity;
+const onHand = async () =>
+  (
+    await prisma.stockLevel.findFirstOrThrow({
+      where: { productId, warehouseId },
+      select: { quantity: true },
+    })
+  ).quantity;
 
 test.beforeAll(async () => {
   await reset();
@@ -64,8 +73,13 @@ async function sellOne(page: Page): Promise<string> {
   const search = page.getByRole('searchbox', { name: 'Buscar producto' });
   await search.fill(code);
   await expect(page.locator('rs-pos-result-row').first()).toContainText(code);
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/checkout/items') && r.request().method() === 'POST'), search.press('Enter')]);
-  await expect(page.getByRole('complementary', { name: 'Venta actual' }).locator('rs-pos-cart-line')).toHaveCount(1);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/checkout/items') && r.request().method() === 'POST'),
+    search.press('Enter'),
+  ]);
+  await expect(
+    page.getByRole('complementary', { name: 'Venta actual' }).locator('rs-pos-cart-line'),
+  ).toHaveCount(1);
 
   await page.keyboard.press('F9');
   const payment = page.getByRole('dialog', { name: 'Cobrar venta' });
@@ -75,7 +89,8 @@ async function sellOne(page: Page): Promise<string> {
 
   const done = page.getByRole('dialog', { name: 'Venta completada' });
   await expect(done).toBeVisible();
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
+  const number =
+    (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
   expect(number).not.toBe('');
   await done.getByTestId('sale-view').click();
   await expect(page.getByRole('heading', { name: `Venta ${number}`, exact: true })).toBeVisible();
@@ -92,52 +107,60 @@ async function askForCancellation(page: Page, number: string) {
   await expect(page.getByTestId('sale-cancel-pending')).toBeVisible();
 }
 
-test('Management rejects a request with a reply, then approves it: the sale is cancelled and the stock comes back', async ({ page }) => {
-  await login(page);
-  const before = await onHand();
-  const number = await sellOne(page);
-  expect(await onHand()).toBe(before - 1);
-  await askForCancellation(page, number);
+test(
+  'Management rejects a request with a reply, then approves it: the sale is cancelled and the stock comes back',
+  { tag: ['@HU-VEN-15'] },
+  async ({ page }) => {
+    await login(page);
+    const before = await onHand();
+    const number = await sellOne(page);
+    expect(await onHand()).toBe(before - 1);
+    await askForCancellation(page, number);
 
-  // the request page shows what an approval will do
-  await page.getByTestId('sale-cancel-review').click();
-  await expect(page.getByRole('heading', { name: `Aprobar anulación · Venta ${number}` })).toBeVisible();
-  await expect(page.locator('rs-status-pill', { hasText: 'Por aprobar' })).toBeVisible();
-  await expect(page.getByTestId('review-comment')).toContainText('El cliente pidió la factura a nombre de otra empresa');
-  await expect(page.getByTestId('review-impact')).toContainText('el stock (1 pieza) vuelve a');
-  await expect(page.getByTestId('review-impact')).toContainText('se registra el reembolso de');
+    // the request page shows what an approval will do
+    await page.getByTestId('sale-cancel-review').click();
+    await expect(page.getByRole('heading', { name: `Aprobar anulación · Venta ${number}` })).toBeVisible();
+    await expect(page.locator('rs-status-pill', { hasText: 'Por aprobar' })).toBeVisible();
+    await expect(page.getByTestId('review-comment')).toContainText(
+      'El cliente pidió la factura a nombre de otra empresa',
+    );
+    await expect(page.getByTestId('review-impact')).toContainText('el stock (1 pieza) vuelve a');
+    await expect(page.getByTestId('review-impact')).toContainText('se registra el reembolso de');
 
-  // rejecting needs a reply for the cashier
-  await page.getByTestId('review-reject').click();
-  await expect(page.getByText('Escribe la respuesta para el cajero antes de rechazar.')).toBeVisible();
-  await page.getByLabel(/Respuesta/).fill('La factura ya se entregó al cliente');
-  await page.getByTestId('review-reject').click();
+    // rejecting needs a reply for the cashier
+    await page.getByTestId('review-reject').click();
+    await expect(page.getByText('Escribe la respuesta para el cajero antes de rechazar.')).toBeVisible();
+    await page.getByLabel(/Respuesta/).fill('La factura ya se entregó al cliente');
+    await page.getByTestId('review-reject').click();
 
-  // the sale is paid again and says why; nothing moved
-  await expect(page.getByRole('heading', { name: `Venta ${number}`, exact: true })).toBeVisible();
-  await expect(page.locator('rs-status-pill', { hasText: 'Pagada' }).first()).toBeVisible();
-  await expect(page.getByTestId('sale-cancel-decision')).toContainText('Anulación rechazada');
-  await expect(page.getByTestId('sale-cancel-decision')).toContainText('La factura ya se entregó al cliente');
-  expect(await onHand()).toBe(before - 1);
+    // the sale is paid again and says why; nothing moved
+    await expect(page.getByRole('heading', { name: `Venta ${number}`, exact: true })).toBeVisible();
+    await expect(page.locator('rs-status-pill', { hasText: 'Pagada' }).first()).toBeVisible();
+    await expect(page.getByTestId('sale-cancel-decision')).toContainText('Anulación rechazada');
+    await expect(page.getByTestId('sale-cancel-decision')).toContainText(
+      'La factura ya se entregó al cliente',
+    );
+    expect(await onHand()).toBe(before - 1);
 
-  // asking again and approving cancels the sale
-  await askForCancellation(page, number);
-  await page.getByTestId('sale-cancel-review').click();
-  await page.getByTestId('review-approve').click();
-  await page.getByTestId('review-approve-confirm').click();
+    // asking again and approving cancels the sale
+    await askForCancellation(page, number);
+    await page.getByTestId('sale-cancel-review').click();
+    await page.getByTestId('review-approve').click();
+    await page.getByTestId('review-approve-confirm').click();
 
-  await expect(page.getByRole('heading', { name: `Venta ${number}`, exact: true })).toBeVisible();
-  await expect(page.locator('rs-status-pill', { hasText: 'Anulada' }).first()).toBeVisible();
-  await expect(page.getByTestId('sale-cancel-decision')).toContainText('Venta anulada');
-  await expect(page.getByTestId('sale-cancel-decision')).toContainText('1 pieza devuelta a');
-  await expect(page.getByTestId('sale-cancel-decision')).toContainText('reembolso');
-  await expect(page.getByText('Anulación aprobada · factura anulada')).toBeVisible();
-  await expect(page.getByTestId('sale-cancel-request')).toHaveCount(0);
-  expect(await onHand()).toBe(before);
+    await expect(page.getByRole('heading', { name: `Venta ${number}`, exact: true })).toBeVisible();
+    await expect(page.locator('rs-status-pill', { hasText: 'Anulada' }).first()).toBeVisible();
+    await expect(page.getByTestId('sale-cancel-decision')).toContainText('Venta anulada');
+    await expect(page.getByTestId('sale-cancel-decision')).toContainText('1 pieza devuelta a');
+    await expect(page.getByTestId('sale-cancel-decision')).toContainText('reembolso');
+    await expect(page.getByText('Anulación aprobada · factura anulada')).toBeVisible();
+    await expect(page.getByTestId('sale-cancel-request')).toHaveCount(0);
+    expect(await onHand()).toBe(before);
 
-  // it stays cancelled after a reload and the list shows the status
-  await page.reload();
-  await expect(page.locator('rs-status-pill', { hasText: 'Anulada' }).first()).toBeVisible();
-  await page.goto('/sales/history');
-  await expect(page.locator('rs-doc-table tbody tr').first()).toContainText('Anulada');
-});
+    // it stays cancelled after a reload and the list shows the status
+    await page.reload();
+    await expect(page.locator('rs-status-pill', { hasText: 'Anulada' }).first()).toBeVisible();
+    await page.goto('/sales/history');
+    await expect(page.locator('rs-doc-table tbody tr').first()).toContainText('Anulada');
+  },
+);

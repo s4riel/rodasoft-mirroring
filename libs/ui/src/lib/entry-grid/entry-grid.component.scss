@@ -6,6 +6,7 @@
   gap: var(--space-3);
 }
 .scroll {
+  position: relative; /* contains the visually hidden labels of the cells: an absolute box would otherwise escape the scroll box and widen the page */
   @include scroll.shadow;
   border: var(--stroke-default) solid var(--border-default);
   border-radius: var(--radius-md);
@@ -64,6 +65,7 @@ th.amount {
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-6);
