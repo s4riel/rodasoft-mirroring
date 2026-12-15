@@ -4,6 +4,7 @@ import {
   availableQuantity,
   brandInitials,
   maxSellable,
+  salesLineSpecText,
   stockStatus,
   type PosCategoryListResponse,
   type PosProductResult,
@@ -12,6 +13,7 @@ import {
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import { codeRank, productSearchWhere } from '../../inventory/product-search-where';
+import { LINE_SPEC_PRODUCT_SELECT, lineSpecsOf } from '../sales-line-spec';
 import { CashShiftsService } from '../cash/cash-shifts.service';
 import type { PosProductSearchQueryDto } from './pos.dto';
 
@@ -54,12 +56,14 @@ export class PosCatalogService {
     const warehouse = shift.warehouse;
     const allowNegative = await this.settings.get('inventory.allowNegativeStock');
     const select = {
-      id: true,
       sku: true,
       manufacturerCode: true,
       name: true,
       salePrice: true,
-      brand: { select: { name: true } },
+      photos: true,
+      brand: { select: { name: true, logoUrl: true, country: { select: { code: true, name: true } } } },
+      country: { select: { code: true, name: true } },
+      ...LINE_SPEC_PRODUCT_SELECT,
       stockLevels: { where: { warehouseId: warehouse.id }, select: { quantity: true, reserved: true } },
       stockThresholds: { where: { warehouseId: warehouse.id }, select: { minStock: true } },
     } satisfies Prisma.ProductSelect;
@@ -80,14 +84,21 @@ export class PosCatalogService {
       rows = await this.prisma.tenant.product.findMany({ where: { AND: base }, orderBy, take: POS_SEARCH_LIMIT, select });
     }
 
-    const items = rows.slice(0, POS_SEARCH_LIMIT).map((p): PosProductResult => {
+    const shown = rows.slice(0, POS_SEARCH_LIMIT);
+    const specs = await lineSpecsOf(this.prisma.tenant, shown);
+    const items = shown.map((p): PosProductResult => {
       const available = availableQuantity(p.stockLevels[0]);
+      const photos = Array.isArray(p.photos) ? (p.photos as string[]) : [];
+      const country = p.country ?? p.brand.country;
       return {
         id: p.id,
         sku: p.sku,
         code: p.manufacturerCode,
         name: p.name,
-        brand: { name: p.brand.name, initials: brandInitials(p.brand.name) },
+        brand: { name: p.brand.name, initials: brandInitials(p.brand.name), logoUrl: p.brand.logoUrl },
+        photoUrl: photos[0] ?? null,
+        country: country ? { code: country.code, name: country.name } : null,
+        specs: salesLineSpecText(specs.get(p.id)),
         salePrice: p.salePrice.toFixed(2),
         available,
         stockStatus: stockStatus(available, p.stockThresholds[0]?.minStock ?? null),

@@ -19,14 +19,14 @@ const detail = (over: Partial<SaleDetail> = {}): SaleDetail => ({
   cashier: { name: 'Alberto Andia' },
   order: null,
   customer: { name: 'Industrias Demo S.A.', documentType: 5, documentNumber: '1023456029', email: 'ventas@demo.bo' },
-  lines: [{ code: '6205-2RS', name: 'Rodamiento rígido de bolas', quantity: 2, unitPrice: '245.00', lineTotal: '490.00', spec: { measures: { innerDiameter: '25', outerDiameter: '52', width: '15' }, category: 'Rodamientos', subcategory: 'Rígidos de bolas', details: ['Sello: 2RS'] } }],
+  lines: [{ code: '6205-2RS', name: 'Rodamiento rígido de bolas', quantity: 2, unitPrice: '245.00', lineTotal: '490.00', spec: { measures: { innerDiameter: '25', outerDiameter: '52', width: '15' }, category: 'Rodamientos', subcategory: 'Rígidos de bolas', details: ['Sello: 2RS'] }, photoUrl: null, brand: { name: 'SKF', logoUrl: null }, country: { code: 'SE', name: 'Suecia' } }],
   subtotal: '490.00',
   discountType: 'NONE',
   discountAmount: '0.00',
   roundingAmount: '0.00',
   total: '490.00',
   payments: [{ method: 'CASH', amount: '490.00', change: '10.00', reference: null, dueDate: null }],
-  invoice: { status: 'PENDING', number: null },
+  invoice: { id: 'inv-1', status: 'PENDING', number: null },
   history: [
     { action: 'sales.sale.complete', at: '2026-10-14T14:24:00.000Z', userName: 'Alberto Andia', email: null },
     { action: 'sales.receipt.reprint', at: '2026-10-14T15:00:00.000Z', userName: 'Alberto Andia', email: null },
@@ -102,7 +102,33 @@ describe('SaleDetailPage', () => {
     const f = await render();
     http.expectOne(URL).flush(detail());
     await settle(f);
-    expect(el(f).querySelector('.line-spec')?.textContent?.trim()).toBe('25 × 52 × 15 mm · Rodamientos · Rígidos de bolas · Sello: 2RS');
+    expect(el(f).querySelector('.product-spec')?.textContent?.trim()).toBe('25 × 52 × 15 mm · Rodamientos · Rígidos de bolas · Sello: 2RS');
+  });
+
+  it('pages the lines 20 at a time and keeps the totals visible', async () => {
+    const f = await render();
+    const line = detail().lines[0];
+    const lines = Array.from({ length: 45 }, (_, i) => ({ ...line, code: `C-${i + 1}` }));
+    http.expectOne(URL).flush(detail({ lines }));
+    await settle(f);
+    expect(el(f).textContent).toContain('C-20');
+    expect(el(f).textContent).not.toContain('C-21');
+    expect(el(f).textContent).toContain('Total');
+    expect(el(f).querySelector('rs-pagination')).not.toBeNull();
+  });
+
+  it('links the invoice only for who may open invoices', async () => {
+    const f = await render({ permissions: ['sales.pos.use', 'invoicing.invoices.view'] });
+    http.expectOne(URL).flush(detail({ invoice: { id: 'inv-1', status: 'ISSUED', number: 1528 } }));
+    await settle(f);
+    expect(el(f).querySelector('[data-testid="sale-invoice-link"]')?.getAttribute('href')).toBe('/invoicing/invoices/inv-1');
+  });
+
+  it('shows the invoice as plain text without the invoicing permission', async () => {
+    const f = await render();
+    http.expectOne(URL).flush(detail({ invoice: { id: 'inv-1', status: 'ISSUED', number: 1528 } }));
+    await settle(f);
+    expect(el(f).querySelector('[data-testid="sale-invoice-link"]')).toBeNull();
   });
 
   it('says when a credit payment falls due (HU-VEN-34)', async () => {
@@ -130,7 +156,7 @@ describe('SaleDetailPage', () => {
     await settle(f);
     const opened = jest.spyOn(window, 'open').mockImplementation(() => null);
     button(f, 'Reimprimir').click();
-    expect(opened).toHaveBeenCalledWith('/sales/receipts/s1/print?reprint=1', '_blank', 'noopener');
+    expect(opened).toHaveBeenCalledWith('/sales/receipts/s1/print?reprint=1', '_blank');
     opened.mockRestore();
   });
 
@@ -350,7 +376,7 @@ describe('SaleDetailPage', () => {
       http.expectOne(URL).flush(
         detail({
           status: 'CANCELLED',
-          invoice: { status: 'CANCELLED', number: 1528 },
+          invoice: { id: 'inv-1', status: 'CANCELLED', number: 1528 },
           cancellation: { ...base, lastDecision: { status: 'APPROVED', decidedBy: 'María Quispe', decidedAt: '2026-10-14T15:40:00.000Z', comment: 'Aprobado' } },
         }),
       );

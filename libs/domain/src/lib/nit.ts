@@ -64,3 +64,18 @@ export function validateInvoiceDocument(type: number, number: string, complement
   }
   return ok ? { valid: true, documentNumber: raw, complement: extra || null } : { valid: false, error: 'FORMAT' };
 }
+
+/** Short names of the identity document types (the SIN catalog uses the same acronyms). */
+export const DOCUMENT_TYPE_LABELS: Readonly<Record<number, string>> = {
+  [IdentityDocumentType.CI]: 'CI',
+  [IdentityDocumentType.CEX]: 'CEX',
+  [IdentityDocumentType.PAS]: 'Pasaporte',
+  [IdentityDocumentType.OD]: 'Otro documento',
+  [IdentityDocumentType.NIT]: 'NIT',
+};
+
+/** "NIT 1023456027", "CI 4567890-1A". */
+export function documentLabel(document: { documentType: number; documentNumber: string; complement?: string | null }): string {
+  const label = DOCUMENT_TYPE_LABELS[document.documentType] ?? 'Documento';
+  return `${label} ${document.documentNumber}${document.complement ? `-${document.complement}` : ''}`;
+}

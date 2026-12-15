@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ICON_NAMES, IconComponent, IconName } from '@rodasoft/ui';
 
 /** Derived or extra glyphs that are not part of the 62 Figma IconGlyph components. */
-const EXTRA: readonly IconName[] = ['info', 'chevron-up', 'chevron-left', 'chevron-right'];
+const EXTRA: readonly IconName[] = ['info', 'card', 'qr', 'chevron-up', 'chevron-left', 'chevron-right'];
 
 @Component({
   selector: 'rs-icons-section',

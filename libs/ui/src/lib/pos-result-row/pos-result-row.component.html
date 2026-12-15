@@ -1,10 +1,25 @@
+<rs-product-thumb class="thumb" [src]="photoUrl()" />
 <div class="info">
-  <span class="code">{{ code() }}</span>
+  <div class="head">
+    <span class="code">{{ code() }}</span>
+    @if (flag() || countryName()) {
+      <span class="country">
+        @if (flag(); as code) {
+          <rs-flag [country]="code" />
+        }
+        @if (countryName()) {
+          <span class="country-name">{{ countryName() }}</span>
+        }
+      </span>
+    }
+  </div>
   <div class="brand">
-    @if (brandInitials()) {
+    @if (brandLogoUrl() && !logoFailed()) {
+      <img class="logo" [src]="brandLogoUrl()" [alt]="brandName()" (error)="logoFailed.set(true)" />
+    } @else if (brandInitials()) {
       <span class="mark" aria-hidden="true">{{ brandInitials() }}</span>
     }
-    <span class="description" [title]="description()">{{ description() }}</span>
+    <span class="description" tabindex="0" [rsTooltip]="line()">{{ line() }}</span>
   </div>
 </div>
 <div class="stock">

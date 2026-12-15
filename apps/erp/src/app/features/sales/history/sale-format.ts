@@ -1,5 +1,5 @@
 import { SIAT_CANCELLATION_REASONS, CANCELLATION_REASONS, cancellationImpact, type CancellationImpact, type CancellationReason, Decimal, saleItemsCount, type PaymentMethod, type SaleHistoryEntry, type SaleListItem, type SaleListQuery, type SaleStatus } from '@rodasoft/domain';
-import type { DocTableCell, DocTableRow, DocTableStatus, RowMenuItem, SelectOption } from '@rodasoft/ui';
+import type { DocTableCell, DocTableRow, DocTableStatus, IconName, RowMenuItem, SelectOption } from '@rodasoft/ui';
 import { formatBs, formatDateTime } from '../cash/cash-format';
 
 /** Rows per page of the list (Figma DocTable with a short pagination). */
@@ -19,6 +19,26 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   TRANSFER: 'Transferencia',
   CREDIT: 'Crédito',
 };
+
+/** The icon of each payment method in the list (the label is the tooltip and the accessible name). */
+export const PAYMENT_METHOD_ICONS: Record<PaymentMethod, IconName> = {
+  CASH: 'currency',
+  QR: 'qr',
+  CARD: 'card',
+  TRANSFER: 'transfer',
+  CREDIT: 'calendar',
+};
+
+/** Initials of a customer's name ("Juan Pérez" → "JP"). */
+export function initialsOfName(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : '')).toUpperCase();
+}
+
+/** A sale invoiced to the final consumer (document NIT 0, name "S/N"): it has no person to draw initials for. */
+export function isFinalConsumerSale(item: Pick<SaleListItem, 'customerDocument'>): boolean {
+  return item.customerDocument === 'NIT 0';
+}
 
 export const STATUS_OPTIONS: SelectOption[] = (Object.keys(SALE_STATUS_PILLS) as SaleStatus[]).map((value) => ({
   value,
@@ -71,6 +91,7 @@ export function toRow(item: SaleListItem): DocTableRow {
     cells: {
       number: item.number,
       customer: item.customerName,
+      methods: item.methods.map((m) => PAYMENT_METHOD_LABELS[m]).join(', '),
       date: formatDateTime(item.createdAt),
       items: item.itemsCount,
       total: formatBs(item.total),
@@ -85,6 +106,7 @@ export function toTotals(items: readonly SaleListItem[]): Record<string, DocTabl
   return {
     number: 'Total',
     customer: `${items.length} ${items.length === 1 ? 'venta' : 'ventas'}`,
+    methods: '',
     date: '',
     items: saleItemsCount([{ quantity: items.reduce((sum, i) => sum + i.itemsCount, 0) }]),
     total: amount.format(),

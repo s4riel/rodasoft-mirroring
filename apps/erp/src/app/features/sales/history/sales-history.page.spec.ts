@@ -14,6 +14,7 @@ const item = (over: Partial<SaleListItem> = {}): SaleListItem => ({
   id: 's1',
   number: 'V-000124',
   customerName: 'Industrias Demo S.A.',
+  customerDocument: 'NIT 1023456029',
   createdAt: '2026-10-14T14:24:00.000Z',
   itemsCount: 8,
   total: '1280.00',
@@ -158,7 +159,7 @@ describe('SalesHistoryPage', () => {
     root(h).querySelector<HTMLButtonElement>('button[aria-label="Acciones de la venta V-000124"]')?.click();
     h.detectChanges();
     root(h).querySelectorAll<HTMLButtonElement>('rs-row-menu [role="menuitem"]')[1].click();
-    expect(opened).toHaveBeenCalledWith('/sales/receipts/s1/print?reprint=1', '_blank', 'noopener');
+    expect(opened).toHaveBeenCalledWith('/sales/receipts/s1/print?reprint=1', '_blank');
     opened.mockRestore();
   });
 

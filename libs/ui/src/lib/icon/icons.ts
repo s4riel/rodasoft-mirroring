@@ -349,6 +349,13 @@ export const ICONS = {
       'M12 8.25H12.0075',
     ],
   },
+  // Not in the Figma IconLibrary: payment method glyphs drawn in the same style (24 px, stroke 1.8), for the sales list.
+  card: {
+    d: ['M3 6.5H21V17.5H3V6.5Z', 'M3 10.5H21', 'M6.5 14.5H10'],
+  },
+  qr: {
+    d: ['M4 4H10V10H4V4Z', 'M14 4H20V10H14V4Z', 'M4 14H10V20H4V14Z', 'M14 14H16V16H14V14Z', 'M18 14H20', 'M14 18.5H16', 'M18 18H20V20H18V18Z'],
+  },
 } satisfies Record<string, IconDef>;
 
 /** Directional variants derived from `chevron-down` (Figma has a single chevron glyph). Rotation in degrees. */

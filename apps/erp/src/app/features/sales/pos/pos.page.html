@@ -46,6 +46,16 @@
       <section class="column products" aria-label="Productos" [attr.inert]="sheetMode() ? '' : null">
         <ng-container *ngTemplateOutlet="header" />
 
+        @if (context(); as place) {
+          <section class="context" data-testid="pos-context" aria-label="Contexto de la venta">
+            <rs-data-field class="context-branch" label="Sucursal" icon="branch"><strong>{{ place.branch }}</strong></rs-data-field>
+            <rs-data-field label="Caja" icon="wallet">{{ place.register }}</rs-data-field>
+            <rs-data-field label="Cajero" icon="user">{{ place.cashier }}</rs-data-field>
+            <rs-data-field label="Stock de" icon="warehouse">{{ place.warehouse }}</rs-data-field>
+            <rs-status-pill class="context-shift" status="success" [tooltip]="'Turno ' + place.shift">Turno abierto</rs-status-pill>
+          </section>
+        }
+
         <rs-input-group class="search">
           <rs-icon rsInputLeading name="search" [size]="16" />
           <input
@@ -54,7 +64,7 @@
             type="search"
             autocomplete="off"
             aria-label="Buscar producto"
-            placeholder="busca por código, medida o marca (F2)"
+            placeholder="código, marca o medida: 6205, 17,5x40, 25x52x15 (F2)"
             [value]="query()"
             (input)="onQuery(searchBox.value)"
             (keydown.enter)="$event.preventDefault(); addFirst()"
@@ -81,7 +91,7 @@
         <div class="results" aria-live="polite">
           @switch (searchState()) {
             @case ('idle') {
-              <rs-empty-state heading="Busca un producto" description="Escribe un código, una medida (25x52x15) o una marca.">
+              <rs-empty-state heading="Busca un producto" description="Escribe un código, una marca o una medida: 17,5 (diámetro interior), 17,5x40 o 25x52x15.">
                 <rs-icon slot="icon" name="search" [size]="24" />
               </rs-empty-state>
             }
@@ -101,18 +111,39 @@
               @if (results().length === 0) {
                 <rs-empty-state
                   [heading]="resultsQuery() ? 'Sin resultados para «' + resultsQuery() + '»' : 'Sin productos en esta categoría'"
-                  description="Prueba con otro código, otra medida u otra marca."
+                  description="Prueba con otro código, otra marca o una medida más corta (17,5 o 25x52)."
                 >
                   <rs-icon slot="icon" name="search" [size]="24" />
                 </rs-empty-state>
               } @else {
-                <div class="results-card" role="list" aria-label="Resultados">
+                <div
+                  class="results-card"
+                  role="list"
+                  aria-label="Resultados"
+                  cdkDropList
+                  id="pos-results"
+                  cdkDropListSortingDisabled
+                  [cdkDropListConnectedTo]="['pos-cart']"
+                  [cdkDropListEnterPredicate]="noEnter"
+                >
                   @for (product of results(); track product.id) {
                     <rs-pos-result-row
                       role="listitem"
+                      cdkDrag
+                      [cdkDragData]="product"
+                      [cdkDragDisabled]="!canDrag(product)"
+                      [class.draggable]="canDrag(product)"
+                      (cdkDragStarted)="dragging.set(true)"
+                      (cdkDragEnded)="dragging.set(false)"
                       [code]="product.code"
                       [description]="product.name + ' · ' + product.brand.name"
+                      [specs]="product.specs"
                       [brandInitials]="product.brand.initials"
+                      [brandLogoUrl]="product.brand.logoUrl"
+                      [brandName]="product.brand.name"
+                      [photoUrl]="product.photoUrl"
+                      [countryCode]="product.country?.code ?? null"
+                      [countryName]="product.country?.name ?? ''"
                       [stockLabel]="stockLabel(product)"
                       [stockLevel]="product.stockStatus"
                       [price]="price(product.salePrice)"
@@ -126,7 +157,11 @@
                       showEquivalents
                       equivalentsLabel="Equivalentes"
                       (equivalents)="toggleEquivalents(product)"
-                    />
+                    >
+                      <ng-template cdkDragPreview [matchSize]="false">
+                        <div class="drag-preview"><rs-icon name="plus" [size]="16" /> {{ product.code }} · {{ product.brand.name }}</div>
+                      </ng-template>
+                    </rs-pos-result-row>
                     @if (equivalentsOpenId() === product.id) {
                       <div role="listitem">
                         <rs-pos-equivalents-panel
@@ -147,7 +182,7 @@
           }
         </div>
 
-        <p class="shortcuts" data-testid="pos-shortcuts">F2 Buscar · F4 Cliente · F9 Cobrar · Enter Agregar · Espacio Ficha · Esc Limpiar · <span aria-hidden="true">⠿</span> Arrastrar para reordenar</p>
+        <p class="shortcuts" data-testid="pos-shortcuts">F2 Buscar · F4 Cliente · F9 Cobrar · Enter Agregar · Espacio Ficha · Esc Limpiar · Arrastra un resultado a la venta · <span aria-hidden="true">⠿</span> Arrastrar para reordenar</p>
       </section>
 
       @if (compact()) {
@@ -162,6 +197,7 @@
         #saleSheet
         class="sale"
         [class.open]="cartOpen()"
+        [class.dropping]="dragging()"
         [attr.role]="sheetMode() ? 'dialog' : null"
         [attr.aria-modal]="sheetMode() ? 'true' : null"
         aria-labelledby="pos-sale-title"
@@ -183,7 +219,7 @@
           (action)="openCustomer()"
         />
 
-        <div class="lines">
+        <div class="lines" [class.is-empty]="lines().length === 0">
           @switch (cartState()) {
             @case ('loading') {
               <div role="status" aria-busy="true" aria-label="Cargando la venta" class="lines-loading">
@@ -199,44 +235,44 @@
             }
             @default {
               @if (lines().length === 0) {
-                <rs-empty-state heading="Agrega productos para empezar la venta" description="Busca un producto y presiona Enter o Agregar.">
+                <rs-empty-state heading="Agrega productos para empezar la venta" description="Busca un producto y presiona Enter o Agregar, o arrástralo hasta aquí.">
                   <rs-icon slot="icon" name="cart" [size]="24" />
                 </rs-empty-state>
-              } @else {
-                <ul
-                  class="line-list"
-                  cdkDropList
-                  cdkDropListLockAxis="y"
-                  [cdkDropListDisabled]="reorderDisabled()"
-                  (cdkDropListDropped)="drop($event)"
-                  aria-label="Productos de la venta"
-                >
-                  @for (line of lines(); track line.id; let i = $index) {
-                    <li class="line" cdkDrag cdkDragLockAxis="y" cdkDragPreviewContainer="parent">
-                      <rs-drag-handle
-                        cdkDragHandle
-                        [label]="'Arrastrar ' + line.code"
-                        [disabled]="reorderDisabled()"
-                        (moveUp)="moveTo(i, i - 1)"
-                        (moveDown)="moveTo(i, i + 1)"
-                      />
-                      <rs-pos-cart-line
-                        [title]="line.code + ' · ' + line.brandName"
-                        [unitPrice]="lineUnit(line)"
-                        [quantity]="line.quantity"
-                        (quantityChange)="changeQuantity(line, $event)"
-                        [max]="line.maxQuantity"
-                        [total]="lineTotalText(line)"
-                        [removeLabel]="'Quitar ' + line.code"
-                        [quantityLabel]="'Cantidad de ' + line.code"
-                        decrementLabel="Restar uno"
-                        incrementLabel="Sumar uno"
-                        (remove)="remove(line)"
-                      />
-                    </li>
-                  }
-                </ul>
               }
+              <ul
+                class="line-list"
+                [class.empty]="lines().length === 0"
+                cdkDropList
+                id="pos-cart"
+                cdkDropListLockAxis="y"
+                (cdkDropListDropped)="drop($event)"
+                aria-label="Productos de la venta"
+              >
+                @for (line of lines(); track line.id; let i = $index) {
+                  <li class="line" cdkDrag [cdkDragDisabled]="reorderDisabled()" cdkDragLockAxis="y" cdkDragPreviewContainer="parent">
+                    <rs-drag-handle
+                      cdkDragHandle
+                      [label]="'Arrastrar ' + line.code"
+                      [disabled]="reorderDisabled()"
+                      (moveUp)="moveTo(i, i - 1)"
+                      (moveDown)="moveTo(i, i + 1)"
+                    />
+                    <rs-pos-cart-line
+                      [title]="line.code + ' · ' + line.brandName"
+                      [unitPrice]="lineUnit(line)"
+                      [quantity]="line.quantity"
+                      (quantityChange)="changeQuantity(line, $event)"
+                      [max]="line.maxQuantity"
+                      [total]="lineTotalText(line)"
+                      [removeLabel]="'Quitar ' + line.code"
+                      [quantityLabel]="'Cantidad de ' + line.code"
+                      decrementLabel="Restar uno"
+                      incrementLabel="Sumar uno"
+                      (remove)="remove(line)"
+                    />
+                  </li>
+                }
+              </ul>
             }
           }
         </div>
@@ -335,6 +371,7 @@
   [sale]="completedSale()"
   [registerName]="shift()?.register?.name ?? ''"
   [emailSending]="emailSending()"
+  [whatsappSending]="whatsappSending()"
   (print)="printReceipt()"
   (whatsapp)="shareWhatsapp()"
   (sendEmail)="emailReceipt($event)"

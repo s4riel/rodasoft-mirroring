@@ -32,7 +32,7 @@
   line-height: var(--body-sm-line-height);
 }
 
-/* Figma VP-03c "Resultados": bordered list, a selected row on surface-2 */
+/* Figma VP-03c "Resultados": bordered list; the chosen row has a 2 px frame, a soft tint and a check, so it never depends on color alone */
 .list {
   margin: 0;
   padding: 0;
@@ -44,7 +44,8 @@
 
 .option {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
   width: 100%;
   padding: var(--space-3);
   border: 0;
@@ -55,9 +56,22 @@
   cursor: pointer;
   transition: background-color 120ms ease;
 }
-.option:hover,
-.option.is-selected {
+.option:hover {
   background: var(--bg-surface-2);
+}
+.option.is-selected {
+  background: var(--action-primary-soft);
+  box-shadow: inset 0 0 0 var(--stroke-focus) var(--action-primary);
+}
+.option-text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+.option-check {
+  flex: none;
+  color: var(--action-primary);
 }
 .option:focus-visible {
   outline: var(--stroke-focus) solid var(--focus-control);

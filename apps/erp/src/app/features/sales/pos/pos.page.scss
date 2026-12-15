@@ -33,7 +33,7 @@
   flex: 1 1 0;
 }
 
-/* Figma "Encabezado POS": title and description on the left, "Salir del POS" on the right; 100 px tall in VP-03 */
+/* POS header: title and description on the left, "Salir del POS" on the right; 100 px tall in VP-03 */
 .products .header {
   min-height: var(--header-height);
 }
@@ -65,6 +65,26 @@
   color: var(--text-muted);
   font-size: var(--body-md-size);
   line-height: var(--body-md-line-height);
+}
+
+/* where the sale happens: branch first (the one thing that must never be a surprise), then register, cashier, warehouse and the shift state */
+.context {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+.context rs-data-field {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.context .context-shift {
+  margin-inline-start: auto;
 }
 
 .search {
@@ -152,9 +172,64 @@
 }
 
 .lines {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+/* an empty sale still takes drops: its list covers the empty card, which stays visible beneath */
+.line-list.empty {
+  position: absolute;
+  inset: 0;
+}
+
+/* a result is being dragged: the sale panel is the drop zone; the list lights up when the row is over it */
+.sale {
+  transition: box-shadow var(--motion-fast) var(--ease-out);
+}
+.sale.dropping {
+  box-shadow: inset 0 0 0 var(--stroke-focus) var(--border-control);
+}
+.sale.dropping .lines {
+  border-radius: var(--radius-md);
+  background: var(--action-primary-soft);
+  outline: var(--stroke-focus) dashed var(--border-control);
+  outline-offset: calc(-1 * var(--space-1));
+}
+.sale.dropping .line-list.cdk-drop-list-dragging {
+  outline: var(--stroke-focus) solid var(--action-primary);
+  outline-offset: calc(-1 * var(--space-1));
+}
+
+/* a result row can be dragged into the sale; the copy that follows the pointer is a small chip, the row stays in the results */
+.results-card rs-pos-result-row.draggable {
+  cursor: grab;
+}
+.results-card rs-pos-result-row.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+.results-card rs-pos-result-row.cdk-drag-animating {
+  transition: transform 200ms ease;
+}
+.drag-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--mono-md-size);
+  line-height: var(--mono-md-line-height);
+}
+@media (prefers-reduced-motion: reduce) {
+  .results-card rs-pos-result-row.cdk-drag-animating {
+    transition: none;
+  }
 }
 
 .lines-loading {

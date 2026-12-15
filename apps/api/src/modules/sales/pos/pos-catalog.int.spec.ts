@@ -11,6 +11,7 @@ const { state } = fx;
 describe('POS catalog (integration, real Postgres)', () => {
   let p6205: string;
   let p6205z: string;
+  let pDecimal: string;
   let lowId: string;
   let outId: string;
   let sealId: string;
@@ -25,6 +26,14 @@ describe('POS catalog (integration, real Postgres)', () => {
         stock: { [state.centralId]: 26, [state.annexId]: 40 },
         reserved: { [state.centralId]: 2 },
         dimensions: { innerDiameter: '25', outerDiameter: '52', width: '15' },
+        photos: ['https://photos.test/6205.jpg'],
+      })
+    ).id;
+    pDecimal = (
+      await fx.newProduct({
+        code: `DEC-${state.run}`,
+        stock: { [state.centralId]: 5 },
+        dimensions: { innerDiameter: '17.5', outerDiameter: '40', width: '12' },
       })
     ).id;
     p6205z = (await fx.newProduct({ code: `6205-2RS-${state.run}-Z`, stock: { [state.centralId]: 8 } })).id;
@@ -61,6 +70,38 @@ describe('POS catalog (integration, real Postgres)', () => {
   it('finds by measurement (25x52x15)', async () => {
     const { items } = await fx.as(state.cashier).catalog.search({ q: '25x52x15' });
     expect(items.map((i) => i.id)).toContain(p6205);
+  });
+
+  it('finds by partial measurements with decimals and a tolerance', async () => {
+    const search = async (q: string) => (await fx.as(state.cashier).catalog.search({ q })).items.map((i) => i.id);
+    expect(await search('17.5')).toContain(pDecimal);
+    expect(await search('17,5x40')).toContain(pDecimal);
+    expect(await search('17.5x40x12')).toContain(pDecimal);
+    // half a unit of the last decimal: 17.5 reaches 17.45–17.55, not 17.6; a whole 17 reaches 16.5–17.5 and so 17.5
+    expect(await search('17.6')).not.toContain(pDecimal);
+    expect(await search('17.5x41')).not.toContain(pDecimal);
+    expect(await search('17')).toContain(pDecimal);
+    // the whole 25x52x15 and the partial 25x52 both find the bearing
+    expect(await search('25x52')).toContain(p6205);
+  });
+
+  it('keeps searching codes and names when the text is only a number', async () => {
+    const { items } = await fx.as(state.cashier).catalog.search({ q: '6205' });
+    expect(items.map((i) => i.id)).toEqual(expect.arrayContaining([p6205, p6205z]));
+  });
+
+  it('returns the photo, the brand logo, the industry and the specs line', async () => {
+    const { items } = await fx.as(state.cashier).catalog.search({ q: `6205-2rs-${state.run}` });
+    expect(items[0]).toMatchObject({
+      id: p6205,
+      photoUrl: 'https://photos.test/6205.jpg',
+      brand: { logoUrl: `https://logos.test/skf-${state.run}.svg` },
+      // the product has no country of its own: the brand's applies
+      country: { code: 'SE', name: 'Suecia' },
+    });
+    expect(items[0].specs).toContain('25 × 52 × 15 mm');
+    const bare = (await fx.as(state.cashier).catalog.search({ q: `6208-${state.run}` })).items[0];
+    expect(bare.photoUrl).toBeNull();
   });
 
   it('finds by brand', async () => {

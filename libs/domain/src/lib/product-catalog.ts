@@ -275,6 +275,45 @@ export function parseMeasurement(term: string): Measurement | null {
   return { innerDiameter: d, outerDiameter: D, width: B };
 }
 
+/** Inclusive range a typed measure matches, as fixed-point strings (they go straight into a decimal filter). */
+export interface MeasureRange {
+  min: string;
+  max: string;
+}
+
+/** A partial measurement search: the inner diameter always, then the outer diameter and the width when typed. */
+export interface MeasurementSearch {
+  innerDiameter: MeasureRange;
+  outerDiameter?: MeasureRange;
+  width?: MeasureRange;
+}
+
+const MEASURE = String.raw`(\d+(?:[.,]\d+)?)`;
+const SEPARATOR = String.raw`\s*[x×*]\s*`;
+const MEASUREMENT_SEARCH_RE = new RegExp(`^\\s*${MEASURE}(?:${SEPARATOR}${MEASURE}(?:${SEPARATOR}${MEASURE})?)?\\s*(?:mm)?\\s*$`, 'i');
+
+/** The range a typed value matches: ± half a unit of its last decimal ("17.5" → 17.45…17.55, "17" → 16.5…17.5). */
+export function measureRange(typed: string): MeasureRange {
+  const text = typed.replace(',', '.');
+  const decimals = text.includes('.') ? text.length - text.indexOf('.') - 1 : 0;
+  const value = Number(text);
+  const tolerance = 0.5 * 10 ** -decimals;
+  const places = decimals + 1;
+  return { min: (value - tolerance).toFixed(places), max: (value + tolerance).toFixed(places) };
+}
+
+/**
+ * Reads a measurement typed in the search box, complete or not: one value is the inner diameter ("17.5"), two are d × D
+ * ("17,5x40") and three are d × D × B ("17.5x40x12"); the separators are `x`, `×` or `*` and `mm` is optional. Each value
+ * matches within half a unit of its last decimal. Null when the text is not a measurement.
+ */
+export function parseMeasurementSearch(term: string): MeasurementSearch | null {
+  const m = MEASUREMENT_SEARCH_RE.exec(term);
+  if (!m) return null;
+  const [d, D, B] = [m[1], m[2], m[3]];
+  return { innerDiameter: measureRange(d), ...(D ? { outerDiameter: measureRange(D) } : {}), ...(B ? { width: measureRange(B) } : {}) };
+}
+
 export function clampPageSize(value: number | undefined): number {
   if (!value || !Number.isFinite(value) || value < 1) return PRODUCT_PAGE_SIZE_DEFAULT;
   return Math.min(Math.floor(value), PRODUCT_PAGE_SIZE_MAX);
