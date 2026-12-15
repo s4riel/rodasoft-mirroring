@@ -9,10 +9,17 @@ export interface LayeredCacheOptions<T> {
   maxEntries: number;
   /** Redis connection; without it the cache is process-local only (unit tests, Redis down). */
   redis?: Redis | null;
+  /** Longest wait for a Redis read; past it the read counts as a miss (default 150 ms). */
+  redisTimeoutMs?: number;
+  /** After a Redis failure or timeout, how long the cache skips Redis and uses L1 + the loader only (default 5 s). */
+  redisBackoffMs?: number;
   serialize?: (value: T) => string;
   deserialize?: (raw: string) => T;
   now?: () => number;
 }
+
+const REDIS_TIMEOUT_MS = 150;
+const REDIS_BACKOFF_MS = 5_000;
 
 interface Entry<T> {
   value: T;
@@ -22,11 +29,14 @@ interface Entry<T> {
 /**
  * Two-layer cache. L1 is a bounded LRU in the process (microseconds, no network), L2 is Redis (shared by every
  * API replica). A miss in both calls `load` and fills both. Redis failures never fail a read: the cache degrades to
- * L1 + the loader. Cross-replica invalidation is `invalidate()` (deletes the L2 key) plus a pub/sub message that
+ * L1 + the loader. A slow Redis never slows a request either: a read waits at most `redisTimeoutMs`, writes are not
+ * awaited, and after a failure Redis is skipped for `redisBackoffMs` instead of being retried on every miss. Cross-replica invalidation is `invalidate()` (deletes the L2 key) plus a pub/sub message that
  * makes every process drop its L1 entry (see `CacheService`).
  */
 export class LayeredCache<T> {
   private readonly l1 = new Map<string, Entry<T>>();
+  /** Until when Redis is skipped after a failure or a timeout. */
+  private redisSkippedUntil = 0;
   private readonly now: () => number;
   private readonly serialize: (value: T) => string;
   private readonly deserialize: (raw: string) => T;
@@ -64,7 +74,7 @@ export class LayeredCache<T> {
     }
     const value = await load();
     this.setL1(key, value);
-    await this.writeRedis(key, value);
+    this.writeRedis(key, value);
     return value;
   }
 
@@ -105,24 +115,42 @@ export class LayeredCache<T> {
     }
   }
 
-  private async readRedis(key: string): Promise<T | undefined> {
+  /** Redis, unless there is none or it failed a moment ago. */
+  private usableRedis(): Redis | null {
     const redis = this.options.redis;
+    return redis && this.now() >= this.redisSkippedUntil ? redis : null;
+  }
+
+  private redisFailed(): void {
+    this.redisSkippedUntil = this.now() + (this.options.redisBackoffMs ?? REDIS_BACKOFF_MS);
+  }
+
+  private async readRedis(key: string): Promise<T | undefined> {
+    const redis = this.usableRedis();
     if (!redis) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<'timeout'>((resolve) => {
+      timer = setTimeout(() => resolve('timeout'), this.options.redisTimeoutMs ?? REDIS_TIMEOUT_MS);
+    });
     try {
-      const raw = await redis.get(this.redisKey(key));
+      const raw = await Promise.race([redis.get(this.redisKey(key)), timeout]);
+      if (raw === 'timeout') {
+        this.redisFailed();
+        return undefined;
+      }
       return raw === null ? undefined : this.deserialize(raw);
     } catch {
+      this.redisFailed();
       return undefined;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  private async writeRedis(key: string, value: T): Promise<void> {
-    const redis = this.options.redis;
+  /** Not awaited by the read: filling L2 is best effort and must not delay the response. */
+  private writeRedis(key: string, value: T): void {
+    const redis = this.usableRedis();
     if (!redis) return;
-    try {
-      await redis.set(this.redisKey(key), this.serialize(value), 'PX', this.options.ttlMs);
-    } catch {
-      // best effort
-    }
+    redis.set(this.redisKey(key), this.serialize(value), 'PX', this.options.ttlMs).catch(() => this.redisFailed());
   }
 }

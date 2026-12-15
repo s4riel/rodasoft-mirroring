@@ -75,6 +75,46 @@ describe('LayeredCache', () => {
     expect(await cache.get('c', async () => 3)).toBe(3);
   });
 
+  it('does not wait for a hanging Redis: the read times out, the write is not awaited and Redis is skipped for a while', async () => {
+    let now = 0;
+    const redis = fakeRedis();
+    const never = () => new Promise<never>(() => undefined);
+    redis.get.mockImplementation(never);
+    redis.set.mockImplementation(never);
+    const cache = new LayeredCache<number>({ name: 't', ttlMs: 60_000, maxEntries: 10, redis: redis as never, redisTimeoutMs: 20, redisBackoffMs: 1000, now: () => now });
+
+    const started = Date.now();
+    expect(await cache.get('a', async () => 1)).toBe(1);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(redis.get).toHaveBeenCalledTimes(1);
+
+    // within the backoff another miss goes straight to the loader
+    expect(await cache.get('b', async () => 2)).toBe(2);
+    expect(redis.get).toHaveBeenCalledTimes(1);
+    expect(redis.set).toHaveBeenCalledTimes(0);
+
+    // after the backoff Redis is tried again
+    now = 1001;
+    redis.get.mockImplementation(async () => null);
+    redis.set.mockImplementation(async () => 'OK');
+    expect(await cache.get('c', async () => 3)).toBe(3);
+    expect(redis.get).toHaveBeenCalledTimes(2);
+    expect(redis.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips Redis for a while after a failed read', async () => {
+    let now = 0;
+    const redis = fakeRedis();
+    redis.get.mockRejectedValueOnce(new Error('down'));
+    const cache = new LayeredCache<number>({ name: 't', ttlMs: 60_000, maxEntries: 10, redis: redis as never, redisBackoffMs: 1000, now: () => now });
+    expect(await cache.get('a', async () => 1)).toBe(1);
+    expect(await cache.get('b', async () => 2)).toBe(2);
+    expect(redis.get).toHaveBeenCalledTimes(1);
+    now = 1001;
+    expect(await cache.get('c', async () => 3)).toBe(3);
+    expect(redis.get).toHaveBeenCalledTimes(2);
+  });
+
   it('broadcasts invalidations', async () => {
     const cache = new LayeredCache<number>({ name: 't', ttlMs: 1000, maxEntries: 10 });
     const broadcast = jest.fn();

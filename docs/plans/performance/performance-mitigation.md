@@ -29,7 +29,7 @@ Measurement data: scratch DB `rodasoft_perf` seeded with `pnpm perf:seed` (50k p
 ### Phase 2: data scale (partial)
 - `libs/domain/src/lib/keyset.ts` (+spec): opaque cursor, `keysetAfter`, `toCursorPage`, `clampKeysetLimit`.
 - Opt-in cursor pagination (`?keyset=true` or `?cursor=…`, `limit`) on sales history, invoices, product stock movements and journal entries. Without those params the response is the old `page/total` shape, so the ERP is unchanged. Cursor mode skips `count(*)`, OFFSET, KPIs and totals. Invalid cursor: 400 `INVALID_CURSOR`. Integration test added for sales history.
-- Two-layer cache (`common/cache`: bounded LRU in the process + Redis, pub/sub invalidation, falls back to local on Redis errors) used by `MembershipService.permissions` and `CompaniesService.idBySlug`; `CompaniesService.invalidateSlug` added. Unit tests included.
+- Two-layer cache (`common/cache`: bounded LRU in the process + Redis, pub/sub invalidation, falls back to local on Redis errors; a Redis read waits at most 150 ms, L2 writes are not awaited and Redis is skipped for 5 s after a failure or timeout, so a slow or down Redis never slows the permission check) used by `MembershipService.permissions` and `CompaniesService.idBySlug`; `CompaniesService.invalidateSlug` added. Unit tests included.
 
 ### Phase 3: frontend (partial)
 - `catalogCacheInterceptor` + `CatalogCache` (ERP `core/catalog`): 5-minute, per-company-and-user cache with in-flight sharing for the catalog GETs (filter options, branches, warehouses, accounts, supplier countries, import branches, POS categories); writes under the related prefixes invalidate it; cleared on logout. Specs included.
