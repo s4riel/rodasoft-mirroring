@@ -15,13 +15,17 @@ import { DB, POSTGRES_CONTAINER, REDIS_CONTAINER, REDIS_DB, e2eEnv } from './env
 const reset = process.argv.includes('--reset');
 const env = { ...process.env, ...e2eEnv };
 const run = (command, args) => spawnSync(command, args, { stdio: 'inherit', shell: true, env });
-const psql = (sql) => spawnSync('docker', ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'rodasoft', '-d', 'postgres', '-tAc', sql], { encoding: 'utf8' });
+const psql = (sql) =>
+  spawnSync('docker', ['exec', POSTGRES_CONTAINER, 'psql', '-U', 'rodasoft', '-d', 'postgres', '-tAc', sql], {
+    encoding: 'utf8',
+  });
 const fail = (message, status = 1) => {
   console.error(message);
   process.exit(status);
 };
 
-if (psql('SELECT 1').status !== 0) fail(`Cannot reach Postgres in the container "${POSTGRES_CONTAINER}". Start it with: pnpm dev:infra`);
+if (psql('SELECT 1').status !== 0)
+  fail(`Cannot reach Postgres in the container "${POSTGRES_CONTAINER}". Start it with: pnpm dev:infra`);
 
 if (reset) {
   console.log(`Dropping ${DB}…`);
@@ -35,12 +39,15 @@ if (psql(`SELECT 1 FROM pg_database WHERE datname = '${DB}'`).stdout?.trim() !==
 
 console.log('Generating the Prisma client…');
 if (run('pnpm', ['db:generate']).status !== 0) {
-  console.warn('prisma generate failed (is the API or the worker running? they lock the query engine). Continuing with the current client.');
+  console.warn(
+    'prisma generate failed (is the API or the worker running? they lock the query engine). Continuing with the current client.',
+  );
 }
 
 console.log(`Applying migrations to ${DB}…`);
 const deploy = run('pnpm', ['db:deploy']);
-if (deploy.status !== 0) fail(`The migrations did not apply. If ${DB} is stale, run: pnpm e2e:db --reset`, deploy.status ?? 1);
+if (deploy.status !== 0)
+  fail(`The migrations did not apply. If ${DB} is stale, run: pnpm e2e:db --reset`, deploy.status ?? 1);
 
 console.log(`Seeding ${DB}…`);
 const seed = run('pnpm', ['db:seed']);
@@ -50,6 +57,6 @@ if (seed.status !== 0) fail('The seed failed.', seed.status ?? 1);
 spawnSync('docker', ['exec', REDIS_CONTAINER, 'redis-cli', '-n', REDIS_DB, 'flushdb'], { stdio: 'inherit' });
 
 console.log(`\n${DB} is ready. Start the apps with the same variables, then run the suite:`);
-console.log(`  $env:DATABASE_URL = "${e2eEnv.DATABASE_URL}"; $env:REDIS_URL = "${e2eEnv.REDIS_URL}"`);
+for (const [name, value] of Object.entries(e2eEnv)) console.log(`  $env:${name} = "${value}"`);
 console.log('  pnpm nx run-many -t serve -p api worker erp --parallel=3');
 console.log('  pnpm e2e');

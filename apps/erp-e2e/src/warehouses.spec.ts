@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { login } from './support/auth';
+import { choose } from './support/layout';
 
 /**
  * HU-INV-17 · warehouses per branch: list (IN-14), new (IN-30a) and edit (IN-30b). Needs the demo data from `pnpm db:seed`
@@ -11,12 +12,6 @@ const BRANCH = 'Huayna Kapac';
 const SEEDED_MAIN = 'HK-01';
 /** Unique per run: 2 to 12 characters, upper case, digits and dashes. */
 const CODE = `E${Date.now().toString(36).toUpperCase().slice(-7)}`;
-
-/** Chooses an option of an `rs-select` by its inputId (the combobox button) and the exact option label. */
-async function choose(page: Page, inputId: string, label: string) {
-  await page.locator(`#${inputId}`).click();
-  await page.locator('li[role="option"]').filter({ hasText: label }).click();
-}
 
 const row = (page: Page, code: string) =>
   page.locator('rs-doc-table tbody tr').filter({ has: page.getByText(code, { exact: true }) });

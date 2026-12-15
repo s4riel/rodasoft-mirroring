@@ -306,8 +306,8 @@ test(
 
 /**
  * HU-VEN-35 · rounding shown "redondeado": with `sales.roundingMode` on `INTEGER`, a product priced with cents makes the totals
- * show a "Redondeo" row, the total is a whole number and the cash sale is charged exactly that total. The setting is put back
- * afterwards. It opens the register itself when it is closed, like the QR test.
+ * show a "Redondeo" row, the total is a whole number and the cash sale is charged exactly that total. The setting and the price
+ * are put back afterwards. It opens the register itself when it is closed, like the QR test.
  */
 test(
   'with the rounding on, the totals show the rounding and the sale is charged the rounded total',
@@ -320,21 +320,24 @@ test(
     const key = { companyId_key: { companyId: branch.companyId, key: 'sales.roundingMode' } };
     const previous = await prisma.companySetting.findUnique({ where: key });
 
-    // a product priced with cents, so the rounding has something to do
-    const priced = await prisma.stockLevel.findMany({
-      where: { warehouseId, product: { status: 'ACTIVE' } },
-      select: {
-        quantity: true,
-        reserved: true,
-        product: { select: { manufacturerCode: true, salePrice: true } },
+    // a product priced with cents, so the rounding has something to do: the demo prices are whole, so the test adds 45 cents to
+    // one with stock and puts its price back at the end
+    const level = await prisma.stockLevel.findFirstOrThrow({
+      where: {
+        warehouseId,
+        quantity: { gte: 1 },
+        product: { status: 'ACTIVE', manufacturerCode: { startsWith: '6205' } },
       },
+      select: { product: { select: { id: true, manufacturerCode: true, salePrice: true } } },
       orderBy: { product: { manufacturerCode: 'asc' } },
     });
-    const withCents = priced.find(
-      (l) => l.quantity - l.reserved >= 1 && !l.product.salePrice.mod(1).isZero(),
-    );
-    test.skip(!withCents, 'The seed has no product priced with cents in the register warehouse');
-    const roundedCode = withCents!.product.manufacturerCode;
+    const { id: pricedId, manufacturerCode: roundedCode, salePrice: originalPrice } = level.product;
+    if (originalPrice.mod(1).isZero()) {
+      await prisma.product.update({
+        where: { id: pricedId },
+        data: { salePrice: originalPrice.plus('0.45') },
+      });
+    }
 
     await prisma.companySetting.upsert({
       where: key,
@@ -383,6 +386,7 @@ test(
       await expect(done.getByTestId('sale-total')).toHaveText(total);
       await done.getByTestId('sale-new').click();
     } finally {
+      await prisma.product.update({ where: { id: pricedId }, data: { salePrice: originalPrice } });
       if (previous)
         await prisma.companySetting.update({ where: key, data: { value: previous.value as never } });
       else

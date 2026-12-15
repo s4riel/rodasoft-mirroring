@@ -1,5 +1,4 @@
 import { PrismaClient } from '@prisma/client';
-import type { Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
 
 /** The company the demo administrator works in, to clean up what a CRM test creates. */
@@ -34,7 +33,5 @@ export async function customersSheet(rows: string[][]): Promise<{ name: string; 
   };
 }
 
-/** Clicks the chip with this label (the chip host does not react, its button does). */
-export async function chip(page: Page, label: string, scope = 'main') {
-  await page.locator(`${scope} rs-filter-chip`).filter({ hasText: label }).getByRole('button').first().click();
-}
+/** Clicks the chip with this label: the shared, touch-safe helper (support/layout.ts). */
+export { chip } from './layout';

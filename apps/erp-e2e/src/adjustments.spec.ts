@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { login } from './support/auth';
+import { choose } from './support/layout';
 
 /**
  * HU-INV-22 · adjustment documents: list (IN-27) and new adjustment (IN-08). Needs the demo catalog from `pnpm db:seed`.
@@ -10,12 +11,6 @@ import { login } from './support/auth';
 const WAREHOUSE = 'Huayna Kapac · Principal';
 const FIRST = '6205-2RS';
 const SECOND = '6204-2RS';
-
-/** Chooses an option of an `rs-select` by its inputId (the combobox button) and the exact option label. */
-async function choose(page: Page, inputId: string, label: string) {
-  await page.locator(`#${inputId}`).click();
-  await page.locator('li[role="option"]').filter({ hasText: label }).click();
-}
 
 const line = (page: Page, code: string) =>
   page.locator('rs-doc-table tbody tr').filter({ has: page.getByText(code, { exact: true }) });

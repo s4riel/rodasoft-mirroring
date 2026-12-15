@@ -52,6 +52,7 @@
 }
 
 .table-wrap {
+  position: relative; /* contains the visually hidden header cells, which would otherwise escape the scroll box */
   overflow-x: auto;
 }
 
