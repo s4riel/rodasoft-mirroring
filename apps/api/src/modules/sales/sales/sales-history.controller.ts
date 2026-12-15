@@ -1,6 +1,6 @@
 import { BadRequestException, Controller, Get, Param, ParseUUIDPipe, Query, ValidationError, ValidationPipe } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { SaleDetail, SaleListResponse } from '@rodasoft/domain';
+import type { CursorPage, SaleDetail, SaleListItem, SaleListResponse } from '@rodasoft/domain';
 import { RequireAnyPermission } from '../../access/require-permissions.decorator';
 import { posErrors } from '../pos/pos.errors';
 import { ListSalesQueryDto } from './sales-history.dto';
@@ -30,7 +30,7 @@ export class SalesHistoryController {
   constructor(private readonly history: SalesHistoryService) {}
 
   @Get()
-  list(@Query(queryPipe) query: ListSalesQueryDto): Promise<SaleListResponse> {
+  list(@Query(queryPipe) query: ListSalesQueryDto): Promise<SaleListResponse | CursorPage<SaleListItem>> {
     return this.history.list(query);
   }
 

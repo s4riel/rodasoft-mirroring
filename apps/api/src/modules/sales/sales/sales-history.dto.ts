@@ -3,9 +3,11 @@ import { SALE_PAGE_SIZE_MAX, SALE_PAYMENT_METHODS, SALE_STATUSES, type PaymentMe
 import { Transform, Type } from 'class-transformer';
 import { IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 
+import { KeysetQueryDto } from '../../../common/pagination/keyset-query.dto';
+
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
-export class ListSalesQueryDto {
+export class ListSalesQueryDto extends KeysetQueryDto {
   @ApiPropertyOptional({ enum: SALE_STATUSES })
   @IsOptional()
   @IsIn(SALE_STATUSES)

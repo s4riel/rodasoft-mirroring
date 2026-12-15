@@ -13,6 +13,7 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withVi
 import { RS_PERMISSIONS } from '@rodasoft/ui';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { catalogCacheInterceptor } from './core/catalog/catalog-cache.interceptor';
 import { ContextStore } from './core/context.store';
 import { TenantService } from './core/tenant.service';
 
@@ -28,7 +29,7 @@ export const appConfig: ApplicationConfig = {
       withViewTransitions(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([catalogCacheInterceptor, authInterceptor])),
     { provide: LOCALE_ID, useValue: 'es-BO' },
     { provide: RS_PERMISSIONS, useFactory: () => inject(ContextStore).permissions },
     provideAppInitializer(() => inject(TenantService).init()),

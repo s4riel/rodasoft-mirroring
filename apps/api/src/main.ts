@@ -2,12 +2,24 @@ import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
+import type { Request, Response } from 'express';
 import helmet from 'helmet';
 import { writeFileSync } from 'node:fs';
 import { Logger as PinoLogger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import type { Env } from './config/env';
+
+const COMPRESSED_TYPES = /zip|gzip|png|jpe?g|webp|avif|gif|pdf|octet-stream|vnd\.openxmlformats/i;
+
+/** Compresses JSON/text responses; skips opt-outs and formats that are already compressed (zip, images, xlsx, pdf). */
+export function shouldCompress(req: Request, res: Response): boolean {
+  if (req.headers['x-no-compression']) return false;
+  const type = String(res.getHeader('Content-Type') ?? '');
+  if (COMPRESSED_TYPES.test(type)) return false;
+  return compression.filter(req, res);
+}
 
 async function bootstrap() {
   const exportIdx = process.argv.indexOf('--export-openapi');
@@ -18,6 +30,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
   app.use(helmet());
+  // Railway has no Caddy in front (Caddy compresses in self-hosted prod); already-compressed downloads are skipped
+  app.use(compression({ filter: shouldCompress }));
   app.use(cookieParser());
   app.enableCors({
     origin: config.get('CORS_ORIGINS').split(',').map((o: string) => o.trim()),

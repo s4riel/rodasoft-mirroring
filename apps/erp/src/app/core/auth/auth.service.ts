@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import type { SessionResponse, CurrentUser } from '@rodasoft/domain';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { CatalogCache } from '../catalog/catalog-cache';
 import { ContextStore } from '../context.store';
 import { TenantService } from '../tenant.service';
 
@@ -18,6 +19,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly tenant = inject(TenantService);
   private readonly context = inject(ContextStore);
+  private readonly catalogs = inject(CatalogCache);
 
   private readonly token = signal<string | null>(null);
   readonly user = signal<CurrentUser | null>(null);
@@ -100,6 +102,7 @@ export class AuthService {
   private clear() {
     this.token.set(null);
     this.user.set(null);
+    this.catalogs.clear();
     this.context.reset();
   }
 }

@@ -60,23 +60,32 @@ export class ParametersService {
       const current = await tx.companySetting.findMany({ where: { key: { in: keys } }, select: { key: true, value: true } });
       const before = new Map(current.map((row) => [row.key as CompanySettingKey, settingOrDefault(row.key as CompanySettingKey, row.value)]));
       const changes: Record<string, { before: unknown; after: unknown }> = {};
+      const toDelete: string[] = [...(reset as CompanySettingKey[])];
+      const writeKeys: string[] = [];
+      const writeValues: string[] = [];
       for (const [key, value] of clean) {
         const was = before.get(key) ?? COMPANY_SETTING_DEFAULTS[key];
-        if (value === null) await tx.companySetting.deleteMany({ where: { key } });
+        if (value === null) toDelete.push(key);
         else {
-          await tx.companySetting.upsert({
-            where: { companyId_key: { companyId, key } },
-            update: { value: value as Prisma.InputJsonValue, updatedById: userId },
-            create: { companyId, key, value: value as Prisma.InputJsonValue, updatedById: userId },
-          });
+          writeKeys.push(key);
+          writeValues.push(JSON.stringify(value));
         }
         const now = value === null ? COMPANY_SETTING_DEFAULTS[key] : value;
         if (!same(was, now)) changes[key] = { before: was, after: now };
       }
       for (const key of reset as CompanySettingKey[]) {
-        await tx.companySetting.deleteMany({ where: { key } });
         const was = before.get(key) ?? COMPANY_SETTING_DEFAULTS[key];
         if (!same(was, COMPANY_SETTING_DEFAULTS[key])) changes[key] = { before: was, after: COMPANY_SETTING_DEFAULTS[key] };
+      }
+      // set-based writes: one DELETE and one upsert for the whole batch instead of one statement per key
+      if (toDelete.length) await tx.companySetting.deleteMany({ where: { key: { in: toDelete } } });
+      if (writeKeys.length) {
+        await tx.$executeRaw`
+          INSERT INTO company_settings (id, company_id, key, value, updated_by_id, updated_at)
+          SELECT gen_random_uuid(), ${companyId}::uuid, t.key, t.value::jsonb, ${userId}::uuid, now()
+          FROM unnest(${writeKeys}::text[], ${writeValues}::text[]) AS t(key, value)
+          ON CONFLICT (company_id, key) DO UPDATE
+            SET value = EXCLUDED.value, updated_by_id = EXCLUDED.updated_by_id, updated_at = now()`;
       }
       if (Object.keys(changes).length) {
         await this.audit.log({ action: 'settings.parameters.update', entity: 'CompanySetting', before: mapOf(changes, 'before'), after: mapOf(changes, 'after') }, tx as unknown as Prisma.TransactionClient);

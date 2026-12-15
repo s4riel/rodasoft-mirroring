@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { KeysetQueryDto } from '../../../common/pagination/keyset-query.dto';
 import {
   ENTRY_GLOSS_MAX,
   ENTRY_ORIGINS,
@@ -129,7 +130,7 @@ export class VoidEntryDto implements VoidEntryInput {
   reason?: string;
 }
 
-export class EntryListQueryDto implements EntryListQuery {
+export class EntryListQueryDto extends KeysetQueryDto implements EntryListQuery {
   @ApiPropertyOptional({ example: '2026-12-01' })
   @IsOptional()
   @Matches(DAY)

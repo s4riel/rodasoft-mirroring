@@ -22,6 +22,8 @@ import type {
   ProductFilterOptions,
   ProductListResponse,
   ProductMovementsResponse,
+  ProductMovementItem,
+  CursorPage,
   ProductStatusResponse,
   ProductUpdateResponse,
   ProductWarehouseStockResponse,
@@ -140,7 +142,7 @@ export class ProductsController {
   movements(
     @Param('id', idPipe) id: string,
     @Query(filterPipe) query: ListMovementsQueryDto,
-  ): Promise<ProductMovementsResponse> {
+  ): Promise<ProductMovementsResponse | CursorPage<ProductMovementItem>> {
     return this.stock.movements(id, query);
   }
 

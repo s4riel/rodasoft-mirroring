@@ -3,9 +3,11 @@ import { CREDIT_NOTE_STATUSES, HOMOLOGATION_STATUSES, type HomologationStatus, t
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 
+import { KeysetQueryDto } from '../../common/pagination/keyset-query.dto';
+
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
-export class ListInvoicesQueryDto {
+export class ListInvoicesQueryDto extends KeysetQueryDto {
   @ApiPropertyOptional({ description: 'Matches the invoice or sale number, or the customer name or document' })
   @IsOptional()
   @Transform(trimmed)

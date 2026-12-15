@@ -2,6 +2,10 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   clampPage,
+  toCursorPage,
+  keysetAfter,
+  type CursorPage,
+  type SaleListItem,
   SALE_PAGE_SIZE_DEFAULT,
   SALE_PAGE_SIZE_MAX,
   saleItemsCount,
@@ -11,6 +15,7 @@ import {
   type SaleListResponse,
   type SaleStatus,
 } from '@rodasoft/domain';
+import { keysetRequestOf } from '../../../common/pagination/keyset-request';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import { dayStart, nextDayStart } from '../../inventory/business-days';
@@ -20,6 +25,31 @@ import type { ListSalesQueryDto } from './sales-history.dto';
 import { SaleReturnsQueryService } from '../returns/sale-returns-query.service';
 import { SaleCancellationService } from './sale-cancellation.service';
 import { SaleVisibilityService } from './sale-visibility.service';
+
+const SALE_LIST_SELECT = {
+  id: true,
+  number: true,
+  createdAt: true,
+  total: true,
+  status: true,
+  invoice: { select: { customerTaxName: true, status: true } },
+  items: { select: { quantity: true } },
+  payments: { select: { method: true } },
+} satisfies Prisma.SaleSelect;
+
+function toListItem(sale: Prisma.SaleGetPayload<{ select: typeof SALE_LIST_SELECT }>): SaleListItem {
+  return {
+    id: sale.id,
+    number: sale.number,
+    customerName: sale.invoice?.customerTaxName ?? '',
+    createdAt: sale.createdAt.toISOString(),
+    itemsCount: saleItemsCount(sale.items),
+    total: sale.total.toFixed(2),
+    status: sale.status as SaleStatus,
+    invoiceStatus: sale.invoice?.status ?? 'PENDING',
+    methods: [...new Set(sale.payments.map((p) => p.method as PaymentMethod))],
+  };
+}
 
 /** The only audit action whose `after` reaches the history, and only its address. */
 const EMAIL_ACTION = 'sales.receipt.email';
@@ -38,7 +68,11 @@ export class SalesHistoryService {
     private readonly returnQueries: SaleReturnsQueryService,
   ) {}
 
-  async list(query: ListSalesQueryDto): Promise<SaleListResponse> {
+  async list(query: ListSalesQueryDto & { keyset?: undefined; cursor?: undefined }): Promise<SaleListResponse>;
+  async list(query: ListSalesQueryDto & { keyset: true }): Promise<CursorPage<SaleListItem>>;
+  async list(query: ListSalesQueryDto & { cursor: string }): Promise<CursorPage<SaleListItem>>;
+  async list(query: ListSalesQueryDto): Promise<SaleListResponse | CursorPage<SaleListItem>>;
+  async list(query: ListSalesQueryDto): Promise<SaleListResponse | CursorPage<SaleListItem>> {
     const scope = await this.visibility.resolve();
     const page = clampPage(query.page);
     const pageSize = Math.min(query.pageSize ?? SALE_PAGE_SIZE_DEFAULT, SALE_PAGE_SIZE_MAX);
@@ -64,6 +98,18 @@ export class SalesHistoryService {
       throw new BadRequestException({ code: 'INVALID_FILTER', message: 'The date range is empty' });
     }
     if (createdAt.gte || createdAt.lt) and.push({ createdAt });
+    const keyset = keysetRequestOf(query);
+    if (keyset) {
+      // cursor mode: no count(*), no OFFSET; resumes after the last row of the previous page
+      if (keyset.after) and.push(keysetAfter('createdAt', keyset.after) as Prisma.SaleWhereInput);
+      const rows = await this.prisma.tenant.sale.findMany({
+        where: { AND: and },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: keyset.limit + 1,
+        select: SALE_LIST_SELECT,
+      });
+      return toCursorPage(rows, keyset.limit, toListItem, (sale) => ({ at: sale.createdAt, id: sale.id }));
+    }
     const where: Prisma.SaleWhereInput = { AND: and };
 
     // one transaction, so a sale made in between cannot make the total and the page disagree
@@ -74,31 +120,12 @@ export class SalesHistoryService {
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
-        select: {
-          id: true,
-          number: true,
-          createdAt: true,
-          total: true,
-          status: true,
-          invoice: { select: { customerTaxName: true, status: true } },
-          items: { select: { quantity: true } },
-          payments: { select: { method: true } },
-        },
+        select: SALE_LIST_SELECT,
       }),
     ] as const);
 
     return {
-      items: rows.map((sale) => ({
-        id: sale.id,
-        number: sale.number,
-        customerName: sale.invoice?.customerTaxName ?? '',
-        createdAt: sale.createdAt.toISOString(),
-        itemsCount: saleItemsCount(sale.items),
-        total: sale.total.toFixed(2),
-        status: sale.status as SaleStatus,
-        invoiceStatus: sale.invoice?.status ?? 'PENDING',
-        methods: [...new Set(sale.payments.map((p) => p.method as PaymentMethod))],
-      })),
+      items: rows.map(toListItem),
       total,
       page,
       pageSize,
