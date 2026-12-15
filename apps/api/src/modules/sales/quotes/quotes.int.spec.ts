@@ -194,5 +194,33 @@ describe('Quotes (integration, real Postgres)', () => {
       expect(ctx.defaultValidUntil).toBe(todayPlus(7));
       expect(ctx.warehouses.map((w) => w.id)).toEqual(expect.arrayContaining([state.centralId, state.annexId]));
     });
+
+    it('reads the stock of the editor’s first warehouse in the detail when several main warehouses share a name (HU-VEN-36)', async () => {
+      const made: { branchId: string; warehouseId: string }[] = [];
+      const product = await fx.newProduct({ code: 'QMAIN-1' });
+      try {
+        for (let i = 0; i < 2; i += 1) {
+          const branch = await state.base.branch.create({ data: { companyId: state.companyId, code: 70 + i, name: `Principal ${i}` } });
+          const warehouse = await state.base.warehouse.create({
+            data: { companyId: state.companyId, branchId: branch.id, code: `QM${i}-${Date.now()}`, name: 'Principal', isMain: true },
+          });
+          made.push({ branchId: branch.id, warehouseId: warehouse.id });
+          await state.base.stockLevel.create({ data: { companyId: state.companyId, productId: product.id, warehouseId: warehouse.id, quantity: 5 + i * 10, reserved: 0 } });
+        }
+        const ctx = await svc().context();
+        const first = ctx.warehouses[0];
+        expect(first.isMain).toBe(true);
+        const expected = await state.base.stockLevel.findFirstOrThrow({ where: { productId: product.id, warehouseId: first.id } });
+        const c = await customer();
+        const quote = await svc().create({ customerId: c.id, lines: [{ productId: product.id, quantity: 1 }] });
+        const detail = await svc().detail(quote.id);
+        expect(detail.lines[0].available).toBe(expected.quantity);
+        expect((await svc().searchProducts('QMAIN-1', first.id)).items[0].available).toBe(expected.quantity);
+      } finally {
+        await state.base.stockLevel.deleteMany({ where: { warehouseId: { in: made.map((m) => m.warehouseId) } } });
+        await state.base.warehouse.deleteMany({ where: { id: { in: made.map((m) => m.warehouseId) } } });
+        await state.base.branch.deleteMany({ where: { id: { in: made.map((m) => m.branchId) } } });
+      }
+    });
   });
 });

@@ -52,6 +52,12 @@ export function numberOrCustomerFilter(q: string | undefined): Prisma.QuoteWhere
 }
 
 /**
+ * Single order of the quote warehouses. Names repeat across branches (every branch has a "Principal"), so `id` breaks the tie:
+ * the editor preselects the first one and the detail reads the stock of the first main one, and they must be the same.
+ */
+const WAREHOUSE_ORDER = [{ isMain: 'desc' }, { name: 'asc' }, { id: 'asc' }] as const satisfies Prisma.WarehouseOrderByWithRelationInput[];
+
+/**
  * Quotes (HU-VEN-16): the list, the detail and the creation of a draft. A quote reserves nothing; the stock is only held
  * when it becomes an order (`SalesOrdersService.convert`). Prices always come from `Product.salePrice` and the totals
  * from the same `cartTotals` the POS uses, so the preview in the ERP is the total the server saves.
@@ -74,7 +80,7 @@ export class QuotesService {
     const branchIds = await this.operableBranchIds();
     const warehouses = await this.prisma.tenant.warehouse.findMany({
       where: { status: 'ACTIVE', ...(branchIds ? { branchId: { in: branchIds } } : {}) },
-      orderBy: [{ isMain: 'desc' }, { name: 'asc' }],
+      orderBy: WAREHOUSE_ORDER,
       select: { id: true, name: true, isMain: true },
     });
     return { defaultValidUntil: quoteDefaultValidUntil(laPazToday(new Date()), validityDays), validityDays, roundingMode, warehouses };
@@ -329,8 +335,8 @@ export class QuotesService {
     const branchIds = await this.operableBranchIds();
     const warehouse = await this.prisma.tenant.warehouse.findFirst({
       where: { status: 'ACTIVE', isMain: true, ...(branchIds ? { branchId: { in: branchIds } } : {}) },
-      // several branches: the same main warehouse every time, not whichever row comes first
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      // the first of the editor's list (main first), so editor and detail read the same warehouse
+      orderBy: WAREHOUSE_ORDER,
       select: { id: true },
     });
     if (!warehouse) return new Map();
