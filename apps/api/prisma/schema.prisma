@@ -179,6 +179,9 @@ model Company {
   fixedAssets                FixedAsset[]
   depreciationRuns           DepreciationRun[]
   depreciationRunLines       DepreciationRunLine[]
+  taxReturns                 TaxReturn[]
+  taxReminders               TaxReminder[]
+  withholdings               Withholding[]
 
   @@map("companies")
 }
@@ -575,6 +578,7 @@ model Brand {
 
   @@unique([companyId, name])
   @@index([companyId, countryId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "brands_name_trgm_idx")
   @@map("brands")
 }
 
@@ -598,6 +602,7 @@ model Category {
 
   @@unique([companyId, parentId, name])
   @@index([companyId, parentId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "categories_name_trgm_idx")
   @@map("categories")
 }
 
@@ -693,6 +698,9 @@ model Product {
   @@index([companyId, countryId])
   @@index([companyId, createdAt(sort: Desc), id])
   @@index([companyId, sinProductCode])
+  @@index([sku(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_sku_trgm_idx")
+  @@index([manufacturerCode(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_manufacturer_code_trgm_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")
   @@map("products")
 }
 
@@ -880,6 +888,7 @@ model Transfer {
   @@index([companyId, status, createdAt])
   @@index([companyId, originWarehouseId])
   @@index([companyId, destinationWarehouseId])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "transfers_number_trgm_idx")
   @@map("transfers")
 }
 
@@ -1246,6 +1255,9 @@ model Customer {
   @@index([companyId, documentNumber])
   @@index([companyId, assignedUserId])
   @@index([companyId, sectorId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_name_trgm_idx")
+  @@index([code(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_code_trgm_idx")
+  @@index([documentNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_document_number_trgm_idx")
   @@map("customers")
 }
 
@@ -1509,6 +1521,7 @@ model Sale {
   @@index([companyId, createdById, createdAt(sort: Desc)])
   @@index([companyId, shiftId])
   @@index([companyId, customerId])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "sales_number_trgm_idx")
   @@map("sales")
 }
 
@@ -1601,6 +1614,8 @@ model Invoice {
   @@index([companyId, status])
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, issuedAt])
+  @@index([customerTaxName(ops: raw("gin_trgm_ops"))], type: Gin, map: "invoices_customer_tax_name_trgm_idx")
+  @@index([customerDocumentNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "invoices_customer_document_number_trgm_idx")
   @@map("invoices")
 }
 
@@ -1660,6 +1675,7 @@ model Quote {
   @@unique([companyId, number])
   @@index([companyId, status, createdAt(sort: Desc)])
   @@index([companyId, customerId])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "quotes_number_trgm_idx")
   @@map("quotes")
 }
 
@@ -1814,6 +1830,7 @@ model SaleReturn {
   @@unique([companyId, idempotencyKey])
   @@index([companyId, saleId])
   @@index([companyId, status, createdAt(sort: Desc)])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "sale_returns_number_trgm_idx")
   @@map("sale_returns")
 }
 
@@ -2242,6 +2259,7 @@ model Supplier {
   @@unique([companyId, code])
   @@unique([companyId, nit])
   @@index([companyId, status])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "suppliers_name_trgm_idx")
   @@map("suppliers")
 }
 
@@ -2308,6 +2326,7 @@ model PurchaseOrder {
   @@unique([companyId, number])
   @@index([companyId, status])
   @@index([companyId, supplierId])
+  @@index([number(ops: raw("gin_trgm_ops"))], type: Gin, map: "purchase_orders_number_trgm_idx")
   @@map("purchase_orders")
 }
 
@@ -2404,6 +2423,10 @@ model PurchaseInvoice {
   withVatCredit     Boolean               @map("with_vat_credit")
   /// the credit that counts now, in the currency of the invoice: 0 without credit and while the NIT is observed
   vatCredit         Decimal               @map("vat_credit") @db.Decimal(14, 2)
+  /// `NO_INVOICE`: a receipt (recibo) without VAT credit, authorization code or purchase book entry; its payments withhold IUE and IT (HU-CON-27)
+  documentKind      PurchaseDocumentKind  @default(INVOICE) @map("document_kind")
+  /// what a `NO_INVOICE` purchase buys, which sets the withholding rates
+  withholdingKind   WithholdingKind       @default(GOODS) @map("withholding_kind")
   status            PurchaseInvoiceStatus @default(DRAFT)
   dueDate           DateTime              @map("due_date") @db.Date
   paymentTermDays   Int                   @map("payment_term_days")
@@ -2421,11 +2444,13 @@ model PurchaseInvoice {
   bookEntry                  PurchaseBookEntry?
   supplierPaymentAllocations SupplierPaymentAllocation[]
   fixedAssets                FixedAsset[]
+  withholdings               Withholding[]
 
   @@unique([companyId, supplierId, invoiceNumber, authorizationCode])
   @@index([companyId, status])
   @@index([companyId, supplierId])
   @@index([companyId, date])
+  @@index([invoiceNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "purchase_invoices_invoice_number_trgm_idx")
   @@map("purchase_invoices")
 }
 
@@ -2462,6 +2487,7 @@ model PaymentAccount {
 
   company            Company              @relation(fields: [companyId], references: [id])
   payments           SupplierPayment[]
+  taxReturns         TaxReturn[]
   collectionTenders  CollectionTender[]
   storeCreditRefunds StoreCreditRefund[]
   journalLines       JournalLine[]
@@ -2502,6 +2528,7 @@ model SupplierPayment {
   supplier       Supplier                    @relation(fields: [supplierId], references: [id])
   paymentAccount PaymentAccount              @relation(fields: [paymentAccountId], references: [id])
   allocations    SupplierPaymentAllocation[]
+  withholdings   Withholding[]
 
   @@unique([companyId, number])
   @@index([companyId, status])
@@ -2971,21 +2998,28 @@ model Account {
 
   @@unique([companyId, code])
   @@index([companyId, parentId])
+  @@index([code(ops: raw("gin_trgm_ops"))], type: Gin, map: "accounts_code_trgm_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "accounts_name_trgm_idx")
   @@map("accounts")
 }
 
 /// A fiscal year, named after the calendar year in which it ends. Its 12 periods are created with it.
 model FiscalYear {
-  id         String           @id @default(uuid(7)) @db.Uuid
-  companyId  String           @map("company_id") @db.Uuid
-  year       Int
-  startDate  DateTime         @map("start_date") @db.Date
-  endDate    DateTime         @map("end_date") @db.Date
-  status     FiscalYearStatus @default(OPEN)
-  closedAt   DateTime?        @map("closed_at") @db.Timestamptz(3)
-  closedById String?          @map("closed_by_id") @db.Uuid
-  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id           String           @id @default(uuid(7)) @db.Uuid
+  companyId    String           @map("company_id") @db.Uuid
+  year         Int
+  startDate    DateTime         @map("start_date") @db.Date
+  endDate      DateTime         @map("end_date") @db.Date
+  status       FiscalYearStatus @default(OPEN)
+  closedAt     DateTime?        @map("closed_at") @db.Timestamptz(3)
+  closedById   String?          @map("closed_by_id") @db.Uuid
+  /// how many times the year was closed: a reopened year that is closed again books its closing entries again under the next cycle
+  closeCycle   Int              @default(0) @map("close_cycle")
+  reopenedAt   DateTime?        @map("reopened_at") @db.Timestamptz(3)
+  reopenedById String?          @map("reopened_by_id") @db.Uuid
+  reopenReason String?          @map("reopen_reason")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company          Company            @relation(fields: [companyId], references: [id])
   periods          AccountingPeriod[]
@@ -3715,4 +3749,125 @@ model DepreciationRunLine {
   @@index([runId])
   @@index([assetId])
   @@map("depreciation_run_lines")
+}
+
+// ── Taxes (HU-CON-24 to 28) ──
+
+enum PurchaseDocumentKind {
+  INVOICE
+  NO_INVOICE
+}
+
+enum WithholdingKind {
+  GOODS
+  SERVICES
+}
+
+enum WithholdingStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum TaxForm {
+  F200
+  F400
+  F570
+  F410
+  F608
+  F500
+}
+
+enum TaxReturnStatus {
+  DRAFT
+  FILED
+  PAID
+}
+
+/// A tax return of one form and period (HU-CON-25, 26): `DRAFT` while its figures are computed, `FILED` once the order number is recorded and the settlement is booked, `PAID` once the payment is booked.
+model TaxReturn {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  companyId        String          @map("company_id") @db.Uuid
+  form             TaxForm
+  /// `YYYY-MM`, or `YYYY` (the fiscal year) for the F-500
+  period           String
+  status           TaxReturnStatus @default(DRAFT)
+  /// the numbers frozen when the return was filed (or the provision was posted); null while it is a draft
+  figures          Json?
+  /// F-500: manual adjustments to the accounting result `[{ description, amount }]`
+  adjustments      Json            @default("[]")
+  /// F-608: the amount typed by the accountant
+  manualAmount     Decimal?        @map("manual_amount") @db.Decimal(14, 2)
+  amountToPay      Decimal         @default(0) @map("amount_to_pay") @db.Decimal(14, 2)
+  carryForward     Decimal         @default(0) @map("carry_forward") @db.Decimal(14, 2)
+  orderNumber      String?         @map("order_number")
+  filedOn          DateTime?       @map("filed_on") @db.Date
+  filedAt          DateTime?       @map("filed_at") @db.Timestamptz(3)
+  filedById        String?         @map("filed_by_id") @db.Uuid
+  /// how many times it was filed: a reopened return that is filed again books its settlement again under a new cycle
+  filingCycle      Int             @default(0) @map("filing_cycle")
+  paidOn           DateTime?       @map("paid_on") @db.Date
+  paidAt           DateTime?       @map("paid_at") @db.Timestamptz(3)
+  paidAmount       Decimal?        @map("paid_amount") @db.Decimal(14, 2)
+  paymentAccountId String?         @map("payment_account_id") @db.Uuid
+  paidById         String?         @map("paid_by_id") @db.Uuid
+  reopenReason     String?         @map("reopen_reason")
+  reopenedAt       DateTime?       @map("reopened_at") @db.Timestamptz(3)
+  reopenedById     String?         @map("reopened_by_id") @db.Uuid
+  /// F-500: the provision posted and when
+  provisionAmount  Decimal?        @map("provision_amount") @db.Decimal(14, 2)
+  provisionedAt    DateTime?       @map("provisioned_at") @db.Timestamptz(3)
+  provisionedById  String?         @map("provisioned_by_id") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company        Company         @relation(fields: [companyId], references: [id])
+  paymentAccount PaymentAccount? @relation(fields: [paymentAccountId], references: [id])
+
+  @@unique([companyId, form, period])
+  @@index([companyId, status])
+  @@map("tax_returns")
+}
+
+/// One reminder e-mail per obligation (HU-CON-24): the row makes the daily job idempotent.
+model TaxReminder {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  form      TaxForm
+  period    String
+  dueDate   DateTime @map("due_date") @db.Date
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, form, period])
+  @@map("tax_reminders")
+}
+
+/// What a supplier payment withholds on one allocation to a purchase without invoice (HU-CON-27). Numbered `RT-0001`; cancelled together with its payment.
+model Withholding {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  companyId String            @map("company_id") @db.Uuid
+  number    String
+  paymentId String            @map("payment_id") @db.Uuid
+  invoiceId String            @map("invoice_id") @db.Uuid
+  kind      WithholdingKind
+  /// what the tax is computed on: the allocation, or the allocation grossed up when the company assumes the withholding
+  base      Decimal           @db.Decimal(14, 2)
+  iueAmount Decimal           @map("iue_amount") @db.Decimal(14, 2)
+  itAmount  Decimal           @map("it_amount") @db.Decimal(14, 2)
+  /// rates in percent at the time of the payment
+  iueRate   Decimal           @map("iue_rate") @db.Decimal(5, 2)
+  itRate    Decimal           @map("it_rate") @db.Decimal(5, 2)
+  grossedUp Boolean           @map("grossed_up")
+  status    WithholdingStatus @default(ACTIVE)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company         @relation(fields: [companyId], references: [id])
+  payment SupplierPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice PurchaseInvoice @relation(fields: [invoiceId], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, createdAt])
+  @@index([paymentId])
+  @@map("withholdings")
 }

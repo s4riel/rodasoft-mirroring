@@ -80,7 +80,7 @@ export class PayablesService {
     const options = rows
       .filter((row) => row.status !== 'PAID')
       .map(
-        (row): PayableInvoiceOption => ({ invoiceId: row.invoiceId, invoiceNumber: row.invoiceNumber, date: row.date, dueDate: row.dueDate, currency: row.currency, total: row.total, balance: row.balance, status: row.status }),
+        (row): PayableInvoiceOption => ({ invoiceId: row.invoiceId, invoiceNumber: row.invoiceNumber, date: row.date, dueDate: row.dueDate, currency: row.currency, total: row.total, balance: row.balance, status: row.status, documentKind: row.documentKind, withholdingKind: row.withholdingKind }),
       );
     return { accounts, allowPartialPayments, invoices: options };
   }
@@ -135,6 +135,8 @@ function toRow(invoice: InvoiceBalance, today: string, dueSoonDays: number): Pay
     currency: invoice.currency,
     total: invoice.total,
     balance: invoice.balance,
+    documentKind: invoice.documentKind,
+    withholdingKind: invoice.withholdingKind,
     status: payableStatus(invoice.dueDate, invoice.balance, today, dueSoonDays),
   };
 }

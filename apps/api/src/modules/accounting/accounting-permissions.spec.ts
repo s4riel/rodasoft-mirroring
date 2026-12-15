@@ -5,6 +5,7 @@ import { AccountsController } from './accounts/accounts.controller';
 import { FiscalYearsController } from './fiscal-years/fiscal-years.controller';
 import { BooksController } from './books/books.controller';
 import { ClosingsController } from './closings/closings.controller';
+import { YearCloseController } from './closings/year-close.controller';
 import { EntriesController } from './entries/entries.controller';
 import { OpeningEntryController } from './opening/opening-entry.controller';
 import { PendingPostingsController } from './pending-postings/pending-postings.controller';
@@ -75,6 +76,18 @@ describe('Accounting permissions', () => {
     expect(all(ClosingsController, method)).toEqual(['accounting.closings.manage']);
   });
 
+  it.each(['close', 'reopen'])('YearCloseController.%s needs accounting.closings.manage', (method) => {
+    expect(all(YearCloseController, method)).toEqual(['accounting.closings.manage']);
+  });
+
+  it('YearCloseController.detail needs the entries view or the close permission', () => {
+    expect(any(YearCloseController, 'detail')).toEqual(['accounting.entries.view', 'accounting.closings.manage']);
+  });
+
+  it.each(['openingDocument', 'exportOpening'])('YearCloseController.%s needs accounting.entries.view', (method) => {
+    expect(all(YearCloseController, method)).toEqual(['accounting.entries.view']);
+  });
+
   it.each(['list', 'detail'])('ClosingsController.%s needs the entries view or the close permission', (method) => {
     expect(any(ClosingsController, method)).toEqual(['accounting.entries.view', 'accounting.closings.manage']);
   });
@@ -103,7 +116,7 @@ describe('Accounting permissions', () => {
   });
 
   it('every route has a permission', () => {
-    for (const controller of [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, ReceivablesController, StatementsController, LegalBooksController]) {
+    for (const controller of [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, ReceivablesController, StatementsController, LegalBooksController, YearCloseController]) {
       for (const method of methodsOf(controller)) expect(all(controller, method) ?? any(controller, method)).toBeDefined();
     }
   });

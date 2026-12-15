@@ -15,6 +15,7 @@ import { AccountingProcessor } from './processors/accounting.processor';
 import { InventoryProcessor } from './processors/inventory.processor';
 import { MailProcessor } from './processors/mail.processor';
 import { CrmActivityReminderService } from './crm/crm-activity-reminder.service';
+import { TaxReminderService } from './accounting/tax-reminder.service';
 import { QuoteExpiryService } from './quotes/quote-expiry.service';
 import { SiatProcessor } from './processors/siat.processor';
 import { CreditNoteIssueService } from './siat/credit-note-issue.service';
@@ -34,6 +35,6 @@ import { SiatHealthService } from './siat/siat-health.service';
     }),
     BullModule.registerQueue({ name: QUEUE.mail }, { name: QUEUE.siat }, { name: QUEUE.accounting }, { name: QUEUE.inventory }, { name: QUEUE.backups }),
   ],
-  providers: [PrismaService, MailTransportResolver, AccountingPostingService, OutboxRelayService, QuoteExpiryService, CrmActivityReminderService, InvoiceIssueService, CreditNoteIssueService, SiatHealthService, MailProcessor, SiatProcessor, AccountingProcessor, InventoryProcessor, BackupRunner, BackupProcessor],
+  providers: [PrismaService, MailTransportResolver, AccountingPostingService, OutboxRelayService, QuoteExpiryService, CrmActivityReminderService, TaxReminderService, InvoiceIssueService, CreditNoteIssueService, SiatHealthService, MailProcessor, SiatProcessor, AccountingProcessor, InventoryProcessor, BackupRunner, BackupProcessor],
 })
 export class WorkerModule {}

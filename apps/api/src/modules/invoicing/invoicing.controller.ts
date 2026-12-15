@@ -17,6 +17,8 @@ import type {
   InvoiceCancellationsResponse,
   InvoiceDetail,
   InvoiceListResponse,
+  InvoiceListItem,
+  CursorPage,
   InvoicingStatus,
   PointOfSaleListItem,
   PointOfSaleListResponse,
@@ -129,7 +131,7 @@ export class InvoicingController {
 
   @Get('invoices')
   @RequirePermissions('invoicing.invoices.view')
-  list(@Query(validation) query: ListInvoicesQueryDto): Promise<InvoiceListResponse> {
+  list(@Query(validation) query: ListInvoicesQueryDto): Promise<InvoiceListResponse | CursorPage<InvoiceListItem>> {
     return this.queries.list(query);
   }
 

@@ -5,6 +5,7 @@
 import { COST_SCALE, Decimal, MONEY_SCALE, type Currency, type CurrencyTotals } from './money';
 import { VAT_RATE_PERCENT } from './invoicing';
 import type { SupplierNitStatus, SupplierOrigin } from './purchasing';
+import type { PurchaseDocumentKind, WithholdingKind } from './taxes';
 
 export const PURCHASE_INVOICE_STATUSES = ['DRAFT', 'REGISTERED', 'OBSERVED', 'VOIDED'] as const;
 export type PurchaseInvoiceStatus = (typeof PURCHASE_INVOICE_STATUSES)[number];
@@ -57,8 +58,13 @@ export function purchaseInvoiceFigures(input: {
   withVatCredit: boolean;
   total: string;
   exchangeRate: string;
+  /** A purchase without invoice (a receipt) gives no VAT credit and writes no book entry (HU-CON-27). */
+  documentKind?: PurchaseDocumentKind;
 }): PurchaseInvoiceFigures {
   const bookTotal = amountInBob(input.total, input.exchangeRate);
+  if (input.documentKind === 'NO_INVOICE') {
+    return { status: 'REGISTERED', vatCredit: '0.00', writesBook: false, bookStatus: 'VALID', bookTotal, bookVatCredit: '0.00' };
+  }
   if (input.origin === 'FOREIGN') {
     return { status: 'REGISTERED', vatCredit: '0.00', writesBook: false, bookStatus: 'VALID', bookTotal, bookVatCredit: '0.00' };
   }
@@ -81,13 +87,13 @@ export type PurchaseInvoiceFieldError =
   | { field: 'total'; error: 'REQUIRED' | 'INVALID' };
 
 /** The required data of an invoice: supplier (checked by the API), number, date and a total above zero. A domestic supplier also needs the authorization code. */
-export function validatePurchaseInvoice(input: { origin: SupplierOrigin; invoiceNumber: string; authorizationCode: string; date: string; total: string }): PurchaseInvoiceFieldError[] {
+export function validatePurchaseInvoice(input: { origin: SupplierOrigin; invoiceNumber: string; authorizationCode: string; date: string; total: string; documentKind?: PurchaseDocumentKind }): PurchaseInvoiceFieldError[] {
   const errors: PurchaseInvoiceFieldError[] = [];
   const number = input.invoiceNumber?.trim() ?? '';
   if (!number) errors.push({ field: 'invoiceNumber', error: 'REQUIRED' });
   else if (number.length > PURCHASE_INVOICE_NUMBER_MAX) errors.push({ field: 'invoiceNumber', error: 'TOO_LONG' });
   const authorization = input.authorizationCode?.trim() ?? '';
-  if (input.origin === 'DOMESTIC' && !authorization) errors.push({ field: 'authorizationCode', error: 'REQUIRED' });
+  if (input.origin === 'DOMESTIC' && input.documentKind !== 'NO_INVOICE' && !authorization) errors.push({ field: 'authorizationCode', error: 'REQUIRED' });
   else if (authorization.length > PURCHASE_INVOICE_AUTHORIZATION_MAX) errors.push({ field: 'authorizationCode', error: 'TOO_LONG' });
   const date = input.date?.trim() ?? '';
   if (!date) errors.push({ field: 'date', error: 'REQUIRED' });
@@ -120,6 +126,7 @@ export interface PurchaseInvoiceListItem {
   total: string;
   vatCredit: string;
   withVatCredit: boolean;
+  documentKind: PurchaseDocumentKind;
   status: PurchaseInvoiceStatus;
 }
 
@@ -152,6 +159,9 @@ export interface PurchaseInvoiceDetail {
   total: string;
   withVatCredit: boolean;
   vatCredit: string;
+  /** `NO_INVOICE`: a receipt whose payments withhold IUE and IT (HU-CON-27). */
+  documentKind: PurchaseDocumentKind;
+  withholdingKind: WithholdingKind;
   /** What the purchases VAT book holds for it, in Bs; null for a draft and for a foreign supplier. */
   book: { period: string; status: 'VALID' | 'OBSERVED'; total: string; vatCredit: string } | null;
   notes: string | null;
@@ -179,6 +189,9 @@ export interface PurchaseInvoiceWriteRequest {
   currency: Currency;
   total: string;
   withVatCredit: boolean;
+  /** Default `INVOICE`. A `NO_INVOICE` purchase is in Bs, has no authorization code or VAT credit and needs `withholdingKind`. */
+  documentKind?: PurchaseDocumentKind;
+  withholdingKind?: WithholdingKind;
   notes?: string | null;
   /** "Guardar borrador": nothing reaches the VAT book or the balance. Otherwise the invoice is registered. */
   draft: boolean;

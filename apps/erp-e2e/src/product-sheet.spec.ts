@@ -14,28 +14,34 @@ test.beforeEach(async ({ page }) => {
   await expect(page).toHaveURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
 });
 
-test('shows the sheet with identity, flag, KPI total matching the stock per branch and field icons', async ({ page }) => {
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('6205-2RS');
-  await expect(page.getByText('Activo').first()).toBeVisible();
-  await expect(page.locator('.identity rs-flag')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Dimensiones' })).toBeVisible();
-  await expect(page.getByText('25 mm').first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Especificaciones técnicas' })).toBeVisible();
+test(
+  'shows the sheet with identity, flag, KPI total matching the stock per branch and field icons',
+  { tag: ['@HU-INV-03'] },
+  async ({ page }) => {
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('6205-2RS');
+    await expect(page.getByText('Activo').first()).toBeVisible();
+    await expect(page.locator('.identity rs-flag')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dimensiones' })).toBeVisible();
+    await expect(page.getByText('25 mm').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Especificaciones técnicas' })).toBeVisible();
 
-  // every field carries an icon that tells its data type
-  const fields = page.locator('rs-data-field');
-  expect(await fields.count()).toBeGreaterThan(10);
-  await expect(fields.locator('rs-icon[aria-hidden="true"]')).toHaveCount(await fields.count());
+    // every field carries an icon that tells its data type
+    const fields = page.locator('rs-data-field');
+    expect(await fields.count()).toBeGreaterThan(10);
+    await expect(fields.locator('rs-icon[aria-hidden="true"]')).toHaveCount(await fields.count());
 
-  // the KPI total equals the sum of the per-branch quantities
-  await expect(page.getByRole('heading', { name: 'Stock por sucursal' })).toBeVisible();
-  const quantities = await page.locator('.stock-list .qty').allTextContents();
-  const sum = quantities.reduce((total, q) => total + Number(q.trim()), 0);
-  await expect(page.locator('rs-kpi-card', { hasText: 'Stock total' }).locator('.value')).toHaveText(`${sum} piezas`);
-  await expect(page.locator('.stock-total')).toContainText(String(sum));
-});
+    // the KPI total equals the sum of the per-branch quantities
+    await expect(page.getByRole('heading', { name: 'Stock por sucursal' })).toBeVisible();
+    const quantities = await page.locator('.stock-list .qty').allTextContents();
+    const sum = quantities.reduce((total, q) => total + Number(q.trim()), 0);
+    await expect(page.locator('rs-kpi-card', { hasText: 'Stock total' }).locator('.value')).toHaveText(
+      `${sum} piezas`,
+    );
+    await expect(page.locator('.stock-total')).toContainText(String(sum));
+  },
+);
 
-test('opens the Movimientos tab and goes back to the list', async ({ page }) => {
+test('opens the Movimientos tab and goes back to the list', { tag: ['@HU-INV-03'] }, async ({ page }) => {
   // the tab itself is covered by product-movements.spec.ts (HU-INV-12)
   await page.getByRole('tab', { name: 'Movimientos' }).click();
   await expect(page.getByRole('heading', { name: 'Movimientos de 6205-2RS' })).toBeVisible();

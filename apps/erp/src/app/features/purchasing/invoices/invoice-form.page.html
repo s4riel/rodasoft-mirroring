@@ -42,7 +42,21 @@
         }
 
         <section class="card">
-          <h2 class="card-title">Datos de la factura</h2>
+          <h2 class="card-title">Tipo de documento</h2>
+          <rs-radio-card-group class="currencies" aria-label="Tipo de documento" [value]="documentKind()" (valueChange)="setDocumentKind($event)" data-testid="invoice-kind">
+            <rs-radio-card value="INVOICE" [label]="kindLabels.INVOICE" />
+            <rs-radio-card value="NO_INVOICE" [label]="kindLabels.NO_INVOICE" />
+          </rs-radio-card-group>
+          @if (noInvoice()) {
+            <rs-field label="Retención" forId="invoice-withholding-kind" hint="Define los porcentajes de IUE e IT que se retienen al pagar.">
+              <rs-select id="invoice-withholding-kind" ariaLabel="Tipo de retención" [options]="withholdingOptions" [value]="withholdingKind()" (valueChange)="setWithholdingKind($event)" />
+            </rs-field>
+            <rs-note type="info" data-testid="invoice-no-invoice-note">Una compra sin factura no da crédito fiscal. Al pagarla se retienen el IUE y el IT y se emite un comprobante de retención.</rs-note>
+          }
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">Datos de {{ noInvoice() ? 'el recibo' : 'la factura' }}</h2>
           <rs-field label="Proveedor" forId="invoice-supplier" required [error]="errors()['supplier']">
             <rs-select
               id="invoice-supplier"
@@ -55,7 +69,7 @@
             />
           </rs-field>
           <div class="row">
-            <rs-field label="N.º de factura" forId="invoice-number" required [error]="errors()['invoiceNumber']">
+            <rs-field [label]="noInvoice() ? 'N.º de recibo' : 'N.º de factura'" forId="invoice-number" required [error]="errors()['invoiceNumber']">
               <input
                 #numberBox
                 rsInput
@@ -68,7 +82,7 @@
                 (input)="invoiceNumber.set(numberBox.value)"
               />
             </rs-field>
-            @if (!foreign()) {
+            @if (!foreign() && !noInvoice()) {
               <rs-field label="Autorización" forId="invoice-authorization" required [error]="errors()['authorizationCode']">
                 <input
                   #authorizationBox
@@ -111,7 +125,7 @@
           <rs-field label="Moneda" forId="invoice-currency">
             <rs-radio-card-group class="currencies" aria-label="Moneda de la factura" [value]="currency()" (valueChange)="setCurrency($event)">
               <rs-radio-card value="BOB" label="Bolivianos (Bs)" />
-              <rs-radio-card value="USD" label="Dólares (USD)" />
+              <rs-radio-card value="USD" label="Dólares (USD)" [disabled]="noInvoice()" />
             </rs-radio-card-group>
           </rs-field>
           <div class="row">
@@ -145,6 +159,9 @@
           @if (foreign()) {
             <p class="muted">Un proveedor del exterior no emite factura con crédito fiscal.</p>
           }
+          @if (noInvoice()) {
+            <p class="muted" data-testid="invoice-no-credit">Un recibo no da crédito fiscal.</p>
+          }
         </section>
 
         <section class="card">
@@ -166,6 +183,9 @@
           </dl>
           @if (foreign()) {
             <rs-note type="info">Esta factura no entra al libro de compras: el proveedor es del exterior.</rs-note>
+          }
+          @if (noInvoice()) {
+            <rs-note type="info">Este recibo no entra al libro de compras: no tiene factura.</rs-note>
           }
         </section>
       </aside>

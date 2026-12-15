@@ -1,0 +1,59 @@
+<section class="stack" aria-label="Crédito fiscal en riesgo">
+  <rs-note type="info">
+    Las compras y los gastos desde Bs {{ data()?.threshold ?? '50.000' }} deben pagarse por un medio bancario para no perder el crédito fiscal. Aquí ves los que no cumplen.
+  </rs-note>
+
+  <div class="filter-row">
+    <rs-field label="Desde" forId="banking-from">
+      <input rsInput id="banking-from" data-testid="banking-from" type="date" [value]="from()" (change)="setFrom($any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Hasta" forId="banking-to">
+      <input rsInput id="banking-to" data-testid="banking-to" type="date" [value]="to()" (change)="setTo($any($event.target).value)" />
+    </rs-field>
+    <button rsButton variant="secondary" type="button" data-testid="banking-export" [disabled]="state() !== 'ready' || (data()?.rows ?? []).length === 0" [loading]="exporting()" (click)="export()">Exportar a Excel</button>
+  </div>
+
+  @if (!rangeValid()) {
+    <rs-note type="warning" data-testid="banking-range">La fecha inicial no puede ser posterior a la final.</rs-note>
+  }
+  @if (exportError(); as message) {
+    <rs-note type="danger" role="alert">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('forbidden') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este reporte" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+      </section>
+    }
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el reporte">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el reporte" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if ((data()?.rows ?? []).length === 0) {
+        <section class="state" data-testid="banking-empty">
+          <rs-empty-state-illustrated illustration="empty-catalog" heading="Ningún pago está en riesgo" description="Todas las compras y gastos del período por encima del umbral se pagaron por un medio bancario." [showAction]="false" />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Compras y gastos sin pago bancario" [columns]="columns" [rows]="rows()" />
+        @if (data(); as current) {
+          <div class="total-bar" data-testid="banking-total">
+            <span>Sin banco: {{ bs(current.totals.unbanked) }}</span>
+            <strong>Crédito fiscal en riesgo: {{ bs(current.totals.vatCredit) }}</strong>
+          </div>
+        }
+      }
+    }
+  }
+</section>

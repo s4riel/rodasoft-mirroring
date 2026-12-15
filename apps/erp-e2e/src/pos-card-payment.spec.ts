@@ -22,10 +22,18 @@ async function reset() {
   const user = await prisma.user.findUnique({ where: { email: EMAIL }, select: { id: true } });
   if (!user) return;
   await prisma.posCheckout.deleteMany({ where: { cashierId: user.id, status: { in: ['OPEN', 'PAYING'] } } });
-  await prisma.cashShift.updateMany({ where: { openedById: user.id, status: 'OPEN' }, data: { status: 'CLOSED', closedAt: new Date() } });
+  await prisma.cashShift.updateMany({
+    where: { openedById: user.id, status: 'OPEN' },
+    data: { status: 'CLOSED', closedAt: new Date() },
+  });
 }
 
-const stockOf = async () => (await prisma.stockLevel.findUniqueOrThrow({ where: { productId_warehouseId: { productId, warehouseId } } })).quantity;
+const stockOf = async () =>
+  (
+    await prisma.stockLevel.findUniqueOrThrow({
+      where: { productId_warehouseId: { productId, warehouseId } },
+    })
+  ).quantity;
 
 test.beforeAll(async () => {
   await reset();
@@ -37,7 +45,12 @@ test.beforeAll(async () => {
   warehouseId = register.warehouseId;
   const levels = await prisma.stockLevel.findMany({
     where: { warehouseId, product: { status: 'ACTIVE', manufacturerCode: { startsWith: '6205' } } },
-    select: { productId: true, quantity: true, reserved: true, product: { select: { manufacturerCode: true } } },
+    select: {
+      productId: true,
+      quantity: true,
+      reserved: true,
+      product: { select: { manufacturerCode: true } },
+    },
     orderBy: { product: { manufacturerCode: 'asc' } },
   });
   const level = levels.find((l) => l.quantity - l.reserved >= 4);
@@ -71,8 +84,13 @@ async function startCardPayment(page: Page) {
   await search.fill(code);
   await expect(page.locator('rs-pos-result-row').first()).toContainText(code);
   // F9 is ignored while the cart is still being saved, so wait for the server to answer the add
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/checkout/items') && r.request().method() === 'POST'), search.press('Enter')]);
-  await expect(page.getByRole('complementary', { name: 'Venta actual' }).locator('rs-pos-cart-line')).toHaveCount(1);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/checkout/items') && r.request().method() === 'POST'),
+    search.press('Enter'),
+  ]);
+  await expect(
+    page.getByRole('complementary', { name: 'Venta actual' }).locator('rs-pos-cart-line'),
+  ).toHaveCount(1);
 
   const cartTotal = (await page.getByTestId('pos-total').textContent())?.trim() ?? '';
   await page.keyboard.press('F9');
@@ -94,54 +112,70 @@ async function declineWith(payment: ReturnType<Page['getByRole']>, reason: strin
   await expect(payment.getByTestId('card-decline-reason')).toHaveText(reason);
 }
 
-test('the terminal declines the card, the cashier retries and the approved attempt completes the sale', async ({ page }) => {
-  const user = await prisma.user.findUniqueOrThrow({ where: { email: EMAIL }, select: { id: true } });
-  const cashMovementsBefore = await prisma.cashMovement.count({ where: { userId: user.id } });
-  const { payment, cartTotal } = await startCardPayment(page);
-  const stockBefore = await stockOf();
+test(
+  'the terminal declines the card, the cashier retries and the approved attempt completes the sale',
+  { tag: ['@HU-VEN-10'] },
+  async ({ page }) => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: EMAIL }, select: { id: true } });
+    const cashMovementsBefore = await prisma.cashMovement.count({ where: { userId: user.id } });
+    const { payment, cartTotal } = await startCardPayment(page);
+    const stockBefore = await stockOf();
 
-  // VP-12: the decline is shown with its reason and the attempt number, with "Reintentar cobro" in the footer
-  await declineWith(payment, 'Fondos insuficientes');
-  await expect(payment).toContainText('Intento 1');
+    // VP-12: the decline is shown with its reason and the attempt number, with "Reintentar cobro" in the footer
+    await declineWith(payment, 'Fondos insuficientes');
+    await expect(payment).toContainText('Intento 1');
 
-  // retry: a new attempt, approved with the voucher's code, completes the sale by itself
-  await payment.getByTestId('card-new').click();
-  await expect(payment.getByTestId('card-waiting')).toBeVisible();
-  await expect(payment).toContainText('Intento 2');
-  await payment.getByTestId('card-approved').click();
-  await payment.getByTestId('card-code').fill('a1b2c3');
-  await payment.getByTestId('card-approve-confirm').click();
+    // retry: a new attempt, approved with the voucher's code, completes the sale by itself
+    await payment.getByTestId('card-new').click();
+    await expect(payment.getByTestId('card-waiting')).toBeVisible();
+    await expect(payment).toContainText('Intento 2');
+    await payment.getByTestId('card-approved').click();
+    await payment.getByTestId('card-code').fill('a1b2c3');
+    await payment.getByTestId('card-approve-confirm').click();
 
-  const done = page.getByRole('dialog', { name: 'Venta completada' });
-  await expect(done).toBeVisible();
-  await expect(done.getByTestId('sale-total')).toHaveText(cartTotal);
-  const number = (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
+    const done = page.getByRole('dialog', { name: 'Venta completada' });
+    await expect(done).toBeVisible();
+    await expect(done.getByTestId('sale-total')).toHaveText(cartTotal);
+    const number =
+      (await done.getByTestId('sale-subtitle').textContent())?.match(/V-(?:[A-Z0-9]+-)?\d{6}/)?.[0] ?? '';
 
-  // stock went down by the unit sold, the payment is the approved card with its code and the register got no cash
-  expect(await stockOf()).toBe(stockBefore - 1);
-  const stored = await prisma.sale.findFirstOrThrow({ where: { number }, include: { payments: true } });
-  expect(stored.payments.map((p) => [p.method, p.providerStatus, p.reference])).toEqual([['CARD', 'CONFIRMED', 'A1B2C3']]);
-  expect(await prisma.cashMovement.count({ where: { userId: user.id } })).toBe(cashMovementsBefore);
-  // the declined attempt stays as history
-  const attempts = await prisma.posCheckoutPayment.findMany({ where: { checkout: { sale: { number } }, method: 'CARD' }, orderBy: { createdAt: 'asc' } });
-  expect(attempts.map((a) => [a.status, a.declineReason])).toEqual([
-    ['DECLINED', 'INSUFFICIENT_FUNDS'],
-    ['CONFIRMED', null],
-  ]);
+    // stock went down by the unit sold, the payment is the approved card with its code and the register got no cash
+    expect(await stockOf()).toBe(stockBefore - 1);
+    const stored = await prisma.sale.findFirstOrThrow({ where: { number }, include: { payments: true } });
+    expect(stored.payments.map((p) => [p.method, p.providerStatus, p.reference])).toEqual([
+      ['CARD', 'CONFIRMED', 'A1B2C3'],
+    ]);
+    expect(await prisma.cashMovement.count({ where: { userId: user.id } })).toBe(cashMovementsBefore);
+    // the declined attempt stays as history
+    const attempts = await prisma.posCheckoutPayment.findMany({
+      where: { checkout: { sale: { number } }, method: 'CARD' },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(attempts.map((a) => [a.status, a.declineReason])).toEqual([
+      ['DECLINED', 'INSUFFICIENT_FUNDS'],
+      ['CONFIRMED', null],
+    ]);
 
-  await done.getByTestId('sale-new').click();
-  await expect(done).toHaveCount(0);
-});
+    await done.getByTestId('sale-new').click();
+    await expect(done).toHaveCount(0);
+  },
+);
 
-test('after a decline the cashier goes back to the sale and the cart is still there', async ({ page }) => {
-  const { payment } = await startCardPayment(page);
-  const stockBefore = await stockOf();
+test(
+  'after a decline the cashier goes back to the sale and the cart is still there',
+  { tag: ['@HU-VEN-10'] },
+  async ({ page }) => {
+    const { payment } = await startCardPayment(page);
+    const stockBefore = await stockOf();
 
-  await declineWith(payment, 'Tarjeta rechazada');
-  await payment.getByRole('button', { name: 'Cancelar' }).click();
+    await declineWith(payment, 'Tarjeta rechazada');
+    await payment.getByRole('button', { name: 'Cancelar' }).click();
 
-  await expect(payment).toHaveCount(0);
-  await expect(page.getByRole('complementary', { name: 'Venta actual' }).locator('rs-pos-cart-line')).toHaveCount(1);
-  // nothing was sold
-  expect(await stockOf()).toBe(stockBefore);
-});
+    await expect(payment).toHaveCount(0);
+    await expect(
+      page.getByRole('complementary', { name: 'Venta actual' }).locator('rs-pos-cart-line'),
+    ).toHaveCount(1);
+    // nothing was sold
+    expect(await stockOf()).toBe(stockBefore);
+  },
+);

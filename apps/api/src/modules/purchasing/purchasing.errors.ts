@@ -60,6 +60,8 @@ export const purchasingErrors = {
     new BadRequestException({ code: 'GOODS_RECEIPT_LINE_INVALID', message: 'A line is not on the order or appears twice' }),
   // purchase invoices
   invoiceNotFound: () => new NotFoundException({ code: 'PURCHASE_INVOICE_NOT_FOUND', message: 'Purchase invoice not found' }),
+  withholdingKindRequired: () => new BadRequestException({ code: 'WITHHOLDING_KIND_REQUIRED', message: 'Say whether the purchase without invoice is of goods or services' }),
+  noInvoiceCurrency: () => new BadRequestException({ code: 'NO_INVOICE_CURRENCY', message: 'A purchase without invoice is registered in bolivianos' }),
   invoiceDuplicate: () =>
     new ConflictException({ code: 'PURCHASE_INVOICE_DUPLICATE', message: 'The supplier already has an invoice with this number and authorization code' }),
   invoiceLinkMismatch: () =>

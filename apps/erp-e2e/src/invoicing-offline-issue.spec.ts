@@ -23,27 +23,55 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('an invoice the SIAT did not answer stays unissued, the list says so and it can be issued by hand', async ({ page }) => {
-  await login(page);
-  const number = await sellOne(page, code);
-  const invoice = await invoiceOfSale(prisma, number);
-  await prisma.invoice.update({
-    where: { id: invoice.id },
-    data: { status: 'PENDING', number: null, cuf: null, issuedAt: null, lastError: 'SIAT_UNAVAILABLE', lastAttemptAt: new Date() },
-  });
+test(
+  'an invoice the SIAT did not answer stays unissued, the list says so and it can be issued by hand',
+  { tag: ['@HU-FAC-01', '@HU-FAC-02'] },
+  async ({ page }) => {
+    await login(page);
+    const number = await sellOne(page, code);
+    const invoice = await invoiceOfSale(prisma, number);
+    // the worker sends the new invoice to the (simulated) SIAT right after the sale: wait until it is done, or it would overwrite the
+    // "unanswered" state set below with a valid invoice
+    await expect
+      .poll(
+        async () =>
+          (await prisma.invoice.findUniqueOrThrow({ where: { id: invoice.id }, select: { status: true } }))
+            .status,
+        {
+          timeout: 30_000,
+        },
+      )
+      .not.toBe('PENDING');
+    await prisma.invoice.update({
+      where: { id: invoice.id },
+      data: {
+        status: 'PENDING',
+        number: null,
+        cuf: null,
+        issuedAt: null,
+        lastError: 'SIAT_UNAVAILABLE',
+        lastAttemptAt: new Date(),
+      },
+    });
 
-  // the list warns that there are invoices without issuing, and the sidebar counts them
-  await page.goto('/invoicing');
-  await expect(page.getByTestId('invoice-not-issued-note')).toBeVisible();
-  await expect(page.locator('rs-doc-table tbody tr').filter({ hasText: number }).first()).toContainText('No facturada en SIAT');
+    // the list warns that there are invoices without issuing, and the sidebar counts them
+    await page.goto('/invoicing');
+    await expect(page.getByTestId('invoice-not-issued-note')).toBeVisible();
+    await expect(page.locator('rs-doc-table tbody tr').filter({ hasText: number }).first()).toContainText(
+      'No facturada en SIAT',
+    );
 
-  // the detail explains it and offers to issue
-  await page.goto(`/invoicing/invoices/${invoice.id}`);
-  await expect(page.getByTestId('invoice-pending-note')).toContainText('El SIAT no respondió');
-  await expect(page.getByTestId('invoice-issue')).toBeVisible();
-  await expect(page.getByTestId('invoice-download-pdf')).toHaveCount(0);
+    // the detail explains it and offers to issue
+    await page.goto(`/invoicing/invoices/${invoice.id}`);
+    await expect(page.getByTestId('invoice-pending-note')).toContainText('El SIAT no respondió');
+    await expect(page.getByTestId('invoice-issue')).toBeVisible();
+    await expect(page.getByTestId('invoice-download-pdf')).toHaveCount(0);
 
-  // nothing retried by itself: a moment later it is still pending in the database
-  const stillPending = await prisma.invoice.findUniqueOrThrow({ where: { id: invoice.id }, select: { status: true } });
-  expect(stillPending.status).toBe('PENDING');
-});
+    // nothing retried by itself: a moment later it is still pending in the database
+    const stillPending = await prisma.invoice.findUniqueOrThrow({
+      where: { id: invoice.id },
+      select: { status: true },
+    });
+    expect(stillPending.status).toBe('PENDING');
+  },
+);

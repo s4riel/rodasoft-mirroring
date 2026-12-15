@@ -15,6 +15,7 @@ class StubPage {}
 const item = (over: Partial<PurchaseInvoiceListItem> = {}): PurchaseInvoiceListItem => ({
   id: 'i1',
   invoiceNumber: '12345',
+  documentKind: 'INVOICE',
   supplierId: 's1',
   supplierName: 'Distribuidora Andina',
   date: '2026-10-13',

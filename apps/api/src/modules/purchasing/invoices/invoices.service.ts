@@ -61,7 +61,7 @@ export class PurchaseInvoicesService {
         orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
-        select: { id: true, invoiceNumber: true, supplierId: true, date: true, currency: true, total: true, vatCredit: true, withVatCredit: true, status: true, supplier: { select: { name: true } } },
+        select: { id: true, invoiceNumber: true, supplierId: true, date: true, currency: true, total: true, vatCredit: true, withVatCredit: true, documentKind: true, status: true, supplier: { select: { name: true } } },
       }),
       this.prisma.tenant.purchaseInvoice.count({ where }),
       this.prisma.tenant.purchaseInvoice.groupBy({ by: ['currency'], where: counted, _sum: { total: true } }),
@@ -80,6 +80,7 @@ export class PurchaseInvoicesService {
           total: row.total.toFixed(2),
           vatCredit: row.vatCredit.toFixed(2),
           withVatCredit: row.withVatCredit,
+          documentKind: row.documentKind,
           status: row.status,
         }),
       ),
@@ -115,6 +116,8 @@ export class PurchaseInvoicesService {
       exchangeRate: invoice.exchangeRate.toFixed(4),
       total: invoice.total.toFixed(2),
       withVatCredit: invoice.withVatCredit,
+      documentKind: invoice.documentKind,
+      withholdingKind: invoice.withholdingKind,
       vatCredit: invoice.vatCredit.toFixed(2),
       book: invoice.bookEntry
         ? { period: invoice.bookEntry.period, status: invoice.bookEntry.status, total: invoice.bookEntry.total.toFixed(2), vatCredit: invoice.bookEntry.vatCredit.toFixed(2) }

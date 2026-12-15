@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { KeysetQueryDto } from '../../common/pagination/keyset-query.dto';
 import {
   ArrayUnique,
   IsArray,
@@ -172,7 +173,7 @@ export class ListEquivalencesQueryDto {
   pageSize?: number;
 }
 
-export class ListMovementsQueryDto {
+export class ListMovementsQueryDto extends KeysetQueryDto {
   @ApiPropertyOptional({ description: 'Warehouse branch whose movements are listed (must be one the member operates)' })
   @IsOptional()
   @IsUUID()

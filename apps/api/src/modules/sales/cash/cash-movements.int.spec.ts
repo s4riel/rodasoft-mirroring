@@ -109,6 +109,16 @@ describe('Cash movements (integration, real Postgres)', () => {
       expect(detail.concept).toBe('OTHER');
     });
 
+    it('warns, without blocking, when a cash expense reaches the banking threshold (HU-CON-28)', async () => {
+      await setLimit('100000');
+      const { caller, shiftId } = await cashier('banking', '80000.00');
+      const small = await svc(caller).cashMovements.create(shiftId, expense('100.00'), undefined, key());
+      expect(small.warnings ?? []).toEqual([]);
+      const big = await svc(caller).cashMovements.create(shiftId, expense('50000.00'), undefined, key());
+      expect(big).toMatchObject({ status: 'POSTED', amount: '50000.00', warnings: [{ code: 'BANKING_THRESHOLD', threshold: '50000' }] });
+      expect(await movementsOf(shiftId)).toHaveLength(2);
+    });
+
     it('refuses an expense larger than the cash in the register, and accepts one that empties it', async () => {
       const { caller, shiftId } = await cashier('overdraw');
       const attempt = svc(caller).cashMovements.create(shiftId, expense('100.01'), undefined, key());

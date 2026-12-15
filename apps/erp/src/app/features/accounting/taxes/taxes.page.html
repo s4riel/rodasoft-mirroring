@@ -1,0 +1,35 @@
+<rs-page-header
+  title="Impuestos"
+  description="Vencimientos, declaraciones del IVA, IT e IUE, retenciones y control de bancarización."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+<rs-tabs label="Impuestos" [(selected)]="tab">
+  <rs-tab value="calendar" label="Calendario">
+    @if (tab() === 'calendar') {
+      <rs-tax-calendar-section label="Calendario tributario" />
+    }
+  </rs-tab>
+  <rs-tab value="vat" label="IVA e IT">
+    @if (tab() === 'vat') {
+      <rs-tax-calendar-section label="Declaraciones del IVA y del IT" [forms]="vatForms" />
+    }
+  </rs-tab>
+  <rs-tab value="iue" label="IUE">
+    @if (tab() === 'iue') {
+      <rs-tax-calendar-section label="Declaración del IUE" [forms]="iueForms" />
+    }
+  </rs-tab>
+  <rs-tab value="withholdings" label="Retenciones">
+    @if (tab() === 'withholdings') {
+      <rs-withholdings-section />
+    }
+  </rs-tab>
+  <rs-tab value="banking" label="Bancarización">
+    @if (tab() === 'banking') {
+      <rs-banking-risk-section />
+    }
+  </rs-tab>
+</rs-tabs>

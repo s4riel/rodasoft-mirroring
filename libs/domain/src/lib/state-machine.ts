@@ -142,13 +142,13 @@ export const creditNoteMachine = createMachine<CreditNoteStatus, CreditNoteEvent
 
 /** A VAT period is open while it can change, closed when its books are final and filed once the tax was declared. A month without a record is `OPEN`. */
 export type VatPeriodStatus = 'OPEN' | 'CLOSED' | 'FILED';
-export type VatPeriodEvent = 'close' | 'file' | 'reopen';
+export type VatPeriodEvent = 'close' | 'file' | 'reopen' | 'unfile';
 
-/** `OPEN → CLOSED → FILED`; a closed period can be reopened (with a reason, audited), a filed one is final. */
+/** `OPEN → CLOSED → FILED`; a closed period can be reopened (with a reason, audited). A filed one is final, except that reopening its F-200 return (HU-CON-25) takes it back to `CLOSED`. */
 export const vatPeriodMachine = createMachine<VatPeriodStatus, VatPeriodEvent>({
   OPEN: { close: 'CLOSED' },
   CLOSED: { file: 'FILED', reopen: 'OPEN' },
-  FILED: {},
+  FILED: { unfile: 'CLOSED' },
 });
 
 // ── Accounting (HU-CON, docs/accounting/design-notes.md) ──
@@ -483,6 +483,16 @@ export type DepreciationRunEvent = 'cancel';
 export const depreciationRunMachine = createMachine<DepreciationRunMachineStatus, DepreciationRunEvent>({
   POSTED: { cancel: 'CANCELLED' },
   CANCELLED: {},
+});
+
+export type TaxReturnMachineStatus = 'DRAFT' | 'FILED' | 'PAID';
+export type TaxReturnEvent = 'file' | 'pay' | 'reopen';
+
+/** A tax return is prepared as a draft, filed (its settlement entry is posted) and paid; a filed one can be reopened with a reason, a paid one is final. */
+export const taxReturnMachine = createMachine<TaxReturnMachineStatus, TaxReturnEvent>({
+  DRAFT: { file: 'FILED' },
+  FILED: { pay: 'PAID', reopen: 'DRAFT' },
+  PAID: {},
 });
 
 export type BankReconciliationStatus = 'OPEN' | 'CLOSED';

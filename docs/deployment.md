@@ -106,6 +106,13 @@ Railway tiene 4 regiones: **US West (California), US East (Virginia), EU West (�
 
 **Worker:** `NODE_ENV`, `DATABASE_URL`, `REDIS_URL`, `SMTP_URL`, `MAIL_FROM`, `OUTBOX_BATCH` (y `SECRETS_KEY`, la misma que la API: el worker la usa para abrir el token de las invitaciones de usuario y, cuando use SIAT, las credenciales).
 
+### 3.4.1 Pool de conexiones, compresión y proxy de la API
+
+- **Pool de conexiones.** Prisma abre por defecto `num_cpus * 2 + 1` conexiones por proceso. Fija el tamaño en la URL: `DATABASE_URL=...?connection_limit=10&pool_timeout=20` (si la URL ya tiene `?`, usa `&`). Regla: `(réplicas de API + worker) × connection_limit` debe quedar por debajo de `max_connections` de Postgres (100 por defecto) con margen para respaldos y consola. Si hay muchas réplicas, pon PgBouncer en modo transacción y agrega `&pgbouncer=true`.
+- **Compresión.** La API comprime las respuestas con el middleware `compression` de `main.ts`, porque en Railway no hay Caddy delante. Las descargas ya comprimidas (zip, imágenes) se omiten.
+- **Medición.** Cada respuesta lleva `Server-Timing: app;dur=…` y la API registra la duración por ruta (aviso a partir de 500 ms). Ver `docs/performance.md`.
+- **Salto extra de Vercel (opción, no aplicada).** `vercel.json` reescribe `/api/*` de Vercel a Railway, lo que agrega un salto de red. Alternativa: que el ERP llame directo a `https://api.X` (configurar la URL de la API del ERP y `CORS_ORIGINS`) y quitar la reescritura. No se cambió: requiere decidir cookies/CORS entre dominios.
+
 ### 3.5 Seed de producción
 
 El seed actual crea las empresas de ejemplo y al administrador con la contraseña por defecto `Rodalaser.2026`. **No uses eso en producción.** Define `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` fuertes, o crea un seed de producción aparte con los datos reales (NIT, sucursales, almacenes). Ejecútalo una vez, con `railway run` o desde una máquina con acceso a la base, y cambia la contraseña en el primer ingreso.
@@ -144,7 +151,7 @@ Solo agrega al catálogo las claves que faltan y se las da a los roles de sistem
 
 Railway tiene funciones de respaldos y recuperación a un punto en el tiempo (páginas *Backups* y *Point-in-Time Recovery* de su documentación); **[VERIFICAR]** qué plan las incluye y su retención. Eso queda en el mismo proveedor que la base, así que **no cuenta como respaldo externo**: el ERP hace el suyo (HU-CFG-07) y lo guarda fuera.
 
-**Cómo funciona.** El worker corre `pg_dump --format=custom` de **toda la base** (Rodalaser y Rodamentin comparten la base, así que el archivo trae las dos empresas) todos los días a las 03:00 de La Paz y lo sube en streaming a un bucket compatible con S3. Cada ejecución queda en la tabla `backups` y se ve en **Configuración › Datos** (lista, último respaldo exitoso, "Respaldar ahora" y descarga con enlace firmado de 5 minutos; la descarga queda en la auditoría). Se conservan 30 días y, siempre, los últimos 7 exitosos. La imagen del worker trae `pg_dump` 17, que respalda servidores 16 y 17: si Railway sube la base a otra versión mayor, sube también `postgresql-client-NN` en `infra/docker/Dockerfile`.
+**Cómo funciona.** El worker corre `pg_dump --format=custom` de **toda la base** (Rodalaser y Rodamentin comparten la base, así que el archivo trae las dos empresas) todos los días a las 03:00 de La Paz y lo sube en streaming a un bucket compatible con S3. Cada ejecución queda en la tabla `backups` y se ve en **Configuración › Datos** (lista, último respaldo exitoso, "Respaldar ahora" y descarga con enlace firmado de 5 minutos; la descarga queda en la auditoría). Se conservan 30 días y, siempre, los últimos 7 exitosos. El worker necesita `pg_dump` de la misma versión mayor que el servidor o más nueva (Railway Postgres está en 18). Railpack no lo trae (`spawn pg_dump ENOENT`), así que el servicio worker se construye con `infra/docker/worker.Dockerfile`, que instala `postgresql-client-18`: en Railway, en el servicio worker, agrega la variable `RAILWAY_DOCKERFILE_PATH=infra/docker/worker.Dockerfile`, borra el *Custom Build Command* y deja el *Custom Start Command* vacío o como `node dist/apps/worker/main.js`. Si Railway sube la base a otra versión mayor, sube también `PG_CLIENT_VERSION` en `worker.Dockerfile` (y `postgresql-client-NN` en `infra/docker/Dockerfile`).
 
 **Crear el bucket (Cloudflare R2, recomendado).**
 

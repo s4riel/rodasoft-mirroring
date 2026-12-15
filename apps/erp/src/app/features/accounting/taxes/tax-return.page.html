@@ -1,0 +1,217 @@
+<rs-page-header [title]="title" description="Las cifras salen de los libros del mes; al presentar quedan congeladas." type="list" [breadcrumbs]="breadcrumbs" breadcrumbLabel="Ruta de navegación">
+  <div rsActions class="header-actions">
+    <a rsButton variant="secondary" routerLink="/accounting/taxes">Volver a Impuestos</a>
+  </div>
+</rs-page-header>
+
+@switch (state()) {
+  @case ('unknown') {
+    <section class="state" role="alert" data-testid="tax-unknown">
+      <rs-empty-state-illustrated illustration="error" heading="Esa declaración no existe" description="Revisa el formulario y el período en el calendario." [showAction]="false">
+        <a rsButton variant="secondary" routerLink="/accounting/taxes">Ir al calendario</a>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver esta declaración" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando la declaración">
+      @for (i of skeletonRows; track i) {
+        <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+      }
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar la declaración" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (detail(); as current) {
+      <section class="stack" aria-label="Declaración">
+        <div class="status-line">
+          @if (pill(); as status) {
+            <rs-status-pill [status]="status.status" data-testid="tax-status">{{ status.label }}</rs-status-pill>
+          }
+          @if (current.dueDate) {
+            <span class="subtitle">Vence el {{ formatDay(current.dueDate) }}</span>
+          }
+          @if (current.orderNumber) {
+            <span class="subtitle" data-testid="tax-order">N.° de orden: {{ current.orderNumber }}</span>
+          }
+        </div>
+
+        @for (blocker of current.blockers; track blocker) {
+          <rs-note type="warning" data-testid="tax-blocker">{{ blockerText[blocker] }}</rs-note>
+        }
+        @for (warning of current.warnings; track warning.code) {
+          <rs-note type="info" data-testid="tax-warning">{{ warningText[warning.code] }}</rs-note>
+        }
+        @if (current.reopenReason && current.status === 'DRAFT') {
+          <rs-note type="info">Se reabrió: {{ current.reopenReason }}</rs-note>
+        }
+
+        <dl class="facts" data-testid="tax-figures">
+          @for (figure of figures(); track figure.key) {
+            <div class="fact">
+              <dt>{{ figure.label }}</dt>
+              <dd class="mono" [attr.data-testid]="'figure-' + figure.key">{{ figure.value }}</dd>
+            </div>
+          }
+          <div class="fact">
+            <dt>Monto a pagar</dt>
+            <dd class="mono"><strong data-testid="tax-amount">{{ bs(current.amountToPay) }}</strong></dd>
+          </div>
+        </dl>
+
+        @if (isF608 && current.canEdit) {
+          <section class="stack" aria-label="Monto del F-608">
+            <p class="subtitle">Aún no hay planilla de sueldos: escribe el monto del formulario.</p>
+            <rs-field label="Monto del F-608 (Bs)" forId="tax-manual">
+              <rs-money-input inputId="tax-manual" ariaLabel="Monto del F-608" [ngModel]="manualAmount()" (ngModelChange)="manualAmount.set($event)" />
+            </rs-field>
+          </section>
+        }
+
+        @if (isF500 && (current.canEdit || current.adjustments.length > 0)) {
+          <section class="stack" aria-label="Ajustes del IUE">
+            <h2 class="section-title">Ajustes al resultado</h2>
+            <p class="subtitle">Suma los gastos no deducibles y resta los ingresos exentos (con signo negativo).</p>
+            @for (item of adjustments(); track $index) {
+              <div class="filter-row">
+                <rs-field label="Descripción" [forId]="'adj-desc-' + $index">
+                  <input rsInput [id]="'adj-desc-' + $index" [attr.data-testid]="'adj-desc-' + $index" [value]="item.description" [disabled]="!current.canEdit" (input)="setAdjustment($index, 'description', $any($event.target).value)" />
+                </rs-field>
+                <rs-field label="Monto (Bs)" [forId]="'adj-amount-' + $index">
+                  <input rsInput [id]="'adj-amount-' + $index" [attr.data-testid]="'adj-amount-' + $index" inputmode="decimal" [value]="item.amount" [disabled]="!current.canEdit" (input)="setAdjustment($index, 'amount', $any($event.target).value)" />
+                </rs-field>
+                @if (current.canEdit) {
+                  <button rsButton variant="ghost" type="button" [attr.aria-label]="'Quitar ajuste ' + ($index + 1)" (click)="removeAdjustment($index)">Quitar</button>
+                }
+              </div>
+            }
+            @if (current.canEdit) {
+              <div>
+                <button *rsCan="'accounting.taxes.manage'" rsButton variant="secondary" type="button" data-testid="tax-add-adjustment" (click)="addAdjustment()">Agregar ajuste</button>
+              </div>
+            }
+          </section>
+        }
+
+        @if (saveError(); as message) {
+          <rs-note type="danger" role="alert" data-testid="tax-save-error">{{ message }}</rs-note>
+        }
+
+        @if (current.entries.provision || current.entries.filing || current.entries.payment) {
+          <section class="stack" aria-label="Asientos" data-testid="tax-entries">
+            <h2 class="section-title">Asientos contables</h2>
+            @if (current.entries.provision; as entry) {
+              <p class="subtitle">Provisión: <a class="row-link mono" [routerLink]="entryLink(entry)">{{ entry.number }}</a></p>
+            }
+            @if (current.entries.filing; as entry) {
+              <p class="subtitle">Liquidación: <a class="row-link mono" [routerLink]="entryLink(entry)">{{ entry.number }}</a></p>
+            }
+            @if (current.entries.payment; as entry) {
+              <p class="subtitle">Pago: <a class="row-link mono" [routerLink]="entryLink(entry)">{{ entry.number }}</a></p>
+            }
+          </section>
+        }
+
+        @if (current.paidAt) {
+          <p class="subtitle" data-testid="tax-paid">Pagado el {{ formatDay(current.paidDate) }} por {{ bs(current.paidAmount) }}{{ current.paymentAccount ? ' desde ' + current.paymentAccount.name : '' }}.</p>
+        }
+
+        <div class="header-actions">
+          @if (current.canEdit && (isF500 || isF608)) {
+            <button *rsCan="'accounting.taxes.manage'" rsButton variant="secondary" type="button" data-testid="tax-save" [loading]="saving()" (click)="save()">Guardar</button>
+          }
+          @if (current.canProvision) {
+            <button *rsCan="'accounting.taxes.manage'" rsButton variant="secondary" type="button" data-testid="tax-provision" (click)="askProvision()">Generar provisión</button>
+          }
+          @if (current.canFile) {
+            <button *rsCan="'accounting.taxes.manage'" rsButton variant="primary" type="button" data-testid="tax-file" (click)="askFile()">Presentar</button>
+          }
+          @if (current.canPay) {
+            <button *rsCan="'accounting.taxes.manage'" rsButton variant="primary" type="button" data-testid="tax-pay" (click)="askPay()">Registrar pago</button>
+          }
+          @if (current.canReopen) {
+            <button *rsCan="'accounting.taxes.manage'" rsButton variant="ghost" type="button" data-testid="tax-reopen" (click)="askReopen()">Reabrir</button>
+          }
+        </div>
+      </section>
+    }
+  }
+}
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Presentar la declaración" [(open)]="fileOpen">
+  <div class="stack">
+    <p class="subtitle">Se congelan las cifras{{ detail() ? ' y quedan en ' + bs(detail()!.amountToPay) : '' }}. Anota el número de orden que te dio el SIN.</p>
+    <rs-field label="Número de orden" forId="tax-order-number">
+      <input rsInput id="tax-order-number" data-testid="tax-order-number" [attr.maxlength]="orderMax" [value]="orderNumber()" (input)="orderNumber.set($any($event.target).value)" />
+    </rs-field>
+    <rs-field label="Fecha de presentación" forId="tax-file-date">
+      <input rsInput id="tax-file-date" type="date" [value]="fileDate()" (change)="fileDate.set($any($event.target).value)" />
+    </rs-field>
+    @if (actionError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="tax-action-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="fileOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="tax-file-confirm" [disabled]="!canFileNow()" [loading]="working()" (click)="confirmFile()">Presentar</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Registrar el pago" [(open)]="payOpen">
+  <div class="stack">
+    <p class="subtitle">Se paga {{ detail() ? bs(detail()!.amountToPay) : '' }} desde una cuenta bancaria en bolivianos.</p>
+    <rs-field label="Cuenta de pago" forId="tax-pay-account">
+      <rs-select inputId="tax-pay-account" ariaLabel="Cuenta de pago" placeholder="Elige la cuenta" [options]="accountOptions()" [value]="accountId()" (valueChange)="accountId.set($any($event) ?? '')" />
+    </rs-field>
+    <rs-field label="Fecha del pago" forId="tax-pay-date">
+      <input rsInput id="tax-pay-date" data-testid="tax-pay-date" type="date" [value]="payDate()" (change)="payDate.set($any($event.target).value)" />
+    </rs-field>
+    @if (actionError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="tax-action-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="payOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="tax-pay-confirm" [disabled]="!canPayNow()" [loading]="working()" (click)="confirmPay()">Registrar pago</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Reabrir la declaración" [(open)]="reopenOpen">
+  <div class="stack">
+    <p class="subtitle">Vuelve a borrador y se anula su asiento de liquidación. Una declaración pagada ya no se puede reabrir.</p>
+    <rs-field label="Motivo" forId="tax-reopen-reason">
+      <textarea rsTextarea id="tax-reopen-reason" data-testid="tax-reopen-reason" rows="3" [attr.maxlength]="reasonMax" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+      <p class="subtitle">Mínimo {{ reasonMin }} caracteres.</p>
+    </rs-field>
+    @if (actionError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="tax-action-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="reopenOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="tax-reopen-confirm" [disabled]="!canReopenNow()" [loading]="working()" (click)="confirmReopen()">Reabrir</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="default" closeLabel="Cerrar" heading="Generar la provisión del IUE" [(open)]="provisionOpen">
+  <div class="stack">
+    <p class="subtitle">Se contabiliza el IUE de la gestión{{ detail() ? ' por ' + bs(detail()!.amountToPay) : '' }} el último día del año y los ajustes quedan congelados.</p>
+    @if (actionError(); as message) {
+      <rs-note type="danger" role="alert" data-testid="tax-action-error">{{ message }}</rs-note>
+    }
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="provisionOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="tax-provision-confirm" [loading]="working()" (click)="confirmProvision()">Generar provisión</button>
+  </div>
+</rs-modal>

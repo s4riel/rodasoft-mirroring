@@ -1,0 +1,57 @@
+<section class="stack" aria-label="Retenciones del mes">
+  <div class="filter-row">
+    <rs-field label="Mes" forId="withholdings-month">
+      <input rsInput id="withholdings-month" data-testid="withholdings-month" type="month" [value]="month()" (change)="setMonth($any($event.target).value)" />
+    </rs-field>
+    <button rsButton variant="secondary" type="button" data-testid="withholdings-export" [disabled]="state() !== 'ready' || (data()?.rows ?? []).length === 0" [loading]="exporting()" (click)="export()">Exportar a Excel</button>
+  </div>
+
+  @if (actionError(); as message) {
+    <rs-note type="danger" role="alert" data-testid="withholdings-error">{{ message }}</rs-note>
+  }
+
+  @switch (state()) {
+    @case ('forbidden') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver las retenciones" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+      </section>
+    }
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando las retenciones">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar las retenciones" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if ((data()?.rows ?? []).length === 0) {
+        <section class="state" data-testid="withholdings-empty">
+          <rs-empty-state-illustrated illustration="empty-catalog" heading="No hubo retenciones este mes" description="Se generan al pagar una compra sin factura (recibo) a un proveedor." [showAction]="false" />
+        </section>
+      } @else {
+        <rs-doc-table size="md" tableLabel="Retenciones del mes" [columns]="columns" [rows]="rows()">
+          <ng-template rsDocCell="actions" let-row>
+            @if (voucherOf(row.id); as item) {
+              <button rsButton variant="ghost" type="button" [attr.data-testid]="'withholding-voucher-' + item.number" [attr.aria-label]="'Comprobante ' + item.number" (click)="voucher(item)">Comprobante</button>
+            }
+          </ng-template>
+        </rs-doc-table>
+        @if (data(); as current) {
+          <div class="total-bar" data-testid="withholdings-total">
+            <span>IUE: {{ bs(current.totals.iue) }}</span>
+            <span>IT: {{ bs(current.totals.it) }}</span>
+            <strong>Total retenido: {{ bs(current.totals.total) }}</strong>
+          </div>
+        }
+        <p class="subtitle">El IUE se declara en el F-570 y el IT en el F-410 del mes. <a class="row-link" [routerLink]="['/accounting/taxes', 'F570', month()]">Abrir F-570</a> · <a class="row-link" [routerLink]="['/accounting/taxes', 'F410', month()]">Abrir F-410</a></p>
+      }
+    }
+  }
+</section>

@@ -81,6 +81,18 @@ describe('Sales history and detail (integration, real Postgres)', () => {
       expect(new Set([...one.items, ...two.items].map((i) => i.id)).size).toBe(3);
     });
 
+    it('pages with a cursor, without gaps or repeats', async () => {
+      for (let i = 0; i < 3; i += 1) await sell();
+      const first = await svc().history.list({ keyset: true, limit: 2 });
+      expect(first.items).toHaveLength(2);
+      expect(first.nextCursor).not.toBeNull();
+      const second = await svc().history.list({ cursor: first.nextCursor ?? '', limit: 2 });
+      expect(second.items).toHaveLength(1);
+      expect(second.nextCursor).toBeNull();
+      expect(new Set([...first.items, ...second.items].map((i) => i.id)).size).toBe(3);
+      await expect(svc().history.list({ cursor: 'garbage' })).rejects.toMatchObject({ response: { code: 'INVALID_CURSOR' } });
+    });
+
     it('a cashier sees only their own sales; view-all sees the whole company', async () => {
       const mine = await sell(state.cashier);
       const theirs = await sell(state.second);

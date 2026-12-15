@@ -41,6 +41,9 @@ export const ACCOUNT_MAPPING_ROLES: readonly AccountMappingRole[] = [
   { role: 'iue.payable', group: 'TAXES', label: 'IUE por pagar' },
   { role: 'iue.receivable', group: 'TAXES', label: 'IUE por compensar' },
   { role: 'withholdings.payable', group: 'TAXES', label: 'Retenciones por pagar' },
+  { role: 'vat.payable', group: 'TAXES', label: 'IVA por pagar' },
+  { role: 'withholdings.assumed', group: 'TAXES', label: 'Impuestos asumidos por retenciones' },
+  { role: 'iue.compensation', group: 'TAXES', label: 'IUE compensado contra el IT' },
   { role: 'cash.default', group: 'CASH_AND_BANKS', label: 'Caja por defecto' },
   { role: 'bank.bob', group: 'CASH_AND_BANKS', label: 'Bancos moneda nacional' },
   { role: 'bank.usd', group: 'CASH_AND_BANKS', label: 'Bancos moneda extranjera' },
@@ -62,6 +65,7 @@ export const ACCOUNT_MAPPING_ROLES: readonly AccountMappingRole[] = [
   { role: 'fx.loss', group: 'RESULTS', label: 'Diferencia de cambio (pérdida)' },
   { role: 'results.accumulated', group: 'RESULTS', label: 'Resultados acumulados' },
   { role: 'results.year', group: 'RESULTS', label: 'Resultados de la gestión' },
+  { role: 'inflation.aitb', group: 'RESULTS', label: 'Ajuste por inflación y tenencia de bienes (AITB)' },
   { role: 'assets.disposal-gain', group: 'ASSETS', label: 'Ganancia en venta de activos fijos' },
   { role: 'assets.disposal-loss', group: 'ASSETS', label: 'Pérdida en baja de activos fijos' },
 ];

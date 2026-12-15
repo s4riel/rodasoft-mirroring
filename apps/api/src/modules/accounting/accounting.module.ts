@@ -17,6 +17,10 @@ import { LedgerService } from './books/ledger.service';
 import { TrialBalanceService } from './books/trial-balance.service';
 import { ClosingsController } from './closings/closings.controller';
 import { ClosingsService } from './closings/closings.service';
+import { YearCloseController } from './closings/year-close.controller';
+import { YearCloseService } from './closings/year-close.service';
+import { YearOpeningExportService } from './closings/year-opening-export.service';
+import { YearOpeningService } from './closings/year-opening.service';
 import { EntriesController } from './entries/entries.controller';
 import { EntriesService } from './entries/entries.service';
 import { EntryAttachmentsService } from './entries/entry-attachments.service';
@@ -42,6 +46,11 @@ import { AssetCategoriesService } from './fixed-assets/asset-categories.service'
 import { DepreciationRunsService } from './fixed-assets/depreciation-runs.service';
 import { FixedAssetsController } from './fixed-assets/fixed-assets.controller';
 import { FixedAssetsService } from './fixed-assets/fixed-assets.service';
+import { BankingRiskService } from './taxes/banking-risk.service';
+import { TaxCalendarService } from './taxes/tax-calendar.service';
+import { TaxReturnsService } from './taxes/tax-returns.service';
+import { TaxesController } from './taxes/taxes.controller';
+import { WithholdingsService } from './taxes/withholdings.service';
 import { CollectionsService } from './receivables/collections.service';
 import { ReceivablesController } from './receivables/receivables.controller';
 import { ReceivablesService } from './receivables/receivables.service';
@@ -53,12 +62,15 @@ import { StoreCreditService } from './receivables/store-credit.service';
  * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, BanksController, BankReconciliationsController, FixedAssetsController],
+  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, YearCloseController, BanksController, BankReconciliationsController, FixedAssetsController, TaxesController],
   providers: [
     AccountsService,
     AccountsImportService,
     FiscalYearsService,
     ClosingsService,
+    YearCloseService,
+    YearOpeningService,
+    YearOpeningExportService,
     MappingsService,
     CostCentersService,
     ExchangeRatesService,
@@ -84,6 +96,10 @@ import { StoreCreditService } from './receivables/store-credit.service';
     AssetCategoriesService,
     FixedAssetsService,
     DepreciationRunsService,
+    TaxCalendarService,
+    TaxReturnsService,
+    WithholdingsService,
+    BankingRiskService,
     CollectionsService,
     ReceivablesService,
     StatementService,

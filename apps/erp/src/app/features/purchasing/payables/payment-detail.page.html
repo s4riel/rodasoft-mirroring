@@ -72,6 +72,45 @@
         <rs-doc-table size="md" tableLabel="Facturas que paga" [columns]="columns" [rows]="rows()" />
       </section>
 
+      @if (d.withholdings.length > 0) {
+        <section class="card" aria-label="Retenciones" data-testid="payment-withholdings">
+          <h2 class="card-title">Retenciones</h2>
+          <table class="lines">
+            <thead>
+              <tr>
+                <th scope="col">Comprobante</th>
+                <th scope="col">Recibo</th>
+                <th scope="col">Tipo</th>
+                <th scope="col" class="num">Base (Bs)</th>
+                <th scope="col" class="num">IUE (Bs)</th>
+                <th scope="col" class="num">IT (Bs)</th>
+                <th scope="col" class="num">Retención (Bs)</th>
+                <th scope="col"><span class="sr-only">Comprobante</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (w of d.withholdings; track w.id) {
+                <tr>
+                  <td class="mono">{{ w.number }}</td>
+                  <td class="mono">{{ w.invoiceNumber }}</td>
+                  <td>{{ withholdingKinds[w.kind] }}{{ w.grossedUp ? ' · asumida' : '' }}</td>
+                  <td class="num">{{ w.base }}</td>
+                  <td class="num">{{ w.iueAmount }}</td>
+                  <td class="num">{{ w.itAmount }}</td>
+                  <td class="num">{{ w.total }}</td>
+                  <td class="num">
+                    @if (d.status === 'PAID') {
+                      <button *rsCan="'accounting.taxes.view'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'voucher-' + w.id" [attr.aria-label]="'Comprobante ' + w.number" (click)="downloadVoucher(w.id, w.number)">Comprobante PDF</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="muted" data-testid="payment-bank-total">Sale del banco: {{ bankText() }}</p>
+        </section>
+      }
+
       <rs-modal variant="confirmation" heading="¿Anular este pago?" closeLabel="Cerrar" [open]="cancelOpen()" (openChange)="cancelOpen.set($event)">
         <p>El pago {{ d.number }} quedará anulado. No había bajado ningún saldo.</p>
         <div class="modal-actions">

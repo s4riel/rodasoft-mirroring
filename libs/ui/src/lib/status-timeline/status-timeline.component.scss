@@ -1,4 +1,5 @@
 :host {
+  position: relative; /* contains `.sr-only`: an absolute box would otherwise escape the scroll box and widen the page */
   display: block;
   overflow-x: auto; /* five or six steps do not fit a phone: scroll instead of squashing */
 }

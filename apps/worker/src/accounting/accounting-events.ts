@@ -3,7 +3,7 @@ import type { RoleResolver } from '@rodasoft/domain';
 
 /** The document an event books, and the key that makes the booking happen once (`company, source type, source id, source event`). */
 export interface SourceSpec {
-  sourceType: 'SALE' | 'SALE_RETURN' | 'CASH_SHIFT' | 'CASH_MOVEMENT' | 'GOODS_RECEIPT' | 'PURCHASE_INVOICE' | 'SUPPLIER_PAYMENT' | 'IMPORT_FILE' | 'COLLECTION' | 'STORE_CREDIT_REFUND' | 'BANK_MOVEMENT' | 'FIXED_ASSET' | 'DEPRECIATION_RUN';
+  sourceType: 'SALE' | 'SALE_RETURN' | 'CASH_SHIFT' | 'CASH_MOVEMENT' | 'GOODS_RECEIPT' | 'PURCHASE_INVOICE' | 'SUPPLIER_PAYMENT' | 'IMPORT_FILE' | 'COLLECTION' | 'STORE_CREDIT_REFUND' | 'BANK_MOVEMENT' | 'FIXED_ASSET' | 'DEPRECIATION_RUN' | 'TAX_RETURN';
   sourceId: string;
   /** Events that book the same thing (a shift closed, then reviewed) share the key, so the second one finds the entry already there. */
   sourceEvent: string;
@@ -59,10 +59,21 @@ export function sourceOf(event: string, payload: Payload): SourceSpec | null {
       return pick('DEPRECIATION_RUN', 'runId', 'depreciation-run.posted');
     case 'depreciation-run.cancelled':
       return pick('DEPRECIATION_RUN', 'runId', 'depreciation-run.cancelled');
+    case 'tax-return.filed':
+      return pick('TAX_RETURN', 'returnId', `tax-return.filed:${cycleOf(payload)}`);
+    case 'tax-return.reopened':
+      return pick('TAX_RETURN', 'returnId', `tax-return.reopened:${cycleOf(payload)}`);
+    case 'tax-return.paid':
+      return pick('TAX_RETURN', 'returnId', 'tax-return.paid');
+    case 'iue.provisioned':
+      return pick('TAX_RETURN', 'returnId', 'iue.provisioned');
     default:
       return null;
   }
 }
+
+/** The filing cycle of a tax return event: a reopened return that is filed again books under a new cycle. */
+const cycleOf = (payload: Payload): number => (typeof payload['cycle'] === 'number' ? payload['cycle'] : 0);
 
 /** What reading the document produced: nothing to book, a reason to wait, or the entry to write. */
 export type Prepared =

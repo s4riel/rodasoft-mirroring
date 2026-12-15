@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
-import { ATTACHMENT_MAX_BYTES, type EntryAttachmentItem, type EntryDetail, type EntryListResponse, type PartyOption } from '@rodasoft/domain';
+import { ATTACHMENT_MAX_BYTES, type EntryAttachmentItem, type CursorPage, type EntryDetail, type EntryListItem, type EntryListResponse, type PartyOption } from '@rodasoft/domain';
 import type { Response } from 'express';
 import { RequirePermissions } from '../../access/require-permissions.decorator';
 import { UploadLimitInterceptor } from '../../inventory/uploads.controller';
@@ -26,7 +26,7 @@ export class EntriesController {
 
   @Get()
   @RequirePermissions('accounting.entries.view')
-  list(@Query(accountingFilterPipe) query: EntryListQueryDto): Promise<EntryListResponse> {
+  list(@Query(accountingFilterPipe) query: EntryListQueryDto): Promise<EntryListResponse | CursorPage<EntryListItem>> {
     return this.entries.list(query);
   }
 

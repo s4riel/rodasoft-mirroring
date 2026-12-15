@@ -1,5 +1,7 @@
 :host {
   display: block;
+  min-width: 0; /* shrink inside grid/flex page layouts instead of widening them */
+  overflow-x: auto; /* the steps stay on one line and scroll sideways when the screen is narrower than they are */
 }
 ol {
   display: flex;

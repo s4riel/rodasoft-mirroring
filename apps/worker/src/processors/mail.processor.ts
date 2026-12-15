@@ -135,6 +135,15 @@ export class MailProcessor extends WorkerHost {
           `<p>Hola ${escapeHtml(p['owner'])},</p><p>Tienes una actividad pendiente para el ${escapeHtml(p['day'])}: <strong>${escapeHtml(p['type'])}</strong> con ${escapeHtml(p['customer'])}.</p>${p['note'] ? `<p>${escapeHtml(p['note'])}</p>` : ''}`,
         );
         break;
+      case 'tax.reminder':
+        // HU-CON-24: the worker already wrote the form, the period and the due date into the payload
+        await this.send(
+          companyId,
+          p['email'],
+          `Vencimiento de ${p['form']} ${p['period']}: ${p['dueDate']}`,
+          `<p>Hola ${escapeHtml(p['name'])},</p><p>La obligación <strong>${escapeHtml(p['form'])}</strong> del periodo ${escapeHtml(p['period'])} vence el ${escapeHtml(p['dueDate'])} (en ${escapeHtml(String(p['days']))} día(s)) y aún no está presentada.</p>`,
+        );
+        break;
       default:
         this.logger.warn(`Unknown mail job: ${job.name}`);
     }

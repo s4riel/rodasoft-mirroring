@@ -32,6 +32,7 @@ import {
 } from '../books/book-pdf';
 import { drawTable } from '../books/table-files';
 import { TrialBalanceService } from '../books/trial-balance.service';
+import { YearOpeningService } from '../closings/year-opening.service';
 import { StatementsService, type FiscalYearSpan } from '../statements/statements.service';
 import { balanceSheetTable, incomeStatementTable, trialBalanceTable } from '../statements/statements-tables';
 import { ExportAborted, PageWriter, legalBookLimits, yieldToLoop, type PageColumn } from './legal-book-pages';
@@ -96,6 +97,7 @@ export class LegalBooksService {
     private readonly balances: AccountBalancesService,
     private readonly statements: StatementsService,
     private readonly trialBalance: TrialBalanceService,
+    private readonly yearOpening: YearOpeningService,
   ) {}
 
   private companyId(): string {
@@ -383,6 +385,24 @@ export class LegalBooksService {
     ];
     const page = new PageWriter(doc, columns, { debit: 3, credit: 4, label: 2 });
     page.head();
+    // after a closed year the books start from its balances: an opening page, not a numbered voucher and not part of the totals of the book
+    const opening = await this.balances.runInSnapshot(db, () => this.yearOpening.ofPreviousYear(year));
+    if (opening && opening.lines.length > 0) {
+      page.row(
+        [dmy(opening.date), '', `Asiento de apertura (saldos al cierre de la gestión ${opening.fiscalYear})`],
+        { bold: true },
+      );
+      for (const line of opening.lines) {
+        page.row([
+          '',
+          '',
+          `${line.code} ${line.name}`,
+          line.debit === '0.00' ? '' : line.debit,
+          line.credit === '0.00' ? '' : line.credit,
+        ]);
+      }
+      page.row(['', '', 'Total del asiento de apertura', opening.debit, opening.credit], { bold: true });
+    }
     for (let skip = 0; ; skip += ENTRY_PAGE) {
       const entries = await db.journalEntry.findMany({
         where: { fiscalYearId: year.id, status: { in: [...POSTED] } },
@@ -535,18 +555,22 @@ export class LegalBooksService {
     year: FiscalYearSpan,
     header: BookHeader,
   ): Promise<void> {
-    const [accounts, opening] = await Promise.all([
+    const [accounts, opening, carried] = await Promise.all([
       this.balances.accounts(),
       this.balances.sums({ from: year.start, to: year.end, onlyType: 'OPENING' }),
+      // after a closed year the opening is the balances it left, not an opening entry
+      this.yearOpening.ofPreviousYear(year),
     ]);
     const byId = new Map(accounts.map((account) => [account.id, account]));
-    const inventoryRows = [...opening.entries()]
-      .map(([id, sums]) => ({ account: byId.get(id), sums }))
-      .filter(
-        (row): row is { account: NonNullable<typeof row.account>; sums: typeof row.sums } =>
-          row.account !== undefined,
-      )
-      .sort((a, b) => a.account.code.localeCompare(b.account.code, 'en', { numeric: true }));
+    const inventoryRows = carried
+      ? carried.lines.map((line) => ({ account: { code: line.code, name: line.name }, sums: { debit: line.debit, credit: line.credit } }))
+      : [...opening.entries()]
+          .map(([id, sums]) => ({ account: byId.get(id), sums }))
+          .filter(
+            (row): row is { account: NonNullable<typeof row.account>; sums: typeof row.sums } =>
+              row.account !== undefined,
+          )
+          .sort((a, b) => a.account.code.localeCompare(b.account.code, 'en', { numeric: true }));
     drawTable(doc, {
       title: `INVENTARIO INICIAL al ${dmy(year.start)}`,
       columns: [

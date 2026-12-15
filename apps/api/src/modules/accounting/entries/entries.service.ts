@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   Decimal,
+  keysetAfter,
+  toCursorPage,
+  type CursorPage,
   MANUAL_ENTRY_TYPES,
   journalEntryMachine,
   laPazToday,
@@ -18,6 +21,7 @@ import {
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
+import { keysetRequestOf } from '../../../common/pagination/keyset-request';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { loadUserNames } from '../../crm/crm-user-names';
 import { dayOf, isRealDay } from '../accounting-validation';
@@ -67,8 +71,23 @@ export class EntriesService {
   }
 
   /** The entries that match the filters, newest first, with the totals of every match (not only of the page). */
-  async list(query: EntryListQuery): Promise<EntryListResponse> {
+  async list(query: EntryListQuery & { keyset?: undefined; cursor?: undefined }): Promise<EntryListResponse>;
+  async list(query: EntryListQuery & { keyset?: boolean; cursor?: string; limit?: number }): Promise<EntryListResponse | CursorPage<EntryListItem>>;
+  async list(query: EntryListQuery & { keyset?: boolean; cursor?: string; limit?: number }): Promise<EntryListResponse | CursorPage<EntryListItem>> {
     const where = this.where(query);
+    const keyset = keysetRequestOf(query);
+    if (keyset) {
+      // cursor mode: ordered by (date, id) so the page resumes right after the last voucher; no count and no totals
+      const rows = await this.prisma.tenant.journalEntry.findMany({
+        where: keyset.after ? { AND: [where, keysetAfter('date', keyset.after) as Prisma.JournalEntryWhereInput] } : where,
+        include: ENTRY_WITH_YEAR,
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+        take: keyset.limit + 1,
+      });
+      const page = rows.slice(0, keyset.limit);
+      const sources = await this.sources.resolve(page.filter((row) => row.sourceType && row.sourceId).map((row) => ({ type: row.sourceType as string, id: row.sourceId as string })));
+      return toCursorPage(rows, keyset.limit, (row) => this.listItem(row, sources), (row) => ({ at: row.date, id: row.id }));
+    }
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(PAGE_SIZE_MAX, Math.max(1, query.pageSize ?? PAGE_SIZE_DEFAULT));
     const [total, rows, sums] = await Promise.all([

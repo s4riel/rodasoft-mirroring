@@ -389,6 +389,8 @@ export interface CashMovementDetail extends CashMovementRow {
   canDecide: boolean;
   /** The caller may take the request back now. */
   canWithdraw: boolean;
+  /** Said when a cash expense reaches the banking threshold (HU-CON-28): it is a warning, the expense is registered. Only the response of a creation carries it. */
+  warnings?: { code: 'BANKING_THRESHOLD'; threshold: string }[];
 }
 
 export interface CashMovementDecisionInput {

@@ -14,6 +14,8 @@ class StubPage {}
 const payment = (over: Partial<SupplierPaymentDetail> = {}): SupplierPaymentDetail => ({
   id: 'p1',
   number: 'PG-0009',
+  withholdings: [],
+  bankTotal: '0.00',
   status: 'PAID',
   supplier: { id: 's1', code: 'PR-001', name: 'Distribuidora Andina' },
   date: '2026-11-20',
