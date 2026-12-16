@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CdkDrag, CdkDragHandle, CdkDragPreview, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragHandle, CdkDragPreview, CdkDropList, type CdkDragDrop, type CdkDragEnd } from '@angular/cdk/drag-drop';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
@@ -756,18 +756,34 @@ export class PosPage implements OnInit {
   protected readonly dragging = signal(false);
   /** The results list gives rows away but never takes one: a dropped row must go back to where it came from. */
   protected readonly noEnter = () => false;
+  /** Escape pressed during a drag: the CDK cannot cancel one, so the drop that follows is ignored instead. */
+  private dragCancelled = false;
+
+  protected dragStarted() {
+    this.dragCancelled = false;
+    this.dragging.set(true);
+  }
 
   /** Dragging needs an open shift, stock and the two-column layout; the sale being paid freezes the cart. */
   protected canDrag(product: PosProductResult): boolean {
     return !!this.shift() && product.stockStatus !== 'out' && !this.compact() && !this.paymentOpen() && !this.paying() && !this.payStarting();
   }
 
-  /** A result dropped on the sale adds one unit, like Agregar: same stock check and same in-flight guard. The row stays in the results. */
-  protected addDropped(event: CdkDragDrop<unknown, unknown, PosProductResult>) {
+  /**
+   * A result released over the sale panel adds one unit, like Agregar: same stock check and same in-flight guard. The result
+   * list and the cart are not connected lists (the CDK would move the row into the cart while it is dragged): the drop point
+   * decides, and the row always goes back to its place in the results.
+   */
+  protected dragEnded(event: CdkDragEnd<PosProductResult>) {
     this.dragging.set(false);
-    const product = event.item.data;
-    if (!product || event.previousContainer === event.container || !this.canDrag(product)) return;
-    this.add(product);
+    const product = event.source.data;
+    const panel = this.saleSheet()?.nativeElement;
+    if (this.dragCancelled || !product || !panel || !this.canDrag(product)) return;
+    const { x, y } = event.dropPoint;
+    const box = panel.getBoundingClientRect();
+    const px = x - window.scrollX;
+    const py = y - window.scrollY;
+    if (px >= box.left && px <= box.right && py >= box.top && py <= box.bottom) this.add(product);
   }
 
   /** Agregar of an equivalent in the panel of an out-of-stock product. */
@@ -816,12 +832,7 @@ export class PosPage implements OnInit {
   }
 
   /** A drop of the CDK list: the dragged line goes to its new place. */
-  protected drop(event: CdkDragDrop<unknown, unknown, PosProductResult>) {
-    // a result dropped here is an add; only a line of the cart itself is a reorder
-    if (event.previousContainer !== event.container) {
-      this.addDropped(event);
-      return;
-    }
+  protected drop(event: CdkDragDrop<unknown>) {
     this.moveTo(event.previousIndex, event.currentIndex);
   }
 
@@ -912,6 +923,10 @@ export class PosPage implements OnInit {
   /** F2 focuses the search from anywhere in the POS. */
   protected onShortcut(event: KeyboardEvent) {
     if (this.paymentOpen() || this.completedOpen()) return;
+    if (event.key === 'Escape' && this.dragging()) {
+      this.dragCancelled = true;
+      return;
+    }
     if (event.key === 'Escape' && this.sheetMode()) {
       this.closeCart();
       return;

@@ -178,12 +178,6 @@
   overflow: auto;
 }
 
-/* an empty sale still takes drops: its list covers the empty card, which stays visible beneath */
-.line-list.empty {
-  position: absolute;
-  inset: 0;
-}
-
 /* a result is being dragged: the sale panel is the drop zone; the list lights up when the row is over it */
 .sale {
   transition: box-shadow var(--motion-fast) var(--ease-out);
@@ -195,10 +189,6 @@
   border-radius: var(--radius-md);
   background: var(--action-primary-soft);
   outline: var(--stroke-focus) dashed var(--border-control);
-  outline-offset: calc(-1 * var(--space-1));
-}
-.sale.dropping .line-list.cdk-drop-list-dragging {
-  outline: var(--stroke-focus) solid var(--action-primary);
   outline-offset: calc(-1 * var(--space-1));
 }
 

@@ -1,7 +1,9 @@
+import { CdkDrag } from '@angular/cdk/drag-drop';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
@@ -416,6 +418,76 @@ describe('PosPage', () => {
       expect(root(h).querySelector('rs-pos-cart-line')!.textContent).toContain('6205-2RS · SKF');
       expect(total(h)).toBe('Bs 245,00');
       expect(button(h, 'Cobrar')!.textContent).toContain('Cobrar Bs 245,00 (F9)');
+    });
+
+    describe('dragging a result into the sale', () => {
+      const drags = (h: RouterTestingHarness) => h.fixture.debugElement.queryAll(By.directive(CdkDrag)).filter((d) => d.nativeElement.tagName === 'RS-POS-RESULT-ROW');
+      const panelOf = (h: RouterTestingHarness) => root(h).querySelector<HTMLElement>('aside.sale')!;
+      /** jsdom has no layout: the sale panel gets a box so a point can be inside or outside of it. */
+      const boxPanel = (h: RouterTestingHarness) =>
+        (panelOf(h).getBoundingClientRect = () => ({ left: 500, right: 900, top: 0, bottom: 600, width: 400, height: 600, x: 500, y: 0, toJSON: () => ({}) }));
+      const start = (h: RouterTestingHarness, index: number) => {
+        const drag = drags(h)[index].injector.get(CdkDrag);
+        drag.started.emit({ source: drag, event: new MouseEvent('mousedown') });
+        return drag;
+      };
+      const release = (drag: CdkDrag, x: number, y: number) =>
+        drag.ended.emit({ source: drag, distance: { x: 0, y: 0 }, dropPoint: { x, y }, event: new MouseEvent('mouseup') });
+
+      it('adds one unit when the row is released over the sale, like Agregar, and the row stays in the results', async () => {
+        const h = await open(undefined, shift);
+        boxPanel(h);
+        await search(h, '6205', [product(), product({ id: 'p2', code: '6205-2Z' })]);
+        const drag = start(h, 0);
+        await settle(h);
+        expect(panelOf(h).classList).toContain('dropping');
+        release(drag, 700, 300);
+        const req = http.expectOne(ITEMS);
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual({ productId: 'p1', quantity: 1 });
+        req.flush({ checkout: cart([line({ quantity: 1, lineTotal: '245.00' })], '245.00') });
+        await settle(h);
+        expect(total(h)).toBe('Bs 245,00');
+        expect(panelOf(h).classList).not.toContain('dropping');
+        expect(root(h).querySelectorAll('.results-card rs-pos-result-row')).toHaveLength(2);
+      });
+
+      it('adds nothing when the row is released outside the sale', async () => {
+        const h = await open(undefined, shift);
+        boxPanel(h);
+        await search(h, '6205', [product()]);
+        release(start(h, 0), 100, 300);
+        http.expectNone(ITEMS);
+      });
+
+      it('adds nothing when Escape is pressed during the drag', async () => {
+        const h = await open(undefined, shift);
+        boxPanel(h);
+        await search(h, '6205', [product()]);
+        const drag = start(h, 0);
+        press(document.body, 'Escape');
+        release(drag, 700, 300);
+        http.expectNone(ITEMS);
+        // the next drag is not affected by the cancelled one
+        release(start(h, 0), 700, 300);
+        http.expectOne(ITEMS).flush({ checkout: cart([line({ quantity: 1 })], '245.00') });
+      });
+
+      it('ignores a second drop of the same product while the first is still in flight', async () => {
+        const h = await open(undefined, shift);
+        boxPanel(h);
+        await search(h, '6205', [product()]);
+        release(start(h, 0), 700, 300);
+        release(start(h, 0), 700, 300);
+        http.expectOne(ITEMS).flush({ checkout: cart([line({ quantity: 1 })], '245.00') });
+      });
+
+      it('does not let an out-of-stock row be dragged, and the others can', async () => {
+        const h = await open(undefined, shift);
+        await search(h, '62', [product(), product({ id: 'p3', code: '6208-2RS', stockStatus: 'out', available: 0, maxQuantity: 0 })]);
+        expect(drags(h)[0].injector.get(CdkDrag).disabled).toBe(false);
+        expect(drags(h)[1].injector.get(CdkDrag).disabled).toBe(true);
+      });
     });
 
     it('Enter before the results arrive adds the first one when they do', async () => {
