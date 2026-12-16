@@ -123,7 +123,6 @@
                   cdkDropList
                   id="pos-results"
                   cdkDropListSortingDisabled
-                  [cdkDropListConnectedTo]="['pos-cart']"
                   [cdkDropListEnterPredicate]="noEnter"
                 >
                   @for (product of results(); track product.id) {
@@ -133,8 +132,8 @@
                       [cdkDragData]="product"
                       [cdkDragDisabled]="!canDrag(product)"
                       [class.draggable]="canDrag(product)"
-                      (cdkDragStarted)="dragging.set(true)"
-                      (cdkDragEnded)="dragging.set(false)"
+                      (cdkDragStarted)="dragStarted()"
+                      (cdkDragEnded)="dragEnded($event)"
                       [code]="product.code"
                       [description]="product.name + ' · ' + product.brand.name"
                       [specs]="product.specs"
@@ -241,7 +240,6 @@
               }
               <ul
                 class="line-list"
-                [class.empty]="lines().length === 0"
                 cdkDropList
                 id="pos-cart"
                 cdkDropListLockAxis="y"
