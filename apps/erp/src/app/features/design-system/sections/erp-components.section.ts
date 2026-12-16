@@ -119,6 +119,12 @@ import {
         <rs-pos-result-row code="6208-2RS" description="Rodamiento rígido de bolas · NSK" brandInitials="NS" stockLabel="Agotado aquí" stockLevel="out" price="Bs 410,00" addLabel="Agregar" showDetail detailLabel="Ver ficha de 6208-2RS" showEquivalents equivalentsLabel="Equivalentes" />
       </div>
 
+      <h3>PosResultRow · con foto, logo de marca, bandera de industria y especificaciones en una línea (tooltip con el texto completo)</h3>
+      <div class="pos-list">
+        <rs-pos-result-row code="6205-2RS" description="Rodamiento rígido de bolas · SKF" specs="25 × 52 × 15 mm · Rodamientos · Rígidos de bolas · Sello: 2RS · Jaula: acero estampado" brandInitials="SK" brandName="SKF" countryCode="SE" countryName="Suecia" stockLabel="24 en Central" price="Bs 245,00" addLabel="Agregar" showDetail detailLabel="Ver ficha de 6205-2RS" />
+        <rs-pos-result-row code="6306-2RS" description="Rodamiento rígido de bolas · NSK" specs="30 × 72 × 19 mm · Rodamientos" brandInitials="NS" brandName="NSK" countryCode="JP" countryName="Japón" stockLabel="3 en Central" stockLevel="low" price="Bs 380,00" addLabel="Agregar" />
+      </div>
+
       <h3>PosCartLine · State = Default | Discount</h3>
       <div class="pos-cart">
         <rs-pos-cart-line title="6205-2RS · SKF" unitPrice="Bs 245,00 c/u" [quantity]="2" [max]="24" total="Bs 490,00" removeLabel="Quitar 6205-2RS" quantityLabel="Cantidad" decrementLabel="Restar uno" incrementLabel="Sumar uno" />

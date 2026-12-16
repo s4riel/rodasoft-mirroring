@@ -33,9 +33,15 @@
     </rs-note>
 
     <div class="share">
-      <button rsButton variant="secondary" type="button" (click)="print.emit()">Imprimir ticket</button>
-      <button rsButton variant="secondary" type="button" (click)="whatsapp.emit()">WhatsApp</button>
-      <button rsButton variant="secondary" type="button" [attr.aria-expanded]="emailOpen()" aria-controls="sale-email-row" (click)="toggleEmail()">Correo</button>
+      <button rsButton variant="secondary" type="button" data-testid="sale-print" (click)="print.emit()">
+        <rs-icon name="document" [size]="16" /> Imprimir ticket
+      </button>
+      <button rsButton variant="secondary" type="button" data-testid="sale-whatsapp" [loading]="whatsappSending()" [disabled]="whatsappSending()" (click)="whatsapp.emit()">
+        <rs-icon name="whatsapp" [size]="16" /> WhatsApp
+      </button>
+      <button rsButton variant="secondary" type="button" data-testid="sale-email" [attr.aria-expanded]="emailOpen()" aria-controls="sale-email-row" [loading]="emailSending()" (click)="toggleEmail()">
+        <rs-icon name="mail" [size]="16" /> Correo
+      </button>
     </div>
 
     @if (emailOpen()) {
@@ -52,7 +58,7 @@
             (input)="email.set(emailInput.value)"
           />
         </rs-field>
-        <button rsButton variant="primary" type="button" [disabled]="!canSend()" (click)="submitEmail()">Enviar</button>
+        <button rsButton variant="primary" type="button" data-testid="sale-email-send" [loading]="emailSending()" [disabled]="!canSend()" (click)="submitEmail()">Enviar</button>
       </div>
     }
   </div>

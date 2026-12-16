@@ -1,14 +1,5 @@
-import { Decimal, IdentityDocumentType, type CustomerSummary, type DocumentErrorKind } from '@rodasoft/domain';
+import { Decimal, DOCUMENT_TYPE_LABELS, documentLabel, IdentityDocumentType, type CustomerSummary, type DocumentErrorKind } from '@rodasoft/domain';
 import type { SelectOption } from '@rodasoft/ui';
-
-/** Short names of the identity document types (the SIN catalog uses the same acronyms). */
-export const DOCUMENT_TYPE_LABELS: Readonly<Record<number, string>> = {
-  [IdentityDocumentType.CI]: 'CI',
-  [IdentityDocumentType.CEX]: 'CEX',
-  [IdentityDocumentType.PAS]: 'Pasaporte',
-  [IdentityDocumentType.OD]: 'Otro documento',
-  [IdentityDocumentType.NIT]: 'NIT',
-};
 
 /** NIT first: it is what most customers invoice with. */
 export const DOCUMENT_TYPE_OPTIONS: SelectOption<number>[] = [
@@ -21,8 +12,7 @@ export const DOCUMENT_TYPE_OPTIONS: SelectOption<number>[] = [
 
 /** "NIT 1023456027", "CI 4567890-1A". */
 export function documentText(c: Pick<CustomerSummary, 'documentType' | 'documentNumber' | 'complement'>): string {
-  const label = DOCUMENT_TYPE_LABELS[c.documentType] ?? 'Documento';
-  return `${label} ${c.documentNumber}${c.complement ? `-${c.complement}` : ''}`;
+  return documentLabel(c);
 }
 
 /** A percent without trailing zeros and with a decimal comma: "10", "12,5". */

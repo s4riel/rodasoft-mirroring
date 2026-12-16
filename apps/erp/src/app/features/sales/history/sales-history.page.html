@@ -101,6 +101,32 @@
               <a class="number" [routerLink]="['/sales/history', item.id]">{{ item.number }}</a>
             }
           </ng-template>
+          <ng-template rsDocCell="customer" let-row>
+            @if (itemOf(row.id); as item) {
+              <div class="customer">
+                @if (isFinalConsumer(item)) {
+                  <span class="customer-final" aria-hidden="true"><rs-icon name="user" [size]="16" /></span>
+                } @else {
+                  <rs-avatar size="sm" [initials]="initials(item.customerName)" />
+                }
+                <div class="customer-text">
+                  <span class="customer-name">{{ item.customerName }}</span>
+                  <span class="customer-document">{{ item.customerDocument }}</span>
+                </div>
+              </div>
+            }
+          </ng-template>
+          <ng-template rsDocCell="methods" let-row>
+            @if (itemOf(row.id); as item) {
+              <ul class="methods" [attr.aria-label]="'Formas de pago de ' + item.number">
+                @for (method of item.methods; track method) {
+                  <li class="method" tabindex="0" role="img" [rsTooltip]="methodLabels[method]" [attr.aria-label]="methodLabels[method]">
+                    <rs-icon [name]="methodIcons[method]" [size]="20" />
+                  </li>
+                }
+              </ul>
+            }
+          </ng-template>
           <ng-template rsDocCell="actions" let-row>
             @if (itemOf(row.id); as item) {
               <rs-row-action [label]="menuLabel(item)" [items]="menuFor(item)" (selected)="onAction(item, $event)" />

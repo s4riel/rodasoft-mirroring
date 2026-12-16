@@ -35,6 +35,8 @@ export interface SaleListItem {
   number: string;
   /** The tax name of the invoice record (final consumer: "S/N"). */
   customerName: string;
+  /** The document of the invoice record, "NIT 1234567" or "CI 4567890-1A" (final consumer: "NIT 0"). */
+  customerDocument: string;
   /** ISO instant. */
   createdAt: string;
   /** Units sold: the sum of the line quantities. */
@@ -74,6 +76,15 @@ export interface SaleHistoryEntry {
   email: string | null;
 }
 
+/** A line of the sale's detail: the receipt line plus what the screen draws beside it (photo, brand, industry). */
+export interface SaleDetailLine extends SaleReceiptLine {
+  /** First photo of the product; `null` shows the placeholder. */
+  photoUrl: string | null;
+  brand: { name: string; logoUrl: string | null };
+  /** Industry (country of origin): the product's own, else its brand's. */
+  country: { code: string; name: string } | null;
+}
+
 /** `GET /sales/sales/:id` (VP-02). */
 export interface SaleDetail {
   id: string;
@@ -85,14 +96,15 @@ export interface SaleDetail {
   /** The order the sale invoices a dispatch of (HU-VEN-20); null for a POS sale. */
   order: { id: string; number: string } | null;
   customer: { name: string; documentType: number; documentNumber: string; email: string | null };
-  lines: SaleReceiptLine[];
+  lines: SaleDetailLine[];
   subtotal: string;
   discountType: CustomerDiscountType;
   discountAmount: string;
   roundingAmount: string;
   total: string;
   payments: SaleDetailPayment[];
-  invoice: { status: string; number: number | null };
+  /** `id` opens the invoice in the invoicing module. */
+  invoice: { id: string; status: string; number: number | null };
   history: SaleHistoryEntry[];
   /** The cancellation request of the sale and whether another may be asked (HU-VEN-14). */
   cancellation: SaleCancellationState;

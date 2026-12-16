@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   clampPage,
+  documentLabel,
   toCursorPage,
   keysetAfter,
   type CursorPage,
@@ -11,6 +12,7 @@ import {
   saleItemsCount,
   type PaymentMethod,
   type SaleDetail,
+  type SaleDetailLine,
   type SaleHistoryEntry,
   type SaleListResponse,
   type SaleStatus,
@@ -32,7 +34,7 @@ const SALE_LIST_SELECT = {
   createdAt: true,
   total: true,
   status: true,
-  invoice: { select: { customerTaxName: true, status: true } },
+  invoice: { select: { customerTaxName: true, customerDocumentType: true, customerDocumentNumber: true, customerComplement: true, status: true } },
   items: { select: { quantity: true } },
   payments: { select: { method: true } },
 } satisfies Prisma.SaleSelect;
@@ -42,6 +44,9 @@ function toListItem(sale: Prisma.SaleGetPayload<{ select: typeof SALE_LIST_SELEC
     id: sale.id,
     number: sale.number,
     customerName: sale.invoice?.customerTaxName ?? '',
+    customerDocument: sale.invoice
+      ? documentLabel({ documentType: sale.invoice.customerDocumentType, documentNumber: sale.invoice.customerDocumentNumber, complement: sale.invoice.customerComplement })
+      : '',
     createdAt: sale.createdAt.toISOString(),
     itemsCount: saleItemsCount(sale.items),
     total: sale.total.toFixed(2),
@@ -139,7 +144,18 @@ export class SalesHistoryService {
       include: {
         items: {
           orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
-          include: { product: { select: { manufacturerCode: true, name: true, ...LINE_SPEC_PRODUCT_SELECT } } },
+          include: {
+            product: {
+              select: {
+                manufacturerCode: true,
+                name: true,
+                photos: true,
+                brand: { select: { name: true, logoUrl: true, country: { select: { code: true, name: true } } } },
+                country: { select: { code: true, name: true } },
+                ...LINE_SPEC_PRODUCT_SELECT,
+              },
+            },
+          },
         },
         payments: { orderBy: { id: 'asc' } },
         invoice: true,
@@ -175,14 +191,22 @@ export class SalesHistoryService {
         documentNumber: sale.invoice.customerDocumentNumber,
         email: sale.customer?.email ?? null,
       },
-      lines: sale.items.map((item) => ({
-        code: item.product.manufacturerCode,
-        name: item.product.name,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice.toFixed(2),
-        lineTotal: item.lineTotal.toFixed(2),
-        spec: specs.get(item.productId)!,
-      })),
+      lines: sale.items.map((item): SaleDetailLine => {
+        const { product } = item;
+        const photos = Array.isArray(product.photos) ? (product.photos as string[]) : [];
+        const country = product.country ?? product.brand.country;
+        return {
+          code: product.manufacturerCode,
+          name: product.name,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice.toFixed(2),
+          lineTotal: item.lineTotal.toFixed(2),
+          spec: specs.get(item.productId)!,
+          photoUrl: photos[0] ?? null,
+          brand: { name: product.brand.name, logoUrl: product.brand.logoUrl },
+          country: country ? { code: country.code, name: country.name } : null,
+        };
+      }),
       subtotal: sale.subtotal.toFixed(2),
       discountType: sale.discountType,
       discountAmount: sale.discountAmount.toFixed(2),
@@ -195,7 +219,7 @@ export class SalesHistoryService {
         reference: p.reference,
         dueDate: p.dueDate ? p.dueDate.toISOString().slice(0, 10) : null,
       })),
-      invoice: { status: sale.invoice.status, number: sale.invoice.number },
+      invoice: { id: sale.invoice.id, status: sale.invoice.status, number: sale.invoice.number },
       history,
       cancellation,
       receiptFormat,

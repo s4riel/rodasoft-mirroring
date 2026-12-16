@@ -119,7 +119,13 @@ export interface PosProductResult {
   /** Manufacturer code ("6205-2RS"). */
   code: string;
   name: string;
-  brand: { name: string; initials: string };
+  brand: { name: string; initials: string; /** `null` shows the initials instead. */ logoUrl: string | null };
+  /** First photo of the product; `null` shows the placeholder. */
+  photoUrl: string | null;
+  /** Industry (country of origin): the product's own, else its brand's. */
+  country: { code: string; name: string } | null;
+  /** Measures and main technical values on one line ("25 × 52 × 15 mm · Rodamientos · Sello: 2RS"); empty when unknown. */
+  specs: string;
   salePrice: string;
   /** `quantity − reserved` in the warehouse of the cashier's register. */
   available: number;

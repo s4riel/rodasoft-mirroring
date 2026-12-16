@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { SaleListItem, SaleListResponse } from '@rodasoft/domain';
 import {
+  AvatarComponent,
   ButtonComponent,
   CanDirective,
   type DateRangeValue,
@@ -17,14 +18,20 @@ import {
   PaginationComponent,
   RowActionComponent,
   RS_PERMISSIONS,
+  TooltipDirective,
   SelectComponent,
   SkeletonComponent,
   ToastService,
 } from '@rodasoft/ui';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { problemOf } from '../../../core/api-error';
+import { openTab, POPUP_BLOCKED_MESSAGE } from '../receipts/open-tab';
 import {
+  initialsOfName,
+  isFinalConsumerSale,
   METHOD_OPTIONS,
+  PAYMENT_METHOD_ICONS,
+  PAYMENT_METHOD_LABELS,
   parseMethod,
   parseStatus,
   rangeLabel,
@@ -49,7 +56,8 @@ const EXPORT_MAX_PAGES = 50;
 /** The columns of the Figma table of VP-01a, in its order. */
 const COLUMNS: DocTableColumn[] = [
   { key: 'number', label: 'N.º', type: 'custom', width: '8rem' },
-  { key: 'customer', label: 'Cliente', type: 'text' },
+  { key: 'customer', label: 'Cliente', type: 'custom' },
+  { key: 'methods', label: 'Formas de pago', type: 'custom', width: '10rem' },
   { key: 'date', label: 'Fecha', type: 'number', width: '10rem' },
   { key: 'items', label: 'Ítems', type: 'number', width: '6.25rem' },
   { key: 'total', label: 'Total', type: 'number', width: '9rem' },
@@ -61,6 +69,7 @@ const COLUMNS: DocTableColumn[] = [
 @Component({
   selector: 'rs-sales-history-page',
   imports: [
+    AvatarComponent,
     ButtonComponent,
     CanDirective,
     DateRangePickerComponent,
@@ -75,6 +84,7 @@ const COLUMNS: DocTableColumn[] = [
     RowActionComponent,
     SelectComponent,
     SkeletonComponent,
+    TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sales-history.page.html',
@@ -215,6 +225,11 @@ export class SalesHistoryPage {
     return `Acciones de la venta ${item.number}`;
   }
 
+  protected readonly methodIcons = PAYMENT_METHOD_ICONS;
+  protected readonly methodLabels = PAYMENT_METHOD_LABELS;
+  protected readonly initials = initialsOfName;
+  protected readonly isFinalConsumer = isFinalConsumerSale;
+
   protected openNewSale() {
     void this.router.navigate(['/sales/pos']);
   }
@@ -224,7 +239,10 @@ export class SalesHistoryPage {
     if (key === 'view') void this.router.navigate(['/sales/history', item.id]);
     // the detail checks the deadline and opens the request dialog
     if (key === 'cancel') void this.router.navigate(['/sales/history', item.id], { queryParams: { cancel: 1 } });
-    if (key === 'reprint') window.open(this.router.serializeUrl(this.router.createUrlTree(['/sales/receipts', item.id, 'print'], { queryParams: { reprint: 1 } })), '_blank', 'noopener');
+    if (key === 'reprint') {
+      const url = this.router.serializeUrl(this.router.createUrlTree(['/sales/receipts', item.id, 'print'], { queryParams: { reprint: 1 } }));
+      if (!openTab(url)) this.toast.warning(POPUP_BLOCKED_MESSAGE);
+    }
   }
 
   /**

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, output, signal, untracked, viewChild } from '@angular/core';
 import { Decimal, formatDay, formatReceiptDate, type CompletedSale } from '@rodasoft/domain';
-import { ButtonComponent, FieldComponent, InputDirective, ModalComponent, NoteComponent } from '@rodasoft/ui';
+import { ButtonComponent, FieldComponent, IconComponent, InputDirective, ModalComponent, NoteComponent } from '@rodasoft/ui';
 
 const money = (value: string) => Decimal.of(value).format();
 
@@ -12,7 +12,7 @@ const money = (value: string) => Decimal.of(value).format();
  */
 @Component({
   selector: 'rs-pos-sale-completed-dialog',
-  imports: [ButtonComponent, FieldComponent, InputDirective, ModalComponent, NoteComponent],
+  imports: [ButtonComponent, FieldComponent, IconComponent, InputDirective, ModalComponent, NoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'onKey($event)' },
   templateUrl: './pos-sale-completed.dialog.html',
@@ -27,6 +27,8 @@ export class PosSaleCompletedDialog {
   readonly registerName = input('');
   /** The page is queueing the e-mail. */
   readonly emailSending = input(false);
+  /** The page is fetching the receipt text for WhatsApp. */
+  readonly whatsappSending = input(false);
 
   readonly print = output<void>();
   readonly whatsapp = output<void>();

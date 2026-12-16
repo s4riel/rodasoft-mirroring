@@ -2,5 +2,14 @@
   <rs-icon name="dots" [size]="20" />
 </button>
 @if (open()) {
-  <rs-row-menu class="menu" [items]="items()" (selected)="choose($event)" />
+  @let at = position();
+  <rs-row-menu
+    class="menu"
+    [class.placed]="at !== null"
+    [style.right.px]="at ? at.right : 0"
+    [style.top.px]="at ? at.top : 0"
+    [style.bottom.px]="at ? at.bottom : null"
+    [items]="items()"
+    (selected)="choose($event)"
+  />
 }

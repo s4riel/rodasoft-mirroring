@@ -49,8 +49,14 @@
                       (click)="pick(customer)"
                       (dblclick)="pick(customer); use()"
                     >
-                      <span class="option-name">{{ customer.name }}</span>
-                      <span class="option-detail">{{ detail(customer) }}</span>
+                      <span class="option-text">
+                        <span class="option-name">{{ customer.name }}</span>
+                        <span class="option-detail">{{ detail(customer) }}</span>
+                      </span>
+                      @if (selected()?.id === customer.id) {
+                        <rs-icon class="option-check" name="check" [size]="20" />
+                        <span class="rs-visually-hidden">Seleccionado</span>
+                      }
                     </button>
                   </li>
                 }

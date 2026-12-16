@@ -13,6 +13,7 @@ import {
   marginPercent,
   parseSkuNumber,
   parseMeasurement,
+  parseMeasurementSearch,
   PRODUCT_PAGE_SIZE_DEFAULT,
   PRODUCT_PAGE_SIZE_MAX,
   stockAvailability,
@@ -31,6 +32,31 @@ describe('parseMeasurement', () => {
     expect(parseMeasurement('6205-2RS')).toBeNull();
     expect(parseMeasurement('25x52')).toBeNull();
     expect(parseMeasurement('')).toBeNull();
+  });
+});
+
+describe('parseMeasurementSearch', () => {
+  it('reads one value as the inner diameter with half a unit of tolerance', () => {
+    expect(parseMeasurementSearch('17.5')).toEqual({ innerDiameter: { min: '17.45', max: '17.55' } });
+    expect(parseMeasurementSearch('17')).toEqual({ innerDiameter: { min: '16.5', max: '17.5' } });
+    expect(parseMeasurementSearch('17.46')).toEqual({ innerDiameter: { min: '17.455', max: '17.465' } });
+  });
+
+  it('reads two and three values as d × D and d × D × B, in several spellings', () => {
+    expect(parseMeasurementSearch('17,5x40')).toEqual({
+      innerDiameter: { min: '17.45', max: '17.55' },
+      outerDiameter: { min: '39.5', max: '40.5' },
+    });
+    const full = parseMeasurementSearch(' 25 × 52 * 15 mm ');
+    expect(full?.width).toEqual({ min: '14.5', max: '15.5' });
+    expect(parseMeasurementSearch('17.5x40x12')?.outerDiameter).toEqual({ min: '39.5', max: '40.5' });
+  });
+
+  it('returns null for anything that is not a measurement', () => {
+    expect(parseMeasurementSearch('6205-2RS')).toBeNull();
+    expect(parseMeasurementSearch('25x')).toBeNull();
+    expect(parseMeasurementSearch('25x52x15x3')).toBeNull();
+    expect(parseMeasurementSearch('')).toBeNull();
   });
 });
 
