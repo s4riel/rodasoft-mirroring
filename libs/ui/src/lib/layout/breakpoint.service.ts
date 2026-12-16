@@ -20,6 +20,12 @@ export class BreakpointService {
   /** From `lg` up (landscape tablets, laptops, desktops). */
   readonly isDesktop = computed(() => this.up('lg')());
 
+  /**
+   * True while the main pointer is imprecise (a finger: tablets and phones). Behavior that fights scrolling on touch, such as
+   * dragging a list row, is turned off with it. A laptop with a touch screen and a mouse reports a fine pointer.
+   */
+  readonly isCoarsePointer: Signal<boolean> = this.watch('(pointer: coarse)');
+
   /** Signal that is true while the viewport is at least as wide as the breakpoint. */
   up(bp: Breakpoint): Signal<boolean> {
     let state = this.signals.get(bp);
@@ -40,6 +46,16 @@ export class BreakpointService {
   /** Width in px of a breakpoint. */
   width(bp: Breakpoint): number {
     return BREAKPOINTS[bp];
+  }
+
+  private watch(query: string): Signal<boolean> {
+    if (!this.browser || typeof window.matchMedia !== 'function') return signal(false).asReadonly();
+    const list = window.matchMedia(query);
+    const state = signal(list.matches);
+    const listener = (event: MediaQueryListEvent) => state.set(event.matches);
+    list.addEventListener('change', listener);
+    this.destroyRef.onDestroy(() => list.removeEventListener('change', listener));
+    return state.asReadonly();
   }
 
   private matches(bp: Breakpoint): boolean {
