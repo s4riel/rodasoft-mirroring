@@ -1,4 +1,4 @@
-@use '../shared/line-spec';
+@use 'breakpoints' as bp;
 
 :host {
   display: grid;
@@ -29,9 +29,81 @@
   border-radius: var(--radius-md);
 }
 .card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-size: var(--body-lg-size);
   color: var(--text-primary);
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+}
+/* products in the main column; customer, payment, invoice and history on the side; one column below lg */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+  }
+}
+.main,
+.side {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+/* a product line: photo, then the full name and specs (they wrap, never cut), then brand logo and industry */
+.product {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  white-space: normal;
+}
+.product-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.product-name {
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+.product-spec {
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+}
+.product-origin {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+}
+.brand-logo {
+  width: var(--space-5);
+  height: var(--space-5);
+  object-fit: contain;
+}
+.footer {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.range {
+  font-size: var(--body-md-size);
+  color: var(--text-muted);
 }
 .state {
   display: grid;

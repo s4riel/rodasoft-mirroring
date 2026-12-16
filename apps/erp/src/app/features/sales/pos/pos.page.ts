@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CdkDrag, CdkDragHandle, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragHandle, CdkDragPreview, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
@@ -36,13 +36,14 @@ import {
   type PosQrPayment,
   type PosProductResult,
 } from '@rodasoft/domain';
-import { BreakpointService, ButtonComponent, ChipMediaComponent, DragHandleComponent, EmptyStateComponent, EmptyStateIllustratedComponent, FilterChipComponent, ICON_ALIASES, IconComponent, ICONS, IllustrationComponent, InputDirective, InputGroupComponent, PosCartLineComponent, PosCustomerComponent, PosResultRowComponent, SkeletonComponent, ToastOutletComponent, ToastService, type IconName } from '@rodasoft/ui';
+import { BreakpointService, ButtonComponent, ChipMediaComponent, DataFieldComponent, DragHandleComponent, EmptyStateComponent, EmptyStateIllustratedComponent, FilterChipComponent, ICON_ALIASES, IconComponent, ICONS, IllustrationComponent, InputDirective, InputGroupComponent, PosCartLineComponent, PosCustomerComponent, PosResultRowComponent, SkeletonComponent, StatusPillComponent, ToastOutletComponent, ToastService, type IconName } from '@rodasoft/ui';
 import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap, tap, type Observable } from 'rxjs';
 import { problemOf } from '../../../core/api-error';
 import { ContextStore } from '../../../core/context.store';
 import { CashApi } from '../cash/cash-api.service';
 import { customerDetail } from '../customers/customer-format';
 import { registerPlace } from '../cash/cash-format';
+import { openTab, POPUP_BLOCKED_MESSAGE } from '../receipts/open-tab';
 import { PosApi } from './pos-api.service';
 import { PosCustomerDialog } from './pos-customer.dialog';
 import { PosEquivalentsPanel } from './pos-equivalents-panel';
@@ -84,8 +85,10 @@ const magnitude = (value: Decimal) => (value.isNegative() ? value.neg() : value)
     ButtonComponent,
     CdkDrag,
     CdkDragHandle,
+    CdkDragPreview,
     CdkDropList,
     ChipMediaComponent,
+    DataFieldComponent,
     DragHandleComponent,
     EmptyStateComponent,
     EmptyStateIllustratedComponent,
@@ -104,6 +107,7 @@ const magnitude = (value: Decimal) => (value.isNegative() ? value.neg() : value)
     PosSaleCompletedDialog,
     PosResultRowComponent,
     SkeletonComponent,
+    StatusPillComponent,
     ToastOutletComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -197,6 +201,8 @@ export class PosPage implements OnInit {
   protected readonly completedOpen = signal(false);
   protected readonly completedSale = signal<CompletedSale | null>(null);
   protected readonly emailSending = signal(false);
+  /** The receipt is being fetched for WhatsApp. */
+  protected readonly whatsappSending = signal(false);
   /** Phones (< md): the catalog takes the screen and the sale is a sheet opened from the bottom bar. */
   protected readonly compact = inject(BreakpointService).isMobile;
   protected readonly cartOpen = signal(false);
@@ -260,6 +266,12 @@ export class PosPage implements OnInit {
     const register = this.onlyRegister();
     const place = register ? registerPlace(register) : this.ctx.currentBranch()?.name;
     return [place, this.ctx.context()?.user.name].filter(Boolean).join(' · ') || 'Caja cerrada';
+  });
+
+  /** Where the sale happens: shown as a block under the title so the cashier always knows the branch and the warehouse the stock comes from. */
+  protected readonly context = computed(() => {
+    const s = this.shift();
+    return s ? { branch: s.branch.name, register: s.register.name, cashier: s.openedBy.name, shift: s.number, warehouse: s.warehouse.name } : null;
   });
 
   constructor() {
@@ -556,26 +568,30 @@ export class PosPage implements OnInit {
     const sale = this.completedSale();
     if (!sale) return;
     const url = this.router.serializeUrl(this.router.createUrlTree(['/sales', 'receipts', sale.saleId, 'print']));
-    window.open(url, '_blank', 'noopener');
+    if (!openTab(url)) this.toast.warning(POPUP_BLOCKED_MESSAGE);
   }
 
   protected shareWhatsapp() {
     const sale = this.completedSale();
-    if (!sale) return;
+    if (!sale || this.whatsappSending()) return;
     // the tab opens on the click (a popup opened after the request would be blocked) and goes to WhatsApp when the text is ready
-    const tab = window.open('', '_blank');
-    if (tab) tab.opener = null;
+    const tab = openTab();
+    if (!tab) {
+      this.toast.warning(POPUP_BLOCKED_MESSAGE);
+      return;
+    }
+    this.whatsappSending.set(true);
     this.api
       .receipt(sale.saleId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (receipt) => {
-          const url = `https://wa.me/?text=${encodeURIComponent(receiptShareText(receipt))}`;
-          if (tab) tab.location.href = url;
-          else window.open(url, '_blank', 'noopener');
+          this.whatsappSending.set(false);
+          tab.location.href = `https://wa.me/?text=${encodeURIComponent(receiptShareText(receipt))}`;
         },
         error: (err: unknown) => {
-          tab?.close();
+          this.whatsappSending.set(false);
+          tab.close();
           this.toast.danger(this.errorMessage(err));
         },
       });
@@ -734,6 +750,26 @@ export class PosPage implements OnInit {
     this.addById(product.id);
   }
 
+  // --- drag a result into the sale ---
+
+  /** A result is being dragged: the sale panel shows itself as the drop zone. */
+  protected readonly dragging = signal(false);
+  /** The results list gives rows away but never takes one: a dropped row must go back to where it came from. */
+  protected readonly noEnter = () => false;
+
+  /** Dragging needs an open shift, stock and the two-column layout; the sale being paid freezes the cart. */
+  protected canDrag(product: PosProductResult): boolean {
+    return !!this.shift() && product.stockStatus !== 'out' && !this.compact() && !this.paymentOpen() && !this.paying() && !this.payStarting();
+  }
+
+  /** A result dropped on the sale adds one unit, like Agregar: same stock check and same in-flight guard. The row stays in the results. */
+  protected addDropped(event: CdkDragDrop<unknown, unknown, PosProductResult>) {
+    this.dragging.set(false);
+    const product = event.item.data;
+    if (!product || event.previousContainer === event.container || !this.canDrag(product)) return;
+    this.add(product);
+  }
+
   /** Agregar of an equivalent in the panel of an out-of-stock product. */
   protected addEquivalent(item: PosEquivalentItem) {
     this.addById(item.productId);
@@ -764,7 +800,10 @@ export class PosPage implements OnInit {
     this.mutate(
       this.api.setCustomer(customer?.id ?? null),
       () => this.customerSaving.set(false),
-      () => this.customerOpen.set(false),
+      () => {
+        this.customerOpen.set(false);
+        this.toast.success(customer ? `Cliente de la venta: ${customer.name}.` : 'La venta se factura a Consumidor final.');
+      },
     );
   }
 
@@ -777,7 +816,12 @@ export class PosPage implements OnInit {
   }
 
   /** A drop of the CDK list: the dragged line goes to its new place. */
-  protected drop(event: CdkDragDrop<PosCheckoutLine[]>) {
+  protected drop(event: CdkDragDrop<unknown, unknown, PosProductResult>) {
+    // a result dropped here is an add; only a line of the cart itself is a reorder
+    if (event.previousContainer !== event.container) {
+      this.addDropped(event);
+      return;
+    }
     this.moveTo(event.previousIndex, event.currentIndex);
   }
 
@@ -924,8 +968,9 @@ export class PosPage implements OnInit {
     }
   }
 
+  /** "Salir del POS", also from the "Caja cerrada" card: back to the sales made. */
   protected leave() {
-    void this.router.navigate(['/']);
+    void this.router.navigate(['/sales/history']);
   }
 
   protected openRegister() {

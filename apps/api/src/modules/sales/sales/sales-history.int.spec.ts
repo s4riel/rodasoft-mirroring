@@ -63,6 +63,7 @@ describe('Sales history and detail (integration, real Postgres)', () => {
       expect(page.items[1]).toMatchObject({
         id: first,
         customerName: 'S/N',
+        customerDocument: 'NIT 0',
         itemsCount: 2,
         total: '200.00',
         status: 'COMPLETED',
@@ -170,11 +171,21 @@ describe('Sales history and detail (integration, real Postgres)', () => {
         customer: { name: 'S/N' },
         subtotal: '200.00',
         total: '200.00',
-        invoice: { status: 'PENDING', number: null },
+        invoice: { id: expect.any(String), status: 'PENDING', number: null },
         payments: [{ method: 'CASH', amount: '200.00', change: '0.00' }],
       });
       expect(detail.lines).toHaveLength(1);
-      expect(detail.lines[0]).toMatchObject({ quantity: 2, unitPrice: '100.00', lineTotal: '200.00' });
+      expect(detail.lines[0]).toMatchObject({
+        quantity: 2,
+        unitPrice: '100.00',
+        lineTotal: '200.00',
+        photoUrl: null,
+        // the brand carries its logo and its country; the product has none of its own, so the brand's is the industry
+        brand: { name: `SKF${state.run}`, logoUrl: `https://logos.test/skf-${state.run}.svg` },
+        country: { code: 'SE', name: 'Suecia' },
+      });
+      const invoice = await state.base.invoice.findFirstOrThrow({ where: { saleId } });
+      expect(detail.invoice.id).toBe(invoice.id);
       expect(detail.history.map((h) => h.action)).toEqual(['sales.sale.complete']);
       expect(detail.history[0].userName).toBe('User cashier');
       const text = JSON.stringify(detail).toLowerCase();

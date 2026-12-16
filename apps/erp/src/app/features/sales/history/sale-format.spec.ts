@@ -7,7 +7,10 @@ import {
   elapsedText,
   historyLabel,
   impactSentence,
+  initialsOfName,
   invoiceLabel,
+  isFinalConsumerSale,
+  PAYMENT_METHOD_ICONS,
   parseMethod,
   parseStatus,
   rangeLabel,
@@ -24,6 +27,7 @@ const item = (over: Partial<SaleListItem> = {}): SaleListItem => ({
   id: 's1',
   number: 'V-000124',
   customerName: 'Industrias Demo S.A.',
+  customerDocument: 'NIT 1023456029',
   createdAt: '2026-10-14T14:24:00.000Z',
   itemsCount: 8,
   total: '1280.00',
@@ -180,5 +184,16 @@ describe('deciding a cancellation (HU-VEN-15)', () => {
     expect(cancellationReasonLabel('SIN_1')).toBe('Factura mal emitida');
     expect(cancellationReasonLabel('SIN_3')).toBe('Datos de emisión incorrectos');
     expect(cancellationReasonLabel('SIN_99')).toBe('SIN_99');
+  });
+
+  it('draws the initials of a customer and recognises the final consumer', () => {
+    expect(initialsOfName('Juan Carlos Pérez')).toBe('JP');
+    expect(initialsOfName('Industrias')).toBe('I');
+    expect(isFinalConsumerSale(item({ customerName: 'S/N', customerDocument: 'NIT 0' }))).toBe(true);
+    expect(isFinalConsumerSale(item())).toBe(false);
+  });
+
+  it('has an icon for every payment method', () => {
+    expect(Object.keys(PAYMENT_METHOD_ICONS).sort()).toEqual(['CARD', 'CASH', 'CREDIT', 'QR', 'TRANSFER']);
   });
 });

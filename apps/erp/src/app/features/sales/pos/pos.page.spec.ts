@@ -58,7 +58,10 @@ const product = (over: Partial<PosProductResult> = {}): PosProductResult => ({
   sku: 'RL-000001',
   code: '6205-2RS',
   name: 'Rodamiento rígido de bolas',
-  brand: { name: 'SKF', initials: 'SK' },
+  brand: { name: 'SKF', initials: 'SK', logoUrl: null },
+  photoUrl: null,
+  country: null,
+  specs: '',
   salePrice: '245.00',
   available: 24,
   stockStatus: 'ok',
@@ -174,6 +177,7 @@ describe('PosPage', () => {
         provideRouter([
           { path: 'sales/pos', component: PosPage },
           { path: 'sales/cash-register/open', component: Stub },
+          { path: 'sales/history', component: Stub },
           { path: '', component: Stub },
         ]),
         provideHttpClient(),
@@ -280,7 +284,7 @@ describe('PosPage', () => {
       expect(dialog(h)).not.toBeNull();
     });
 
-    it('"Abrir caja" goes to the opening form and "Salir del POS" goes home', async () => {
+    it('"Abrir caja" goes to the opening form and "Salir del POS" goes to the sales history', async () => {
       const h = await open();
       button(h, 'Abrir caja', dialog(h)!)!.click();
       await settle(h);
@@ -293,7 +297,7 @@ describe('PosPage', () => {
       await settle(h);
       button(h, 'Salir del POS', dialog(h)!)!.click();
       await settle(h);
-      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(Router).url).toBe('/sales/history');
     });
 
     it('does not offer "Abrir caja" to a user who may not open the register, and does not ask for the registers', async () => {
@@ -1471,7 +1475,7 @@ describe('PosPage', () => {
       await settle(h);
       const opened = jest.spyOn(window, 'open').mockReturnValue(null);
       button(h, 'Imprimir ticket')!.click();
-      expect(opened).toHaveBeenCalledWith('/sales/receipts/s1/print', '_blank', 'noopener');
+      expect(opened).toHaveBeenCalledWith('/sales/receipts/s1/print', '_blank');
       opened.mockRestore();
     });
 

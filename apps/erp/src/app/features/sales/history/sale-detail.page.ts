@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { creditDueText, Decimal, salesLineSpecText, type SaleDetail, type SalesLineSpec } from '@rodasoft/domain';
+import { creditDueText, Decimal, salesLineSpecText, type SaleDetail, type SaleDetailLine, type SalesLineSpec } from '@rodasoft/domain';
 import {
   ButtonComponent,
   CanDirective,
@@ -13,10 +13,16 @@ import {
   EmptyStateIllustratedComponent,
   FieldComponent,
   IconComponent,
+  FlagComponent,
+  FLAG_COUNTRIES,
+  type FlagCountry,
   InputDirective,
+  KpiCardComponent,
   ModalComponent,
   NoteComponent,
   PageHeaderComponent,
+  PaginationComponent,
+  ProductThumbComponent,
   RS_PERMISSIONS,
   SkeletonComponent,
   StatusPillComponent,
@@ -24,6 +30,7 @@ import {
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { formatBs, formatDateTime } from '../cash/cash-format';
+import { openTab, POPUP_BLOCKED_MESSAGE } from '../receipts/open-tab';
 import { returnStatusPill } from '../returns/returns-format';
 import { documentText } from '../customers/customer-format';
 import { PosApi } from '../pos/pos-api.service';
@@ -33,12 +40,15 @@ import { SalesHistoryApi } from './sales-history-api.service';
 
 type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';
 
+/** Lines per page of the products table (client side: the whole sale comes in one answer). */
+export const LINES_PAGE_SIZE = 20;
+
 const LINE_COLUMNS: DocTableColumn[] = [
-  { key: 'code', label: 'Código', type: 'code', width: '10rem' },
+  { key: 'code', label: 'Código', type: 'code', width: '7rem' },
   { key: 'name', label: 'Producto', type: 'custom' },
-  { key: 'quantity', label: 'Cant.', type: 'number', width: '6rem' },
-  { key: 'unitPrice', label: 'Precio', type: 'number', width: '9rem' },
-  { key: 'lineTotal', label: 'Total', type: 'number', width: '9rem' },
+  { key: 'quantity', label: 'Cant.', type: 'number', width: '4.5rem' },
+  { key: 'unitPrice', label: 'Precio', type: 'number', width: '6.5rem' },
+  { key: 'lineTotal', label: 'Total', type: 'number', width: '6.5rem' },
 ];
 
 /**
@@ -54,11 +64,15 @@ const LINE_COLUMNS: DocTableColumn[] = [
     DocTableComponent,
     EmptyStateIllustratedComponent,
     FieldComponent,
+    FlagComponent,
     IconComponent,
     InputDirective,
+    KpiCardComponent,
     ModalComponent,
     NoteComponent,
     PageHeaderComponent,
+    PaginationComponent,
+    ProductThumbComponent,
     RouterLink,
     SaleCancellationDialog,
     SkeletonComponent,
@@ -81,8 +95,12 @@ export class SaleDetailPage implements OnInit {
   protected readonly specText = (line: { spec: SalesLineSpec }) => salesLineSpecText(line.spec);
 
   /** The line of a table row (the name cell shows its measures and type); row ids are the line positions. */
-  protected lineOf(rowId: string) {
+  protected lineOf(rowId: string): SaleDetailLine | null {
     return this.detail()?.lines[Number(rowId)] ?? null;
+  }
+  protected flagOf(line: SaleDetailLine): FlagCountry | null {
+    const code = line.country?.code;
+    return code && (FLAG_COUNTRIES as readonly string[]).includes(code) ? (code as FlagCountry) : null;
   }
   protected readonly skeletonRows = Array.from({ length: 4 }, (_, i) => i);
   protected readonly state = signal<LoadState>('loading');
@@ -172,6 +190,26 @@ export class SaleDetailPage implements OnInit {
       cells: { code: l.code, name: l.name, quantity: l.quantity, unitPrice: formatBs(l.unitPrice), lineTotal: formatBs(l.lineTotal) },
     })),
   );
+  protected readonly page = signal(1);
+  protected readonly pageCount = computed(() => Math.max(1, Math.ceil((this.detail()?.lines.length ?? 0) / LINES_PAGE_SIZE)));
+  protected readonly pagedRows = computed(() => {
+    const page = Math.min(this.page(), this.pageCount());
+    return this.lineRows().slice((page - 1) * LINES_PAGE_SIZE, page * LINES_PAGE_SIZE);
+  });
+  protected readonly rangeText = computed(() => {
+    const total = this.detail()?.lines.length ?? 0;
+    if (!total) return '';
+    const from = (Math.min(this.page(), this.pageCount()) - 1) * LINES_PAGE_SIZE + 1;
+    const to = Math.min(total, from + LINES_PAGE_SIZE - 1);
+    return `${from}–${to} de ${total} ${total === 1 ? 'producto' : 'productos'}`;
+  });
+
+  protected readonly totalText = computed(() => formatBs(this.detail()?.total ?? '0'));
+  protected readonly unitsText = computed(() => String((this.detail()?.lines ?? []).reduce((sum, l) => sum + l.quantity, 0)));
+  protected readonly methodsText = computed(() => [...new Set((this.detail()?.payments ?? []).map((p) => PAYMENT_METHOD_LABELS[p.method]))].join(' + '));
+  /** The invoice opens in the invoicing module, for who may see invoices; everyone else reads its number. */
+  protected readonly canOpenInvoice = computed(() => this.permissions().has('invoicing.invoices.view'));
+
   protected readonly lineTotals = computed<Record<string, DocTableCell> | null>(() => {
     const d = this.detail();
     if (!d) return null;
@@ -234,7 +272,7 @@ export class SaleDetailPage implements OnInit {
     const d = this.detail();
     if (!d) return;
     const url = this.router.serializeUrl(this.router.createUrlTree(['/sales/receipts', d.id, 'print'], { queryParams: { reprint: 1 } }));
-    window.open(url, '_blank', 'noopener');
+    if (!openTab(url)) this.toast.warning(POPUP_BLOCKED_MESSAGE);
   }
 
   /** Reloads the sale without the skeleton, so the page does not flash after an action. */

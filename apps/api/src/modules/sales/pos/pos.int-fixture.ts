@@ -108,6 +108,7 @@ export function createPosFixture(prefix: string) {
     annexId: '',
     otherCentralId: '',
     brandId: '',
+    countryId: '',
     otherBrandId: '',
     bearingsId: '',
     sealsId: '',
@@ -220,6 +221,8 @@ export function createPosFixture(prefix: string) {
     code?: string;
     name?: string;
     brandId?: string;
+    /** industry of the product itself; without it the brand's country applies */
+    countryId?: string;
     categoryId?: string;
     price?: string;
     status?: 'ACTIVE' | 'INACTIVE' | 'DRAFT';
@@ -244,6 +247,7 @@ export function createPosFixture(prefix: string) {
         sku: `${prefix}-${run}-${seq}`,
         manufacturerCode: opts.code ?? `${prefix.toUpperCase()}${run}-${seq}`,
         brandId: opts.brandId ?? state.brandId,
+        ...(opts.countryId ? { countryId: opts.countryId } : {}),
         categoryId: opts.categoryId ?? state.bearingsId,
         name: opts.name ?? 'Rodamiento rígido de bolas',
         salePrice: opts.price ?? '245.00',
@@ -335,7 +339,8 @@ export function createPosFixture(prefix: string) {
     state.annexId = await wh(company.id, state.branchId, 'A', 'Anexo');
     state.otherCentralId = await wh(otherCompany.id, state.otherBranchId, 'O', 'Central');
 
-    state.brandId = (await base.brand.create({ data: { companyId: company.id, name: `SKF${run}` } })).id;
+    state.countryId = (await base.country.create({ data: { companyId: company.id, code: 'SE', name: 'Suecia' } })).id;
+    state.brandId = (await base.brand.create({ data: { companyId: company.id, name: `SKF${run}`, logoUrl: `https://logos.test/skf-${run}.svg`, countryId: state.countryId } })).id;
     state.otherBrandId = (await base.brand.create({ data: { companyId: otherCompany.id, name: `SKF${run}` } })).id;
     state.bearingsId = (await base.category.create({ data: { companyId: company.id, name: 'Rodamientos', icon: 'bearing', sortOrder: 1 } })).id;
     state.sealsId = (await base.category.create({ data: { companyId: company.id, name: 'Retenes', icon: 'seal', sortOrder: 2 } })).id;
@@ -396,6 +401,7 @@ export function createPosFixture(prefix: string) {
     await base.category.deleteMany({ where: { companyId: { in: companies }, parentId: { not: null } } });
     await base.category.deleteMany({ where: { companyId: { in: companies } } });
     await base.brand.deleteMany({ where: { companyId: { in: companies } } });
+    await base.country.deleteMany({ where: { companyId: { in: companies } } });
     await base.warehouse.deleteMany({ where: { companyId: { in: companies } } });
     await base.branch.deleteMany({ where: { companyId: { in: companies } } });
     await base.company.deleteMany({ where: { id: { in: companies } } });

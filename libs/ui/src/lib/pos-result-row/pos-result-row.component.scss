@@ -42,6 +42,42 @@
   min-width: 0;
 }
 
+/* the head: the code, then the industry (flag and name) */
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.country {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+}
+.country-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* the brand logo: same 28 px tile as the monogram, the image fitted inside */
+.logo {
+  flex: none;
+  box-sizing: border-box;
+  width: 28px; /* same size as the monogram, no token */
+  height: 28px;
+  padding: var(--space-1);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  object-fit: contain;
+}
+
 /* Figma BrandMark: 28 px tile, radius/md, surface-2 with the default border */
 .mark {
   display: inline-flex;
@@ -49,7 +85,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 28px; /* Figma BrandMark size, no token */
+  width: 28px; /* BrandMark size, no token */
   height: 28px;
   border: var(--stroke-default) solid var(--border-default);
   border-radius: var(--radius-md);
@@ -61,6 +97,8 @@
 
 .description {
   overflow: hidden;
+  flex: 1 1 0;
+  border-radius: var(--radius-sm);
   min-width: 0;
   color: var(--text-muted);
   font-size: var(--body-sm-size);
@@ -101,13 +139,17 @@ button {
 @include bp.down(lg) {
   :host {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'info info price'
-      'stock detail action';
+      'thumb info info price'
+      'thumb stock detail action';
     row-gap: var(--space-2);
     column-gap: var(--space-2);
     padding-block: var(--space-3);
+  }
+  .thumb {
+    grid-area: thumb;
+    align-self: start;
   }
   .info {
     grid-area: info;
@@ -128,4 +170,9 @@ button {
   .action {
     grid-area: action;
   }
+}
+
+.description:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-control);
+  outline-offset: var(--focus-offset);
 }
