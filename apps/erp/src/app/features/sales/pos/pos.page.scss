@@ -33,11 +33,6 @@
   flex: 1 1 0;
 }
 
-/* POS header: title and description on the left, "Salir del POS" on the right; 100 px tall in VP-03 */
-.products .header {
-  min-height: var(--header-height);
-}
-
 .header {
   display: flex;
   flex: none;
@@ -67,24 +62,34 @@
   line-height: var(--body-md-line-height);
 }
 
-/* where the sale happens: branch first (the one thing that must never be a surprise), then register, cashier, warehouse and the shift state */
+/* where the sale happens: one line under the title (no card), branch first; the shift pill sits next to "Salir del POS" */
 .context {
   display: flex;
-  flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-6);
-  padding: var(--space-3) var(--space-4);
-  border: var(--stroke-default) solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
 }
-.context rs-data-field {
-  flex: 0 1 auto;
+.context-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   min-width: 0;
 }
-.context .context-shift {
-  margin-inline-start: auto;
+.context-branch {
+  color: var(--text-primary);
+}
+
+.header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .search {
@@ -92,24 +97,31 @@
   width: 100%;
 }
 
+@mixin chips-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, black calc(100% - var(--space-8)), transparent);
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  > * {
+    flex: none;
+  }
+}
+
 .chips {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   gap: var(--space-2);
-  /* below lg (phones, and tablets next to the sale panel): one swipeable row, so the categories do not push the results below the fold */
-  @include bp.down(lg) {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    mask-image: linear-gradient(to right, black calc(100% - var(--space-8)), transparent);
-    &::-webkit-scrollbar {
-      display: none;
-    }
-    > * {
-      flex: none;
-    }
+  /* below xl (phones and tablets, where the column is narrow) and on touch screens: one swipeable row, so the categories do not push the results below the fold */
+  @include bp.down(xl) {
+    @include chips-row;
+  }
+  @media (pointer: coarse) {
+    @include chips-row;
   }
 }
 
@@ -121,6 +133,7 @@
 
 /* Figma "Resultados": surface card, radius/lg, default border; the rows draw their own separators */
 .results-card {
+  container-type: inline-size; /* the rows stack their two lines by the width of the list, not of the screen */
   display: flex;
   flex-direction: column;
   border: var(--stroke-default) solid var(--border-default);
@@ -228,6 +241,7 @@
 }
 
 .line-list {
+  container-type: inline-size; /* a cart line stacks its two rows by the width of the list */
   margin: 0;
   padding: 0;
   list-style: none;

@@ -135,24 +135,45 @@ button {
   flex: none;
 }
 
-/* below lg the POS catalog column is narrow (phones, and tablets next to the sale panel): two lines (code, brand and price; then stock and actions), so the actions never leave the row */
-@include bp.down(lg) {
+/*
+ * Stacked layout, three lines: (1) code, industry and price; (2) brand and the description, up to two lines, the whole width;
+ * (3) stock on the left, the actions on the right. It applies on phones and, by the width of the list (a container, not the
+ * screen), whenever the catalog column is narrow: landscape tablets next to the sale panel. Touch targets are at least 44 px.
+ */
+@mixin stacked {
   :host {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'thumb info info price'
-      'thumb stock detail action';
+      'thumb head head price'
+      'thumb brand brand brand'
+      'stock stock detail action';
+    align-items: center;
     row-gap: var(--space-2);
-    column-gap: var(--space-2);
+    column-gap: var(--space-3);
     padding-block: var(--space-3);
+  }
+  .info {
+    display: contents;
   }
   .thumb {
     grid-area: thumb;
     align-self: start;
   }
-  .info {
-    grid-area: info;
+  .head {
+    grid-area: head;
+  }
+  .brand {
+    grid-area: brand;
+    align-items: flex-start;
+  }
+  .description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .stock {
     grid-area: stock;
@@ -170,6 +191,18 @@ button {
   .action {
     grid-area: action;
   }
+  .detail,
+  .action {
+    min-height: var(--size-touch);
+    min-width: var(--size-touch);
+  }
+}
+
+@include bp.down(md) {
+  @include stacked;
+}
+@container (max-width: 48rem) {
+  @include stacked;
 }
 
 .description:focus-visible {

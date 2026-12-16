@@ -84,3 +84,36 @@ rs-qty-stepper {
   outline: var(--stroke-focus) solid var(--focus-control);
   outline-offset: var(--focus-offset);
 }
+
+/*
+ * In a narrow list (the sale panel of a tablet next to the catalog) the single row leaves the title a few pixels: it takes two
+ * rows instead, the title and the remove button on top, the stepper and the total below. The width is the container's (the
+ * list the line sits in), not the screen's; with no container around it the line stays in one row.
+ */
+@container (max-width: 22rem) {
+  :host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'info remove'
+      'qty total';
+    row-gap: var(--space-2);
+  }
+  .info {
+    grid-area: info;
+  }
+  rs-qty-stepper {
+    grid-area: qty;
+    justify-self: start;
+  }
+  .total {
+    grid-area: total;
+    align-self: center;
+    width: auto;
+  }
+  .remove {
+    grid-area: remove;
+    width: var(--size-touch);
+    height: var(--size-touch);
+  }
+}
