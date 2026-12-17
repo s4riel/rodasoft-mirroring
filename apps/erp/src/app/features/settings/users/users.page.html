@@ -74,32 +74,9 @@
     <rs-doc-table size="md" tableLabel="Usuarios" [columns]="columns" [rows]="rows()">
       <ng-template rsDocCell="actions" let-row>
         @if (userOf(row.id); as user) {
-          <div class="row-actions" *rsCan="'settings.users.manage'">
-            @if (user.status === 'PENDING') {
-              <button rsButton variant="primary" size="sm" type="button" [attr.data-testid]="'user-approve-' + user.email" (click)="openApprove(user)">Habilitar</button>
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-reject-' + user.email" (click)="askReject(user)">Rechazar</button>
-            }
-            @if (user.status === 'REJECTED') {
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-remove-' + user.email" (click)="removeRequest(user)">Quitar solicitud</button>
-            }
-            @if (user.status === 'ACTIVE' && !user.isSelf) {
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-sessions-' + user.email" (click)="askRevokeSessions(user)">Cerrar sesiones</button>
-            }
-            @if (user.status === 'ACTIVE' && user.lockedUntil) {
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-unlock-' + user.email" (click)="unlock(user)">Desbloquear</button>
-            }
-            @if (user.status === 'ACTIVE' && user.isAdmin && !user.isSelf) {
-              <button *rsCan="'settings.roles.manage'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-password-' + user.email" (click)="askTemporaryPassword(user)">Contraseña temporal</button>
-            }
-            @if (user.status === 'ACTIVE') {
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-edit-' + user.email" (click)="openEdit(user)">Editar</button>
-            }
-            @if (!user.isSelf && (user.status === 'ACTIVE' || user.status === 'INACTIVE')) {
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-toggle-' + user.email" (click)="toggle(user)">
-                {{ user.status === 'INACTIVE' ? 'Reactivar' : 'Desactivar' }}
-              </button>
-            }
-          </div>
+          @if (menuFor(user).length > 0) {
+            <rs-row-action *rsCan="'settings.users.manage'" [label]="'Acciones de ' + user.name" [items]="menuFor(user)" (selected)="onAction(user, $event)" />
+          }
         }
       </ng-template>
     </rs-doc-table>

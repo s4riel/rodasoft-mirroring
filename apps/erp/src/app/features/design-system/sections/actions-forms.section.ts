@@ -12,8 +12,10 @@ import {
   InputGroupComponent,
   RadioComponent,
   RadioGroupComponent,
+  SaveBarComponent,
   SelectComponent,
   SelectOption,
+  SettingRowComponent,
   SwitchComponent,
   TextareaDirective,
 } from '@rodasoft/ui';
@@ -37,6 +39,8 @@ import {
     RadioGroupComponent,
     RadioComponent,
     SwitchComponent,
+    SettingRowComponent,
+    SaveBarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -292,8 +296,43 @@ import {
         <rs-switch disabled onText="Activado" offText="Desactivado">Solo disponibles</rs-switch>
       </div>
     </section>
+
+    <!-- SettingRow / SaveBar -->
+    <section>
+      <h3>SettingRow (valor por defecto × modificado × sin guardar)</h3>
+      <div class="settings">
+        <rs-setting-row label="Cuánto dura una cotización" description="Los días que una cotización sigue valiendo desde que la emites." inputId="ds-days" unit="días" size="sm">
+          <input rsInput id="ds-days" value="15" />
+        </rs-setting-row>
+        <rs-setting-row
+          label="Permitir salidas sin stock"
+          description="Si lo activas, se puede registrar una salida aunque el almacén se quede con menos de cero."
+          inputId="ds-negative"
+          size="auto"
+          modified
+          defaultText="Por defecto: No"
+          restoreLabel="Restablecer"
+        >
+          <rs-switch inputId="ds-negative" [checked]="true" onText="Sí" offText="No" />
+        </rs-setting-row>
+        <rs-setting-row label="Papel del comprobante" description="El tamaño en que se imprime." inputId="ds-paper" dirty dirtyLabel="Sin guardar">
+          <rs-select inputId="ds-paper" [options]="branches" [value]="'central'" />
+        </rs-setting-row>
+      </div>
+      <h3>SaveBar</h3>
+      <rs-save-bar message="Tienes cambios sin guardar">
+        <button rsButton variant="ghost" type="button">Descartar</button>
+        <button rsButton variant="primary" type="button">Guardar cambios</button>
+      </rs-save-bar>
+    </section>
   `,
   styles: `
+    .settings {
+      overflow: hidden;
+      border: var(--stroke-default) solid var(--border-default);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
     :host {
       display: block;
     }

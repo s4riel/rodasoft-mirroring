@@ -15,6 +15,9 @@ import {
   ModalComponent,
   NoteComponent,
   PageHeaderComponent,
+  RowActionComponent,
+  RowMenuItem,
+  RS_PERMISSIONS,
   SelectComponent,
   SelectOption,
   SkeletonComponent,
@@ -65,6 +68,7 @@ type Draft = { roleId: string; allBranches: boolean; branchIds: string[] };
     ModalComponent,
     NoteComponent,
     PageHeaderComponent,
+    RowActionComponent,
     SelectComponent,
     SkeletonComponent,
     SwitchComponent,
@@ -77,6 +81,7 @@ export class UsersPage {
   private readonly api = inject(SettingsApi);
   private readonly toast = inject(ToastService);
   private readonly ctx = inject(ContextStore);
+  private readonly permissions = inject(RS_PERMISSIONS);
   private readonly pendingStore = inject(PendingRequestsStore);
 
   protected readonly breadcrumbs = [{ label: 'Inicio', link: '/' }, { label: 'Configuración', link: '/settings' }, { label: 'Usuarios' }];
@@ -147,6 +152,55 @@ export class UsersPage {
 
   protected userOf(id: string): SettingsUserItem | undefined {
     return this.users().find((user) => user.membershipId === id);
+  }
+
+  /** The actions the person may receive, the destructive one last. */
+  protected menuFor(user: SettingsUserItem): RowMenuItem[] {
+    const items: RowMenuItem[] = [];
+    const item = (key: string, label: string, icon: RowMenuItem['icon'], danger = false): void => {
+      items.push({ key, label, icon, danger, testId: `user-${key}-${user.email}` });
+    };
+    if (user.status === 'PENDING') item('approve', 'Habilitar', 'check');
+    if (user.status === 'ACTIVE') item('edit', 'Editar', 'edit');
+    if (user.status === 'ACTIVE' && user.lockedUntil) item('unlock', 'Desbloquear', 'user');
+    if (user.status === 'ACTIVE' && !user.isSelf) item('sessions', 'Cerrar sesiones', 'logout');
+    if (user.status === 'ACTIVE' && user.isAdmin && !user.isSelf && this.permissions().has('settings.roles.manage')) {
+      item('password', 'Contraseña temporal', 'hash');
+    }
+    if (user.status === 'INACTIVE' && !user.isSelf) item('toggle', 'Reactivar', 'play');
+    if (user.status === 'ACTIVE' && !user.isSelf) item('toggle', 'Desactivar', 'pause', true);
+    if (user.status === 'PENDING') item('reject', 'Rechazar', 'close', true);
+    if (user.status === 'REJECTED') item('remove', 'Quitar solicitud', 'trash', true);
+    return items;
+  }
+
+  protected onAction(user: SettingsUserItem, key: string): void {
+    switch (key) {
+      case 'approve':
+        this.openApprove(user);
+        break;
+      case 'edit':
+        this.openEdit(user);
+        break;
+      case 'unlock':
+        this.unlock(user);
+        break;
+      case 'sessions':
+        this.askRevokeSessions(user);
+        break;
+      case 'password':
+        this.askTemporaryPassword(user);
+        break;
+      case 'toggle':
+        this.toggle(user);
+        break;
+      case 'reject':
+        this.askReject(user);
+        break;
+      case 'remove':
+        this.removeRequest(user);
+        break;
+    }
   }
 
   protected initials(name: string): string {

@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { unsavedChangesGuard } from '../../core/unsaved-changes.guard';
 import { requiresSettingsTab, settingsHomeRedirect } from './settings-permission.guard';
 import { SETTINGS_TABS } from './settings-tabs';
 
@@ -21,6 +22,7 @@ const tabRoutes: Route[] = SETTINGS_TABS.map((tab) => ({
   path: tab.path,
   title: `${tab.label} · Configuración · ERP`,
   canActivate: [requiresSettingsTab(tab)],
+  canDeactivate: tab.key === 'parameters' ? [unsavedChangesGuard] : [],
   data: { title: tab.label },
   ...BUILT_TABS[tab.key],
 }));

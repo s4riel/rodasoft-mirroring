@@ -81,7 +81,7 @@
     [attr.aria-haspopup]="userMenuItems().length ? 'menu' : null"
     [attr.aria-expanded]="userMenuItems().length ? userMenuOpen() : null"
     (click)="toggleUserMenu()">
-    <rs-avatar class="avatar" size="md" [initials]="initials()" />
+    <rs-avatar class="avatar" size="md" [initials]="initials()" [src]="userAvatarUrl()" />
     <span class="who">
       <strong>{{ userName() }}</strong>
       <small>{{ userRole() }}</small>

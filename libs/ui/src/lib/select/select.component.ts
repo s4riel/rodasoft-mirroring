@@ -15,6 +15,7 @@ import { FieldMediaComponent, FieldMediaType } from '../filter-chip/field-media.
 import { FlagCountry } from '../flag/flag.component';
 import { IconComponent } from '../icon/icon.component';
 import { IconName } from '../icon/icons';
+import { RS_FLOATING_LAYER } from './floating-layer';
 
 /** Figma FieldMedia of an option: a flag, or the brand text. */
 export type SelectOptionMedia =
@@ -62,6 +63,8 @@ const FLOATING_MARGIN = 8;
 })
 export class SelectComponent implements ControlValueAccessor {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Inside a modal or a drawer the list always floats, so the container does not scroll when it opens. */
+  private readonly inFloatingLayer = inject(RS_FLOATING_LAYER, { optional: true }) ?? false;
 
   readonly options = input<readonly SelectOption[]>([]);
   readonly placeholder = input('');
@@ -81,6 +84,7 @@ export class SelectComponent implements ControlValueAccessor {
   /** Accessible name when there is no associated label. */
   readonly ariaLabel = input<string>('');
 
+  protected readonly isFloating = computed(() => this.floating() || this.inFloatingLayer);
   protected readonly listId = `rs-select-list-${nextSelectId++}`;
   protected readonly activeIndex = signal(-1);
   /** Position of a floating list, in viewport pixels. */
@@ -129,7 +133,7 @@ export class SelectComponent implements ControlValueAccessor {
     if (this.isDisabled() || this.open()) return;
     const selected = this.selectedIndex();
     this.activeIndex.set(selected >= 0 && !this.options()[selected]?.disabled ? selected : this.step(-1, 1));
-    if (this.floating()) this.placeMenu();
+    if (this.isFloating()) this.placeMenu();
     this.open.set(true);
   }
 

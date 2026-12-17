@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ToastService } from '@rodasoft/ui';
 import type { BranchItem } from '@rodasoft/domain';
-import { http as httpOf, settingsProviders, text } from '../settings.testing';
+import { chooseRowItem, http as httpOf, openRowMenu, settingsProviders, text } from '../settings.testing';
 import { BranchesPage } from './branches.page';
 
 const branch = (over: Partial<BranchItem> = {}): BranchItem => ({
@@ -49,8 +49,8 @@ describe('BranchesPage (HU-CFG-01)', () => {
 
   it('never offers to deactivate the head office', async () => {
     const fixture = await open([branch(), ANNEX]);
-    expect(el(fixture).querySelector('[data-testid="branch-toggle-0"]')).toBeNull();
-    expect(el(fixture).querySelector('[data-testid="branch-toggle-1"]')).not.toBeNull();
+    expect(openRowMenu(el(fixture), 'Acciones de Casa matriz', () => fixture.detectChanges())).not.toContain('branch-toggle-0');
+    expect(openRowMenu(el(fixture), 'Acciones de Sucursal Norte', () => fixture.detectChanges())).toContain('branch-toggle-1');
   });
 
   it('creates a branch with its SIN code', async () => {
@@ -115,7 +115,7 @@ describe('BranchesPage (HU-CFG-01)', () => {
 
   it('explains that a branch with an open cash register cannot be deactivated', async () => {
     const fixture = await open([branch(), ANNEX]);
-    (el(fixture).querySelector('[data-testid="branch-toggle-1"]') as HTMLButtonElement).click();
+    chooseRowItem(el(fixture), 'Acciones de Sucursal Norte', 'branch-toggle-1', () => fixture.detectChanges());
     httpOf().expectOne('/api/v1/settings/branches/b1/deactivate').flush({ code: 'BRANCH_HAS_OPEN_CASH', message: 'x' }, { status: 409, statusText: 'Conflict' });
     expect(TestBed.inject(ToastService).toasts().map((toast) => toast.message)).toContain('No se puede desactivar: tiene una caja abierta. Ciérrala primero.');
   });
@@ -123,6 +123,6 @@ describe('BranchesPage (HU-CFG-01)', () => {
   it('is read-only for who cannot manage branches', async () => {
     const fixture = await open([branch(), ANNEX], ['settings.company.view']);
     expect(el(fixture).querySelector('[data-testid="branch-new"]')).toBeNull();
-    expect(el(fixture).querySelector('[data-testid="branch-edit-1"]')).toBeNull();
+    expect(openRowMenu(el(fixture), 'Acciones de Sucursal Norte', () => fixture.detectChanges())).toEqual(['branch-warehouses-1', 'branch-points-of-sale-1']);
   });
 });

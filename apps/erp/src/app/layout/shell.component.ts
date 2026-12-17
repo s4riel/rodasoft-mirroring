@@ -54,6 +54,7 @@ function readPreference(): 'expanded' | 'rail' | null {
         notificationsLabel="Alertas"
         [userName]="auth.user()?.name ?? ''"
         [userRole]="ctx.context()?.role?.name ?? ''"
+        [userAvatarUrl]="auth.user()?.avatarUrl"
         userMenuLabel="Menú de usuario"
         [userMenuItems]="userMenu"
         (userMenuSelect)="onUserMenu($event)"

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login } from './support/auth';
-import { choose } from './support/layout';
+import { choose, chooseRowAction } from './support/layout';
 import { createAccessRequest, emailOf, prisma, removePeople } from './support/people';
 
 /**
@@ -66,7 +66,7 @@ test('the administrator enables one request with a role and a branch and rejects
   await expect(prisma.membership.findFirstOrThrow({ where: { user: { email: REJECTED } } })).resolves.toMatchObject({ status: 'REJECTED' });
 
   // removing the rejected request lets the person ask again
-  await page.getByTestId(`user-remove-${REJECTED}`).click();
+  await chooseRowAction(rejectedRow, 'Quitar solicitud');
   await expect(page.getByText(/Solicitud quitada/)).toBeVisible();
   await expect(prisma.membership.count({ where: { user: { email: REJECTED } } })).resolves.toBe(0);
 });

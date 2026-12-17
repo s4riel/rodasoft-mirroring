@@ -16,6 +16,9 @@ import {
   ModalComponent,
   NoteComponent,
   PageHeaderComponent,
+  RowActionComponent,
+  RowMenuItem,
+  RS_PERMISSIONS,
   SkeletonComponent,
   ToastService,
 } from '@rodasoft/ui';
@@ -51,6 +54,7 @@ const FORM_TITLES: Record<Mode, string> = { create: 'Nuevo rol', duplicate: 'Dup
     ModalComponent,
     NoteComponent,
     PageHeaderComponent,
+    RowActionComponent,
     SkeletonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +64,7 @@ const FORM_TITLES: Record<Mode, string> = { create: 'Nuevo rol', duplicate: 'Dup
 export class RolesPage {
   private readonly api = inject(SettingsApi);
   private readonly toast = inject(ToastService);
+  private readonly permissions = inject(RS_PERMISSIONS);
 
   protected readonly breadcrumbs = [{ label: 'Inicio', link: '/' }, { label: 'Configuración', link: '/settings' }, { label: 'Roles y permisos' }];
   protected readonly columns = COLUMNS;
@@ -155,6 +160,25 @@ export class RolesPage {
   private resetChecked() {
     this.checked.set(new Set(this.selected()?.permissions ?? []));
     this.matrixError.set(null);
+  }
+
+  /** Actions of a role; changing it needs `settings.roles.manage`, and a system role can be neither renamed nor deleted. */
+  protected menuFor(role: RoleItem): RowMenuItem[] {
+    const items: RowMenuItem[] = [{ key: 'open', label: 'Ver permisos', icon: 'eye', testId: `role-open-${role.key}` }];
+    if (!this.permissions().has('settings.roles.manage')) return items;
+    items.push({ key: 'duplicate', label: 'Duplicar', icon: 'copy', testId: `role-duplicate-${role.key}` });
+    if (!role.isSystem) {
+      items.push({ key: 'rename', label: 'Renombrar', icon: 'edit', testId: `role-rename-${role.key}` });
+      items.push({ key: 'delete', label: 'Eliminar', icon: 'trash', danger: true, testId: `role-delete-${role.key}` });
+    }
+    return items;
+  }
+
+  protected onAction(role: RoleItem, key: string): void {
+    if (key === 'open') this.select(role);
+    else if (key === 'duplicate') this.openForm('duplicate', role);
+    else if (key === 'rename') this.openForm('rename', role);
+    else if (key === 'delete') this.askDelete(role);
   }
 
   protected select(role: RoleItem) {
