@@ -25,6 +25,9 @@ export interface BranchContext {
   warehouses: { id: string; code: string; name: string }[];
 }
 
+/** Hosting providers' shared domains: they never carry a company subdomain (staging without an own domain, docs/deployment.md §8). */
+const PLATFORM_HOSTS = ['.railway.app', '.vercel.app'];
+
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 
 export function isValidCompanySlug(slug: string | null | undefined): slug is string {
@@ -40,6 +43,8 @@ export function companySlugFromHost(host: string | null | undefined, reserved: s
   if (!host) return null;
   const hostname = host.split(':')[0].toLowerCase();
   if (/^\d+\.\d+\.\d+\.\d+$/.test(hostname) || hostname === 'localhost') return null;
+  // On a hosting provider's free URL the first label is the service name (rodasoft-api-staging.up.railway.app), not a company
+  if (PLATFORM_HOSTS.some((suffix) => hostname.endsWith(suffix))) return null;
   const first = hostname.split('.')[0];
   if (reserved.includes(first)) return null;
   return isValidCompanySlug(first) ? first : null;
