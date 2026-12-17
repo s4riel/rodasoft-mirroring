@@ -24,6 +24,11 @@
   color: var(--text-primary);
 }
 
+.company {
+  margin: 0 0 var(--space-1);
+  color: var(--text-muted);
+}
+
 .heading {
   margin: 0;
   font-size: var(--body-md-strong-size);
@@ -33,7 +38,7 @@
 
 .day {
   margin: var(--space-1) 0 var(--space-4);
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .kpis {
@@ -44,7 +49,7 @@
 }
 
 .kpi dt {
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .kpi dd {

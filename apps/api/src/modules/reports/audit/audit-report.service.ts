@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { type ReportResult, type ReportRow } from '@rodasoft/domain';
+import { auditActionLabel, auditEntityLabel, type ReportResult, type ReportRow } from '@rodasoft/domain';
 import { ReportReader } from '../common/report-reader.service';
 import { ReportScopeService, type ScopeRange } from '../common/report-scope.service';
 import { inRange, ofCompany } from '../common/report-sql';
@@ -58,7 +58,7 @@ export class AuditReportService {
         ],
         range: { from: scope.from, to: scope.to },
         kpis: [{ key: 'audit-events', value: String(count?.total ?? 0), unit: 'count' }],
-        rows: raw.map((r) => ({ id: r.id, createdAt: r.created_at.toISOString(), user: r.user ?? 'Sistema', action: r.action, entity: r.entity ?? '', entityId: r.entity_id ?? '', ip: r.ip ?? '' })),
+        rows: raw.map((r) => ({ id: r.id, createdAt: r.created_at.toISOString(), user: r.user ?? 'Sistema', action: auditActionLabel(r.action), entity: auditEntityLabel(r.entity), entityId: r.entity_id ?? '', ip: r.ip ?? '' })),
         page: { page, size, total: count?.total ?? 0 },
         generatedAt: new Date().toISOString(),
       };

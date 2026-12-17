@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { ContextStore } from '../../../core/context.store';
 import { DailyPrintPage } from './daily-print.page';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -10,7 +12,14 @@ const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace
 describe('DailyPrintPage', () => {
   beforeEach(() => {
     jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', component: DailyPrintPage }])] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: '**', component: DailyPrintPage }]),
+        { provide: ContextStore, useValue: { company: signal({ legalName: 'Rodalaser S.R.L.', nit: '1020304050' }), branches: signal([{ id: 'b0', name: 'Panamericana' }]) } },
+      ],
+    });
   });
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
@@ -37,7 +46,8 @@ describe('DailyPrintPage', () => {
 
     const sheet = text(harness.routeNativeElement);
     expect(sheet).toContain('Reporte diario de ventas');
-    expect(sheet).toContain('03/12/2026');
+    expect(sheet).toContain('Rodalaser S.R.L. · NIT 1020304050');
+    expect(sheet).toContain('03/12/2026 · Panamericana · Montos en Bs');
     expect(sheet).toContain('Efectivo');
     expect(sheet).toContain('V-1');
     expect(print).toHaveBeenCalled();

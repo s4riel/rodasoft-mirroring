@@ -27,10 +27,14 @@
   text-decoration: none;
 }
 
+/* the same card as rs-kpi-card, across the whole grid so each tax line fits on one row */
 .list {
-  padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
+  grid-column: 1 / -1;
+  padding: var(--space-6);
+  border: var(--stroke-default) solid var(--border-default);
   border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .list-title {
@@ -48,14 +52,21 @@
 
 .taxes li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-2);
+  padding: var(--space-1) 0;
 }
 
 .muted {
-  color: var(--text-secondary);
+  color: var(--text-muted);
+}
+
+.overdue {
+  color: var(--status-danger);
+  font-weight: var(--body-md-strong-weight);
 }
 
 .more {
-  color: var(--text-link, var(--text-primary));
+  color: var(--text-primary);
 }

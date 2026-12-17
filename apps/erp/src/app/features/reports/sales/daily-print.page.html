@@ -21,8 +21,11 @@
       <button rsButton variant="primary" type="button" data-testid="daily-print" (click)="print()">Imprimir</button>
     </div>
     <article class="sheet">
+      @if (companyLine()) {
+        <p class="company" data-testid="daily-print-company">{{ companyLine() }}</p>
+      }
       <h1 class="heading">Reporte diario de ventas</h1>
-      <p class="day">{{ day() }}</p>
+      <p class="day">{{ day() }} · {{ branchName() }} · Montos en Bs</p>
       <dl class="kpis">
         @for (kpi of kpis(); track kpi.key) {
           <div class="kpi">

@@ -32,14 +32,14 @@
 </rs-report-layout>
 }
 
-<rs-drawer [(open)]="detailOpen" size="wide" [heading]="detail()?.action ?? 'Detalle del evento'" closeLabel="Cerrar">
+<rs-drawer [(open)]="detailOpen" size="wide" [heading]="detailHeading()" closeLabel="Cerrar">
   @if (detailError(); as message) {
     <rs-note type="danger" role="alert">{{ message }}</rs-note>
   } @else if (detail(); as d) {
     <dl class="meta">
       <div><dt>Fecha</dt><dd>{{ when(d.createdAt) }}</dd></div>
       <div><dt>Usuario</dt><dd>{{ d.user ?? '—' }}</dd></div>
-      <div><dt>Entidad</dt><dd>{{ d.entity ?? '—' }} {{ d.entityId ?? '' }}</dd></div>
+      <div><dt>Entidad</dt><dd>{{ entityName(d.entity) || '—' }} {{ d.entityId ?? '' }}</dd></div>
       <div><dt>IP</dt><dd>{{ d.ip ?? '—' }}</dd></div>
     </dl>
     <h3 class="subtitle">Antes</h3>

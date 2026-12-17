@@ -37,13 +37,17 @@
             <section class="widget list" [attr.data-testid]="'summary-' + taxes.key" [attr.aria-label]="taxes.label">
               <h3 class="list-title">{{ taxes.label }}</h3>
               @if (taxes.items.length === 0) {
-                <p class="muted">No hay vencimientos próximos.</p>
+                <p class="muted">No hay obligaciones pendientes.</p>
               } @else {
                 <ul class="taxes">
                   @for (tax of taxes.items; track tax.id) {
                     <li>
                       <span>{{ tax.form }} · {{ tax.period }}</span>
-                      <span class="muted">vence el {{ dueDate(tax.dueDate) }}</span>
+                      @if (tax.status === 'OVERDUE') {
+                        <span class="overdue">venció el {{ dueDate(tax.dueDate) }}</span>
+                      } @else {
+                        <span class="muted">vence el {{ dueDate(tax.dueDate) }}</span>
+                      }
                     </li>
                   }
                 </ul>

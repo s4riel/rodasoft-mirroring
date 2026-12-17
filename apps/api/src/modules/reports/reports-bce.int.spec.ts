@@ -490,7 +490,7 @@ describe('audit log (HU-REP-06)', () => {
 
     current = b.companyId;
     const own = await auditReports.list(DEC);
-    expect(own.rows.map((r) => r['action'])).toEqual(['b.only']);
+    expect(own.rows.map((r) => r['action'])).toEqual(['b · only']);
     const idOfB = (own.rows[0] as { id: string }).id;
 
     current = a.companyId;

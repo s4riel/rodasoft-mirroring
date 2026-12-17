@@ -137,11 +137,11 @@ export class AccountingSummaryService {
       },
       {
         key: 'upcoming-taxes',
-        label: 'Próximos vencimientos',
+        label: 'Impuestos pendientes',
         permission: 'accounting.taxes.view',
         build: async () => {
           const items = await this.taxes.pending(UPCOMING_TAXES);
-          return { key: 'upcoming-taxes', kind: 'taxes', label: 'Próximos vencimientos', href: '/accounting/taxes', items: items.map((i) => ({ id: `${i.form}:${i.period}`, form: i.form, period: i.period, dueDate: i.dueDate, status: i.state })) };
+          return { key: 'upcoming-taxes', kind: 'taxes', label: 'Impuestos pendientes', href: '/accounting/taxes', items: items.map((i) => ({ id: `${i.form}:${i.period}`, form: i.form, period: i.period, dueDate: i.dueDate, status: i.state })) };
         },
       },
       {

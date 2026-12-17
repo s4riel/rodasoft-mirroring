@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { ReportRow } from '@rodasoft/domain';
+import { auditActionLabel, auditEntityLabel, type ReportRow } from '@rodasoft/domain';
 import { DateRangePickerComponent, DocTableComponent, DrawerComponent, EmptyStateIllustratedComponent, FieldComponent, KpiCardComponent, NoteComponent, PaginationComponent, ReportLayoutComponent, SelectComponent, SkeletonComponent, type DateRangeValue, type SelectOption } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { formatCell, formatNumber, tableColumns, tableRows } from '../shared/report-format';
@@ -47,8 +47,8 @@ export class AuditLogPage extends ReportPage<ReportRow> {
 
   protected readonly options = signal<AuditFilters>({ actions: [], entities: [], users: [] });
   protected readonly userOptions = computed<SelectOption<string>[]>(() => this.options().users.map((user) => ({ value: user.id, label: user.name })));
-  protected readonly entityOptions = computed<SelectOption<string>[]>(() => this.options().entities.map((entity) => ({ value: entity, label: entity })));
-  protected readonly actionOptions = computed<SelectOption<string>[]>(() => this.options().actions.map((action) => ({ value: action, label: action })));
+  protected readonly entityOptions = computed<SelectOption<string>[]>(() => this.options().entities.map((entity) => ({ value: entity, label: auditEntityLabel(entity) })));
+  protected readonly actionOptions = computed<SelectOption<string>[]>(() => this.options().actions.map((action) => ({ value: action, label: auditActionLabel(action) })));
 
   protected readonly columns = computed(() => tableColumns(this.result()?.columns ?? []));
   protected readonly rows = computed(() => tableRows(this.result()?.columns ?? [], this.result()?.rows ?? []));
@@ -64,6 +64,11 @@ export class AuditLogPage extends ReportPage<ReportRow> {
   protected readonly detailError = signal<string | null>(null);
   protected readonly before = computed(() => pretty(this.detail()?.before));
   protected readonly after = computed(() => pretty(this.detail()?.after));
+  protected readonly detailHeading = computed(() => {
+    const action = this.detail()?.action;
+    return action ? auditActionLabel(action) : 'Detalle del evento';
+  });
+  protected readonly entityName = auditEntityLabel;
 
   override ngOnInit(): void {
     super.ngOnInit();

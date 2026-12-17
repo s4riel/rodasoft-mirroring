@@ -27,7 +27,7 @@ describe('AccountingSummaryPage (HU-CON-35)', () => {
       summary([
         { key: 'cash-and-banks', kind: 'kpi', label: 'Caja y bancos', value: '800.00', href: '/accounting/banks' },
         { key: 'pending-postings', kind: 'count', label: 'Eventos en espera', count: 2, href: '/accounting/pending' },
-        { key: 'upcoming-taxes', kind: 'taxes', label: 'Próximos vencimientos', href: '/accounting/taxes', items: [{ id: 't1', form: 'F200', period: '2026-12', dueDate: '2027-01-13', status: 'DUE_SOON' }] },
+        { key: 'upcoming-taxes', kind: 'taxes', label: 'Impuestos pendientes', href: '/accounting/taxes', items: [{ id: 't1', form: 'F200', period: '2026-12', dueDate: '2027-01-13', status: 'DUE_SOON' }, { id: 't2', form: 'F400', period: '2026-10', dueDate: '2026-11-13', status: 'OVERDUE' }] },
         { key: 'month-close', kind: 'close', label: 'Cierre del mes', period: '2026-12', status: 'OPEN', href: '/accounting/closings' },
       ]),
     );
@@ -38,7 +38,8 @@ describe('AccountingSummaryPage (HU-CON-35)', () => {
     expect(page).toContain('Bs 800,00');
     expect(page).toContain('Eventos en espera');
     expect(page).toContain('F200 · 2026-12');
-    expect(page).toContain('13/01/2027');
+    expect(page).toContain('vence el 13/01/2027');
+    expect(page).toContain('venció el 13/11/2026');
     expect(page).toContain('Abierto');
     expect(harness.routeNativeElement?.querySelector('[data-testid=summary-cash-and-banks]')?.getAttribute('href')).toBe('/accounting/banks');
   });

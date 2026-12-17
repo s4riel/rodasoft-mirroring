@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import type { ReportResult, ReportRow } from '@rodasoft/domain';
 import { ButtonComponent, DocTableComponent, EmptyStateIllustratedComponent, SkeletonComponent } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
+import { ContextStore } from '../../../core/context.store';
 import { ReportsApi } from '../reports-api.service';
 import { formatKpi, KPI_LABELS, tableColumns, tableRows, tableTotals } from '../shared/report-format';
 
@@ -26,6 +27,7 @@ export class DailyPrintPage implements OnInit {
   private readonly api = inject(ReportsApi);
   private readonly doc = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly ctx = inject(ContextStore);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly errorText = signal('');
@@ -36,6 +38,15 @@ export class DailyPrintPage implements OnInit {
     if (!range) return '';
     const format = (date: string) => date.split('-').reverse().join('/');
     return range.from === range.to ? format(range.from) : `${format(range.from)} – ${format(range.to)}`;
+  });
+  /** "Rodalaser S.R.L. · NIT 1020304050", the same heading as the exported PDF. */
+  protected readonly companyLine = computed(() => {
+    const company = this.ctx.company();
+    return company ? `${company.legalName} · NIT ${company.nit}` : '';
+  });
+  protected readonly branchName = computed(() => {
+    const id = this.route.snapshot.queryParamMap.get('branchId');
+    return (id && this.ctx.branches().find((branch) => branch.id === id)?.name) || 'Todas las sucursales';
   });
   protected readonly columns = computed(() => tableColumns(this.result()?.columns ?? []));
   protected readonly rows = computed(() => tableRows(this.result()?.columns ?? [], this.result()?.rows ?? []));

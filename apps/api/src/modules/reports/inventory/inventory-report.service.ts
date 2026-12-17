@@ -223,9 +223,10 @@ export class InventoryReportService {
     const scope = await this.scopes.resolve({ ...query, compare: false });
     return this.reader.read(async (tx, companyId) => {
       const rowsRaw = await tx.$queryRaw<{ id: string; code: string; name: string; warehouse: string; stock: number; min_stock: number | null; incoming: number; next_expected: Date | null }[]>`
-        SELECT p.id::text || ':' || w.id::text AS id, p.manufacturer_code AS code, p.name, w.name AS warehouse, COALESCE(sl.quantity, 0)::int AS stock, t.min_stock,
+        SELECT p.id::text || ':' || w.id::text AS id, p.manufacturer_code AS code, p.name, b.name || ' · ' || w.name AS warehouse, COALESCE(sl.quantity, 0)::int AS stock, t.min_stock,
                COALESCE(inc.qty, 0)::int AS incoming, inc.next_expected
         FROM warehouses w
+        JOIN branches b ON b.id = w.branch_id
         JOIN products p ON p.company_id = w.company_id AND p.status = 'ACTIVE'
         LEFT JOIN stock_levels sl ON sl.product_id = p.id AND sl.warehouse_id = w.id
         LEFT JOIN stock_thresholds t ON t.product_id = p.id AND t.warehouse_id = w.id
@@ -252,7 +253,7 @@ export class InventoryReportService {
         columns: [
           { key: 'code', label: 'Código', kind: 'text' },
           { key: 'name', label: 'Producto', kind: 'text' },
-          { key: 'warehouse', label: 'Almacén', kind: 'text' },
+          { key: 'warehouse', label: 'Sucursal · almacén', kind: 'text' },
           { key: 'stock', label: 'Stock', kind: 'number' },
           { key: 'minimum', label: 'Mínimo', kind: 'number' },
           { key: 'incoming', label: 'Por recibir', kind: 'number' },
@@ -298,10 +299,10 @@ function balancesAt(companyId: string, scope: ReportScope, query: InventoryQuery
     ORDER BY m.product_id, m.warehouse_id, m.created_at DESC, m.id DESC`;
 }
 
-const GROUP_LABELS: Record<ValuationGroup, string> = { product: 'Producto', warehouse: 'Almacén', category: 'Categoría', brand: 'Marca' };
+const GROUP_LABELS: Record<ValuationGroup, string> = { product: 'Producto', warehouse: 'Sucursal · almacén', category: 'Categoría', brand: 'Marca' };
 
 const VALUATION_DIMENSIONS: Record<ValuationGroup, { joins: Prisma.Sql; key: Prisma.Sql; label: Prisma.Sql }> = {
-  warehouse: { joins: Prisma.empty, key: Prisma.sql`w.id::text`, label: Prisma.sql`w.name` },
+  warehouse: { joins: Prisma.sql`JOIN branches b ON b.id = w.branch_id`, key: Prisma.sql`w.id::text`, label: Prisma.sql`b.name || ' · ' || w.name` },
   product: { joins: Prisma.empty, key: Prisma.sql`p.id::text`, label: Prisma.sql`p.manufacturer_code || ' · ' || p.name` },
   brand: { joins: Prisma.sql`JOIN brands d ON d.id = p.brand_id`, key: Prisma.sql`d.id::text`, label: Prisma.sql`d.name` },
   category: { joins: Prisma.sql`JOIN categories d ON d.id = p.category_id`, key: Prisma.sql`d.id::text`, label: Prisma.sql`d.name` },
