@@ -9,6 +9,8 @@ describe('companySlugFromHost', () => {
     ['www.rodalaser.com.bo', null],
     ['api.rodalaser.com.bo', null],
     ['Bad_Slug.localhost', null],
+    ['rodasoft-api-staging.up.railway.app', null],
+    ['rodalaser.vercel.app', null],
   ])('%s -> %s', (host, slug) => {
     expect(companySlugFromHost(host)).toBe(slug);
   });
