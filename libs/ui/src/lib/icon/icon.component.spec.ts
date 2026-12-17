@@ -3,9 +3,9 @@ import { IconComponent } from './icon.component';
 import { ICON_NAMES, ICONS, resolveIcon } from './icons';
 
 describe('icons', () => {
-  it('exposes the 62 Figma glyphs plus info, the responsive filter glyph, the card and QR payment glyphs and the 3 derived chevrons', () => {
-    expect(Object.keys(ICONS)).toHaveLength(66);
-    expect(ICON_NAMES).toHaveLength(69);
+  it('exposes the 62 Figma glyphs plus info, the responsive filter glyph, the card and QR payment glyphs, the Google mark and the 3 derived chevrons', () => {
+    expect(Object.keys(ICONS)).toHaveLength(67);
+    expect(ICON_NAMES).toHaveLength(70);
   });
 
   it.each(ICON_NAMES)('%s resolves to a non-empty definition', (name) => {
@@ -43,5 +43,13 @@ describe('IconComponent', () => {
     fixture.detectChanges();
     const path = (fixture.nativeElement as HTMLElement).querySelector('path')!;
     expect(path.getAttribute('fill')).toBe('currentColor');
+  });
+
+  it('paints the Google mark with its four brand colours', () => {
+    const fixture = TestBed.createComponent(IconComponent);
+    fixture.componentRef.setInput('name', 'google');
+    fixture.detectChanges();
+    const fills = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('path')).map((p) => p.getAttribute('fill'));
+    expect(fills).toEqual(['#4285F4', '#34A853', '#FBBC05', '#EA4335']);
   });
 });

@@ -67,7 +67,7 @@ export type UpdateBranchInput = Partial<Omit<SaveBranchInput, 'code'>>;
 
 // ── Users and roles (HU-CFG-02) ──
 
-export type SettingsUserStatus = 'ACTIVE' | 'INVITED' | 'INACTIVE';
+export type SettingsUserStatus = 'ACTIVE' | 'PENDING' | 'REJECTED' | 'INACTIVE';
 
 export interface SettingsUserItem {
   membershipId: string;
@@ -75,21 +75,29 @@ export interface SettingsUserItem {
   name: string;
   email: string;
   avatarUrl: string | null;
-  roleId: string;
-  roleName: string;
+  /** null while the access request is pending or rejected. */
+  roleId: string | null;
+  roleName: string | null;
   allBranches: boolean;
   branches: { id: string; name: string }[];
   status: SettingsUserStatus;
   lastLoginAt: string | null;
-  /** An invited user: when the link stops working, and whether it already did. */
-  invitationExpiresAt: string | null;
-  invitationExpired: boolean;
+  /** When the person asked for access (HU-BC-14); null for people who never had to. */
+  requestedAt: string | null;
+  /** Password sign-in is locked by failed attempts until this moment (HU-BC-13); null when it is not. */
+  lockedUntil: string | null;
+  /** The role holds the permissions that make an administrator (the only people who may sign in with a password). */
+  isAdmin: boolean;
   isSelf: boolean;
 }
 
-export interface InviteUserInput {
-  email: string;
-  name: string;
+/** The temporary password an administrator set for another one: shown once, never stored in clear. */
+export interface TemporaryPasswordResult {
+  password: string;
+}
+
+/** Enables a pending request: the role and the branches the person may operate (HU-BC-14). */
+export interface ApproveUserInput {
   roleId: string;
   allBranches: boolean;
   branchIds: string[];
@@ -128,19 +136,6 @@ export interface PermissionGroup {
   /** Spanish label of the module. */
   label: string;
   permissions: { key: Permission; label: string }[];
-}
-
-export interface InvitationLookup {
-  email: string;
-  name: string;
-  companyName: string;
-  /** The person has no password yet, so the page asks for one. */
-  needsPassword: boolean;
-}
-
-export interface AcceptInvitationInput {
-  token: string;
-  password?: string;
 }
 
 // ── Numbering (HU-CFG-04) ──

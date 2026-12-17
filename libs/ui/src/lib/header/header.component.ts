@@ -1,7 +1,8 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { ALL_BRANCHES, BranchOption } from '../context-bar/context-bar.component';
 import { IconComponent } from '../icon/icon.component';
+import { RowMenuComponent, RowMenuItem } from '../row-menu/row-menu.component';
 
 let nextId = 0;
 
@@ -14,9 +15,9 @@ let nextId = 0;
  */
 @Component({
   selector: 'rs-header',
-  imports: [IconComponent, AvatarComponent],
+  imports: [IconComponent, AvatarComponent, RowMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'onDocumentKeydown($event)' },
+  host: { '(document:keydown)': 'onDocumentKeydown($event)', '(document:click)': 'onDocumentClick($event)' },
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
@@ -52,6 +53,8 @@ export class HeaderComponent {
   readonly userName = input('');
   readonly userRole = input('');
   readonly userMenuLabel = input('');
+  /** Items of the menu the user button opens; without items the button only emits `userClick`. */
+  readonly userMenuItems = input<readonly RowMenuItem[]>([]);
 
   readonly searchSubmit = output<string>();
   /** The search field was clicked (the app may tell the user the search is not available yet). */
@@ -61,6 +64,8 @@ export class HeaderComponent {
   readonly helpClick = output<void>();
   readonly notificationsClick = output<void>();
   readonly userClick = output<void>();
+  /** An item of the user menu was chosen (its `key`); the menu closes. */
+  readonly userMenuSelect = output<string>();
 
   protected readonly selectable = computed(() => this.allowAll() || this.branches().length > 1);
   protected readonly branchName = computed(() => {
@@ -83,6 +88,8 @@ export class HeaderComponent {
 
   /** Below `md` the search collapses to an icon and opens as a full-width bar. */
   protected readonly searchOpen = signal(false);
+  protected readonly userMenuOpen = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Moves the focus to the search field. */
   focusSearch(): void {
@@ -99,7 +106,26 @@ export class HeaderComponent {
     this.searchOpen.set(false);
   }
 
+  protected toggleUserMenu(): void {
+    this.userClick.emit();
+    if (this.userMenuItems().length) this.userMenuOpen.update((open) => !open);
+  }
+
+  protected chooseUserItem(key: string): void {
+    this.userMenuOpen.set(false);
+    this.userMenuSelect.emit(key);
+  }
+
+  protected onDocumentClick(event: Event): void {
+    if (this.userMenuOpen() && !(event.target as HTMLElement | null)?.closest?.('.user-menu')) this.userMenuOpen.set(false);
+  }
+
   protected onDocumentKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.userMenuOpen()) {
+      this.userMenuOpen.set(false);
+      this.host.nativeElement.querySelector<HTMLButtonElement>('.user')?.focus();
+      return;
+    }
     const key = this.searchShortcut();
     if (!key || event.key !== key || event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target as HTMLElement | null;

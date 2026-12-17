@@ -206,6 +206,17 @@ kbd {
   line-height: 18px;
   text-align: center;
 }
+.user-menu {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-nav-drawer);
+}
 .user {
   display: flex;
   flex: none;

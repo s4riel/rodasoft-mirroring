@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ALL_BRANCHES, BranchOption } from '../context-bar/context-bar.component';
+import type { RowMenuItem } from '../row-menu/row-menu.component';
 import { HeaderComponent } from './header.component';
 
 const BRANCHES: BranchOption[] = [
@@ -31,6 +32,8 @@ const BRANCHES: BranchOption[] = [
       (searchClick)="clicks.set(clicks() + 1)"
       (helpClick)="clicks.set(clicks() + 1)"
       (notificationsClick)="clicks.set(clicks() + 1)"
+      [userMenuItems]="menuItems()"
+      (userMenuSelect)="picked.set($event)"
       (userClick)="userClicks.set(userClicks() + 1)" />
   `,
 })
@@ -44,6 +47,8 @@ class HostComponent {
   userClicks = signal(0);
   clicks = signal(0);
   menuToggles = signal(0);
+  menuItems = signal<RowMenuItem[]>([]);
+  picked = signal<string | null>(null);
 }
 
 async function setup() {
@@ -126,6 +131,34 @@ describe('HeaderComponent', () => {
     await fixture.whenStable();
     expect(host.submitted()).toBe('6205');
     expect(host.userClicks()).toBe(1);
+  });
+
+  it('opens the user menu, emits the chosen item and closes with Escape or an outside click', async () => {
+    const { fixture, el, host } = await setup();
+    host.menuItems.set([
+      { key: 'account', label: 'Mi cuenta', icon: 'user' },
+      { key: 'logout', label: 'Cerrar sesión', icon: 'logout' },
+    ]);
+    await fixture.whenStable();
+    expect(el.querySelector('rs-row-menu')).toBeNull();
+    (el.querySelector('.user') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el.querySelectorAll('rs-row-menu button[role="menuitem"]').length).toBe(2);
+    expect(el.querySelector('.user')?.getAttribute('aria-expanded')).toBe('true');
+    el.querySelectorAll<HTMLButtonElement>('rs-row-menu button[role="menuitem"]')[1].click();
+    await fixture.whenStable();
+    expect(host.picked()).toBe('logout');
+    expect(el.querySelector('rs-row-menu')).toBeNull();
+    (el.querySelector('.user') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(el.querySelector('rs-row-menu')).toBeNull();
+    (el.querySelector('.user') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    document.body.click();
+    await fixture.whenStable();
+    expect(el.querySelector('rs-row-menu')).toBeNull();
   });
 
   it('emits menuToggle from the hamburger', async () => {

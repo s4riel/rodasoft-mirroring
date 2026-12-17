@@ -34,6 +34,7 @@ export const SETTING_SECTIONS: readonly { prefix: string; title: string }[] = [
   { prefix: 'purchasing', title: 'Compras' },
   { prefix: 'accounting', title: 'Contabilidad' },
   { prefix: 'settings', title: 'Configuración' },
+  { prefix: 'auth', title: 'Acceso y seguridad' },
 ];
 
 /** Section of a setting: `transfers.*` and `adjustments.*` belong to Inventory. */
@@ -120,7 +121,9 @@ export const COMPANY_SETTING_META: Readonly<Record<CompanySettingKey, SettingMet
   'accounting.taxHolidays': { label: 'Feriados tributarios', help: 'Fechas (AAAA-MM-DD) separadas por coma. Un vencimiento que cae en feriado o fin de semana pasa al siguiente día hábil.', control: 'text' },
   'accounting.vatCarriedCreditStart': { label: 'Saldo a favor del IVA inicial (Bs)', help: 'Crédito fiscal que la empresa arrastra a su primer F-200.', control: 'money' },
   'accounting.inflationAdjustment': { label: 'Ajuste por inflación en el cierre', help: 'El cierre de gestión verifica que el asiento del ajuste por inflación (UFV) esté registrado como comprobante manual.', control: 'switch' },
-  'settings.invitationTtlHours': { label: 'Vigencia de una invitación (horas)', help: 'Horas que el enlace de invitación de un usuario sigue siendo válido.', control: 'integer' },
+  'auth.pendingRequestsMax': { label: 'Solicitudes de acceso pendientes (máximo)', help: 'Cantidad de personas que pueden esperar a la vez que un administrador las habilite; con más, nuevas solicitudes se rechazan.', control: 'integer' },
+  'auth.lockout.maxAttempts': { label: 'Intentos fallidos antes de bloquear', help: 'Cantidad de contraseñas incorrectas seguidas que bloquean temporalmente el ingreso de un correo.', control: 'integer' },
+  'auth.lockout.minutes': { label: 'Minutos de bloqueo por intentos fallidos', help: 'Tiempo que un correo bloqueado debe esperar antes de volver a intentar.', control: 'integer' },
 };
 
 /** Why a value cannot be stored for a setting. */

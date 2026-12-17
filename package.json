@@ -27,6 +27,7 @@
     "db:migrate": "prisma migrate dev --schema apps/api/prisma/schema.prisma",
     "db:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
     "db:seed": "prisma db seed",
+    "auth:set-password": "tsx --tsconfig tsconfig.base.json apps/api/scripts/set-password.ts",
     "db:sync-permissions": "tsx --tsconfig tsconfig.base.json apps/api/prisma/sync-permissions.ts",
     "staging:db:sync-permissions": "node tools/staging/with-env.mjs tsx --tsconfig tsconfig.base.json apps/api/prisma/sync-permissions.ts",
     "accounting:provision": "tsx --tsconfig tsconfig.base.json apps/api/prisma/provision-accounting.ts",

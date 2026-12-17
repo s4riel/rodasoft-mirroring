@@ -7,8 +7,8 @@ import { AuthService } from '../../core/auth/auth.service';
 @Component({
   selector: 'rs-google-callback-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<p class="wait rs-muted" role="status">Ingresando…</p>`,
-  styles: `.wait { display: grid; place-items: center; min-height: 100vh; }`,
+  templateUrl: './google-callback.page.html',
+  styleUrl: './google-callback.page.scss',
 })
 export class GoogleCallbackPage implements OnInit {
   readonly code = input<string>('');

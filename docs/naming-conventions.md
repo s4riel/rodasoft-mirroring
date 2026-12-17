@@ -34,7 +34,7 @@ Official Bolivian/SIAT terms stay as they are because they are proper nouns, not
 | familia (refresh) | family | `familyId` |
 | expira / usado / revocado en | `expiresAt`, `usedAt`, `revokedAt` | |
 | último acceso | `lastLoginAt` | |
-| invitado por | `invitedBy` | |
+| aprobado por | `approvedBy` | |
 | descuento máximo | `maxDiscount` | |
 | transferencia / factura | transfer / invoice | |
 | proveedor / orden de compra / recepción | supplier / purchase order / goods receipt | `Supplier`, `PurchaseOrder`, `GoodsReceipt` |
@@ -61,7 +61,7 @@ Official Bolivian/SIAT terms stay as they are because they are proper nouns, not
 
 ## Routes
 
-- ERP paths are English: `/login`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/sales`, `/invoicing`,
+- ERP paths are English: `/login`, `/access-pending`, `/auth/callback`, `/sales`, `/invoicing`,
   `/inventory`, `/purchasing`, `/crm`, `/accounting`, `/store`, `/reports`, `/settings`.
 - Public website paths (`apps/web`) stay Spanish because they are content and SEO (`/rodamientos`, `/tienda`, …);
   their file/class names are English.
@@ -95,6 +95,6 @@ Official Bolivian/SIAT terms stay as they are because they are proper nouns, not
 
 ## UI (Angular)
 
-- Selector prefix `rs-`; component class names English (`LoginPage`, `ForgotPasswordPage`, `HomePage`).
+- Selector prefix `rs-`; component class names English (`LoginPage`, `AccessPendingPage`, `HomePage`).
 - Inputs/outputs of `libs/ui` components are English (see `docs/ui-library.md`).
 - Visible text (labels, buttons, placeholders, messages) is Spanish (Bolivia).

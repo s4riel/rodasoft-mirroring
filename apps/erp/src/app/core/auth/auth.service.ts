@@ -30,6 +30,7 @@ export class AuthService {
     return this.token();
   }
 
+  /** Sign-in with e-mail and password: administrators (any role in dev/test); the API answers 403 `PASSWORD_LOGIN_ADMIN_ONLY` to the rest. */
   async login(email: string, password: string): Promise<void> {
     const s = await firstValueFrom(this.http.post<SessionResponse>('/api/v1/auth/login', { email, password }));
     await this.start(s);
@@ -80,12 +81,9 @@ export class AuthService {
     await this.router.navigate(['/login']);
   }
 
-  requestPasswordReset(email: string) {
-    return firstValueFrom(this.http.post<void>('/api/v1/auth/forgot-password', { email }));
-  }
-
-  resetPassword(token: string, password: string) {
-    return firstValueFrom(this.http.post<void>('/api/v1/auth/reset-password', { token, password }));
+  /** The server refused the session for good (the account was disabled): forget it here without calling the API. */
+  expire(): void {
+    this.clear();
   }
 
   private async start(s: SessionResponse) {

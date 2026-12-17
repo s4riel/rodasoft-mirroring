@@ -38,11 +38,13 @@ enum ProductStatus {
   DRAFT
 }
 
-/// A membership waiting for its invitation to be accepted is INVITED; it only works once it is ACTIVE (HU-CFG-02).
+/// A person who signs in with Google asks for access and waits as PENDING until an administrator enables them (ACTIVE) or
+/// turns the request down (REJECTED); only ACTIVE memberships work (HU-BC-14).
 enum MembershipStatus {
   ACTIVE
   INACTIVE
-  INVITED
+  PENDING
+  REJECTED
 }
 
 enum SiatEnvironment {
@@ -130,7 +132,6 @@ model Company {
   priceChanges               PriceChange[]
   approvalRequests           ApprovalRequest[]
   documentSequences          DocumentSequence[]
-  invitations                Invitation[]
   simulatedSiatRecords       SimulatedSiatRecord[]
   vatPeriods                 VatPeriod[]
   siatCatalogEntries         SiatCatalogEntry[]
@@ -265,7 +266,7 @@ model User {
   id           String       @id @default(uuid(7)) @db.Uuid
   email        String       @unique @db.Citext
   name         String
-  passwordHash String?      @map("password_hash") // null = Google only or pending invitation
+  passwordHash String?      @map("password_hash") // only administrators sign in with it (everyone else: AUTH_PASSWORD_LOGIN_ALL_ROLES in dev/test); null = Google only
   googleSub    String?      @unique @map("google_sub")
   avatarUrl    String?      @map("avatar_url")
   status       RecordStatus @default(ACTIVE)
@@ -280,7 +281,6 @@ model User {
   updatedProducts          Product[]         @relation("ProductUpdatedBy")
   deactivatedProducts      Product[]         @relation("ProductDeactivatedBy")
   refreshTokens            RefreshToken[]
-  passwordResets           PasswordReset[]
   stockMovements           StockMovement[]
   createdTransfers         Transfer[]        @relation("TransferCreatedBy")
   sentTransfers            Transfer[]        @relation("TransferSentBy")
@@ -303,43 +303,28 @@ model Membership {
   id          String           @id @default(uuid(7)) @db.Uuid
   companyId   String           @map("company_id") @db.Uuid
   userId      String           @map("user_id") @db.Uuid
-  roleId      String           @map("role_id") @db.Uuid
+  /// null while the access request is pending or rejected: no role, no permissions
+  roleId      String?          @map("role_id") @db.Uuid
   /// true = may operate every branch (ContextBar Branch=All)
   allBranches Boolean          @default(false) @map("all_branches")
   status      MembershipStatus @default(ACTIVE)
   invitedBy   String?          @map("invited_by") @db.Uuid
+  requestedAt DateTime?        @map("requested_at") @db.Timestamptz(3)
+  approvedBy  String?          @map("approved_by") @db.Uuid
+  approvedAt  DateTime?        @map("approved_at") @db.Timestamptz(3)
+  rejectedBy  String?          @map("rejected_by") @db.Uuid
+  rejectedAt  DateTime?        @map("rejected_at") @db.Timestamptz(3)
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company     Company            @relation(fields: [companyId], references: [id])
   user        User               @relation(fields: [userId], references: [id])
-  role        Role               @relation(fields: [roleId], references: [id])
+  role        Role?              @relation(fields: [roleId], references: [id], onDelete: Restrict)
   branches    MembershipBranch[]
-  invitations Invitation[]
 
   @@unique([companyId, userId])
   @@index([userId])
   @@map("memberships")
-}
-
-/// The expiring link that turns an INVITED membership into an ACTIVE one (HU-CFG-02). Only the sha256 of the token is stored.
-model Invitation {
-  id           String    @id @default(uuid(7)) @db.Uuid
-  companyId    String    @map("company_id") @db.Uuid
-  membershipId String    @map("membership_id") @db.Uuid
-  tokenHash    String    @unique @map("token_hash")
-  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
-  acceptedAt   DateTime? @map("accepted_at") @db.Timestamptz(3)
-  /// set when a newer invitation replaces this one (resend)
-  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
-  createdById  String?   @map("created_by_id") @db.Uuid
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  company    Company    @relation(fields: [companyId], references: [id])
-  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
-
-  @@index([membershipId])
-  @@map("invitations")
 }
 
 model MembershipBranch {
@@ -413,19 +398,6 @@ model RefreshToken {
   @@index([familyId])
   @@index([userId])
   @@map("refresh_tokens")
-}
-
-model PasswordReset {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  tokenHash String    @unique @map("token_hash")
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
-  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("password_resets")
 }
 
 // ── SIAT invoicing: per-company settings (details in S2/S3) ─────────────────
@@ -2160,7 +2132,7 @@ model AuditLog {
 model OutboxEvent {
   id             BigInt    @id @default(autoincrement())
   companyId      String?   @map("company_id") @db.Uuid
-  type           String // sale.completed, invoice.issue, auth.password-reset…
+  type           String // sale.completed, invoice.issue…
   payload        Json
   /// key to deduplicate consumers (e.g. invoice:<id>:issue)
   idempotencyKey String?   @unique @map("idempotency_key")

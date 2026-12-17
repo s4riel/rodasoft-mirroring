@@ -1,0 +1,12 @@
+<rs-auth-layout>
+  <div class="head">
+    <rs-icon [name]="rejected() ? 'alert' : 'info'" [size]="24" />
+    <h1 data-testid="access-title">{{ title() }}</h1>
+    <p class="rs-muted" data-testid="access-message">{{ message() }}</p>
+  </div>
+
+  <div class="actions">
+    <a rsButton size="lg" fill [href]="googleUrl" data-testid="retry-google">Volver a intentar</a>
+    <a rsButton variant="secondary" size="lg" fill routerLink="/login">Volver al inicio de sesión</a>
+  </div>
+</rs-auth-layout>

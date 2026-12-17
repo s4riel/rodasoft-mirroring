@@ -9,10 +9,13 @@ import type { Env } from '../../config/env';
 import { AuthService } from './auth.service';
 import { clearRefreshCookie, GOOGLE_STATE_COOKIE, REFRESH_COOKIE, refreshCookieOptions } from './cookies';
 import { Public } from './decorators';
-import { GoogleExchangeDto, LoginDto, ForgotPasswordDto, ResetPasswordDto, SessionDto } from './dto';
+import { GoogleExchangeDto, LoginDto, SessionDto } from './dto';
 import { GoogleAuthGuard } from './google-auth.guard';
 import type { GoogleUser } from './google.strategy';
 import type { IssuedTokens } from './tokens.service';
+
+/** Outcomes of a Google sign-in that show the access page of the ERP (HU-BC-14). */
+const ACCESS_CODES = new Set(['ACCESS_PENDING', 'ACCESS_REJECTED', 'TOO_MANY_PENDING_REQUESTS', 'ACCOUNT_DISABLED']);
 
 @ApiTags('auth')
 @ApiHeader({ name: 'X-Company', description: 'company slug (rodalaser | company2)', required: false })
@@ -25,6 +28,7 @@ export class AuthController {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
+  /** E-mail + password sign-in: administrators always; other roles only with `AUTH_PASSWORD_LOGIN_ALL_ROLES` (dev/test). */
   @Post('login')
   @HttpCode(200)
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
@@ -55,19 +59,6 @@ export class AuthController {
     clearRefreshCookie(res, this.env());
   }
 
-  @Post('forgot-password')
-  @HttpCode(204)
-  @Throttle({ default: { limit: 3, ttl: 60_000 } })
-  async forgotPassword(@Body() dto: ForgotPasswordDto) {
-    await this.auth.requestPasswordReset(this.slug(), dto.email);
-  }
-
-  @Post('reset-password')
-  @HttpCode(204)
-  async resetPassword(@Body() dto: ResetPasswordDto) {
-    await this.auth.resetPassword(dto.token, dto.password);
-  }
-
   /** Browser navigation: GET /api/v1/auth/google?company=rodalaser → Google. */
   @Get('google')
   @UseGuards(GoogleAuthGuard)
@@ -75,7 +66,9 @@ export class AuthController {
     // passport redirects to Google
   }
 
+  /** Throttled per IP: every first sign-in may create a user and a pending request, so a flood is cut here. */
   @Get('google/callback')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseGuards(GoogleAuthGuard)
   async googleCallback(@Req() req: Request, @Res() res: Response) {
     const state = String(req.query['state'] ?? '');
@@ -93,7 +86,10 @@ export class AuthController {
       const code = await this.auth.createGoogleCode(user);
       return res.redirect(`${erp}/auth/callback?code=${encodeURIComponent(code)}`);
     } catch (e: any) {
-      return fail(e?.response?.code ?? 'GOOGLE_ERROR');
+      const code: string = e?.response?.code ?? 'GOOGLE_ERROR';
+      // a person waiting for (or refused) access lands on the explanation page, not on the sign-in form
+      if (ACCESS_CODES.has(code)) return res.redirect(`${erp}/access-pending?error=${code}`);
+      return fail(code);
     }
   }
 

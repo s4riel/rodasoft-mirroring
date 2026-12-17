@@ -179,8 +179,12 @@ export interface CompanySettings {
   'accounting.startDate': string | null;
   /** IT (Impuesto a las Transacciones) in percent of the invoiced total (HU-CON-02); to confirm with the accountant. */
   'accounting.itRate': string;
-  /** Hours an invitation link stays valid (HU-CFG-02). */
-  'settings.invitationTtlHours': number;
+  /** Access requests (people who signed in with Google and wait for approval) the company keeps at once; more are refused (HU-BC-14). */
+  'auth.pendingRequestsMax': number;
+  /** Failed password sign-in attempts of one e-mail that lock it (HU-BC-13). */
+  'auth.lockout.maxAttempts': number;
+  /** Minutes a locked e-mail waits before it may try again (HU-BC-13). */
+  'auth.lockout.minutes': number;
   /** A collection may pay only part of an open item (HU-CON-03). */
   'accounting.receivables.allowPartial': boolean;
   /** ITF rate in percent over the USD movements of a bank account (HU-CON-16); to confirm with the accountant. */
@@ -279,7 +283,9 @@ export const COMPANY_SETTING_DEFAULTS: Readonly<CompanySettings> = {
   'accounting.inflationAdjustment': false,
   'accounting.startDate': null,
   'accounting.itRate': '3',
-  'settings.invitationTtlHours': 72,
+  'auth.pendingRequestsMax': 50,
+  'auth.lockout.maxAttempts': 5,
+  'auth.lockout.minutes': 15,
   'accounting.receivables.allowPartial': true,
   'accounting.statement.emailSubject': 'Estado de cuenta',
   'accounting.itfRate': '0.30',

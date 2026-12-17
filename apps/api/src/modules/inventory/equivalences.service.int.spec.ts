@@ -329,7 +329,7 @@ describe('EquivalencesService (integration, real Postgres)', () => {
 
     describe('permissions', () => {
       const guardFor = (granted: string[]) =>
-        new PermissionsGuard(new Reflector(), { permissions: async () => new Set(granted) } as never);
+        new PermissionsGuard(new Reflector(), { permissions: async () => new Set(granted), isActive: async () => true } as never);
       const contextOf = (handler: unknown) =>
         ({
           getHandler: () => handler,
@@ -434,7 +434,7 @@ describe('EquivalencesService (integration, real Postgres)', () => {
     });
 
     it('is open to who can view products and refused to who cannot', async () => {
-      const guardFor = (granted: string[]) => new PermissionsGuard(new Reflector(), { permissions: async () => new Set(granted) } as never);
+      const guardFor = (granted: string[]) => new PermissionsGuard(new Reflector(), { permissions: async () => new Set(granted), isActive: async () => true } as never);
       const contextOf = () =>
         ({
           getHandler: () => EquivalencesController.prototype.compare,

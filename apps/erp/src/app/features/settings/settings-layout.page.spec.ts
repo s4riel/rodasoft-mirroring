@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -16,6 +17,7 @@ function provide(granted: readonly string[], loaded = true) {
   return [
     provideRouter([{ path: 'settings', component: SettingsLayoutPage }]),
     provideHttpClient(),
+    provideHttpClientTesting(),
     { provide: RS_PERMISSIONS, useValue: signal(permissions) },
     {
       provide: ContextStore,
@@ -32,6 +34,15 @@ describe('SettingsLayoutPage tabs', () => {
     harness.detectChanges();
     return harness;
   }
+
+  it('shows the number of pending access requests as a badge on the Usuarios tab (HU-BC-14)', async () => {
+    TestBed.configureTestingModule({ providers: provide(['settings.users.view']) });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/settings', SettingsLayoutPage);
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/settings/users/pending-count').flush({ count: 3 });
+    harness.detectChanges();
+    expect(text(harness.routeNativeElement?.querySelector('.badge'))).toBe('3');
+  });
 
   it('shows every tab to who holds all the permissions', async () => {
     const h = await open(SETTINGS_TABS.flatMap((tab) => tab.permissions));

@@ -17,6 +17,9 @@ import { SecretsService } from '../../common/security/secrets.service';
 import { StorageService } from '../../common/storage/storage.service';
 import { FiscalSettingsService } from '../invoicing/fiscal-settings.service';
 import { MembershipService } from '../access/membership.service';
+import { AuthService } from '../auth/auth.service';
+import { TokensService } from '../auth/tokens.service';
+import { FakeRedis } from '../../common/redis/fake-redis.testing';
 import { BranchesService } from './branches/branches.service';
 import { CompanyService } from './company/company.service';
 import { BackupStorage } from './backups/backup-storage';
@@ -26,10 +29,9 @@ import { NumberingService } from './numbering/numbering.service';
 import { OverviewService } from './overview/overview.service';
 import { ParametersService } from './parameters/parameters.service';
 import { RolesService } from './roles/roles.service';
-import { InvitationsService } from './users/invitations.service';
 import { UsersService } from './users/users.service';
 
-/** A test key (32 bytes, base64): the invitation tokens are sealed with it. */
+/** A test key (32 bytes, base64): the mail credentials are sealed with it. */
 export const SECRETS_KEY = Buffer.alloc(32, 7).toString('base64');
 
 export interface Caller {
@@ -63,7 +65,9 @@ export function createSettingsFixture(prefix: string) {
     manager: { userId: '', membershipId: '' } as Caller,
   };
   const userIds: string[] = [];
-  const config = { get: (key: string) => (key === 'ERP_PUBLIC_URL' ? 'http://{company}.erp.test' : undefined) } as never;
+  const redis = new FakeRedis();
+  const values: Record<string, unknown> = { ERP_PUBLIC_URL: 'http://{company}.erp.test', JWT_ACCESS_TTL: '15m', JWT_REFRESH_TTL_DAYS: 7 };
+  const config = { get: (key: string) => values[key] } as never;
   const secrets = new SecretsService({ get: (key: string) => (key === 'SECRETS_KEY' ? SECRETS_KEY : undefined) } as never);
   const backupStorage = new BackupStorage({ get: (key: string) => (key === 'BACKUP_STORAGE' ? 'local' : key === 'BACKUP_LOCAL_DIR' ? backupsDir : undefined) } as never);
   const storage = new StorageService({ get: (key: string) => (key === 'STORAGE_LOCAL_DIR' ? storageDir : 'local') } as never);
@@ -75,12 +79,14 @@ export function createSettingsFixture(prefix: string) {
     const outbox = new OutboxService(prisma, cls);
     const values = new SettingsService(prisma);
     const access = new MembershipService(prisma);
-    const invitations = new InvitationsService(prisma, config, values, outbox, audit, secrets);
+    const tokens = new TokensService(prisma, { signAsync: async () => 'jwt' } as never, config, audit);
+    const auth = new AuthService(prisma, tokens, { idBySlug: async () => current } as never, audit, config, redis as never);
     return {
       company: new CompanyService(prisma, cls, audit, storage),
       branches: new BranchesService(prisma, cls, audit),
-      users: new UsersService(prisma, cls, audit, access, invitations),
-      invitations,
+      users: new UsersService(prisma, cls, audit, access, tokens, auth),
+      tokens,
+      auth,
       roles: new RolesService(prisma, cls, audit, access),
       numbering: new NumberingService(prisma, cls, audit),
       parameters: new ParametersService(prisma, cls, audit),
@@ -125,17 +131,16 @@ export function createSettingsFixture(prefix: string) {
       await base.permission.upsert({ where: { key }, update: {}, create: { key, description: PERMISSIONS[key], module: key.split('.')[0] as string } });
     }
     state.adminRoleId = await newRole(company.id, 'admin', 'Administrador', ['settings.users.manage', 'settings.roles.manage', 'settings.users.view', 'settings.company.view']);
-    state.managerRoleId = await newRole(company.id, 'manager', 'Encargado', ['settings.users.manage', 'settings.users.view']);
+    state.managerRoleId = await newRole(company.id, 'manager', 'Encargado', ['settings.users.manage', 'settings.users.view', 'settings.company.view']);
     state.viewerRoleId = await newRole(company.id, 'viewer', 'Consulta', ['settings.company.view']);
     state.admin = await newMember('admin', state.adminRoleId);
     state.manager = await newMember('manager', state.managerRoleId);
   }
 
-  /** Back to the starting people: the admin and the manager, no other membership, no invitation, no mail. */
+  /** Back to the starting people: the admin and the manager, no other membership, no mail. */
   async function clean() {
     current = state.companyId;
     const keep = [state.admin.membershipId, state.manager.membershipId];
-    await base.invitation.deleteMany({ where: { companyId: state.companyId } });
     await base.membershipBranch.deleteMany({ where: { membership: { companyId: state.companyId } } });
     await base.membership.deleteMany({ where: { companyId: state.companyId, id: { notIn: keep } } });
     await base.membership.updateMany({ where: { id: { in: keep } }, data: { status: 'ACTIVE', roleId: undefined } });
@@ -177,5 +182,5 @@ export function createSettingsFixture(prefix: string) {
     await base.$disconnect();
   }
 
-  return { state, backupsDir, setup, teardown, clean, settings, useCompany, newUser, newMember, newRole, prisma, secrets };
+  return { state, redis, backupsDir, setup, teardown, clean, settings, useCompany, newUser, newMember, newRole, prisma, secrets };
 }

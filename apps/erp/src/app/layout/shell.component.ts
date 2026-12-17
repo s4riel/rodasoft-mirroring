@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { BreakpointService, HeaderComponent, NavGroup, SidebarComponent, StatusPillComponent, ToastOutletComponent, ToastService } from '@rodasoft/ui';
+import { BreakpointService, HeaderComponent, NavGroup, RowMenuItem, SidebarComponent, StatusPillComponent, ToastOutletComponent, ToastService } from '@rodasoft/ui';
 import { AuthService } from '../core/auth/auth.service';
 import { ContextStore } from '../core/context.store';
 import { InvoicingStatusStore } from '../core/invoicing-status.store';
@@ -54,11 +54,12 @@ function readPreference(): 'expanded' | 'rail' | null {
         notificationsLabel="Alertas"
         [userName]="auth.user()?.name ?? ''"
         [userRole]="ctx.context()?.role?.name ?? ''"
-        userMenuLabel="Cerrar sesión"
+        userMenuLabel="Menú de usuario"
+        [userMenuItems]="userMenu"
+        (userMenuSelect)="onUserMenu($event)"
         (searchClick)="comingSoon('La búsqueda global')"
         (helpClick)="comingSoon('La ayuda')"
-        (notificationsClick)="comingSoon('Las alertas')"
-        (userClick)="auth.logout()" />
+        (notificationsClick)="comingSoon('Las alertas')" />
       <main class="content"><router-outlet /></main>
     </div>
     <rs-toast-outlet closeLabel="Cerrar" />
@@ -79,6 +80,10 @@ export class ShellComponent {
 
   /** The user's choice from `lg` up (null: follow the width). Remembered between visits. */
   private readonly preference = signal<'expanded' | 'rail' | null>(readPreference());
+  protected readonly userMenu: readonly RowMenuItem[] = [
+    { key: 'account', label: 'Mi cuenta', icon: 'user' },
+    { key: 'logout', label: 'Cerrar sesión', icon: 'logout', separated: true },
+  ];
   protected readonly menuOpen = signal(false);
   protected readonly sidebarMode = computed<'expanded' | 'rail' | 'overlay'>(() => {
     if (!this.desktop()) return 'overlay';
@@ -132,6 +137,11 @@ export class ShellComponent {
       hint: n > 0 ? `${n} ${n === 1 ? 'factura queda' : 'facturas quedan'} sin emitir hasta que vuelva` : 'Las ventas se facturan cuando vuelva',
     };
   });
+
+  protected onUserMenu(key: string): void {
+    if (key === 'account') void this.router.navigateByUrl('/account');
+    else if (key === 'logout') void this.auth.logout();
+  }
 
   protected comingSoon(feature: string): void {
     this.toast.info(`${feature} se implementará próximamente`);

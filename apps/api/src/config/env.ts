@@ -23,6 +23,11 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().default(''),
   GOOGLE_CALLBACK_URL: z.string().default('http://localhost:3000/api/v1/auth/google/callback'),
   GOOGLE_ALLOWED_HD: z.string().default(''),
+  /**
+   * E-mail + password sign-in is always open to administrators (HU-BC-14). With this on, ANY role may use a password: a development and e2e
+   * convenience. Unset: on in development and test, off in production.
+   */
+  AUTH_PASSWORD_LOGIN_ALL_ROLES: bool.optional(),
   ERP_PUBLIC_URL: z.string().default('http://{company}.localhost:4200'),
 
   SECRETS_KEY: z.string().default(''),
@@ -55,5 +60,5 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
     throw new Error(`Invalid environment variables:\n${issues}\nCheck .env (copy of .env.example).`);
   }
-  return parsed.data;
+  return { ...parsed.data, AUTH_PASSWORD_LOGIN_ALL_ROLES: parsed.data.AUTH_PASSWORD_LOGIN_ALL_ROLES ?? parsed.data.NODE_ENV !== 'production' };
 }

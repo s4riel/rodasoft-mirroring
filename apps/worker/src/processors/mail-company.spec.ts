@@ -37,9 +37,9 @@ describe('MailProcessor · per-company configuration', () => {
     expect(updateMany).toHaveBeenCalledWith({ where: { companyId: 'c1' }, data: expect.objectContaining({ lastDeliveryStatus: 'FAILED', lastDeliveryError: 'connect ECONNREFUSED' }) });
   });
 
-  it('writes nothing when the system variables sent the e-mail, and a password reset has no company', async () => {
+  it('writes nothing when the system variables sent the e-mail, and a job without company', async () => {
     resolver.resolve.mockResolvedValue(system);
-    await processor().process(job('auth.password-reset', { email: 'a@b.co', name: 'Ana', url: 'http://x' }, null) as never);
+    await processor().process(job('sales.quote-email', quote, null) as never);
     expect(resolver.resolve).toHaveBeenCalledWith(null);
     expect(send).toHaveBeenCalled();
     expect(updateMany).not.toHaveBeenCalled();

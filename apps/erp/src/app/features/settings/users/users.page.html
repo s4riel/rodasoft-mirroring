@@ -1,16 +1,33 @@
 <rs-page-header
   title="Usuarios"
-  description="Quién entra a tu ERP, con qué rol y a qué sucursales."
+  description="Quién entra a tu ERP, con qué rol y a qué sucursales. Las personas piden acceso con Google y aquí las habilitas."
   type="list"
   [breadcrumbs]="breadcrumbs"
   breadcrumbLabel="Ruta de navegación"
 >
-  <div rsActions class="header-actions">
-    <button *rsCan="'settings.users.manage'" rsButton variant="primary" type="button" data-testid="user-invite" (click)="openInvite()">
-      <rs-icon name="plus" [size]="16" /> Invitar usuario
-    </button>
-  </div>
 </rs-page-header>
+
+@if (statusFilter() !== 'PENDING' && pending().length > 0) {
+  <section class="pending" aria-labelledby="pending-title" data-testid="pending-block">
+    <h2 id="pending-title" class="group-title">Solicitudes pendientes ({{ pending().length }})</h2>
+    <ul class="pending-list">
+      @for (request of pending(); track request.membershipId) {
+        <li class="pending-item" [attr.data-testid]="'pending-' + request.email">
+          <rs-avatar size="md" [initials]="initials(request.name)" [src]="request.avatarUrl" [name]="request.name" />
+          <div class="pending-who">
+            <strong>{{ request.name }}</strong>
+            <span class="rs-muted">{{ request.email }}</span>
+            <span class="rs-muted">Solicitó el {{ requestedOn(request) }}</span>
+          </div>
+          <div class="row-actions" *rsCan="'settings.users.manage'">
+            <button rsButton variant="primary" size="sm" type="button" [attr.data-testid]="'user-approve-' + request.email" (click)="openApprove(request)">Habilitar</button>
+            <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-reject-' + request.email" (click)="askReject(request)">Rechazar</button>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
 
 <div class="section-actions">
   <input
@@ -51,22 +68,33 @@
   @default {
     @if (rows().length === 0) {
       <section class="state">
-        <rs-empty-state-illustrated illustration="no-results" heading="No hay usuarios con esos filtros" description="Cambia la búsqueda o invita a una persona nueva." [showAction]="false">
-          <button *rsCan="'settings.users.manage'" rsButton variant="primary" type="button" (click)="openInvite()">Invitar usuario</button>
-        </rs-empty-state-illustrated>
+        <rs-empty-state-illustrated illustration="no-results" heading="No hay usuarios con esos filtros" description="Cambia la búsqueda o los filtros." [showAction]="false" />
       </section>
     } @else {
     <rs-doc-table size="md" tableLabel="Usuarios" [columns]="columns" [rows]="rows()">
       <ng-template rsDocCell="actions" let-row>
         @if (userOf(row.id); as user) {
           <div class="row-actions" *rsCan="'settings.users.manage'">
-            @if (user.status === 'INVITED') {
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-resend-' + user.email" (click)="resend(user)">Reenviar invitación</button>
+            @if (user.status === 'PENDING') {
+              <button rsButton variant="primary" size="sm" type="button" [attr.data-testid]="'user-approve-' + user.email" (click)="openApprove(user)">Habilitar</button>
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-reject-' + user.email" (click)="askReject(user)">Rechazar</button>
             }
-            @if (user.status !== 'INACTIVE') {
+            @if (user.status === 'REJECTED') {
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-remove-' + user.email" (click)="removeRequest(user)">Quitar solicitud</button>
+            }
+            @if (user.status === 'ACTIVE' && !user.isSelf) {
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-sessions-' + user.email" (click)="askRevokeSessions(user)">Cerrar sesiones</button>
+            }
+            @if (user.status === 'ACTIVE' && user.lockedUntil) {
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-unlock-' + user.email" (click)="unlock(user)">Desbloquear</button>
+            }
+            @if (user.status === 'ACTIVE' && user.isAdmin && !user.isSelf) {
+              <button *rsCan="'settings.roles.manage'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-password-' + user.email" (click)="askTemporaryPassword(user)">Contraseña temporal</button>
+            }
+            @if (user.status === 'ACTIVE') {
               <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-edit-' + user.email" (click)="openEdit(user)">Editar</button>
             }
-            @if (!user.isSelf) {
+            @if (!user.isSelf && (user.status === 'ACTIVE' || user.status === 'INACTIVE')) {
               <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'user-toggle-' + user.email" (click)="toggle(user)">
                 {{ user.status === 'INACTIVE' ? 'Reactivar' : 'Desactivar' }}
               </button>
@@ -79,14 +107,27 @@
   }
 }
 
-<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="editing() ? 'Editar usuario' : 'Invitar usuario'" [(open)]="formOpen">
+<rs-modal variant="confirmation" closeLabel="Cerrar" heading="¿Cerrar las sesiones de este usuario?" [(open)]="sessionsOpen">
+  <p>{{ sessionsTarget()?.name }} tendrá que iniciar sesión de nuevo en todos sus dispositivos.</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="sessionsOpen.set(false)">Cancelar</button>
+    <button rsButton variant="danger" type="button" data-testid="user-sessions-confirm" (click)="revokeSessions()">Cerrar sesiones</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="confirmation" closeLabel="Cerrar" heading="¿Rechazar la solicitud?" [(open)]="rejectOpen">
+  <p>{{ rejectTarget()?.name }} no podrá entrar. Si cambias de opinión, quita la solicitud y podrá pedir acceso otra vez.</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="rejectOpen.set(false)">Cancelar</button>
+    <button rsButton variant="danger" type="button" data-testid="user-reject-confirm" (click)="reject()">Rechazar</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" size="medium" closeLabel="Cerrar" [heading]="approving() ? 'Habilitar usuario' : 'Editar usuario'" [(open)]="formOpen">
   <form id="user-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
-    <rs-field label="Correo" forId="user-email" required [error]="errors().email">
-      <input rsInput id="user-email" data-testid="user-email" type="email" [disabled]="!!editing()" [value]="draft().email" [invalid]="!!errors().email" (input)="set('email', $any($event.target).value)" />
-    </rs-field>
-    <rs-field label="Nombre" forId="user-name" required [error]="errors().name">
-      <input rsInput id="user-name" data-testid="user-name" [disabled]="!!editing()" [value]="draft().name" [invalid]="!!errors().name" (input)="set('name', $any($event.target).value)" />
-    </rs-field>
+    @if (editing(); as person) {
+      <p class="rs-muted" data-testid="user-person">{{ person.name }} · {{ person.email }}</p>
+    }
     <rs-field label="Rol" forId="user-role-field" required [error]="errors().roleId">
       <rs-select inputId="user-role-field" placeholder="Elige un rol" [options]="roleOptions()" [value]="draft().roleId" (valueChange)="set('roleId', $any($event))" [invalid]="!!errors().roleId" />
     </rs-field>
@@ -109,7 +150,24 @@
   <div slot="footer" class="dialog-actions">
     <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="formOpen.set(false)">Cancelar</button>
     <button rsButton variant="primary" type="submit" form="user-form" data-testid="user-save" [loading]="saving()" (click)="$event.preventDefault(); submit()">
-      {{ editing() ? 'Guardar' : 'Enviar invitación' }}
+      {{ approving() ? 'Habilitar' : 'Guardar' }}
     </button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="confirmation" closeLabel="Cerrar" heading="¿Establecer una contraseña temporal?" [(open)]="passwordConfirmOpen">
+  <p>{{ passwordTarget()?.name }} dejará de usar su contraseña actual y se cerrarán todas sus sesiones. Verás la nueva contraseña una sola vez: entrégasela y pídele que la cambie en «Mi cuenta».</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="passwordConfirmOpen.set(false)">Cancelar</button>
+    <button rsButton variant="danger" type="button" data-testid="user-password-confirm" [loading]="settingPassword()" (click)="setTemporaryPassword()">Establecer contraseña</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="confirmation" closeLabel="Cerrar" heading="Contraseña temporal" [open]="passwordResultOpen()" (openChange)="$event ? null : closePasswordResult()">
+  <p>Cópiala ahora: no volverá a mostrarse.</p>
+  <p class="temporary-password" data-testid="user-password-value">{{ temporaryPassword() }}</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" data-testid="user-password-copy" (click)="copyPassword()">Copiar</button>
+    <button rsButton variant="primary" type="button" data-testid="user-password-done" (click)="closePasswordResult()">Listo</button>
   </div>
 </rs-modal>

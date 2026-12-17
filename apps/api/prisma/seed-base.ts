@@ -165,7 +165,7 @@ export async function seedAdminMembership(prisma: PrismaClient, company: Company
   });
   await prisma.membership.upsert({
     where: { companyId_userId: { companyId: company.id, userId: admin.id } },
-    update: { roleId: adminRole.id, allBranches: true },
-    create: { companyId: company.id, userId: admin.id, roleId: adminRole.id, allBranches: true },
+    update: { roleId: adminRole.id, allBranches: true, status: 'ACTIVE' },
+    create: { companyId: company.id, userId: admin.id, roleId: adminRole.id, allBranches: true, status: 'ACTIVE' },
   });
 }

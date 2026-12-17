@@ -4,7 +4,16 @@ import type { ApiProblem } from '@rodasoft/domain';
 /** User-facing (Spanish) messages for the API error codes (screens BC-01b, BC-04, BC-08). */
 const MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: 'Correo o contraseña incorrectos.',
-  NO_ACCESS: 'Tu cuenta no tiene acceso a esta empresa. Pide una invitación al administrador.',
+  NO_ACCESS: 'No pudimos validar tu cuenta de Google para esta empresa.',
+  ACCESS_PENDING: 'Tu solicitud de acceso fue enviada. Un administrador debe habilitar tu cuenta y asignarte un rol.',
+  ACCESS_REJECTED: 'Tu solicitud fue rechazada. Contacta al administrador.',
+  TOO_MANY_PENDING_REQUESTS: 'La empresa tiene demasiadas solicitudes pendientes. Intenta de nuevo más tarde.',
+  PASSWORD_LOGIN_ADMIN_ONLY: 'El ingreso con contraseña es solo para administradores. Usa «Continuar con Google».',
+  ACCOUNT_LOCKED: 'Demasiados intentos fallidos. Espera unos minutos o pide a un administrador que te desbloquee.',
+  INVALID_CURRENT_PASSWORD: 'La contraseña actual no es correcta.',
+  CANNOT_SET_OWN_PASSWORD: 'Cambia tu propia contraseña desde «Mi cuenta».',
+  TARGET_NOT_ADMIN: 'Solo un administrador activo puede tener contraseña: los demás ingresan con Google.',
+  USER_DISABLED: 'La cuenta de la persona está desactivada: no se puede habilitar.',
   ACCOUNT_DISABLED: 'Tu cuenta está desactivada. Habla con el administrador.',
   INVALID_SESSION: 'Tu sesión expiró. Inicia sesión de nuevo.',
   COMPANY_NOT_FOUND: 'Esta dirección no corresponde a ninguna empresa.',
@@ -12,8 +21,9 @@ const MESSAGES: Record<string, string> = {
   GOOGLE_STATE: 'No pudimos validar el acceso con Google. Intenta de nuevo.',
   GOOGLE_NOT_CONFIGURED: 'El acceso con Google todavía no está configurado.',
   INVALID_CODE: 'El enlace de acceso expiró. Intenta de nuevo.',
-  INVALID_LINK: 'El enlace expiró o ya fue usado. Pide uno nuevo.',
   THROTTLED: 'Demasiados intentos. Espera un minuto.',
+  SESSION_NOT_FOUND: 'Esa sesión ya no existe. Actualiza la lista.',
+  CANNOT_REVOKE_CURRENT: 'Para cerrar esta sesión usa «Cerrar sesión» del menú de usuario.',
   NETWORK: 'No hay conexión con el servidor. Revisa tu internet.',
   DUPLICATE_MANUFACTURER_CODE: 'Ya existe un producto con este código para la marca.',
   PRODUCT_HAS_STOCK: 'No se puede eliminar: tiene stock registrado. Desactívalo en su lugar.',
@@ -340,11 +350,10 @@ const MESSAGES: Record<string, string> = {
   OPENING_ENTRY_NOT_FIRST: 'El asiento de apertura debe ser el primer comprobante de la gestión.',
   OPENING_ENTRY_NOT_FOUND: 'Aún no hay un asiento de apertura para contabilizar.',
   // Settings (HU-CFG-01…04, parameters)
-  NOT_INVITED: 'Tu correo no tiene una invitación para esta empresa. Pídele una al administrador.',
-  INVITATION_PENDING: 'Todavía no aceptaste la invitación. Usa el enlace que te enviamos por correo.',
-  INVITATION_INVALID: 'La invitación venció o ya fue usada. Pide una nueva al administrador.',
-  PASSWORD_REQUIRED: 'Crea una contraseña para activar tu cuenta.',
-  USER_ALREADY_MEMBER: 'Esta persona ya pertenece a la empresa.',
+  NOT_PENDING: 'La solicitud ya no está pendiente. Actualiza la lista.',
+  NOT_REJECTED: 'Solo se puede quitar una solicitud rechazada.',
+  NOT_INACTIVE: 'Solo se puede reactivar a un usuario desactivado.',
+  REQUEST_NOT_APPROVED: 'Primero habilita la solicitud de acceso.',
   USER_NOT_FOUND: 'El usuario ya no existe. Actualiza la lista.',
   LAST_ADMIN: 'Debe quedar al menos un administrador activo con acceso a todo.',
   CANNOT_DEACTIVATE_SELF: 'No puedes desactivar tu propio usuario.',
@@ -519,7 +528,8 @@ const MESSAGES: Record<string, string> = {
 export function problemOf(err: unknown): ApiProblem {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 0) return { status: 0, code: 'NETWORK', message: MESSAGES['NETWORK'] };
-    if (err.status === 429) return { status: 429, code: 'THROTTLED', message: MESSAGES['THROTTLED'] };
+    // a lockout is also a 429, but it has its own message (HU-BC-13)
+    if (err.status === 429 && (err.error as { code?: string } | null)?.code !== 'ACCOUNT_LOCKED') return { status: 429, code: 'THROTTLED', message: MESSAGES['THROTTLED'] };
     const body = err.error as Partial<ApiProblem> | null;
     const code = body?.code ?? 'ERROR';
     return { status: err.status, code, message: MESSAGES[code] ?? body?.message ?? 'Ocurrió un error.', details: body?.details };

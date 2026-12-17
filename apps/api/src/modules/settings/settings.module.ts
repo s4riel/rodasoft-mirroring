@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { StorageService } from '../../common/storage/storage.service';
+import { AuthModule } from '../auth/auth.module';
 import { AccountingModule } from '../accounting/accounting.module';
 import { InvoicingModule } from '../invoicing/invoicing.module';
 import { BackupStorage } from './backups/backup-storage';
@@ -20,8 +21,6 @@ import { ParametersService } from './parameters/parameters.service';
 import { RolesController } from './roles/roles.controller';
 import { RolesService } from './roles/roles.service';
 import { TaxesController } from './taxes/taxes.controller';
-import { InvitationsController } from './users/invitations.controller';
-import { InvitationsService } from './users/invitations.service';
 import { UsersController } from './users/users.controller';
 import { UsersService } from './users/users.service';
 
@@ -30,8 +29,8 @@ import { UsersService } from './users/users.service';
  * (HU-CFG-04), integrations (HU-CFG-05: SIAT status, e-mail), backups (HU-CFG-07), the company parameters editor and the readiness overview. Taxes reuse the exchange rate of Accounting.
  */
 @Module({
-  imports: [AccountingModule, InvoicingModule],
-  controllers: [CompanyController, BranchesController, UsersController, InvitationsController, RolesController, TaxesController, NumberingController, ParametersController, OverviewController, IntegrationsController, BackupsController],
-  providers: [CompanyService, BranchesService, UsersService, InvitationsService, RolesService, NumberingService, ParametersService, OverviewService, IntegrationsService, StorageService, BackupsService, BackupStorage],
+  imports: [AccountingModule, InvoicingModule, AuthModule],
+  controllers: [CompanyController, BranchesController, UsersController, RolesController, TaxesController, NumberingController, ParametersController, OverviewController, IntegrationsController, BackupsController],
+  providers: [CompanyService, BranchesService, UsersService, RolesService, NumberingService, ParametersService, OverviewService, IntegrationsService, StorageService, BackupsService, BackupStorage],
 })
 export class SettingsModule {}

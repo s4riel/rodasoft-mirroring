@@ -11,8 +11,6 @@ export type QueueName = (typeof QUEUE)[keyof typeof QUEUE];
 
 /** Which queue each outbox event type goes to (see OutboxType in apps/api). */
 export const OUTBOX_ROUTES: Record<string, QueueName> = {
-  'auth.password-reset': QUEUE.mail,
-  'auth.invitation': QUEUE.mail,
   'invoice.issue': QUEUE.siat,
   'credit-note.issue': QUEUE.siat,
   'invoice.email': QUEUE.mail,

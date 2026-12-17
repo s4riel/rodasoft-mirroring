@@ -14,6 +14,14 @@ export interface ClientMeta {
   userAgent?: string | null;
 }
 
+export interface ActiveSession {
+  familyId: string;
+  userAgent: string | null;
+  ip: string | null;
+  startedAt: Date;
+  lastActivityAt: Date;
+}
+
 export interface IssuedTokens {
   accessToken: string;
   expiresIn: number;
@@ -41,7 +49,7 @@ export class TokensService {
   async issue(user: JwtUser, meta: ClientMeta, familyId: string = randomUUID()): Promise<IssuedTokens> {
     const expiresIn = ttlToSeconds(this.config.get('JWT_ACCESS_TTL'));
     const accessToken = await this.jwt.signAsync(
-      { sub: user.sub, cid: user.cid, mid: user.mid },
+      { sub: user.sub, cid: user.cid, mid: user.mid, fid: familyId },
       { expiresIn, issuer: 'rodasoft', audience: 'rodasoft-erp' },
     );
     const refreshToken = randomToken(48);
@@ -83,7 +91,7 @@ export class TokensService {
     if (token.expiresAt < new Date()) throw invalid();
 
     const membership = await this.prisma.membership.findFirst({
-      where: { userId: token.userId, companyId, status: RecordStatus.ACTIVE, user: { status: RecordStatus.ACTIVE } },
+      where: { userId: token.userId, companyId, status: RecordStatus.ACTIVE, roleId: { not: null }, user: { status: RecordStatus.ACTIVE } },
       select: { id: true },
     });
     if (!membership) {
@@ -112,6 +120,45 @@ export class TokensService {
 
   async revokeAllForUser(userId: string) {
     await this.prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+  }
+
+  /** Every session of the user except one family (the caller's): a password change signs the other devices out. */
+  async revokeAllForUserExcept(userId: string, familyId: string | undefined) {
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null, ...(familyId ? { familyId: { not: familyId } } : {}) },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  /** Every session the user has in one company (the person was deactivated there, or an administrator closed them). */
+  async revokeAllForUserInCompany(userId: string, companyId: string) {
+    await this.prisma.refreshToken.updateMany({ where: { userId, companyId, revokedAt: null }, data: { revokedAt: new Date() } });
+  }
+
+  /** One session (family) of the user in a company; false when it is not theirs or is already closed. */
+  async revokeFamilyOf(userId: string, companyId: string, familyId: string): Promise<boolean> {
+    const done = await this.prisma.refreshToken.updateMany({ where: { familyId, userId, companyId, revokedAt: null }, data: { revokedAt: new Date() } });
+    return done.count > 0;
+  }
+
+  /** The user's open sessions in a company: one per refresh family that still has a live token, newest activity first. */
+  async activeSessions(userId: string, companyId: string): Promise<ActiveSession[]> {
+    const rows = await this.prisma.refreshToken.findMany({
+      where: { userId, companyId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+      select: { familyId: true, userAgent: true, ip: true, createdAt: true },
+    });
+    const byFamily = new Map<string, ActiveSession>();
+    for (const row of rows) {
+      const known = byFamily.get(row.familyId);
+      if (known) {
+        // rows come newest first: the later ones only move the start of the session back
+        known.startedAt = row.createdAt;
+      } else {
+        byFamily.set(row.familyId, { familyId: row.familyId, userAgent: row.userAgent, ip: row.ip, startedAt: row.createdAt, lastActivityAt: row.createdAt });
+      }
+    }
+    return [...byFamily.values()];
   }
 
   private revokeFamily(familyId: string) {
