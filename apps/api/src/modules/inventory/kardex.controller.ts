@@ -5,8 +5,8 @@ import { RequirePermissions } from '../access/require-permissions.decorator';
 import { KardexExportQueryDto, KardexQueryDto } from './kardex.dto';
 import { KardexLedgerService } from './kardex-ledger.service';
 import { KardexService } from './kardex.service';
+import { XLSX_TYPE } from '../../common/export';
 
-const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 const filterPipe = new ValidationPipe({
   transform: true,

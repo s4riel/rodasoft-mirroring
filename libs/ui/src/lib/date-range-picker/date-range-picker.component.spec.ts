@@ -87,4 +87,27 @@ describe('DateRangePickerComponent', () => {
     await fixture.whenStable();
     expect(el.querySelector('.panel')).toBeNull();
   });
+
+  it('offers the presets it is given, then "Personalizado"', async () => {
+    @Component({
+      imports: [DateRangePickerComponent],
+      template: `<rs-date-range-picker today="2026-12-17" [presets]="presets" [(value)]="range" />`,
+    })
+    class ReportsHost {
+      presets = ['today', 'this-week', 'this-month', 'previous-month', 'this-year'] as const;
+      range = signal<DateRangeValue>({ from: null, to: null });
+    }
+    const fixture = TestBed.createComponent(ReportsHost);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('.control') as HTMLElement).click();
+    await fixture.whenStable();
+    const labels = Array.from(el.querySelectorAll('.preset')).map((n) => n.textContent?.trim());
+    expect(labels).toEqual(['Hoy', 'Esta semana', 'Este mes', 'Mes anterior', 'Este año', 'Personalizado']);
+    (Array.from(el.querySelectorAll('.preset')).find((n) => n.textContent?.trim() === 'Este mes') as HTMLElement).click();
+    await fixture.whenStable();
+    (el.querySelector('.apply') as HTMLElement).click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.range()).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  });
 });

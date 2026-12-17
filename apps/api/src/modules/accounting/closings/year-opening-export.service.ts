@@ -4,13 +4,13 @@ import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { XLSX_TYPE } from '../accounting-validation';
 import { accountingErrors } from '../accounting.errors';
 import { loadBookHeader } from '../books/book-header';
 import { bookFilename, dmy, type BookFile } from '../books/book-pdf';
 import { tablesToPdf, tablesToXlsx, type TableSpec } from '../books/table-files';
 import { StatementsService } from '../statements/statements.service';
 import { YearOpeningService } from './year-opening.service';
+import { XLSX_TYPE } from '../../../common/export';
 
 /** The table of the opening document, shared by the file and the legal books. */
 export function yearOpeningTable(document: YearOpeningDocument): TableSpec {

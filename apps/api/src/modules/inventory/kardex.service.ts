@@ -27,6 +27,7 @@ import { PrismaService, type TenantTransaction } from '../../common/prisma/prism
 import { MembershipService } from '../access/membership.service';
 import { dayStart, nextDayStart } from './business-days';
 import type { KardexExportQueryDto, KardexQueryDto } from './kardex.dto';
+import { safeText } from '../../common/export';
 
 /** Rows one export may hold; a longer history is exported in smaller date ranges. */
 export const KARDEX_EXPORT_MAX_ROWS = 20_000;
@@ -354,11 +355,6 @@ function toRow(r: RawRow, s: KardexScope): KardexRow {
     row.balanceValue = kardexValue(balance, r.unit_cost);
   }
   return row;
-}
-
-/** A text cell that Excel cannot read as a formula: a leading `=`, `+`, `-` or `@` gets a quote in front. */
-export function safeText(value: string): string {
-  return value !== '' && '=+-@'.includes(value.charAt(0)) ? `'${value}` : value;
 }
 
 /** `2026-10-29 14:05` in La Paz time (UTC−4, no daylight saving). */

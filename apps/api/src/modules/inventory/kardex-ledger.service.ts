@@ -20,7 +20,8 @@ import {
 import ExcelJS from 'exceljs';
 import { PrismaService, type TenantTransaction } from '../../common/prisma/prisma.service';
 import type { KardexExportQueryDto, KardexQueryDto } from './kardex.dto';
-import { formatLaPaz, KARDEX_EXPORT_MAX_ROWS, type KardexBaseScope, KardexService, safeText } from './kardex.service';
+import { formatLaPaz, KARDEX_EXPORT_MAX_ROWS, type KardexBaseScope, KardexService } from './kardex.service';
+import { safeText } from '../../common/export';
 
 interface LedgerScope extends KardexBaseScope {
   type: StockMovementType | null;

@@ -6,7 +6,6 @@ import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { accountingErrors } from '../accounting.errors';
-import { XLSX_TYPE, safeText } from '../accounting-validation';
 import { loadBookHeader } from './book-header';
 import {
   BOOK_MARGIN,
@@ -22,6 +21,7 @@ import {
 } from './book-pdf';
 import { LedgerService, type LedgerScope } from './ledger.service';
 import { TrialBalanceService } from './trial-balance.service';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 /** Rows read from Postgres per round trip while a ledger is written to a file. */
 const EXPORT_PAGE = 2000;

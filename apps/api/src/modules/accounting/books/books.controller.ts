@@ -2,10 +2,10 @@ import { Controller, Get, Query, Res, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { LedgerResponse, TrialBalanceResponse } from '@rodasoft/domain';
 import type { Response } from 'express';
+import { sendFile } from '../../../common/export';
 import { RequirePermissions } from '../../access/require-permissions.decorator';
 import { accountingFilterPipe } from '../accounting-validation';
 import { BooksExportService } from './books-export.service';
-import type { BookFile } from './book-pdf';
 import { LedgerExportQueryDto, LedgerQueryDto, TrialBalanceExportQueryDto, TrialBalanceQueryDto } from './books.dto';
 import { LedgerService } from './ledger.service';
 import { TrialBalanceService } from './trial-balance.service';
@@ -31,7 +31,7 @@ export class BooksController {
   @RequirePermissions('accounting.reports.view')
   async exportLedger(@Query(accountingFilterPipe) query: LedgerExportQueryDto, @Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
     const { format, ...filters } = query;
-    return this.file(res, await this.exporter.exportLedger(filters, format));
+    return sendFile(res, await this.exporter.exportLedger(filters, format));
   }
 
   @Get('trial-balance')
@@ -44,12 +44,6 @@ export class BooksController {
   @RequirePermissions('accounting.reports.view')
   async exportTrialBalance(@Query(accountingFilterPipe) query: TrialBalanceExportQueryDto, @Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
     const { format, ...filters } = query;
-    return this.file(res, await this.exporter.exportTrialBalance(filters, format));
-  }
-
-  private file(res: Response, file: BookFile): StreamableFile {
-    res.setHeader('Content-Type', file.contentType);
-    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.filename)}"`);
-    return new StreamableFile(file.content);
+    return sendFile(res, await this.exporter.exportTrialBalance(filters, format));
   }
 }

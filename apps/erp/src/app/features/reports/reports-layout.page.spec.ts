@@ -1,0 +1,92 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, type Route } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { RS_PERMISSIONS, ToastService } from '@rodasoft/ui';
+import { ContextStore } from '../../core/context.store';
+import { ReportsLayoutPage } from './reports-layout.page';
+import { reportsHomeRedirect, requiresReportsArea } from './reports-permission.guard';
+import { canSeeReportsArea, REPORTS_AREAS } from './reports-tabs';
+
+const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const toast = { warning: jest.fn() };
+
+function setup(granted: readonly string[], loaded = true) {
+  const permissions = new Set(granted);
+  const routes: Route[] = [
+    { path: '', pathMatch: 'full', component: ReportsLayoutPage, children: [] },
+    {
+      path: 'reports',
+      component: ReportsLayoutPage,
+      children: [
+        { path: '', pathMatch: 'full', redirectTo: reportsHomeRedirect },
+        ...REPORTS_AREAS.map((area) => ({ path: area.path, canActivate: [requiresReportsArea(area)], children: [] }) satisfies Route),
+      ],
+    },
+  ];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter(routes),
+      { provide: RS_PERMISSIONS, useValue: signal(permissions) },
+      { provide: ToastService, useValue: toast },
+      {
+        provide: ContextStore,
+        useValue: { context: signal(loaded ? { id: 'x' } : null), permissions: signal(permissions), can: (p: string) => permissions.has(p) },
+      },
+    ],
+  });
+  return RouterTestingHarness.create();
+}
+
+describe('Reports section', () => {
+  beforeEach(() => toast.warning.mockClear());
+
+  it('lists only the areas the user may see', async () => {
+    const harness = await setup(['reports.sales.view', 'audit.view']);
+    await harness.navigateByUrl('/reports/sales', ReportsLayoutPage);
+    harness.detectChanges();
+    const nav = text(harness.routeNativeElement);
+    expect(nav).toContain('Ventas');
+    expect(nav).toContain('Auditoría');
+    for (const hidden of ['Inventario', 'Compras', 'Finanzas', 'Fiscal']) expect(nav).not.toContain(hidden);
+  });
+
+  it('says there is no access when the role holds no reports permission', async () => {
+    const harness = await setup(['sales.pos.use']);
+    await harness.navigateByUrl('/', ReportsLayoutPage);
+    harness.detectChanges();
+    expect(text(harness.routeNativeElement)).toContain('Sin acceso a Reportes');
+  });
+
+  it('opens the first allowed area from /reports', async () => {
+    const harness = await setup(['reports.finance.view', 'reports.fiscal.view']);
+    await harness.navigateByUrl('/reports');
+    expect(TestBed.inject(Router).url).toBe('/reports/finance');
+  });
+
+  it('sends the user home, with a toast, from an area they cannot see', async () => {
+    const harness = await setup(['reports.sales.view']);
+    await harness.navigateByUrl('/reports/finance');
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('No tienes permiso'));
+  });
+
+  it('goes home from /reports when the role sees no area', async () => {
+    const harness = await setup(['inventory.products.view']);
+    await harness.navigateByUrl('/reports');
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('lets the route through before the context loads', async () => {
+    const harness = await setup([], false);
+    await harness.navigateByUrl('/reports/sales');
+    expect(TestBed.inject(Router).url).toBe('/reports/sales');
+  });
+
+  it('decides each area by its permission, the audit one by audit.view', () => {
+    const area = (key: string) => REPORTS_AREAS.find((a) => a.key === key) as (typeof REPORTS_AREAS)[number];
+    expect(canSeeReportsArea(area('fiscal'), (p) => p === 'reports.fiscal.view')).toBe(true);
+    expect(canSeeReportsArea(area('fiscal'), (p) => p === 'reports.sales.view')).toBe(false);
+    expect(canSeeReportsArea(area('audit'), (p) => p === 'audit.view')).toBe(true);
+  });
+});

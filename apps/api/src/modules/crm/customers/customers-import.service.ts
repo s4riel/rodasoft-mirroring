@@ -23,8 +23,8 @@ import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
-import { safeText } from '../crm-format';
 import { CrmOptionsService } from '../options/crm-options.service';
+import { safeText } from '../../../common/export';
 
 /** A file as multer keeps it in memory. */
 export interface ImportFile {

@@ -6,10 +6,11 @@ import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import { accountingErrors } from '../accounting.errors';
-import { XLSX_TYPE, isRealDay, safeText } from '../accounting-validation';
+import { isRealDay } from '../accounting-validation';
 import { bookFilename, dmy, type BookFile } from '../books/book-pdf';
 import { tablesToXlsx, type TableSpec } from '../books/table-files';
 import { dayOf } from './taxes.shared';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 /**
  * "Crédito fiscal en riesgo" (HU-CON-28, Ley 843 Bancarización): the registered purchase invoices at or above the threshold that were not paid completely

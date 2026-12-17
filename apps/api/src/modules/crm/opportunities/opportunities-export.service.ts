@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { OpportunityBoardQuery } from '@rodasoft/domain';
 import ExcelJS from 'exceljs';
 import { AuditService } from '../../../common/audit/audit.service';
-import { dayLabel, safeText, STAGE_TEXT, XLSX_TYPE } from '../crm-format';
+import { dayLabel, STAGE_TEXT } from '../crm-format';
 import { OpportunitiesService } from './opportunities.service';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 /** The board as an XLSX with its filters and the visibility of the caller (HU-CRM-02). Audited. */
 @Injectable()

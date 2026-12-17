@@ -5,12 +5,12 @@ import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { accountingErrors } from '../accounting.errors';
-import { XLSX_TYPE } from '../accounting-validation';
 import { loadBookHeader } from '../books/book-header';
 import { bookFilename, dmy, type BookFile, type BookHeader } from '../books/book-pdf';
 import { tablesToPdf, tablesToXlsx, type TableSpec } from '../books/table-files';
 import { StatementsService } from './statements.service';
 import { balanceSheetTable, cashFlowTable, equityTable, incomeStatementTable } from './statements-tables';
+import { XLSX_TYPE } from '../../../common/export';
 
 const checkFormat = (text: string): BookExportFormat => {
   if (!(BOOK_EXPORT_FORMATS as readonly string[]).includes(text)) throw accountingErrors.formatInvalid();

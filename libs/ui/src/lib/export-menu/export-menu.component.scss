@@ -1,0 +1,11 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-sticky, 10);
+  width: max-content;
+}
