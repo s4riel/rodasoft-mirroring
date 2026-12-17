@@ -3,18 +3,17 @@
  * its NIT and the range, a "Folio n" at the foot of each page, the "BORRADOR" mark while any month of the range is still open, and the Excel helpers.
  * Money is always written as decimal text, never as a float.
  */
-import ExcelJS from 'exceljs';
-import { PassThrough } from 'node:stream';
+import type ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
-import { safeText } from '../accounting-validation';
+import { addXlsxTitle as addReportXlsxTitle, type ExportFile } from '../../../common/export';
+
+// the generic helpers live in the shared export kit; the books keep importing them from here
+export { addStreamedRow, createStreamingWorkbook, dmy } from '../../../common/export';
 
 export const BOOK_DRAFT_MARK = 'BORRADOR';
 export const BOOK_MARGIN = 40;
 export const BOOK_PAGE_BOTTOM = 740;
 const FOLIO_Y = 760;
-
-/** `2026-12-31` as `31/12/2026`. */
-export const dmy = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
 
 export interface BookHeader {
   company: string;
@@ -25,10 +24,7 @@ export interface BookHeader {
   draft: boolean;
 }
 
-export interface BookFile {
-  filename: string;
-  contentType: string;
-  content: Buffer;
+export interface BookFile extends ExportFile {
   draft: boolean;
 }
 
@@ -146,44 +142,7 @@ export function createStreamingBookPdf(options: BookPdfOptions): StreamingBookPd
   return { doc, pages: () => pages, lastFolio: () => firstFolio + pages - 1 };
 }
 
-/** The title rows every Excel book opens with. A streaming sheet needs each row committed (`streaming`). */
+/** The title rows every Excel book opens with, with the draft mark after the range. A streaming sheet needs each row committed (`streaming`). */
 export function addXlsxTitle(sheet: ExcelJS.Worksheet, heading: string, header: BookHeader, streaming = false): void {
-  const rows = [
-    sheet.addRow([`${heading} · ${header.range}${header.draft ? ` · ${BOOK_DRAFT_MARK}` : ''}`]),
-    sheet.addRow([`${safeText(header.company)} · NIT ${safeText(header.nit)}`]),
-    sheet.addRow([]),
-  ];
-  rows[0].font = { bold: true };
-  if (streaming) rows.forEach((row) => row.commit());
-}
-
-/**
- * An Excel workbook written row by row (exceljs streaming writer), so a ledger with tens of thousands of lines is never held as a cell model.
- * `finish()` commits the sheet and resolves with the file.
- */
-export function createStreamingWorkbook(sheetName: string): { sheet: ExcelJS.Worksheet; finish: () => Promise<Buffer> } {
-  const stream = new PassThrough();
-  const chunks: Buffer[] = [];
-  const done = new Promise<Buffer>((resolve, reject) => {
-    stream.on('data', (chunk: Buffer) => chunks.push(chunk));
-    stream.on('end', () => resolve(Buffer.concat(chunks)));
-    stream.on('error', reject);
-  });
-  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true, useSharedStrings: false });
-  const sheet = workbook.addWorksheet(sheetName);
-  return {
-    sheet,
-    finish: async () => {
-      sheet.commit();
-      await workbook.commit();
-      return done;
-    },
-  };
-}
-
-/** In a streaming sheet a row is written once `commit()` is called on it. */
-export function addStreamedRow(sheet: ExcelJS.Worksheet, values: (string | number | null)[], bold = false): void {
-  const row = sheet.addRow(values);
-  if (bold) row.font = { bold: true };
-  row.commit();
+  addReportXlsxTitle(sheet, heading, { ...header, range: `${header.range}${header.draft ? ` · ${BOOK_DRAFT_MARK}` : ''}` }, streaming);
 }

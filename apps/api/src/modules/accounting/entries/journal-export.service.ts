@@ -5,10 +5,10 @@ import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { XLSX_TYPE, safeText } from '../accounting-validation';
 import { BOOK_MARGIN, BOOK_PAGE_BOTTOM, addXlsxTitle, bookFilename, createBookPdf, dmy, type BookFile, type BookHeader } from '../books/book-pdf';
 import { loadBookHeader } from '../books/book-header';
 import { EntriesService } from './entries.service';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 export const JOURNAL_EXPORT_FORMATS = ['xlsx', 'pdf'] as const;
 export type JournalExportFormat = (typeof JOURNAL_EXPORT_FORMATS)[number];

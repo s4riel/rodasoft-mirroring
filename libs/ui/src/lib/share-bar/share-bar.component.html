@@ -1,0 +1,17 @@
+<div class="bar" role="img" [attr.aria-label]="label()">
+  @for (part of parts(); track part.key) {
+    @if (part.pct > 0) {
+      <span class="segment" [style.flex-grow]="part.pct" [attr.data-color]="part.color" [attr.title]="part.label + ': ' + part.text + ' (' + part.pctText + ')'"></span>
+    }
+  }
+</div>
+<ul class="legend">
+  @for (part of parts(); track part.key) {
+    <li class="item">
+      <span class="swatch" [attr.data-color]="part.color"></span>
+      <span class="name">{{ part.label }}</span>
+      <span class="amount">{{ part.text }}</span>
+      <span class="share">{{ part.pctText }}</span>
+    </li>
+  }
+</ul>

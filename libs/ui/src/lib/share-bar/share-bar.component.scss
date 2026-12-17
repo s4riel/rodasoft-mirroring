@@ -1,0 +1,56 @@
+:host {
+  display: block;
+  font-family: var(--font-family-ui);
+  color: var(--text-primary);
+}
+.bar {
+  display: flex;
+  gap: var(--stroke-focus); // 2 px of surface between segments
+  height: var(--space-4);
+  overflow: hidden;
+  background: var(--chart-grid);
+  border-radius: var(--radius-xs);
+}
+.segment {
+  flex-basis: 0;
+  min-width: var(--space-1);
+}
+@for $i from 1 through 6 {
+  [data-color='#{$i}'] {
+    background: var(--chart-#{$i});
+  }
+}
+.legend {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+.item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.swatch {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-xs);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.amount,
+.share {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.share {
+  min-width: var(--space-16);
+  color: var(--text-muted);
+}

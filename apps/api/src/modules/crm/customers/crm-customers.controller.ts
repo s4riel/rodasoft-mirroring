@@ -42,9 +42,9 @@ import { CustomerDocumentsService, type StoredFile } from './customer-documents.
 import { CustomerOverviewService } from './customer-overview.service';
 import { CustomersExportService, type ExportedFile } from './customers-export.service';
 import { CustomersImportService, type ImportFile } from './customers-import.service';
+import { XLSX_TYPE } from '../../../common/export';
 
 const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
-const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 const importFile = (file: ImportFile | undefined): ImportFile => {
   if (!file) throw crmErrors.fileRequired();

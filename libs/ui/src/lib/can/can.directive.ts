@@ -15,7 +15,7 @@ export const RS_PERMISSIONS = new InjectionToken<Signal<ReadonlySet<string>>>('R
 /**
  * Shows the content only if the user has ALL the permissions.
  *   <button *rsCan="'sales.cancellations.approve'">Aprobar</button>
- *   <section *rsCan="['inventory.costs.view', 'reports.view']">…</section>
+ *   <section *rsCan="['inventory.costs.view', 'reports.sales.view']">…</section>
  * Es solo UX: el backend vuelve a validar con @RequirePermissions().
  */
 @Directive({ selector: '[rsCan]' })

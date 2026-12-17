@@ -17,10 +17,10 @@ import type { AppClsStore } from '../../../common/cls';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { nextSeriesNumber } from '../../sales/document-sequence';
 import { accountingErrors } from '../accounting.errors';
-import { XLSX_TYPE, safeText } from '../accounting-validation';
 import { bookFilename, createBookPdf, dmy, type BookFile } from '../books/book-pdf';
 import { tablesToXlsx, type TableSpec } from '../books/table-files';
 import { dayOf } from './taxes.shared';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 export interface WithholdingFact {
   number: string;

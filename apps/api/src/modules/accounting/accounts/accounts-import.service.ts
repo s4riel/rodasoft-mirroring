@@ -22,9 +22,9 @@ import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import { readListFile, type ListUploadFile } from '../../inventory/list-file';
-import { safeText, XLSX_TYPE } from '../accounting-validation';
 import { accountingErrors } from '../accounting.errors';
 import { AccountsService } from './accounts.service';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 export interface ExportedFile {
   filename: string;

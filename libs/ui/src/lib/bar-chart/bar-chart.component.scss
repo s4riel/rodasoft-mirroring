@@ -1,0 +1,116 @@
+@use 'breakpoints' as bp;
+
+:host {
+  --fill: var(--chart-1);
+  display: block;
+  font-family: var(--font-family-ui);
+  color: var(--text-primary);
+}
+
+// the series color comes from the `color` input (1-6) as one of the chart tokens
+@for $i from 1 through 6 {
+  :host([data-color='#{$i}']) {
+    --fill: var(--chart-#{$i});
+  }
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.swatch {
+  width: var(--space-3);
+  height: var(--space-3);
+  background: var(--fill);
+  border-radius: var(--radius-xs);
+
+  &.compare {
+    background: var(--chart-compare);
+  }
+}
+
+// horizontal ranking: label · bar · value
+.rows {
+  display: grid;
+  gap: var(--space-3);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track {
+  display: grid;
+  gap: var(--space-1);
+}
+.row .bar {
+  display: block;
+  background: var(--fill);
+  height: var(--space-3);
+  min-width: var(--space-1);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0; // rounded data end, flat on the baseline
+}
+.row .bar.compare {
+  height: var(--space-2);
+  background: var(--chart-compare);
+}
+.amount {
+  min-width: var(--space-16);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+// vertical series
+.plot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.axis {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+.tick {
+  font-size: var(--text-xs);
+  fill: var(--chart-axis);
+}
+.plot .bar {
+  fill: var(--fill);
+}
+.plot .bar.compare {
+  fill: var(--chart-compare);
+}
+.mark:hover .bar {
+  opacity: 0.85;
+}
+
+@include bp.down(sm) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}

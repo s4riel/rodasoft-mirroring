@@ -42,6 +42,3 @@ export function isUniqueViolation(error: unknown): boolean {
 }
 
 export const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
-export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-/** A cell that would start a formula in a spreadsheet is written as text. */
-export const safeText = (value: string): string => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);

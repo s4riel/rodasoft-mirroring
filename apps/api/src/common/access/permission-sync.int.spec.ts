@@ -57,7 +57,7 @@ describe('syncPermissions', () => {
   const catalog = () => ({ [oldKey]: 'Ver elementos', [newKey]: 'Gestionar elementos', [otherKey]: 'Ver reportes' });
 
   it('adds the new keys and grants them to the system roles of every company', async () => {
-    const result = await syncPermissions(prisma, catalog(), roleDefaults);
+    const result = await syncPermissions(prisma, catalog(), roleDefaults, {});
 
     expect(result.addedKeys.sort()).toEqual([newKey, otherKey].sort());
     expect(result.grants).toEqual({ [ownerRole]: 4 });
@@ -77,9 +77,59 @@ describe('syncPermissions', () => {
   it('changes nothing when run again', async () => {
     await prisma.rolePermission.delete({ where: { roleId_permissionKey: { roleId: ownerIds[0] as string, permissionKey: otherKey } } });
 
-    const result = await syncPermissions(prisma, catalog(), roleDefaults);
+    const result = await syncPermissions(prisma, catalog(), roleDefaults, {});
 
-    expect(result).toEqual({ addedKeys: [], grants: {} });
+    expect(result).toEqual({ addedKeys: [], grants: {}, replacedKeys: [], replacementGrants: 0 });
     expect(await grantsOf(ownerIds[0] as string)).toEqual([oldKey, newKey].sort());
+  });
+});
+
+describe('syncPermissions · replaced keys', () => {
+  const legacyKey = `zsync${run}.legacy.view`;
+  const areaA = `zsync${run}.area-a.view`;
+  const areaB = `zsync${run}.area-b.view`;
+  const replacementRun = `zrep-${run}`;
+  const companyIdsR: string[] = [];
+  let systemRoleId = '';
+  let customRoleId = '';
+  let withoutRoleId = '';
+  const catalog = () => ({ [areaA]: 'Área A', [areaB]: 'Área B' });
+  const replacements = { [legacyKey]: [areaA, areaB] };
+
+  beforeAll(async () => {
+    await prisma.permission.create({ data: { key: legacyKey, description: 'Ver (antes)', module: `zsync${run}` } });
+    const company = await prisma.company.create({ data: { slug: `${replacementRun}`, legalName: 'Legal R', tradeName: 'Trade R', nit: `${Date.now() + 9}`.slice(-10) } });
+    companyIdsR.push(company.id);
+    systemRoleId = (await prisma.role.create({ data: { companyId: company.id, key: `${replacementRun}-sys`, name: 'Sistema', isSystem: true } })).id;
+    customRoleId = (await prisma.role.create({ data: { companyId: company.id, key: `${replacementRun}-custom`, name: 'Propio', isSystem: false } })).id;
+    withoutRoleId = (await prisma.role.create({ data: { companyId: company.id, key: `${replacementRun}-none`, name: 'Sin', isSystem: true } })).id;
+    await prisma.rolePermission.createMany({ data: [systemRoleId, customRoleId].map((roleId) => ({ roleId, permissionKey: legacyKey })) });
+  });
+
+  afterAll(async () => {
+    await prisma.rolePermission.deleteMany({ where: { role: { companyId: { in: companyIdsR } } } });
+    await prisma.role.deleteMany({ where: { companyId: { in: companyIdsR } } });
+    await prisma.company.deleteMany({ where: { id: { in: companyIdsR } } });
+    await prisma.permission.deleteMany({ where: { key: { in: [legacyKey, areaA, areaB] } } });
+  });
+
+  it('gives the new keys to every role that held the old one, system or custom, and removes the old key', async () => {
+    const result = await syncPermissions(prisma, catalog(), {}, replacements);
+
+    expect(result.replacedKeys).toEqual([legacyKey]);
+    expect(result.replacementGrants).toBe(4);
+    expect(await grantsOf(systemRoleId)).toEqual([areaA, areaB].sort());
+    expect(await grantsOf(customRoleId)).toEqual([areaA, areaB].sort());
+    // a role that never held the old key inherits nothing
+    expect(await grantsOf(withoutRoleId)).toEqual([]);
+    expect(await prisma.permission.findUnique({ where: { key: legacyKey } })).toBeNull();
+    expect(await prisma.rolePermission.count({ where: { permissionKey: legacyKey } })).toBe(0);
+  });
+
+  it('changes nothing when run again', async () => {
+    const result = await syncPermissions(prisma, catalog(), {}, replacements);
+
+    expect(result).toEqual({ addedKeys: [], grants: {}, replacedKeys: [], replacementGrants: 0 });
+    expect(await grantsOf(systemRoleId)).toEqual([areaA, areaB].sort());
   });
 });

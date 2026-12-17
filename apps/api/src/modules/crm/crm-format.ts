@@ -12,13 +12,6 @@ export function termText(term: CreditTermDescription): string {
 
 export const CREDIT_STATUS_TEXT: Record<CreditStatus, string> = { CASH: 'Contado', UP_TO_DATE: 'Al día', OVERDUE: 'Vencido' };
 
-/** A cell that would start a formula in a spreadsheet is written as text (names and notes are free text). */
-export const safeText = (value: string | null | undefined): string => {
-  const text = value ?? '';
-  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-};
-
-export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 export const CSV_TYPE = 'text/csv; charset=utf-8';
 
 /** One CSV field: quoted when it holds a comma, a quote or a line break. */

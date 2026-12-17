@@ -1,0 +1,45 @@
+<div class="bar">
+  <div class="filters"><ng-content select="[slot=filters]" /></div>
+  <div class="actions"><ng-content select="[slot=actions]" /></div>
+</div>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="loading" role="status" [attr.aria-label]="loadingLabel()">
+      <div class="kpis">
+        @for (card of skeletonCards; track card) {
+          <rs-skeleton height="88px" />
+        }
+      </div>
+      <rs-skeleton height="240px" />
+      @for (row of skeletonRows; track row) {
+        <rs-skeleton shape="text" height="20px" />
+      }
+    </div>
+  }
+  @case ('error') {
+    <rs-note type="danger" [title]="errorTitle()">
+      {{ errorMessage() }}
+      @if (retryable()) {
+        <button rsButton variant="secondary" size="sm" type="button" class="retry" (click)="retry.emit()">
+          <rs-icon name="arrow" [size]="16" />
+          {{ retryLabel() }}
+        </button>
+      }
+    </rs-note>
+  }
+  @case ('empty') {
+    <rs-empty-state [heading]="emptyTitle()" [description]="emptyDescription()">
+      <rs-icon slot="icon" name="reports" [size]="24" />
+    </rs-empty-state>
+  }
+  @default {
+    <div class="kpis"><ng-content select="[slot=kpis]" /></div>
+    <section class="chart"><ng-content select="[slot=chart]" /></section>
+    <section class="table"><ng-content select="[slot=table]" /></section>
+  }
+}
+
+@if (stamp()) {
+  <p class="footer">{{ dataAsOfLabel() }} {{ stamp() }} · {{ currencyNote() }}</p>
+}
