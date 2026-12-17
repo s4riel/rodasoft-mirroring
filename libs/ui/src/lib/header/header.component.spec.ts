@@ -26,6 +26,7 @@ const BRANCHES: BranchOption[] = [
       menuLabel="Abrir menú"
       searchCloseLabel="Cerrar búsqueda"
       userName="Alberto Andia"
+      [userAvatarUrl]="avatarUrl()"
       (menuToggle)="menuToggles.set(menuToggles() + 1)"
       userRole="Gerencia"
       (searchSubmit)="submitted.set($event)"
@@ -43,6 +44,7 @@ class HostComponent {
   branchId = signal<string>('b1');
   query = signal('');
   count = signal(3);
+  avatarUrl = signal<string | null>(null);
   submitted = signal<string | null>(null);
   userClicks = signal(0);
   clicks = signal(0);
@@ -66,6 +68,20 @@ describe('HeaderComponent', () => {
     expect(el.querySelector('.badge')?.textContent).toBe('3');
     expect(el.querySelector('.who strong')?.textContent).toBe('Alberto Andia');
     expect(el.querySelector('.who small')?.textContent).toBe('Gerencia');
+    expect(el.querySelector('rs-avatar')?.textContent).toContain('AA');
+  });
+
+  it('shows the user photo when there is one and keeps the initials otherwise', async () => {
+    const { fixture, el, host } = await setup();
+    expect(el.querySelector('rs-avatar img')).toBeNull();
+    host.avatarUrl.set('https://lh3.googleusercontent.com/a/photo');
+    await fixture.whenStable();
+    const img = el.querySelector('rs-avatar img');
+    expect(img?.getAttribute('src')).toBe('https://lh3.googleusercontent.com/a/photo');
+    expect(img?.getAttribute('referrerpolicy')).toBe('no-referrer');
+    img?.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(el.querySelector('rs-avatar img')).toBeNull();
     expect(el.querySelector('rs-avatar')?.textContent).toContain('AA');
   });
 

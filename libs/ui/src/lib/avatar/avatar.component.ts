@@ -26,6 +26,10 @@ export class AvatarComponent {
   /** Accessible name (person's name). */
   readonly name = input<string>('');
 
-  protected readonly failed = signal(false);
-  protected readonly type = computed<AvatarType>(() => (this.src() && !this.failed() ? 'image' : 'initials'));
+  /** The `src` that failed to load; a new `src` gets a new chance. */
+  protected readonly failedSrc = signal<string | null>(null);
+  protected readonly type = computed<AvatarType>(() => {
+    const src = this.src();
+    return src && src !== this.failedSrc() ? 'image' : 'initials';
+  });
 }

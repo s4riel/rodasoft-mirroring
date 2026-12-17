@@ -1,0 +1,119 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+  /* a modified value carries a bar on the left edge, so it reads at a glance without relying on colour alone (the text says it too) */
+  border-inline-start: var(--space-1) solid transparent;
+}
+:host(:last-child) {
+  border-bottom: 0;
+}
+:host(.modified) {
+  background: var(--status-warning-soft);
+  border-inline-start-color: var(--status-warning);
+}
+.text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.label {
+  color: var(--text-primary);
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-line-height);
+  font-weight: var(--body-md-strong-weight);
+}
+.dirty-mark {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--status-info-soft);
+  color: var(--text-primary);
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+}
+.description,
+.default {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+}
+.default {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+}
+.restore {
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: var(--body-md-strong-weight);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.restore:hover {
+  text-decoration: none;
+}
+.restore:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-control);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-xs);
+}
+.control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  width: 100%;
+}
+.unit {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-line-height);
+}
+.control[data-size='auto'] {
+  flex-wrap: wrap;
+}
+.control[data-size='sm'] {
+  max-width: calc(var(--space-16) * 3);
+}
+::slotted(*:not(rs-switch)) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@include bp.up(md) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-8);
+  }
+  /* widths of the controls: no design token for them, they are multiples of the spacing scale */
+  .control {
+    justify-content: flex-end;
+    width: calc(var(--space-16) * 4);
+  }
+  .control[data-size='sm'] {
+    width: calc(var(--space-16) * 2);
+  }
+  .control[data-size='lg'] {
+    width: calc(var(--space-16) * 5);
+  }
+  .control[data-size='auto'] {
+    width: auto;
+    min-width: calc(var(--space-16) * 2);
+  }
+}

@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { SelectComponent } from '../select/select.component';
 import { ModalComponent } from './modal.component';
 
 @Component({
@@ -121,5 +122,24 @@ describe('ModalComponent', () => {
     fixture.componentInstance.open.set(false);
     await fixture.whenStable();
     expect(document.body.style.overflow).not.toBe('hidden');
+  });
+
+  it('draws the list of a select inside it fixed to the viewport, so the body does not scroll', async () => {
+    @Component({
+      imports: [ModalComponent, SelectComponent],
+      template: `<rs-modal [(open)]="open" heading="Habilitar usuario" closeLabel="Cerrar">
+        <rs-select inputId="role" [options]="options" placeholder="Elige un rol" />
+      </rs-modal>`,
+    })
+    class SelectHostComponent {
+      open = signal(true);
+      options = [{ value: 'a', label: 'Administrador' }];
+    }
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    await fixture.whenStable();
+    (fixture.nativeElement.querySelector('button[role="combobox"]') as HTMLElement).click();
+    await fixture.whenStable();
+    const menu = fixture.nativeElement.querySelector('.menu') as HTMLElement;
+    expect(menu.classList.contains('floating')).toBe(true);
   });
 });

@@ -43,16 +43,7 @@
     <rs-doc-table size="md" tableLabel="Roles" [columns]="columns" [rows]="rows()">
       <ng-template rsDocCell="actions" let-row>
         @if (roleOf(row.id); as role) {
-          <div class="row-actions">
-            <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'role-open-' + role.key" [attr.aria-pressed]="selectedId() === role.id" (click)="select(role)">Permisos</button>
-            <ng-container *rsCan="'settings.roles.manage'">
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'role-duplicate-' + role.key" (click)="openForm('duplicate', role)">Duplicar</button>
-              @if (!role.isSystem) {
-                <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'role-rename-' + role.key" (click)="openForm('rename', role)">Renombrar</button>
-                <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'role-delete-' + role.key" (click)="askDelete(role)">Eliminar</button>
-              }
-            </ng-container>
-          </div>
+          <rs-row-action [label]="'Acciones del rol ' + role.name" [items]="menuFor(role)" (selected)="onAction(role, $event)" />
         }
       </ng-template>
     </rs-doc-table>

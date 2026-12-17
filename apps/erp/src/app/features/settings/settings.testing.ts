@@ -30,3 +30,17 @@ export const settingsProviders = (granted: readonly string[] = SETTINGS_ADMIN): 
 
 export const http = () => TestBed.inject(HttpTestingController);
 export const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+/** Opens the three-dots menu with the accessible name `label` and returns the `data-testid` of its items, in order. */
+export function openRowMenu(root: HTMLElement, label: string, detectChanges: () => void): string[] {
+  (root.querySelector(`rs-row-action button[aria-label="${label}"]`) as HTMLButtonElement).click();
+  detectChanges();
+  return Array.from(root.querySelectorAll('rs-row-menu button[role="menuitem"]')).map((item) => item.getAttribute('data-testid') ?? '');
+}
+
+/** Opens the menu of the row `label` and chooses the item `testId`. */
+export function chooseRowItem(root: HTMLElement, label: string, testId: string, detectChanges: () => void): void {
+  openRowMenu(root, label, detectChanges);
+  (root.querySelector(`rs-row-menu [data-testid="${testId}"]`) as HTMLButtonElement).click();
+  detectChanges();
+}

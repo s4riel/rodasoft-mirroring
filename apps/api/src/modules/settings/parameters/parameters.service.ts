@@ -106,6 +106,7 @@ export class ParametersService {
       options: meta.options ?? [],
       nullable: !!meta.nullable,
       managedIn: meta.managedIn ?? null,
+      unit: meta.unit ?? null,
       unsupported: meta.unsupported ?? [],
       value,
       defaultValue: COMPANY_SETTING_DEFAULTS[key],

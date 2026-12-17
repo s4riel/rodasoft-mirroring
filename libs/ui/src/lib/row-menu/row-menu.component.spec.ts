@@ -19,6 +19,21 @@ describe('RowMenuComponent', () => {
     expect(emitted).toEqual(['delete']);
   });
 
+  it('draws the danger item in the danger style and exposes the testId of each item', () => {
+    const fixture = TestBed.createComponent(RowMenuComponent);
+    fixture.componentRef.setInput('items', [
+      { key: 'edit', label: 'Editar', icon: 'edit', testId: 'row-edit' },
+      { key: 'delete', label: 'Eliminar', icon: 'trash', danger: true },
+    ]);
+    fixture.detectChanges();
+    const items = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    expect(items[0].getAttribute('data-testid')).toBe('row-edit');
+    expect(items[0].classList.contains('danger')).toBe(false);
+    expect(items[1].hasAttribute('data-testid')).toBe(false);
+    expect(items[1].classList.contains('danger')).toBe(true);
+    expect(items[1].querySelector('rs-icon')).not.toBeNull();
+  });
+
   it('focuses the first item on open and moves with the arrow keys, Home and End', async () => {
     const fixture = TestBed.createComponent(RowMenuComponent);
     fixture.componentRef.setInput('items', [

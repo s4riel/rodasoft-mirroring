@@ -81,3 +81,12 @@ export async function expectInViewport(page: Page, locator: Locator, what: strin
   expect(box.x + box.width, `${what} ends right of the viewport`).toBeLessThanOrEqual(viewport.width + 1);
   expect(box.y + box.height, `${what} ends below the viewport`).toBeLessThanOrEqual(viewport.height + 1);
 }
+
+/**
+ * Chooses an action of the three-dots menu (`rs-row-action`) of a table row or card: opens the menu of the row, then clicks the item.
+ * The destructive items are last in every menu. `name` is the visible text of the item ("Editar", "Desactivar"…).
+ */
+export async function chooseRowAction(row: Locator, name: string | RegExp): Promise<void> {
+  await row.getByRole('button', { name: /^Acciones/ }).click();
+  await row.page().getByRole('menuitem', { name }).click();
+}

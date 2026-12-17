@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { expect, test } from '@playwright/test';
 import { login } from './support/auth';
-import { choose } from './support/layout';
+import { choose, chooseRowAction } from './support/layout';
 import { createPerson, emailOf, removePeople } from './support/people';
 
 /**
@@ -56,11 +56,11 @@ test(
     await expect(row).toContainText('Cajero');
     await expect(row).toContainText('Activo');
 
-    await page.getByTestId(`user-toggle-${MEMBER}`).click();
+    await chooseRowAction(row, 'Desactivar');
     await expect(page.getByText('Usuario desactivado.')).toBeVisible();
     await expect(row).toContainText('Inactivo');
 
-    await page.getByTestId(`user-toggle-${MEMBER}`).click();
+    await chooseRowAction(row, 'Reactivar');
     await expect(page.getByText('Usuario reactivado.')).toBeVisible();
     await expect(row).toContainText('Activo');
   },
@@ -76,7 +76,7 @@ test(
 
     const cashier = page.locator('rs-doc-table tbody tr').filter({ hasText: 'Cajero' }).first();
     await expect(cashier).toContainText('Del sistema');
-    await cashier.getByRole('button', { name: 'Duplicar' }).click();
+    await chooseRowAction(cashier, 'Duplicar');
     const form = page.getByRole('dialog');
     await form.getByTestId('role-name').fill(ROLE);
     await form.getByTestId('role-save').click();
@@ -87,7 +87,7 @@ test(
     const before = Number((await row.locator('td').nth(2).textContent())?.replace(/\D/g, '') || '0');
 
     // the permission matrix: "select all" of one module, then save
-    await row.getByRole('button', { name: 'Permisos' }).click();
+    await chooseRowAction(row, 'Ver permisos');
     await expect(page.getByRole('heading', { name: `Permisos de «${ROLE}»` })).toBeVisible();
     const module = page.locator('rs-accordion').filter({ hasText: 'CRM' }).first();
     await module.getByRole('button').first().click();
@@ -99,7 +99,7 @@ test(
       .poll(async () => Number((await row.locator('td').nth(2).textContent())?.replace(/\D/g, '') || '0'))
       .toBeGreaterThan(before);
 
-    await row.getByRole('button', { name: 'Eliminar' }).click();
+    await chooseRowAction(row, 'Eliminar');
     await page.getByTestId('role-delete-confirm').click();
     await expect(page.getByText('Rol eliminado.')).toBeVisible();
     await expect(row).toHaveCount(0);

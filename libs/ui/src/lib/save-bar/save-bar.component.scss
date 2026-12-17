@@ -1,0 +1,51 @@
+@use 'breakpoints' as bp;
+
+:host {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+.message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-line-height);
+  font-weight: var(--body-md-strong-weight);
+}
+.dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--status-warning);
+}
+.actions {
+  /* phones: the buttons share one row, so the bar stays short and never covers more of the form than it must */
+  display: flex;
+  gap: var(--space-2);
+  > * {
+    flex: 1 1 0;
+  }
+}
+@include bp.up(md) {
+  :host {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .actions {
+    > * {
+      flex: none;
+    }
+  }
+}

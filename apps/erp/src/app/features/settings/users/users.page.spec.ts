@@ -49,6 +49,18 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
     httpOf().expectOne(isList('PENDING')).flush(pending);
   }
   const el = (fixture: Awaited<ReturnType<typeof open>>) => fixture.nativeElement as HTMLElement;
+  /** Opens the three-dots menu of the row of `name` and returns the testids of its items, in order. */
+  function openMenu(fixture: Awaited<ReturnType<typeof open>>, name: string): string[] {
+    (el(fixture).querySelector(`rs-row-action button[aria-label="Acciones de ${name}"]`) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    return Array.from(el(fixture).querySelectorAll('rs-row-menu button[role="menuitem"]')).map((item) => item.getAttribute('data-testid') ?? '');
+  }
+  /** Opens the menu of the row and chooses the item. */
+  function choose(fixture: Awaited<ReturnType<typeof open>>, name: string, testId: string) {
+    openMenu(fixture, name);
+    (el(fixture).querySelector(`rs-row-menu [data-testid="${testId}"]`) as HTMLButtonElement).click();
+    fixture.detectChanges();
+  }
   afterEach(() => httpOf().verify());
 
   it('lists who is in the company with role, branches and state', async () => {
@@ -63,6 +75,20 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
     expect(content).not.toContain('Invitar');
     expect(content).not.toContain('Bloqueado');
     expect(el(fixture).querySelector('[data-testid^="user-password-"]')).toBeNull();
+  });
+
+  it('groups the actions of a row in a three-dots menu with the destructive one last', async () => {
+    const fixture = await open([user({ isAdmin: true, lockedUntil: '2026-12-16T15:00:00.000Z' })]);
+    expect(el(fixture).querySelectorAll('rs-doc-table button[rsButton]').length).toBe(0);
+    expect(openMenu(fixture, 'Ana Ventas')).toEqual([
+      'user-edit-ana@rodalaser.test',
+      'user-unlock-ana@rodalaser.test',
+      'user-sessions-ana@rodalaser.test',
+      'user-password-ana@rodalaser.test',
+      'user-toggle-ana@rodalaser.test',
+    ]);
+    const last = el(fixture).querySelector('rs-row-menu button[role="menuitem"]:last-of-type') as HTMLElement;
+    expect(last.classList.contains('danger')).toBe(true);
   });
 
   it('offers the four statuses in the filter', async () => {
@@ -121,7 +147,7 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
 
   it('removes a rejected request so the person can ask again', async () => {
     const fixture = await open([request({ status: 'REJECTED' })]);
-    (el(fixture).querySelector('[data-testid="user-remove-beto@gmail.test"]') as HTMLButtonElement).click();
+    choose(fixture, 'Beto Nuevo', 'user-remove-beto@gmail.test');
     const call = httpOf().expectOne('/api/v1/settings/users/m2/request');
     expect(call.request.method).toBe('DELETE');
     call.flush(null, { status: 204, statusText: 'No Content' });
@@ -133,12 +159,12 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
     expect(text(el(fixture))).toContain('Beto Nuevo');
     expect(el(fixture).querySelector('[data-testid="user-approve-beto@gmail.test"]')).toBeNull();
     expect(el(fixture).querySelector('[data-testid="user-reject-beto@gmail.test"]')).toBeNull();
-    expect(el(fixture).querySelector('[data-testid="user-edit-ana@rodalaser.test"]')).toBeNull();
+    expect(el(fixture).querySelector('rs-row-action')).toBeNull();
   });
 
   it('edits the role and branches of an active user', async () => {
     const fixture = await open([user()]);
-    (el(fixture).querySelector('[data-testid="user-edit-ana@rodalaser.test"]') as HTMLButtonElement).click();
+    choose(fixture, 'Ana Ventas', 'user-edit-ana@rodalaser.test');
     fixture.detectChanges();
     expect(text(document.body)).toContain('Editar usuario');
     (document.querySelector('[data-testid="user-save"]') as HTMLButtonElement).click();
@@ -151,7 +177,7 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
 
   it('tells in Spanish that the last administrator cannot be deactivated', async () => {
     const fixture = await open([user({ roleName: 'Administrador' })]);
-    (el(fixture).querySelector('[data-testid="user-toggle-ana@rodalaser.test"]') as HTMLButtonElement).click();
+    choose(fixture, 'Ana Ventas', 'user-toggle-ana@rodalaser.test');
     httpOf().expectOne('/api/v1/settings/users/m1/deactivate').flush({ code: 'LAST_ADMIN', message: 'x' }, { status: 409, statusText: 'Conflict' });
     fixture.detectChanges();
     expect(TestBed.inject(ToastService).toasts().map((toast) => toast.message)).toContain('Debe quedar al menos un administrador activo con acceso a todo.');
@@ -159,22 +185,23 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
 
   it('does not offer to deactivate yourself', async () => {
     const fixture = await open([user({ isSelf: true })]);
-    expect(el(fixture).querySelector('[data-testid="user-toggle-ana@rodalaser.test"]')).toBeNull();
-    expect(el(fixture).querySelector('[data-testid="user-edit-ana@rodalaser.test"]')).not.toBeNull();
+    const items = openMenu(fixture, 'Ana Ventas');
+    expect(items).not.toContain('user-toggle-ana@rodalaser.test');
+    expect(items).toContain('user-edit-ana@rodalaser.test');
   });
 
   it('reactivates only a deactivated user', async () => {
     const fixture = await open([user({ status: 'INACTIVE' })]);
-    expect(el(fixture).querySelector('[data-testid="user-edit-ana@rodalaser.test"]')).toBeNull();
-    (el(fixture).querySelector('[data-testid="user-toggle-ana@rodalaser.test"]') as HTMLButtonElement).click();
+    expect(openMenu(fixture, 'Ana Ventas')).toEqual(['user-toggle-ana@rodalaser.test']);
+    (el(fixture).querySelector('rs-row-menu [data-testid="user-toggle-ana@rodalaser.test"]') as HTMLButtonElement).click();
     httpOf().expectOne('/api/v1/settings/users/m1/reactivate').flush(user());
     flushLoad([user()]);
   });
 
   it('closes the sessions of another user, but not your own (HU-BC-12)', async () => {
-    const fixture = await open([user(), user({ membershipId: 'm9', email: 'yo@rodalaser.test', isSelf: true })]);
-    expect(el(fixture).querySelector('[data-testid="user-sessions-yo@rodalaser.test"]')).toBeNull();
-    (el(fixture).querySelector('[data-testid="user-sessions-ana@rodalaser.test"]') as HTMLButtonElement).click();
+    const fixture = await open([user(), user({ membershipId: 'm9', email: 'yo@rodalaser.test', name: 'Yo Mismo', isSelf: true })]);
+    expect(openMenu(fixture, 'Yo Mismo')).not.toContain('user-sessions-yo@rodalaser.test');
+    choose(fixture, 'Ana Ventas', 'user-sessions-ana@rodalaser.test');
     fixture.detectChanges();
     (document.querySelector('[data-testid="user-sessions-confirm"]') as HTMLButtonElement).click();
     const call = httpOf().expectOne('/api/v1/settings/users/m1/sessions/revoke');
@@ -187,7 +214,7 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
   it('shows "Bloqueado" and unlocks with one click (HU-BC-13)', async () => {
     const fixture = await open([user({ isAdmin: true, lockedUntil: '2026-12-16T15:00:00.000Z' })]);
     expect(text(el(fixture))).toContain('Bloqueado');
-    (el(fixture).querySelector('[data-testid="user-unlock-ana@rodalaser.test"]') as HTMLButtonElement).click();
+    choose(fixture, 'Ana Ventas', 'user-unlock-ana@rodalaser.test');
     const call = httpOf().expectOne('/api/v1/settings/users/m1/unlock');
     expect(call.request.method).toBe('POST');
     call.flush(user());
@@ -195,9 +222,9 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
   });
 
   it('sets a temporary password for another administrator, shows it once and then forgets it', async () => {
-    const fixture = await open([user({ isAdmin: true, roleName: 'Administrador' }), user({ membershipId: 'm9', email: 'yo@rodalaser.test', isAdmin: true, isSelf: true })]);
-    expect(el(fixture).querySelector('[data-testid="user-password-yo@rodalaser.test"]')).toBeNull();
-    (el(fixture).querySelector('[data-testid="user-password-ana@rodalaser.test"]') as HTMLButtonElement).click();
+    const fixture = await open([user({ isAdmin: true, roleName: 'Administrador' }), user({ membershipId: 'm9', email: 'yo@rodalaser.test', name: 'Yo Mismo', isAdmin: true, isSelf: true })]);
+    expect(openMenu(fixture, 'Yo Mismo')).not.toContain('user-password-yo@rodalaser.test');
+    choose(fixture, 'Ana Ventas', 'user-password-ana@rodalaser.test');
     fixture.detectChanges();
     expect(text(document.body)).toContain('¿Establecer una contraseña temporal?');
     httpOf().expectNone('/api/v1/settings/users/m1/password');
@@ -214,6 +241,6 @@ describe('UsersPage (HU-CFG-02, HU-BC-14)', () => {
 
   it('offers the temporary password only to who also manages roles, and only for administrators', async () => {
     const withoutRoles = await open([user({ isAdmin: true })], SETTINGS_ADMIN.filter((p) => p !== 'settings.roles.manage'));
-    expect(el(withoutRoles).querySelector('[data-testid="user-password-ana@rodalaser.test"]')).toBeNull();
+    expect(openMenu(withoutRoles, 'Ana Ventas')).not.toContain('user-password-ana@rodalaser.test');
   });
 });
