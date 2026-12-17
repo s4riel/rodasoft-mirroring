@@ -1,6 +1,5 @@
-/** Google sign-in only lets in the invited e-mails (HU-CFG-02, decision for HU-BC-02), against the real Postgres. */
+/** Google registration and approval (HU-BC-14), against the real Postgres. */
 import { AuditService } from '../../../common/audit/audit.service';
-import { OutboxService } from '../../../common/outbox/outbox.service';
 import { AuthService } from '../../auth/auth.service';
 import type { GoogleUser } from '../../auth/google.strategy';
 import { codeOf, createSettingsFixture } from '../settings.int-fixture';
@@ -8,49 +7,60 @@ import { codeOf, createSettingsFixture } from '../settings.int-fixture';
 const fx = createSettingsFixture('cfgg');
 const { state } = fx;
 
-function authService() {
+function authService(config: Record<string, unknown> = {}) {
   const cls = { get: () => null } as never;
   const companies = { idBySlug: async () => state.companyId } as never;
-  const config = { get: () => undefined } as never;
-  return new AuthService(fx.prisma, {} as never, companies, new AuditService(fx.prisma, cls), new OutboxService(fx.prisma, cls), config, {} as never);
+  return new AuthService(fx.prisma, {} as never, companies, new AuditService(fx.prisma, cls), { get: (key: string) => config[key] } as never, {} as never);
 }
 
-const google = (email: string): GoogleUser => ({ sub: `g-${email}`, email, emailVerified: true, name: 'Persona', avatarUrl: 'https://img.test/a.png', hd: null });
+const google = (email: string, over: Partial<GoogleUser> = {}): GoogleUser => ({ sub: `g-${email}`, email, emailVerified: true, name: 'Persona', avatarUrl: 'https://img.test/a.png', hd: null, ...over });
 
 describe('Google sign-in (integration, real Postgres)', () => {
   beforeAll(() => fx.setup(), 60_000);
   afterAll(() => fx.teardown(), 60_000);
   beforeEach(() => fx.useCompany(state.companyId));
-  afterEach(() => fx.clean(), 30_000);
+  afterEach(async () => {
+    await fx.clean();
+    await state.base.user.deleteMany({ where: { email: { contains: `-${state.run}@g.test` } } });
+  }, 30_000);
 
-  it('an e-mail nobody invited is refused with NOT_INVITED', async () => {
-    expect(await codeOf(authService().loginGoogle('any', google(`stranger-${state.run}@test.local`)))).toBe('NOT_INVITED');
-  });
-
-  it('a person who exists but has no membership in this company is refused with NOT_INVITED', async () => {
-    const elsewhere = await fx.newUser('elsewhere');
-    expect(await codeOf(authService().loginGoogle('any', google(elsewhere.email)))).toBe('NOT_INVITED');
-    expect(await state.base.membership.count({ where: { userId: elsewhere.id } })).toBe(0);
-  });
-
-  it('an invited e-mail gets in, and signing in accepts the invitation', async () => {
-    const email = `guest-${state.run}@test.local`;
-    const item = await fx.settings().users.invite({ email, name: 'Invitada', roleId: state.viewerRoleId, allBranches: true, branchIds: [] });
-    const session = await authService().loginGoogle('any', google(email));
-    expect(session).toMatchObject({ cid: state.companyId, mid: item.membershipId });
-    expect((await fx.settings().users.list({ q: email }))[0]?.status).toBe('ACTIVE');
-    expect(await state.base.invitation.count({ where: { membershipId: item.membershipId, acceptedAt: { not: null } } })).toBe(1);
-  });
-
-  it('an invitation that expired does not let the person in', async () => {
-    const email = `late-${state.run}@test.local`;
-    const item = await fx.settings().users.invite({ email, name: 'Tarde', roleId: state.viewerRoleId, allBranches: true, branchIds: [] });
-    await state.base.invitation.updateMany({ where: { membershipId: item.membershipId }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    expect(await codeOf(authService().loginGoogle('any', google(email)))).toBe('NOT_INVITED');
-    // nothing was linked to the person: no Google account and no avatar
+  it('a new Google e-mail creates the user and a PENDING membership, and retrying makes no duplicate', async () => {
+    const email = `stranger-${state.run}@g.test`;
+    expect(await codeOf(authService().loginGoogle('any', google(email)))).toBe('ACCESS_PENDING');
+    expect(await codeOf(authService().loginGoogle('any', google(email)))).toBe('ACCESS_PENDING');
     const user = await state.base.user.findUniqueOrThrow({ where: { email } });
-    expect(user.googleSub).toBeNull();
-    expect(user.avatarUrl).toBeNull();
+    expect(user).toMatchObject({ name: 'Persona', avatarUrl: 'https://img.test/a.png', googleSub: `g-${email}` });
+    const memberships = await state.base.membership.findMany({ where: { userId: user.id } });
+    expect(memberships).toHaveLength(1);
+    expect(memberships[0]).toMatchObject({ status: 'PENDING', roleId: null });
+    expect(memberships[0]?.requestedAt).not.toBeNull();
+    expect(await state.base.auditLog.count({ where: { companyId: state.companyId, action: 'auth.access.request', userId: user.id } })).toBe(1);
+  });
+
+  it('an unverified Google e-mail creates nothing', async () => {
+    const email = `unverified-${state.run}@g.test`;
+    expect(await codeOf(authService().loginGoogle('any', google(email, { emailVerified: false })))).toBe('NO_ACCESS');
+    expect(await state.base.user.count({ where: { email } })).toBe(0);
+  });
+
+  it('a person of another company asks here with the same user', async () => {
+    const elsewhere = await fx.newUser('elsewhere');
+    expect(await codeOf(authService().loginGoogle('any', google(elsewhere.email, { sub: 'g-elsewhere' })))).toBe('ACCESS_PENDING');
+    expect(await state.base.membership.count({ where: { userId: elsewhere.id, companyId: state.companyId, status: 'PENDING' } })).toBe(1);
+  });
+
+  it('the hosted-domain filter still applies', async () => {
+    const email = `hd-${state.run}@g.test`;
+    expect(await codeOf(authService({ GOOGLE_ALLOWED_HD: 'rodalaser.com.bo' }).loginGoogle('any', google(email, { hd: 'other.com' })))).toBe('NO_ACCESS');
+  });
+
+  it('refuses new requests beyond auth.pendingRequestsMax', async () => {
+    await fx.settings().parameters.update({ values: { 'auth.pendingRequestsMax': 1 } });
+    expect(await codeOf(authService().loginGoogle('any', google(`one-${state.run}@g.test`)))).toBe('ACCESS_PENDING');
+    expect(await codeOf(authService().loginGoogle('any', google(`two-${state.run}@g.test`)))).toBe('TOO_MANY_PENDING_REQUESTS');
+    // the one already waiting is not refused
+    expect(await codeOf(authService().loginGoogle('any', google(`one-${state.run}@g.test`)))).toBe('ACCESS_PENDING');
+    expect(await state.base.membership.count({ where: { companyId: state.companyId, status: 'PENDING' } })).toBe(1);
   });
 
   it('a deactivated user is refused as disabled, and an active one gets in', async () => {
@@ -58,5 +68,19 @@ describe('Google sign-in (integration, real Postgres)', () => {
     expect(await authService().loginGoogle('any', google(member.email))).toMatchObject({ mid: member.membershipId });
     await fx.settings().users.deactivate(member.membershipId);
     expect(await codeOf(authService().loginGoogle('any', google(member.email)))).toBe('ACCOUNT_DISABLED');
+  });
+
+  it('the first successful sign-in links Google to a seeded person (the bootstrap administrator)', async () => {
+    const member = await fx.newMember('seeded', state.viewerRoleId);
+    await authService().loginGoogle('any', google(member.email));
+    const user = await state.base.user.findUniqueOrThrow({ where: { id: member.userId } });
+    expect(user.googleSub).toBe(`g-${member.email}`);
+    expect(user.avatarUrl).toBe('https://img.test/a.png');
+  });
+
+  it('an e-mail tied to another Google identity is never merged', async () => {
+    const member = await fx.newMember('tied', state.viewerRoleId);
+    await state.base.user.update({ where: { id: member.userId }, data: { googleSub: 'g-original' } });
+    expect(await codeOf(authService().loginGoogle('any', google(member.email, { sub: 'g-intruder' })))).toBe('NO_ACCESS');
   });
 });

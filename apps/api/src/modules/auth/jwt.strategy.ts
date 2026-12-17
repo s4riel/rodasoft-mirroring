@@ -12,6 +12,8 @@ export interface JwtUser {
   cid: string;
   /** membership id */
   mid: string;
+  /** refresh-token family of the session (identifies "this device" in the active sessions list) */
+  fid?: string;
 }
 
 @Injectable()
@@ -27,6 +29,6 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
 
   validate(payload: JwtUser): JwtUser {
-    return { sub: payload.sub, cid: payload.cid, mid: payload.mid };
+    return { sub: payload.sub, cid: payload.cid, mid: payload.mid, fid: payload.fid };
   }
 }

@@ -36,7 +36,7 @@ import {
   type PosQrPayment,
   type PosProductResult,
 } from '@rodasoft/domain';
-import { BreakpointService, ButtonComponent, ChipMediaComponent, DataFieldComponent, DragHandleComponent, EmptyStateComponent, EmptyStateIllustratedComponent, FilterChipComponent, ICON_ALIASES, IconComponent, ICONS, IllustrationComponent, InputDirective, InputGroupComponent, PosCartLineComponent, PosCustomerComponent, PosResultRowComponent, SkeletonComponent, StatusPillComponent, ToastOutletComponent, ToastService, type IconName } from '@rodasoft/ui';
+import { BreakpointService, ButtonComponent, ChipMediaComponent, DragHandleComponent, EmptyStateComponent, EmptyStateIllustratedComponent, FilterChipComponent, ICON_ALIASES, IconComponent, ICONS, IllustrationComponent, InputDirective, InputGroupComponent, PosCartLineComponent, PosCustomerComponent, PosResultRowComponent, SkeletonComponent, StatusPillComponent, ToastOutletComponent, ToastService, type IconName } from '@rodasoft/ui';
 import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap, tap, type Observable } from 'rxjs';
 import { problemOf } from '../../../core/api-error';
 import { ContextStore } from '../../../core/context.store';
@@ -88,7 +88,6 @@ const magnitude = (value: Decimal) => (value.isNegative() ? value.neg() : value)
     CdkDragPreview,
     CdkDropList,
     ChipMediaComponent,
-    DataFieldComponent,
     DragHandleComponent,
     EmptyStateComponent,
     EmptyStateIllustratedComponent,
@@ -204,7 +203,10 @@ export class PosPage implements OnInit {
   /** The receipt is being fetched for WhatsApp. */
   protected readonly whatsappSending = signal(false);
   /** Phones (< md): the catalog takes the screen and the sale is a sheet opened from the bottom bar. */
-  protected readonly compact = inject(BreakpointService).isMobile;
+  private readonly breakpoints = inject(BreakpointService);
+  protected readonly compact = this.breakpoints.isMobile;
+  /** A finger is the main pointer (tablets): no keyboard hints, and a result row is never dragged (its swipe scrolls the list). */
+  protected readonly coarsePointer = this.breakpoints.isCoarsePointer;
   protected readonly cartOpen = signal(false);
   /** The sale is showing as a full-screen sheet over the catalog. */
   protected readonly sheetMode = computed(() => this.compact() && this.cartOpen());
@@ -764,9 +766,13 @@ export class PosPage implements OnInit {
     this.dragging.set(true);
   }
 
-  /** Dragging needs an open shift, stock and the two-column layout; the sale being paid freezes the cart. */
+  /**
+   * Dragging needs an open shift, stock, the two-column layout and a mouse: on a touch screen a swipe on a row must scroll the
+   * results (a long press is not an option either, it collides with the browser's own selection and context menu), and Agregar
+   * is one tap. The sale being paid freezes the cart.
+   */
   protected canDrag(product: PosProductResult): boolean {
-    return !!this.shift() && product.stockStatus !== 'out' && !this.compact() && !this.paymentOpen() && !this.paying() && !this.payStarting();
+    return !!this.shift() && product.stockStatus !== 'out' && !this.compact() && !this.coarsePointer() && !this.paymentOpen() && !this.paying() && !this.payStarting();
   }
 
   /**

@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, ForbiddenException, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { ContextResponse, Permission } from '@rodasoft/domain';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -27,6 +27,8 @@ export class ContextController {
         branches: { select: { branchId: true } },
       },
     });
+    // an active membership always has a role; one without it has no access
+    if (!m.role) throw new ForbiddenException({ code: 'NO_ACCESS', message: 'Your account has no role in this company' });
     const branches = await this.prisma.tenant.branch.findMany({
       where: {
         status: 'ACTIVE',

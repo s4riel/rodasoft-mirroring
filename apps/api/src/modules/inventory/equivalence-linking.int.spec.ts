@@ -380,7 +380,7 @@ describe('Equivalence linking (integration, real Postgres)', () => {
   });
 
   describe('permissions', () => {
-    const guardFor = (granted: string[]) => new PermissionsGuard(new Reflector(), { permissions: async () => new Set(granted) } as never);
+    const guardFor = (granted: string[]) => new PermissionsGuard(new Reflector(), { permissions: async () => new Set(granted), isActive: async () => true } as never);
     const contextOf = (handler: unknown) =>
       ({
         getHandler: () => handler,

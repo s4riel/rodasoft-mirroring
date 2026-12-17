@@ -157,3 +157,41 @@
   display: grid;
   gap: var(--space-2);
 }
+
+.pending {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.pending-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pending-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.pending-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--body-sm-size);
+}
+.temporary-password {
+  margin: 0;
+  padding: var(--space-3);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-lg);
+  letter-spacing: 0.04em;
+  user-select: all;
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-sm);
+}

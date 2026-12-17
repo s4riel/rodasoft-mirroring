@@ -59,6 +59,7 @@ describe('InvoicingController permissions', () => {
         switchToHttp: () => ({ getRequest: () => ({ user: { mid } }) }),
       }) as unknown as ExecutionContext;
     const membership = {
+      isActive: async () => true,
       permissions: async (mid: string) =>
         new Set(mid === 'management' ? ['invoicing.nit-exception.approve'] : ['sales.pos.use', 'invoicing.invoices.view', 'invoicing.invoices.issue']),
     } as unknown as MembershipService;

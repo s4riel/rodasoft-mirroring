@@ -2,9 +2,24 @@
   <header class="header">
     <div class="title">
       <h1 class="title-text">Punto de venta</h1>
-      <p class="title-description">{{ description() }}</p>
+      @if (context(); as place) {
+        <!-- where the sale happens, in the header itself (one line, no card): the branch first, the one thing that must never be a surprise -->
+        <ul class="context" data-testid="pos-context" aria-label="Contexto de la venta">
+          <li class="context-item context-branch"><rs-icon name="branch" [size]="16" /><span class="rs-visually-hidden">Sucursal: </span><strong>{{ place.branch }}</strong></li>
+          <li class="context-item"><rs-icon name="wallet" [size]="16" /><span class="rs-visually-hidden">Caja: </span>{{ place.register }}</li>
+          <li class="context-item"><rs-icon name="user" [size]="16" /><span class="rs-visually-hidden">Cajero: </span>{{ place.cashier }}</li>
+          <li class="context-item"><rs-icon name="warehouse" [size]="16" /><span class="rs-visually-hidden">Stock de: </span>{{ place.warehouse }}</li>
+        </ul>
+      } @else {
+        <p class="title-description">{{ description() }}</p>
+      }
     </div>
-    <button rsButton variant="secondary" type="button" (click)="leave()">Salir del POS</button>
+    <div class="header-actions">
+      @if (context(); as place) {
+        <rs-status-pill class="context-shift" status="success" [tooltip]="'Turno ' + place.shift">Turno abierto</rs-status-pill>
+      }
+      <button rsButton variant="secondary" type="button" (click)="leave()">Salir del POS</button>
+    </div>
   </header>
 </ng-template>
 
@@ -45,16 +60,6 @@
     <div class="pos" [attr.inert]="closed() ? '' : null" [attr.aria-hidden]="closed() ? 'true' : null">
       <section class="column products" aria-label="Productos" [attr.inert]="sheetMode() ? '' : null">
         <ng-container *ngTemplateOutlet="header" />
-
-        @if (context(); as place) {
-          <section class="context" data-testid="pos-context" aria-label="Contexto de la venta">
-            <rs-data-field class="context-branch" label="Sucursal" icon="branch"><strong>{{ place.branch }}</strong></rs-data-field>
-            <rs-data-field label="Caja" icon="wallet">{{ place.register }}</rs-data-field>
-            <rs-data-field label="Cajero" icon="user">{{ place.cashier }}</rs-data-field>
-            <rs-data-field label="Stock de" icon="warehouse">{{ place.warehouse }}</rs-data-field>
-            <rs-status-pill class="context-shift" status="success" [tooltip]="'Turno ' + place.shift">Turno abierto</rs-status-pill>
-          </section>
-        }
 
         <rs-input-group class="search">
           <rs-icon rsInputLeading name="search" [size]="16" />
@@ -181,7 +186,9 @@
           }
         </div>
 
+        @if (!coarsePointer()) {
         <p class="shortcuts" data-testid="pos-shortcuts">F2 Buscar · F4 Cliente · F9 Cobrar · Enter Agregar · Espacio Ficha · Esc Limpiar · Arrastra un resultado a la venta · <span aria-hidden="true">⠿</span> Arrastrar para reordenar</p>
+        }
       </section>
 
       @if (compact()) {
@@ -234,7 +241,7 @@
             }
             @default {
               @if (lines().length === 0) {
-                <rs-empty-state heading="Agrega productos para empezar la venta" description="Busca un producto y presiona Enter o Agregar, o arrástralo hasta aquí.">
+                <rs-empty-state heading="Agrega productos para empezar la venta" [description]="coarsePointer() ? 'Busca un producto y toca Agregar.' : 'Busca un producto y presiona Enter o Agregar, o arrástralo hasta aquí.'">
                   <rs-icon slot="icon" name="cart" [size]="24" />
                 </rs-empty-state>
               }

@@ -9,7 +9,7 @@ export const PERMISSIONS = {
   'settings.company.view': 'Ver datos de la empresa',
   'settings.company.edit': 'Editar datos de la empresa',
   'settings.users.view': 'Ver usuarios',
-  'settings.users.manage': 'Invitar, desactivar y asignar roles',
+  'settings.users.manage': 'Habilitar, desactivar y asignar roles',
   'settings.roles.manage': 'Crear y editar roles',
   'settings.branches.manage': 'Gestionar sucursales y almacenes',
   'settings.taxes.manage': 'Gestionar impuestos y tipo de cambio',

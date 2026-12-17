@@ -1,5 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+
+/** Letters and digits: used with the length bounds of `@rodasoft/domain` for every new password. */
+export const PASSWORD_MIX = /^(?=.*[A-Za-z])(?=.*\d)/;
 
 export class LoginDto {
   @ApiProperty({ example: 'admin@rodalaser.local' })
@@ -10,25 +13,6 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty({ message: 'Password is required' })
   @MaxLength(200)
-  password!: string;
-}
-
-export class ForgotPasswordDto {
-  @ApiProperty()
-  @IsEmail({}, { message: 'Invalid e-mail' })
-  email!: string;
-}
-
-export class ResetPasswordDto {
-  @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
-  token!: string;
-
-  @ApiProperty({ description: 'At least 10 characters, with letters and numbers' })
-  @IsString()
-  @MinLength(10, { message: 'Password must be at least 10 characters' })
-  @Matches(/(?=.*[A-Za-z])(?=.*\d)/, { message: 'Password must contain letters and numbers' })
   password!: string;
 }
 

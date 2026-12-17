@@ -15,6 +15,7 @@ const MAX_ENTRIES = 5_000;
 @Injectable()
 export class MembershipService {
   private readonly cache;
+  private readonly statusCache;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -28,6 +29,14 @@ export class MembershipService {
       deserialize: (raw: string) => new Set<Permission>(JSON.parse(raw) as Permission[]),
     };
     this.cache = cacheService ? cacheService.create<Set<Permission>>(options) : new LayeredCache<Set<Permission>>(options);
+    const statusOptions = {
+      name: 'membership-active',
+      ttlMs: TTL_MS,
+      maxEntries: MAX_ENTRIES,
+      serialize: (value: boolean) => (value ? '1' : '0'),
+      deserialize: (raw: string) => raw === '1',
+    };
+    this.statusCache = cacheService ? cacheService.create<boolean>(statusOptions) : new LayeredCache<boolean>(statusOptions);
   }
 
   async permissions(membershipId: string): Promise<Set<Permission>> {
@@ -36,7 +45,15 @@ export class MembershipService {
         where: { id: membershipId },
         select: { status: true, role: { select: { permissions: { select: { permissionKey: true } } } } },
       });
-      return new Set<Permission>(m && m.status === 'ACTIVE' ? m.role.permissions.map((p) => p.permissionKey as Permission) : []);
+      return new Set<Permission>(m && m.status === 'ACTIVE' && m.role ? m.role.permissions.map((p) => p.permissionKey as Permission) : []);
+    });
+  }
+
+  /** Whether the membership (and its person) is ACTIVE: a deactivated user's access token stops working at once, not when it expires. */
+  async isActive(membershipId: string): Promise<boolean> {
+    return this.statusCache.get(membershipId, async () => {
+      const m = await this.prisma.membership.findUnique({ where: { id: membershipId }, select: { status: true, user: { select: { status: true } } } });
+      return m?.status === 'ACTIVE' && m.user.status === 'ACTIVE';
     });
   }
 
@@ -53,5 +70,6 @@ export class MembershipService {
   invalidate(membershipId?: string) {
     // fire and forget: callers are synchronous and the local layer is cleared before the first await
     void this.cache.invalidate(membershipId);
+    void this.statusCache.invalidate(membershipId);
   }
 }

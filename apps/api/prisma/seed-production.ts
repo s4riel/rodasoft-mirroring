@@ -2,7 +2,8 @@
  * Production seed (Railway): the two real companies (Rodalaser and Rodamentin), their branches, warehouses, SIAT points
  * of sale, system roles, default settings, the base reference data (countries, brands, categories and technical fields)
  * and ONE administrator with access to both companies. No products, stock or documents. Idempotent (upsert): it can be
- * re-run; an existing administrator keeps its password.
+ * re-run; an existing administrator keeps its password. The administrator signs in with e-mail + password or with the Google
+ * account of the same e-mail (everyone else signs in with Google only, HU-BC-14).
  *
  * Run it from your PC against the public URL of the Railway database (see docs/deployment.md §3.5):
  *

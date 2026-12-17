@@ -312,7 +312,10 @@ describe('PosPage', () => {
     it('shows no card and names the register, branch and user when the shift is open', async () => {
       const h = await open(undefined, shift);
       expect(dialog(h)).toBeNull();
-      expect(text(h)).toContain('Caja 1 · Huayna Kapac · Ana Cajera');
+      const context = root(h).querySelector('[data-testid="pos-context"]')!.textContent!;
+      expect(context).toContain('Huayna Kapac');
+      expect(context).toContain('Caja 1');
+      expect(context).toContain('Ana Cajera');
       expect(root(h).querySelector('.pos')!.hasAttribute('inert')).toBe(false);
     });
 
@@ -480,6 +483,25 @@ describe('PosPage', () => {
         release(start(h, 0), 700, 300);
         release(start(h, 0), 700, 300);
         http.expectOne(ITEMS).flush({ checkout: cart([line({ quantity: 1 })], '245.00') });
+      });
+
+      it('does not let a row be dragged on a touch screen, so a swipe on it scrolls the results; no keyboard hints either', async () => {
+        const original = window.matchMedia;
+        window.matchMedia = ((query: string) => ({
+          media: query,
+          matches: query.includes('pointer: coarse') || query.includes('min-width'),
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        })) as unknown as typeof window.matchMedia;
+        try {
+          const h = await open(undefined, shift);
+          await search(h, '6205', [product()]);
+          expect(drags(h)[0].injector.get(CdkDrag).disabled).toBe(true);
+          expect(root(h).querySelector('[data-testid=pos-shortcuts]')).toBeNull();
+          expect(text(h)).toContain('toca Agregar');
+        } finally {
+          window.matchMedia = original;
+        }
       });
 
       it('does not let an out-of-stock row be dragged, and the others can', async () => {

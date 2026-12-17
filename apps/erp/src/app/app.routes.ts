@@ -27,19 +27,9 @@ export const routes: Route[] = [
     loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
   },
   {
-    path: 'forgot-password',
-    title: t('Recuperar contraseña'),
-    loadComponent: () => import('./features/auth/forgot-password.page').then((m) => m.ForgotPasswordPage),
-  },
-  {
-    path: 'reset-password',
-    title: t('Nueva contraseña'),
-    loadComponent: () => import('./features/auth/reset-password.page').then((m) => m.ResetPasswordPage),
-  },
-  {
-    path: 'accept-invitation',
-    title: t('Aceptar invitación'),
-    loadComponent: () => import('./features/auth/accept-invitation.page').then((m) => m.AcceptInvitationPage),
+    path: 'access-pending',
+    title: t('Solicitud de acceso'),
+    loadComponent: () => import('./features/auth/access-pending.page').then((m) => m.AccessPendingPage),
   },
   {
     path: 'auth/callback',
@@ -126,6 +116,11 @@ export const routes: Route[] = [
       },
       modulePlaceholder('store', 'Tienda en línea', 'S3 (30 nov–13 dic)'),
       modulePlaceholder('reports', 'Reportes', 'S5 (19 ene–1 feb)'),
+      {
+        path: 'account',
+        title: t('Mi cuenta'),
+        loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage),
+      },
       {
         path: 'settings',
         loadChildren: () => import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),

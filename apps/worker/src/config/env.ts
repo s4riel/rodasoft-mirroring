@@ -6,7 +6,7 @@ export const workerEnvSchema = z.object({
   REDIS_URL: z.string().default('redis://localhost:6379'),
   SMTP_URL: z.string().default('smtp://localhost:1025'),
   MAIL_FROM: z.string().default('Rodalaser ERP <no-reply@rodalaser.com.bo>'),
-  /** Same key as the API: the invitation e-mail opens the sealed token with it. */
+  /** Same key as the API: the sealed mail credentials of each company open with it. */
   SECRETS_KEY: z.string().default(''),
   /** Backups (HU-CFG-07). The daily one runs at `BACKUP_CRON` (La Paz time); `false` turns it off, "Respaldar ahora" still works. */
   BACKUP_ENABLED: z

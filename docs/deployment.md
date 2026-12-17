@@ -99,7 +99,8 @@ Railway tiene 4 regiones: **US West (California), US East (Virginia), EU West (�
 | `COOKIE_DOMAIN` | vacío (la cookie queda en el host del ERP, una sesión por empresa) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | de Google Cloud Console |
 | `GOOGLE_CALLBACK_URL` | `https://api.X/api/v1/auth/google/callback` |
-| `GOOGLE_ALLOWED_HD` | dominio de Workspace, si aplica |
+| `GOOGLE_ALLOWED_HD` | dominio de Workspace, si aplica (vacío = cualquier cuenta de Google verificada puede pedir acceso) |
+| `AUTH_PASSWORD_LOGIN_ALL_ROLES` | Opcional. El ingreso con correo y contraseña está **siempre** abierto a los administradores (HU-BC-14); con `true` lo puede usar cualquier rol (solo para desarrollo y pruebas). Sin definir: `true` en desarrollo y pruebas, `false` en producción |
 | `ERP_PUBLIC_URL` | `https://{company}.erp.X` |
 | `SECRETS_KEY` | clave de cifrado de credenciales SIAT. **Guárdala fuera de Railway** (gestor de contraseñas): si se pierde no se pueden descifrar |
 | `SMTP_URL` / `MAIL_FROM` | proveedor de correo (ver §2.9) |
@@ -115,7 +116,13 @@ Railway tiene 4 regiones: **US West (California), US East (Virginia), EU West (�
 
 ### 3.5 Seed de producción
 
-El seed actual crea las empresas de ejemplo y al administrador con la contraseña por defecto `Rodalaser.2026`. **No uses eso en producción.** Define `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` fuertes, o crea un seed de producción aparte con los datos reales (NIT, sucursales, almacenes). Ejecútalo una vez, con `railway run` o desde una máquina con acceso a la base, y cambia la contraseña en el primer ingreso.
+El seed de desarrollo crea las empresas de ejemplo y al administrador con la contraseña por defecto `Rodalaser.2026`. **No uses eso en producción.** Usa `seed-production.ts`: define `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` y ejecútalo una vez, con `railway run` o desde una máquina con acceso a la base. El administrador entra con correo y contraseña (o con la cuenta de Google del mismo correo); las demás personas piden acceso con Google y el administrador las habilita en Configuración › Usuarios (HU-BC-14).
+
+**Recuperar el acceso de un administrador (sin correo):** otro administrador con `settings.roles.manage` usa «Contraseña temporal» en Configuración › Usuarios (se muestra una sola vez y cierra sus sesiones). Si nadie puede entrar, desde una máquina con acceso a la base: `pnpm auth:set-password admin@empresa.com` (pide la contraseña sin mostrarla ni registrarla; solo funciona con administradores activos).
+
+**Google OAuth (URIs de redirección).** En Google Cloud Console › Credenciales › cliente OAuth, agrega como «URI de redirección autorizados» el `GOOGLE_CALLBACK_URL` de la API, por ejemplo `https://api.X/api/v1/auth/google/callback` (y `http://localhost:3000/api/v1/auth/google/callback` para desarrollo). La API devuelve al ERP de cada empresa (`ERP_PUBLIC_URL`), así que un solo URI sirve a todas las empresas. Los orígenes JavaScript autorizados no se necesitan: el flujo es por redirección.
+
+**Correos de acceso.** El ingreso ya no envía correos (ni invitación ni restablecer contraseña): no hace falta el correo para entrar.
 
 ### 3.5.1 Contabilidad: plan de cuentas inicial (HU-CON-01, 07, 08, 09)
 
@@ -303,7 +310,7 @@ Puedes desplegar hoy con las URL gratuitas:
 
 - ERP en `rodasoft-erp.vercel.app`, API en `api-staging.up.railway.app`.
 - Funciona una sola empresa (`rodalaser`) porque no hay subdominios.
-- El login con Google puede no aceptar estas URL **[VERIFICAR]**; usa correo y contraseña.
+- El login con Google puede no aceptar estas URL **[VERIFICAR]**. Con `NODE_ENV=production` solo los administradores ingresan con contraseña: usa un dominio propio o prueba el staging con `NODE_ENV=development` y `AUTH_PASSWORD_LOGIN_ALL_ROLES=true` (solo en un entorno cerrado).
 - `COOKIE_SECURE=true` funciona porque ambos son HTTPS.
 
 ---
@@ -326,7 +333,7 @@ Puedes desplegar hoy con las URL gratuitas:
 - [ ] Espejo GitLab → GitHub activo y Railway conectado al espejo
 - [ ] Borrados `.github/workflows/ci.yml` y `deploy.yml`
 - [ ] Dominio, DNS y TLS
-- [ ] Correo real, Google OAuth, `COOKIE_SECURE=true`
+- [ ] Correo real, Google OAuth (URIs de redirección), `AUTH_PASSWORD_LOGIN_ALL_ROLES` sin definir o `false`, `COOKIE_SECURE=true`
 - [ ] Seed de producción sin datos de ejemplo
 - [ ] Respaldo externo diario y restauración probada
 - [ ] Alertas de gasto y monitoreo

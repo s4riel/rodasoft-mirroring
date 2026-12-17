@@ -1,6 +1,5 @@
 import { Reflector } from '@nestjs/core';
 import { DEFAULT_ROLES, type Permission } from '@rodasoft/domain';
-import { IS_PUBLIC } from '../auth/decorators';
 import { REQUIRED_ANY_PERMISSIONS, REQUIRED_PERMISSIONS } from '../access/require-permissions.decorator';
 import { BackupsController } from './backups/backups.controller';
 import { BranchesController } from './branches/branches.controller';
@@ -11,7 +10,6 @@ import { OverviewController } from './overview/overview.controller';
 import { ParametersController } from './parameters/parameters.controller';
 import { RolesController } from './roles/roles.controller';
 import { TaxesController } from './taxes/taxes.controller';
-import { InvitationsController } from './users/invitations.controller';
 import { UsersController } from './users/users.controller';
 
 type Controller = new (...args: never[]) => unknown;
@@ -35,11 +33,14 @@ describe('Settings permissions', () => {
     [BranchesController, 'deactivate', 'settings.branches.manage'],
     [BranchesController, 'reactivate', 'settings.branches.manage'],
     [UsersController, 'list', 'settings.users.view'],
-    [UsersController, 'invite', 'settings.users.manage'],
-    [UsersController, 'resend', 'settings.users.manage'],
+    [UsersController, 'pendingCount', 'settings.users.view'],
+    [UsersController, 'approve', 'settings.users.manage'],
+    [UsersController, 'reject', 'settings.users.manage'],
+    [UsersController, 'removeRequest', 'settings.users.manage'],
     [UsersController, 'update', 'settings.users.manage'],
     [UsersController, 'deactivate', 'settings.users.manage'],
     [UsersController, 'reactivate', 'settings.users.manage'],
+    [UsersController, 'unlock', 'settings.users.manage'],
     [RolesController, 'catalog', 'settings.roles.manage'],
     [RolesController, 'create', 'settings.roles.manage'],
     [RolesController, 'update', 'settings.roles.manage'],
@@ -66,17 +67,20 @@ describe('Settings permissions', () => {
     expect(all(controller, method)).toEqual([permission]);
   });
 
+  it('a temporary password for an administrator needs both users.manage and roles.manage', () => {
+    expect(all(UsersController, 'setTemporaryPassword')).toEqual(['settings.users.manage', 'settings.roles.manage']);
+  });
+
   it('listing the roles is also open to whoever views or manages users, who picks a role when inviting', () => {
     expect(any(RolesController, 'list')).toEqual(['settings.roles.manage', 'settings.users.view', 'settings.users.manage']);
   });
 
-  it('every route of the module asks for a permission, except the two public invitation calls', () => {
+  it('every route of the module asks for a permission, ', () => {
     for (const controller of [CompanyController, BranchesController, UsersController, RolesController, TaxesController, NumberingController, ParametersController, OverviewController, IntegrationsController, BackupsController]) {
       for (const method of methodsOf(controller)) {
         expect(all(controller, method)?.length || any(controller, method)?.length).toBeTruthy();
       }
     }
-    expect(Reflect.getMetadata(IS_PUBLIC, InvitationsController)).toBe(true);
   });
 
   it('the backup file holds every company: management sees the list, only the administrator runs and downloads', () => {
