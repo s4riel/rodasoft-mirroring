@@ -7,7 +7,7 @@
 @if (orientation() === 'horizontal') {
   <div class="rows" role="img" [attr.aria-label]="label()">
     @for (row of rows(); track row.label) {
-      <div class="row" [attr.title]="row.label + ': ' + row.text">
+      <div class="row" [class.leader]="row.leader" [style.--i]="$index" [attr.title]="row.label + ': ' + row.text">
         <span class="name">{{ row.label }}</span>
         <span class="track">
           <span class="bar" [style.width.%]="row.pct"></span>
@@ -27,12 +27,14 @@
       <text class="tick" [attr.x]="pad.left - 6" [attr.y]="line.y + 4" text-anchor="end">{{ line.label }}</text>
     }
     @for (bar of p.bars; track bar.label + $index) {
-      <g class="mark">
+      <g class="mark" [class.leader]="bar.leader" [style.--i]="$index">
         <title>{{ bar.label }}: {{ bar.text }}{{ bar.compareText !== null ? ' · ' + compareLabel() + ': ' + bar.compareText : '' }}</title>
         <path class="bar" [attr.d]="topRounded(bar.x, bar.y, bar.w, bar.h)" />
         @if (bar.compareText !== null) {
           <path class="bar compare" [attr.d]="topRounded(bar.compareX, bar.compareY, bar.w, bar.compareH)" />
         }
+        <!-- the value floats over the leader, and over any bar the pointer is on -->
+        <text class="value" [attr.x]="bar.x + bar.w / 2" [attr.y]="bar.y - 6" text-anchor="middle">{{ bar.text }}</text>
       </g>
       @if (bar.showLabel) {
         <text class="tick" [attr.x]="bar.labelX" [attr.y]="p.baseline + 18" text-anchor="middle">{{ bar.label }}</text>

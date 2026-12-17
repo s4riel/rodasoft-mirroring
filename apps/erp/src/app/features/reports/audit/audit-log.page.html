@@ -5,7 +5,7 @@
     <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este reporte" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
   </section>
 } @else {
-<rs-report-layout [state]="layoutState()" [generatedAt]="result()?.generatedAt ?? null" emptyTitle="No hay eventos con estos filtros" [errorMessage]="errorMessage()" [retryable]="state() !== 'forbidden'" (retry)="reload()">
+<rs-report-layout [state]="layoutState()" [generatedAt]="result()?.generatedAt ?? null" emptyTitle="No hay eventos con estos filtros" [errorMessage]="errorMessage()" [retryable]="state() !== 'forbidden'" tableTitle="Eventos" (retry)="reload()">
   <div slot="filters" class="filters" data-testid="audit-filters">
     <rs-field label="Fechas" forId="audit-range">
       <rs-date-range-picker inputId="audit-range" placeholder="Rango de fechas" ariaLabel="Rango de fechas" [value]="range()" (valueChange)="setRange($event)" />
@@ -21,7 +21,7 @@
     </rs-field>
   </div>
 
-  <rs-kpi-card slot="kpis" label="Eventos" [value]="total()" />
+  <rs-kpi-card slot="kpis" label="Eventos" [value]="total()" icon="eye" [accent]="1" />
 
   <div slot="table">
     <rs-doc-table size="md" tableLabel="Bitácora de auditoría" mobileLayout="scroll" emptyLabel="Sin eventos" rowClickable [columns]="columns()" [rows]="rows()" (rowClick)="open($event.id)" />

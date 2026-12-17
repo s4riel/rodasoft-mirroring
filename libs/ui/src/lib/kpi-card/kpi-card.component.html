@@ -1,5 +1,32 @@
-<span class="label">{{ label() }}</span>
-<span class="value">{{ value() }}</span>
+<span class="head">
+  @if (icon(); as name) {
+    <span class="badge" aria-hidden="true"><rs-icon [name]="name" [size]="16" /></span>
+  }
+  <span class="label">{{ label() }}</span>
+</span>
+<span class="body">
+  <span class="value">{{ value() }}</span>
+  @if (sparkPath(); as path) {
+    <svg class="spark" [attr.viewBox]="'0 0 ' + sparkW + ' ' + sparkH" preserveAspectRatio="none" aria-hidden="true">
+      <path [attr.d]="path" pathLength="1" />
+    </svg>
+  }
+</span>
+@if (delta() || deltaNote()) {
+  <span class="trendline">
+    @if (delta()) {
+      <span class="delta">
+        @if (arrow()) {
+          <span class="arrow" aria-hidden="true">{{ arrow() }}</span>
+        }
+        {{ delta() }}
+      </span>
+    }
+    @if (deltaNote()) {
+      <span class="delta-note">{{ deltaNote() }}</span>
+    }
+  </span>
+}
 @if (note()) {
   <span class="note">{{ note() }}</span>
 }

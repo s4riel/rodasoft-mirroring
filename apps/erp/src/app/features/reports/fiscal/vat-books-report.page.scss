@@ -3,11 +3,12 @@
 }
 
 .title {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   color: var(--text-primary);
-  font-size: var(--body-md-strong-size);
-  line-height: var(--body-md-strong-line-height);
-  font-weight: var(--body-md-strong-weight);
+  font-size: var(--display-h3-size);
+  line-height: var(--display-h3-line-height);
+  font-weight: var(--display-h3-weight);
+  letter-spacing: var(--display-h3-tracking);
 }
 
 .intro {

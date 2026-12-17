@@ -49,8 +49,49 @@ section,
     display: none;
   }
 }
+// a titled panel with nothing projected under its title is hidden too
+section:not(:has(> :not(.panel-title))) {
+  display: none;
+}
+// the panels rise into place one after the other
+.kpis,
+section {
+  animation: panel-in var(--motion-base) var(--ease-out) both;
+}
 .chart {
-  padding: var(--space-4);
+  animation-delay: 60ms;
+}
+.table {
+  animation-delay: 120ms;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+// title row of a panel: a short bar in the brand color, then the heading
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-size: var(--body-md-strong-size);
+  line-height: var(--body-md-strong-line-height);
+  font-weight: var(--body-md-strong-weight);
+  color: var(--text-primary);
+
+  &::before {
+    content: '';
+    width: var(--space-1);
+    height: var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--brand-primary);
+  }
+}
+.chart {
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
   background: var(--bg-surface);
   border: var(--stroke-default) solid var(--border-default);
   border-radius: var(--radius-lg);

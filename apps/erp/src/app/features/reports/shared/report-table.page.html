@@ -1,11 +1,16 @@
-<h2 class="title">{{ definition.title }}</h2>
+<header class="heading">
+  <h2 class="title">{{ definition.title }}</h2>
+  @if (definition.description) {
+    <p class="description">{{ definition.description }}</p>
+  }
+</header>
 
 @if (state() === 'forbidden') {
   <section class="state" role="alert" data-testid="report-forbidden">
     <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este reporte" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
   </section>
 } @else {
-<rs-report-layout [state]="layoutState()" [generatedAt]="result()?.generatedAt ?? null" [emptyTitle]="definition.emptyTitle" [errorMessage]="errorMessage()" [retryable]="state() !== 'forbidden'" (retry)="reload()">
+<rs-report-layout [state]="layoutState()" [generatedAt]="result()?.generatedAt ?? null" [emptyTitle]="definition.emptyTitle" [errorMessage]="errorMessage()" [retryable]="state() !== 'forbidden'" [chartTitle]="definition.chart?.subject ?? ''" [tableTitle]="tableTitle()" (retry)="reload()">
   <div slot="filters" class="filters" data-testid="report-filters">
     <rs-field label="Fechas" forId="report-range">
       <rs-date-range-picker inputId="report-range" placeholder="Rango de fechas" ariaLabel="Rango de fechas" [value]="range()" (valueChange)="setRange($event)" />
@@ -30,7 +35,7 @@
   <rs-export-menu slot="actions" [print]="!!definition.printRoute" [loading]="exporting() !== null" [disabled]="state() !== 'ready'" (chosen)="choose($event)" />
 
   @for (kpi of kpis(); track kpi.key) {
-    <rs-kpi-card slot="kpis" [label]="kpi.label" [value]="kpi.value" [note]="kpi.note" />
+    <rs-kpi-card slot="kpis" [style.--kpi-index]="$index" [attr.data-testid]="'kpi-' + kpi.key" [label]="kpi.label" [value]="kpi.value" [icon]="kpi.icon" [accent]="kpi.accent" [delta]="kpi.delta" [trend]="kpi.trend" [deltaNote]="kpi.delta ? deltaNote : ''" />
   }
 
   @if (chartItems().length > 0) {

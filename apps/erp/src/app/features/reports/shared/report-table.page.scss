@@ -2,12 +2,25 @@
   display: block;
 }
 
+.heading {
+  margin: 0 0 var(--space-6);
+}
+
 .title {
-  margin: 0 0 var(--space-4);
+  margin: 0;
   color: var(--text-primary);
-  font-size: var(--body-md-strong-size);
-  line-height: var(--body-md-strong-line-height);
-  font-weight: var(--body-md-strong-weight);
+  font-size: var(--display-h3-size);
+  line-height: var(--display-h3-line-height);
+  font-weight: var(--display-h3-weight);
+  letter-spacing: var(--display-h3-tracking);
+}
+
+.description {
+  margin: var(--space-1) 0 0;
+  max-width: 48rem; /* a readable line */
+  color: var(--text-muted);
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-line-height);
 }
 
 .filters {

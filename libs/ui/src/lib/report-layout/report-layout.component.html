@@ -35,8 +35,18 @@
   }
   @default {
     <div class="kpis"><ng-content select="[slot=kpis]" /></div>
-    <section class="chart"><ng-content select="[slot=chart]" /></section>
-    <section class="table"><ng-content select="[slot=table]" /></section>
+    <section class="chart" [attr.aria-label]="chartTitle() || null">
+      @if (chartTitle()) {
+        <h3 class="panel-title">{{ chartTitle() }}</h3>
+      }
+      <ng-content select="[slot=chart]" />
+    </section>
+    <section class="table" [attr.aria-label]="tableTitle() || null">
+      @if (tableTitle()) {
+        <h3 class="panel-title">{{ tableTitle() }}</h3>
+      }
+      <ng-content select="[slot=table]" />
+    </section>
   }
 }
 

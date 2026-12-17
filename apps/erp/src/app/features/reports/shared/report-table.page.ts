@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { DateRangePickerComponent, DocTableComponent, EmptyStateIllustratedComponent, ExportMenuComponent, FieldComponent, KpiCardComponent, ReportLayoutComponent, SelectComponent, BarChartComponent, SwitchComponent, ALL_BRANCHES, type BarChartItem, type ExportChoice } from '@rodasoft/ui';
 import type { ReportRow } from '@rodasoft/domain';
 import type { ReportDef } from '../report-areas';
-import { formatKpi, formatMoney, KPI_LABELS, tableColumns, tableRows, tableTotals } from './report-format';
+import { formatMoney, kpiView, tableColumns, tableRows, tableTotals } from './report-format';
 import { ReportPage, selectedText } from './report-page';
 
 /**
@@ -38,19 +38,17 @@ export class ReportTablePage extends ReportPage<ReportRow> {
   protected readonly rows = computed(() => tableRows(this.result()?.columns ?? [], this.result()?.rows ?? []));
   protected readonly totals = computed(() => tableTotals(this.result()?.columns ?? [], this.result()?.totals as Record<string, string | number | null> | undefined));
 
-  protected readonly kpis = computed(() =>
-    (this.result()?.kpis ?? []).map((kpi) => ({
-      key: kpi.key,
-      label: KPI_LABELS[kpi.key] ?? kpi.key,
-      value: formatKpi(kpi.unit, kpi.value),
-      note: kpi.previous !== undefined ? `Período anterior: ${formatKpi(kpi.unit, kpi.previous)}` : '',
-    })),
-  );
+  protected readonly kpis = computed(() => (this.result()?.kpis ?? []).map((kpi, index) => kpiView(kpi, index)));
+  /** What each delta compares with. */
+  protected readonly deltaNote = this.def.path.endsWith('branch-month') ? 'vs. mes anterior' : 'vs. período anterior';
+  protected readonly tableTitle = computed(() => `Detalle · ${this.rows().length} ${this.rows().length === 1 ? 'fila' : 'filas'}`);
 
   protected readonly chartItems = computed<BarChartItem[]>(() => {
     const chart = this.def.chart;
-    if (!chart) return [];
-    return (this.result()?.rows ?? []).slice(0, 8).map((row) => {
+    const rows = this.result()?.rows ?? [];
+    // without the value column (costs hidden by permission) there is nothing to draw
+    if (!chart || !rows.some((row) => row[chart.value] !== undefined && row[chart.value] !== null)) return [];
+    return rows.slice(0, 8).map((row) => {
       const value = String(row[chart.value] ?? '0');
       const previous = chart.previous ? row[chart.previous] : null;
       return { label: String(row[chart.label] ?? ''), value: Number(value), display: formatMoney(value), ...(this.compare() || this.def.path.endsWith('branch-month') ? { compare: Number(previous ?? 0), compareDisplay: formatMoney(previous ?? '0') } : {}) };

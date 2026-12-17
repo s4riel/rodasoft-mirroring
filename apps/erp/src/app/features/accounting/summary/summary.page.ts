@@ -1,15 +1,43 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import type { AccountingSummary, SummaryFailure, SummaryKpi, SummaryMonthClose, SummaryPendingItem, SummarySeverity, SummaryTaxList, SummaryWidget } from '@rodasoft/domain';
-import { ButtonComponent, EmptyStateIllustratedComponent, KpiCardComponent, NoteComponent, SkeletonComponent, type KpiTrend } from '@rodasoft/ui';
+import { ButtonComponent, EmptyStateIllustratedComponent, IconComponent, KpiCardComponent, NoteComponent, SkeletonComponent, StatusPillComponent, type IconName, type KpiAccent, type KpiTrend, type Status } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { formatMoney } from '../../reports/shared/report-format';
 
 type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
 
 const STATUS_LABELS: Record<string, string> = { OPEN: 'Abierto', CLOSED: 'Cerrado', FILED: 'Presentado' };
+
+/** Icon of each widget of the summary. */
+const ICONS: Partial<Record<string, IconName>> = {
+  'cash-and-banks': 'wallet',
+  'receivables-overdue': 'invoice',
+  payables: 'purchases',
+  'vat-estimate': 'percent',
+  'month-result': 'reports',
+  'pending-postings': 'bell',
+  drafts: 'edit',
+  'month-close': 'calendar',
+};
+
+/** Widgets drawn in the panels under the cards, not as cards. */
+const PANEL_KEYS: ReadonlySet<string> = new Set(['upcoming-taxes', 'pending-postings', 'drafts', 'month-close']);
+
+/** Series colors of the money cards, in order (blue, aqua, orange, magenta, green). */
+const ACCENTS: readonly KpiAccent[] = [1, 3, 2, 5, 6];
+
+/** How a tax return in the list reads: its state as a pill, and the date wording. */
+const TAX_STATES: Record<string, { status: Status; label: string }> = {
+  OVERDUE: { status: 'danger', label: 'Vencido' },
+  DUE_SOON: { status: 'warning', label: 'Por vencer' },
+  PENDING: { status: 'idle', label: 'Pendiente' },
+  FILED: { status: 'info', label: 'Presentado' },
+  PAID: { status: 'success', label: 'Pagado' },
+};
 
 /**
  * HU-CON-35 · "Resumen" of Contabilidad: cash and banks, receivables, payables, VAT, the month's result, upcoming taxes, what waits
@@ -18,7 +46,7 @@ const STATUS_LABELS: Record<string, string> = { OPEN: 'Abierto', CLOSED: 'Cerrad
  */
 @Component({
   selector: 'rs-accounting-summary-page',
-  imports: [ButtonComponent, EmptyStateIllustratedComponent, KpiCardComponent, NoteComponent, RouterLink, SkeletonComponent],
+  imports: [ButtonComponent, EmptyStateIllustratedComponent, IconComponent, KpiCardComponent, NgTemplateOutlet, NoteComponent, RouterLink, SkeletonComponent, StatusPillComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './summary.page.html',
   styleUrl: './summary.page.scss',
@@ -34,6 +62,12 @@ export class AccountingSummaryPage implements OnInit {
   protected readonly skeletons = [0, 1, 2, 3, 4, 5];
 
   protected readonly widgets = computed(() => this.summary()?.widgets ?? []);
+  /** The balances and the month's figures, as cards across the top (a failed one keeps its place). */
+  protected readonly cards = computed(() => this.widgets().filter((widget) => widget.kind === 'kpi' || (widget.kind === 'error' && !PANEL_KEYS.has(widget.key))));
+  /** The tax returns panel, and what waits for someone (postings, drafts, the close). */
+  protected readonly taxes = computed(() => this.widgets().find((widget): widget is SummaryTaxList => widget.kind === 'taxes') ?? null);
+  protected readonly todo = computed(() => this.widgets().filter((widget) => widget.kind === 'count' || widget.kind === 'close' || (widget.kind === 'error' && PANEL_KEYS.has(widget.key))));
+  protected readonly overdueTaxes = computed(() => this.taxes()?.items.filter((item) => item.status === 'OVERDUE').length ?? 0);
 
   ngOnInit() {
     this.load();
@@ -91,6 +125,27 @@ export class AccountingSummaryPage implements OnInit {
 
   protected money(value: string): string {
     return formatMoney(value);
+  }
+
+  protected icon(key: string): IconName {
+    return ICONS[key] ?? 'accounting';
+  }
+
+  /** A warning or a danger paints the card; the rest take the series colors in order. */
+  protected accent(severity: SummarySeverity | undefined, index: number): KpiAccent {
+    if (severity === 'danger') return 'danger';
+    if (severity === 'warning') return 'warning';
+    return ACCENTS[index % ACCENTS.length] ?? 1;
+  }
+
+  protected taxState(status: string): { status: Status; label: string } {
+    return TAX_STATES[status] ?? { status: 'idle', label: status };
+  }
+
+  /** The count of a to-do item as a pill: red or amber when the API flags it, green when nothing waits. */
+  protected countStatus(item: SummaryPendingItem): Status {
+    if (item.count === 0) return 'success';
+    return item.severity === 'danger' ? 'danger' : item.severity === 'warning' ? 'warning' : 'info';
   }
 
   protected trend(severity: SummarySeverity | undefined): KpiTrend {

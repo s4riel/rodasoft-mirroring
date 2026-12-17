@@ -37,7 +37,9 @@ describe('AccountingSummaryPage (HU-CON-35)', () => {
     expect(page).toContain('Caja y bancos');
     expect(page).toContain('Bs 800,00');
     expect(page).toContain('Eventos en espera');
-    expect(page).toContain('F200 · 2026-12');
+    expect(page).toContain('F200Período 2026-12');
+    expect(page).toContain('Por vencer');
+    expect(page).toContain('1 vencido');
     expect(page).toContain('vence el 13/01/2027');
     expect(page).toContain('venció el 13/11/2026');
     expect(page).toContain('Abierto');
