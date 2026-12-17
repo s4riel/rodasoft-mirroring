@@ -6,7 +6,7 @@ describe('ERP routes', () => {
     const shell = routes.find((r) => r.path === '' && r.children);
     expect(shell?.canActivate?.length).toBe(1);
     expect(routes.map((r) => r.path)).toEqual(
-      expect.arrayContaining(['login', 'forgot-password', 'reset-password', 'auth/callback']),
+      expect.arrayContaining(['login', 'access-pending', 'auth/callback']),
     );
   });
 

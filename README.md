@@ -82,7 +82,7 @@ infra/        Docker, Caddy, production compose, backups
 
 - **Company by URL.** The subdomain (`rodalaser.erp.<domain>`) defines the company; there is no selector. The ERP also sends `X-Company`. The access token is bound to one company and `TenantGuard` rejects using it on the other URL.
 - **Multi-tenant on a shared schema.** Every business table has `company_id`. Use **`prisma.tenant.<model>`** in modules: it filters and fills in `companyId` automatically. When creating a business model, add it to `TENANT_MODELS` (`apps/api/src/common/prisma/tenant.extension.ts`).
-- **Session.** 15-minute JWT access token in memory + refresh in an httpOnly cookie with rotation and reuse detection. Google OAuth: the API validates and hands out a one-time code that the ERP redeems at `/auth/google/exchange`. Only **invited** emails get in (pending confirmation with the client).
+- **Session.** 15-minute JWT access token in memory + refresh in an httpOnly cookie with rotation and reuse detection. Google OAuth: the API validates and hands out a one-time code that the ERP redeems at `/auth/google/exchange`. Anyone with a verified Google account may **ask for access**: they wait as "Pendiente" until an administrator enables them with a role and branches (HU-BC-14). Administrators can also sign in with e-mail + password (lockout after failed attempts, HU-BC-13); other roles only with Google.
 - **Permissions.** Catalog in `libs/domain/src/lib/permissions.ts` (source of truth). Backend: `@RequirePermissions('sales.cancellations.approve')`. ERP: `*rsCan="'sales.cancellations.approve'"` (UX only).
 - **Money.** Never `number`: `Decimal` from `@rodasoft/domain` (bigint, HALF_UP rounding) and `Decimal(14,2)` / `Decimal(14,4)` in the DB.
 - **Transactional outbox.** Side effects (SIAT, emails, journal entries) are published with `OutboxService.publish(..., { tx })` inside the change's transaction; the worker delivers them to BullMQ with retries.
@@ -148,4 +148,4 @@ DNS: `api.`, `rodalaser.erp.`, `company2.erp.`, the root domain and `www.` point
 
 ## 8. Pending items that depend on the client (Phase 0)
 
-NIT and real data of both companies · name, branches and domain of the 2nd company · Google: Workspace only or also Gmail, and invited users only · digital signature and SIAT credentials · payment gateway · approval limits per role.
+NIT and real data of both companies · name, branches and domain of the 2nd company · Google: Workspace only (`GOOGLE_ALLOWED_HD`) or also Gmail · digital signature and SIAT credentials · payment gateway · approval limits per role.

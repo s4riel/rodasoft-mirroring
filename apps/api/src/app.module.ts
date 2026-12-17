@@ -11,6 +11,7 @@ import { ProblemFilter } from './common/filters/problem.filter';
 import { validateEnv } from './config/env';
 import { AccessModule } from './modules/access/access.module';
 import { PermissionsGuard } from './modules/access/permissions.guard';
+import { AccountModule } from './modules/account/account.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
 import { HealthModule } from './modules/health/health.module';
@@ -55,6 +56,7 @@ import { TenantGuard } from './modules/tenancy/tenant.guard';
     CommonModule,
     TenancyModule,
     AuthModule,
+    AccountModule,
     AccessModule,
     HealthModule,
     InventoryModule,

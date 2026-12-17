@@ -1,0 +1,8 @@
+.head { display: grid; gap: var(--space-1); margin-bottom: var(--space-6); }
+form { display: grid; gap: var(--space-5); }
+rs-note { margin-bottom: var(--space-2); }
+.pass { position: relative; }
+.pass .rs-input { padding-right: var(--space-12); }
+.eye { position: absolute; right: var(--space-1); top: 50%; transform: translateY(-50%); }
+.divider { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-6) 0; color: var(--text-muted); font-size: var(--text-sm); }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border-default); }

@@ -69,6 +69,8 @@ export * from './lib/financial-statement-contracts';
 export * from './lib/fiscal-year';
 export * from './lib/company-settings-meta';
 export * from './lib/settings-contracts';
+export * from './lib/account-contracts';
+export * from './lib/password-policy';
 export * from './lib/numbering-series';
 export * from './lib/accounting-close';
 export * from './lib/accounting-year-close';

@@ -1,75 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { ButtonComponent, FieldComponent, IconComponent, NoteComponent } from '@rodasoft/ui';
+import { Router } from '@angular/router';
+import { ButtonComponent, FieldComponent, IconButtonComponent, IconComponent, InputDirective, NoteComponent } from '@rodasoft/ui';
 import { messageFor, problemOf } from '../../core/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthLayoutComponent } from './auth-layout.component';
 
-/** BC-01 a/b/c/d (normal, error, loading, Company 2), BC-03 (Google), BC-04 (no access), BC-08a (expired). */
+/** BC-01 (sign-in), BC-03 (Google), HU-BC-14: Google is the way in; e-mail + password is a secondary door for administrators. */
 @Component({
   selector: 'rs-login-page',
-  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent, ButtonComponent, FieldComponent, IconComponent, NoteComponent],
+  imports: [ReactiveFormsModule, AuthLayoutComponent, ButtonComponent, FieldComponent, IconButtonComponent, IconComponent, InputDirective, NoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <rs-auth-layout>
-      <div class="head">
-        <h1>Inicia sesión</h1>
-        <p class="rs-muted">Usa tu correo de trabajo.</p>
-      </div>
-
-      @if (errorMessage(); as msg) {
-        <rs-note type="danger">{{ msg }}</rs-note>
-      }
-
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <rs-field label="Correo" forId="email" [error]="fieldError('email')">
-          <input class="rs-input" id="email" type="email" autocomplete="username" formControlName="email"
-            placeholder="nombre@rodalaser.com.bo" [attr.aria-invalid]="!!fieldError('email')" />
-        </rs-field>
-
-        <rs-field label="Contraseña" forId="password" [error]="fieldError('password')">
-          <a rsFieldAction class="link" routerLink="/forgot-password">¿Olvidaste tu contraseña?</a>
-          <div class="pass">
-            <input class="rs-input" id="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password"
-              formControlName="password" [attr.aria-invalid]="!!fieldError('password')" />
-            <button type="button" class="eye" (click)="showPassword.set(!showPassword())"
-              [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
-              <rs-icon name="eye" [size]="20" />
-            </button>
-          </div>
-        </rs-field>
-
-        <button rsButton type="submit" size="lg" fill [loading]="loading()">Ingresar</button>
-      </form>
-
-      <div class="divider"><span>o</span></div>
-
-      <!-- SocialButton Provider=Google. Replace .g-mark with the official logo per Google's brand guidelines. -->
-      <a rsButton variant="secondary" size="lg" fill [href]="googleUrl">
-        <span class="g-mark" aria-hidden="true">G</span>
-        Continuar con Google
-      </a>
-    </rs-auth-layout>
-  `,
-  styles: `
-    .head { display: grid; gap: var(--space-1); margin-bottom: var(--space-6); }
-    form { display: grid; gap: var(--space-5); margin-top: var(--space-5); }
-    rs-note { margin-bottom: var(--space-2); }
-    .link { font-size: var(--text-sm); color: var(--text-muted); }
-    .pass { position: relative; }
-    .pass .rs-input { padding-right: 48px; }
-    .eye {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px;
-      display: grid; place-items: center; border: 0; background: transparent; color: var(--text-muted); border-radius: var(--radius-full); cursor: pointer;
-    }
-    .divider { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-6) 0; color: var(--text-muted); font-size: var(--text-sm); }
-    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border-default); }
-    .g-mark {
-      width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
-      border: 1px solid var(--border-strong); font-size: 12px; font-weight: 700;
-    }
-  `,
+  templateUrl: './login.page.html',
+  styleUrl: './login.page.scss',
 })
 export class LoginPage {
   /** query params (withComponentInputBinding) */

@@ -180,8 +180,6 @@ export const OMITTED: Record<string, string> = {
   'sales/pos': 'full-screen route outside the shell: it has its own tests in responsive.spec.ts (it needs an open shift)',
   'design-system': 'developer showcase of libs/ui, not a screen of the ERP',
   login: 'public auth screens are not part of the ERP shell',
-  'forgot-password': 'public auth screen',
-  'reset-password': 'public auth screen',
-  'accept-invitation': 'public auth screen',
+  'access-pending': 'public auth screen',
   'auth/callback': 'OAuth redirect without a screen',
 };

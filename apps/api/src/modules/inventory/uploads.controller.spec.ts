@@ -85,6 +85,7 @@ describe('UploadsController permissions (HU-VEN-04)', () => {
   };
   const guard = new PermissionsGuard(new Reflector(), {
     permissions: async (mid: string) => new Set(grants[mid]),
+    isActive: async () => true,
   } as unknown as MembershipService);
 
   it.each(['pos', 'inventory'])('lets a user with only %s permissions read a file', async (mid) => {

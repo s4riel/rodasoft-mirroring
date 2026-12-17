@@ -97,7 +97,7 @@ export function createCrmFixture(prefix: string) {
     for (const key of permissions) {
       // suites run in parallel against one database: the catalog row is created once, whoever gets there first
       await state.base.permission.createMany({ data: [{ key, description: key, module: 'crm' }], skipDuplicates: true });
-      await state.base.rolePermission.create({ data: { roleId: membership.roleId, permissionKey: key } });
+      await state.base.rolePermission.create({ data: { roleId: membership.roleId!, permissionKey: key } });
     }
   }
 

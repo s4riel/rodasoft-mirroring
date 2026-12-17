@@ -47,11 +47,11 @@ export class OverviewService {
   }
 
   private async users(): Promise<OverviewItem> {
-    const [active, invited] = await Promise.all([this.prisma.tenant.membership.count({ where: { status: 'ACTIVE' } }), this.prisma.tenant.membership.count({ where: { status: 'INVITED' } })]);
+    const [active, requests] = await Promise.all([this.prisma.tenant.membership.count({ where: { status: 'ACTIVE' } }), this.prisma.tenant.membership.count({ where: { status: 'PENDING' } })]);
     const base = { key: 'users', title: 'Usuarios', link: '/settings/users', linkLabel: 'Ver usuarios' };
-    const detail = `${plural(active, 'usuario activo', 'usuarios activos')}${invited ? ` · ${plural(invited, 'invitación pendiente', 'invitaciones pendientes')}` : ''}.`;
+    const detail = `${plural(active, 'usuario activo', 'usuarios activos')}${requests ? ` · ${plural(requests, 'solicitud de acceso pendiente', 'solicitudes de acceso pendientes')}` : ''}.`;
     if (active === 0) return { ...base, status: 'ATTENTION', detail: 'No hay usuarios activos.' };
-    return { ...base, status: invited > 0 ? 'PENDING' : 'COMPLETE', detail };
+    return { ...base, status: requests > 0 ? 'ATTENTION' : 'COMPLETE', detail };
   }
 
   private async siat(): Promise<OverviewItem> {

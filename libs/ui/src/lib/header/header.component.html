@@ -73,11 +73,22 @@
   </button>
 </div>
 
-<button type="button" class="user" [attr.aria-label]="userMenuLabel() || userName()" (click)="userClick.emit()">
-  <rs-avatar class="avatar" size="md" [initials]="initials()" />
-  <span class="who">
-    <strong>{{ userName() }}</strong>
-    <small>{{ userRole() }}</small>
-  </span>
-  <rs-icon name="chevron-down" [size]="20" />
-</button>
+<div class="user-menu">
+  <button
+    type="button"
+    class="user"
+    [attr.aria-label]="userMenuLabel() || userName()"
+    [attr.aria-haspopup]="userMenuItems().length ? 'menu' : null"
+    [attr.aria-expanded]="userMenuItems().length ? userMenuOpen() : null"
+    (click)="toggleUserMenu()">
+    <rs-avatar class="avatar" size="md" [initials]="initials()" />
+    <span class="who">
+      <strong>{{ userName() }}</strong>
+      <small>{{ userRole() }}</small>
+    </span>
+    <rs-icon name="chevron-down" [size]="20" />
+  </button>
+  @if (userMenuOpen()) {
+    <rs-row-menu class="user-dropdown" [items]="userMenuItems()" (selected)="chooseUserItem($event)" />
+  }
+</div>

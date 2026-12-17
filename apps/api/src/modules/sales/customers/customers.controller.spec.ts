@@ -21,6 +21,7 @@ describe('CustomersController permissions (HU-VEN-37)', () => {
     }) as unknown as ExecutionContext;
 
   const membership = {
+    isActive: async () => true,
     permissions: async (mid: string) => new Set(mid === 'management' ? ['sales.customers.manage'] : ['sales.pos.use', 'crm.customers.view']),
   } as unknown as MembershipService;
   const guard = new PermissionsGuard(new Reflector(), membership);

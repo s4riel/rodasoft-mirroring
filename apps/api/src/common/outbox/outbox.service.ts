@@ -6,8 +6,6 @@ import { PrismaService, type TenantTransaction } from '../prisma/prisma.service'
 
 /** Known event types. The worker routes each type to a queue (see apps/worker/src/outbox). */
 export type OutboxType =
-  | 'auth.password-reset'
-  | 'auth.invitation'
   | 'sale.completed'
   | 'sale.receipt-email'
   | 'sales.quote-email'

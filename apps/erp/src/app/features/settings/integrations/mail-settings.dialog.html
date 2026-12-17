@@ -1,6 +1,6 @@
 <rs-modal variant="form" size="medium" closeLabel="Cerrar" heading="Configuración de correo" [(open)]="open">
   <form id="mail-settings-form" class="body" novalidate (submit)="$event.preventDefault(); submit()">
-    <p class="hint">Los correos de tu empresa (facturas, cotizaciones, invitaciones) saldrán con esta configuración. Sin ella, salen con la del sistema.</p>
+    <p class="hint">Los correos de tu empresa (facturas, cotizaciones) saldrán con esta configuración. Sin ella, salen con la del sistema.</p>
 
     <rs-radio-card-group aria-label="Proveedor de correo" [value]="form().provider" (valueChange)="set('provider', $event === 'RESEND' ? 'RESEND' : 'SMTP')">
       <rs-radio-card value="SMTP" label="Servidor SMTP" description="El servidor de correo de tu empresa o de tu proveedor de internet." data-testid="mail-provider-smtp" />

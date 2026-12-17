@@ -1,0 +1,37 @@
+<rs-auth-layout>
+  <div class="head">
+    <h1>Inicia sesión</h1>
+    <p class="rs-muted">Usa tu cuenta de Google. Si es tu primera vez, un administrador debe habilitarte. Los administradores también pueden ingresar con correo y contraseña.</p>
+  </div>
+
+  @if (errorMessage(); as msg) {
+    <rs-note type="danger" data-testid="login-error">{{ msg }}</rs-note>
+  }
+
+  <a rsButton size="lg" fill [href]="googleUrl" data-testid="google-login">
+    <rs-icon name="google" [size]="20" />
+    Continuar con Google
+  </a>
+
+  <div class="divider"><span>Acceso de administradores</span></div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate data-testid="password-form">
+    <rs-field label="Correo" forId="email" [error]="fieldError('email')">
+      <input rsInput id="email" type="email" autocomplete="username" formControlName="email"
+        placeholder="nombre@rodalaser.com.bo" [attr.aria-invalid]="!!fieldError('email')" />
+    </rs-field>
+
+    <rs-field label="Contraseña" forId="password" [error]="fieldError('password')">
+      <div class="pass">
+        <input rsInput id="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password"
+          formControlName="password" [attr.aria-invalid]="!!fieldError('password')" />
+        <button rsIconButton size="sm" type="button" class="eye" (click)="showPassword.set(!showPassword())"
+          [label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'" data-testid="toggle-password">
+          <rs-icon name="eye" [size]="20" />
+        </button>
+      </div>
+    </rs-field>
+
+    <button rsButton type="submit" variant="secondary" size="lg" fill [loading]="loading()">Ingresar</button>
+  </form>
+</rs-auth-layout>

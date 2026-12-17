@@ -5,7 +5,6 @@ import { Job } from 'bullmq';
 import { QUEUE } from '../common/queues';
 import type { WorkerEnv } from '../config/env';
 import { PrismaService } from '../common/prisma.service';
-import { openSealed } from '../common/sealed';
 import { MailTransportResolver, type MailAttachment, type MailChannel } from '../mail/mail-transport.resolver';
 
 interface MailJob {
@@ -50,31 +49,6 @@ export class MailProcessor extends WorkerHost {
           `<p>El último respaldo de la base de datos no terminó.</p><p>${escapeHtml(p['error'])}</p><p>Revisa Configuración › Datos en el ERP.</p>`,
         );
         break;
-      case 'auth.password-reset':
-        await this.send(
-          companyId,
-          p['email'],
-          'Restablece tu contraseña',
-          `<p>Hola ${escapeHtml(p['name'])},</p>
-           <p>Recibimos una solicitud para restablecer tu contraseña del ERP. El enlace vence en 30 minutos.</p>
-           <p><a href="${p['url']}">Crear una contraseña nueva</a></p>
-           <p>Si no la pediste, ignora este correo.</p>`,
-        );
-        break;
-      case 'auth.invitation': {
-        // the API stores the token sealed: the link is built here, at send time
-        const link = `${p['acceptUrl']}?token=${encodeURIComponent(openSealed(p['sealedToken'], this.config.get('SECRETS_KEY')))}`;
-        await this.send(
-          companyId,
-          p['email'],
-          `Te invitaron a ${p['company']}`,
-          `<p>Hola ${escapeHtml(p['name'])},</p>
-           <p>${escapeHtml(p['invitedBy'] ?? 'Un administrador')} te invitó al ERP de ${escapeHtml(p['company'])} con el rol <strong>${escapeHtml(p['role'])}</strong>.</p>
-           <p><a href="${link}">Aceptar la invitación</a></p>
-           <p>El enlace vence en ${escapeHtml(String(p['ttlHours']))} horas. Si no esperabas este correo, ignóralo.</p>`,
-        );
-        break;
-      }
       case 'sale.receipt-email':
         // HU-VEN-11: the API pre-renders the receipt text (no NIT, no costs); the worker only delivers it
         await this.send(

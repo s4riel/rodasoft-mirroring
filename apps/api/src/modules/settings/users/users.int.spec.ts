@@ -1,20 +1,22 @@
-/** Integration test of users, invitations and roles (HU-CFG-02) against the real Postgres. */
-import { SecretsService, sha256 } from '../../../common/security/secrets.service';
-import { codeOf, createSettingsFixture, SECRETS_KEY } from '../settings.int-fixture';
+/** Integration test of users, access requests and roles (HU-CFG-02, HU-BC-14) against the real Postgres. */
+import { AuditService } from '../../../common/audit/audit.service';
+import { AuthService } from '../../auth/auth.service';
+import type { GoogleUser } from '../../auth/google.strategy';
+import { MembershipService } from '../../access/membership.service';
+import { codeOf, createSettingsFixture } from '../settings.int-fixture';
 
 const fx = createSettingsFixture('cfgu');
 const { state } = fx;
 const as = (caller = state.admin) => fx.settings(caller);
-const invite = (email: string, over: Partial<{ roleId: string; allBranches: boolean; branchIds: string[]; name: string }> = {}) =>
-  as().users.invite({ email, name: over.name ?? 'Nueva Persona', roleId: over.roleId ?? state.viewerRoleId, allBranches: over.allBranches ?? true, branchIds: over.branchIds ?? [] });
 
-/** The token of the invitation e-mail the outbox holds for an address. */
-async function tokenFor(email: string): Promise<string> {
-  const events = await state.base.outboxEvent.findMany({ where: { companyId: state.companyId, type: 'auth.invitation' }, orderBy: { id: 'desc' } });
-  const event = events.find((e) => (e.payload as { email: string }).email === email);
-  const sealed = (event?.payload as { sealedToken: string }).sealedToken;
-  return new SecretsService({ get: () => SECRETS_KEY } as never).decrypt(sealed).toString('utf8');
+/** A person who asked for access: a user with a PENDING membership and no role. */
+async function request(label: string) {
+  const user = await fx.newUser(label);
+  const membership = await state.base.membership.create({ data: { companyId: state.companyId, userId: user.id, roleId: null, status: 'PENDING', requestedAt: new Date() } });
+  return { user, membershipId: membership.id };
 }
+
+const google = (email: string): GoogleUser => ({ sub: `g-${email}`, email, emailVerified: true, name: 'Persona', avatarUrl: null, hd: null });
 
 describe('Users and roles (integration, real Postgres)', () => {
   beforeAll(() => fx.setup(), 60_000);
@@ -22,88 +24,107 @@ describe('Users and roles (integration, real Postgres)', () => {
   beforeEach(() => fx.useCompany(state.companyId));
   afterEach(() => fx.clean(), 30_000);
 
-  describe('invitations', () => {
-    it('invites a user: an INVITED membership, an expiring link in the outbox, audited', async () => {
-      const item = await invite(`new-${state.run}@test.local`, { allBranches: false, branchIds: [state.annexId] });
-      expect(item).toMatchObject({ status: 'INVITED', roleName: 'Consulta', allBranches: false, branches: [{ id: state.annexId, name: 'Sucursal Norte' }], invitationExpired: false });
-      const event = await state.base.outboxEvent.findFirstOrThrow({ where: { companyId: state.companyId, type: 'auth.invitation' } });
-      expect(event.payload).toMatchObject({ email: `new-${state.run}@test.local`, role: 'Consulta', ttlHours: 72 });
-      const ttl = new Date((event.payload as { expiresAt: string }).expiresAt).getTime() - Date.now();
-      expect(ttl).toBeGreaterThan(71 * 3_600_000);
-      expect(ttl).toBeLessThanOrEqual(72 * 3_600_000);
-      const audit = await state.base.auditLog.findFirstOrThrow({ where: { companyId: state.companyId, action: 'settings.user.invite' } });
-      expect(audit.after).toMatchObject({ role: 'Consulta', allBranches: false });
-      // only the hash of the token is stored
-      const token = await tokenFor(`new-${state.run}@test.local`);
-      expect(await state.base.invitation.count({ where: { tokenHash: sha256(token) } })).toBe(1);
-      // and the outbox row, which stays in the database, never holds the token in clear nor a ready link
-      const stored = JSON.stringify(event.payload);
-      expect(stored).not.toContain(token);
-      expect(event.payload).not.toHaveProperty('url');
-      expect(event.payload).toMatchObject({ acceptUrl: expect.stringContaining('/accept-invitation') as unknown });
+  describe('access requests', () => {
+    it('approving sets role and scope, audits it, and the person can then sign in', async () => {
+      const { user, membershipId } = await request('ask');
+      const approved = await as().users.approve(membershipId, { roleId: state.viewerRoleId, allBranches: false, branchIds: [state.annexId] });
+      expect(approved).toMatchObject({ status: 'ACTIVE', roleName: 'Consulta', allBranches: false, branches: [{ id: state.annexId, name: 'Sucursal Norte' }] });
+      const row = await state.base.membership.findUniqueOrThrow({ where: { id: membershipId } });
+      expect(row).toMatchObject({ approvedBy: state.admin.userId });
+      expect(row.approvedAt).not.toBeNull();
+      expect(await state.base.auditLog.count({ where: { companyId: state.companyId, action: 'settings.user.approve', entityId: membershipId } })).toBe(1);
+      const cls = { get: () => null } as never;
+      const auth = new AuthService(fx.prisma, {} as never, { idBySlug: async () => state.companyId } as never, new AuditService(fx.prisma, cls), { get: () => undefined } as never, {} as never);
+      expect(await auth.loginGoogle('any', google(user.email))).toMatchObject({ mid: membershipId });
     });
 
-    it('takes the validity from settings.invitationTtlHours', async () => {
-      await as().parameters.update({ values: { 'settings.invitationTtlHours': 24 } });
-      await invite(`ttl-${state.run}@test.local`);
-      const event = await state.base.outboxEvent.findFirstOrThrow({ where: { companyId: state.companyId, type: 'auth.invitation' } });
-      expect(event.payload).toMatchObject({ ttlHours: 24 });
+    it('needs a role and a scope, and only a pending request can be approved or rejected', async () => {
+      const { membershipId } = await request('bad');
+      expect(await codeOf(as().users.approve(membershipId, { roleId: '00000000-0000-0000-0000-000000000000', allBranches: true, branchIds: [] }))).toBe('ROLE_NOT_FOUND');
+      expect(await codeOf(as().users.approve(membershipId, { roleId: state.viewerRoleId, allBranches: false, branchIds: [] }))).toBe('BRANCH_REQUIRED');
+      await as().users.approve(membershipId, { roleId: state.viewerRoleId, allBranches: true, branchIds: [] });
+      expect(await codeOf(as().users.approve(membershipId, { roleId: state.viewerRoleId, allBranches: true, branchIds: [] }))).toBe('NOT_PENDING');
+      expect(await codeOf(as().users.reject(membershipId))).toBe('NOT_PENDING');
     });
 
-    it('refuses an e-mail that already belongs to the company, a missing scope and an unknown role', async () => {
-      const admin = await state.base.user.findUniqueOrThrow({ where: { id: state.admin.userId } });
-      expect(await codeOf(invite(admin.email))).toBe('USER_ALREADY_MEMBER');
-      expect(await codeOf(invite(`a-${state.run}@test.local`, { allBranches: false, branchIds: [] }))).toBe('BRANCH_REQUIRED');
-      expect(await codeOf(invite(`b-${state.run}@test.local`, { roleId: '00000000-0000-0000-0000-000000000000' }))).toBe('ROLE_NOT_FOUND');
-      expect(await codeOf(invite(`c-${state.run}@test.local`, { allBranches: false, branchIds: ['00000000-0000-0000-0000-000000000000'] }))).toBe('BRANCH_NOT_FOUND');
+    it('granting an administrator role needs settings.roles.manage', async () => {
+      const { membershipId } = await request('adm');
+      expect(await codeOf(as(state.manager).users.approve(membershipId, { roleId: state.adminRoleId, allBranches: true, branchIds: [] }))).toBe('NO_PERMISSION');
+      expect((await as(state.manager).users.approve(membershipId, { roleId: state.viewerRoleId, allBranches: true, branchIds: [] })).status).toBe('ACTIVE');
     });
 
-    it('accepting sets the password and activates the membership; the link works once', async () => {
-      const email = `acc-${state.run}@test.local`;
-      await invite(email);
-      const token = await tokenFor(email);
-      expect(await as().invitations.lookup(token)).toMatchObject({ email, needsPassword: true, companyName: expect.stringContaining('Trade') });
-      expect(await codeOf(as().invitations.accept(token, undefined))).toBe('PASSWORD_REQUIRED');
-      await as().invitations.accept(token, 'Clave12345');
-      const user = await state.base.user.findUniqueOrThrow({ where: { email } });
-      expect(user.passwordHash).toMatch(/^\$argon2/);
-      const [row] = await as().users.list({ q: email });
-      expect(row?.status).toBe('ACTIVE');
-      expect(await codeOf(as().invitations.accept(token, 'Clave12345'))).toBe('INVITATION_INVALID');
-      expect(await codeOf(as().invitations.lookup(token))).toBe('INVITATION_INVALID');
+    it('without settings.roles.manage a role can only be given if its permissions are among the approver\'s own', async () => {
+      const { membershipId } = await request('subset');
+      const wider = await fx.newRole(state.companyId, `wide-${state.run}`, 'Más permisos', ['settings.company.view', 'inventory.products.view'], false);
+      expect(await codeOf(as(state.manager).users.approve(membershipId, { roleId: wider, allBranches: true, branchIds: [] }))).toBe('NO_PERMISSION');
+      // the administrator holds settings.roles.manage: any role
+      expect((await as().users.approve(membershipId, { roleId: wider, allBranches: true, branchIds: [] })).status).toBe('ACTIVE');
     });
 
-    it('a link that expired, was replaced by a resend, or never existed is refused', async () => {
-      const email = `exp-${state.run}@test.local`;
-      const item = await invite(email);
-      const first = await tokenFor(email);
-      await state.base.invitation.updateMany({ where: { tokenHash: sha256(first) }, data: { expiresAt: new Date(Date.now() - 1000) } });
-      expect(await codeOf(as().invitations.accept(first, 'Clave12345'))).toBe('INVITATION_INVALID');
-      expect((await as().users.list({ q: email }))[0]?.invitationExpired).toBe(true);
-      const resent = await as().users.resend(item.membershipId);
-      expect(resent.invitationExpired).toBe(false);
-      const second = await tokenFor(email);
-      expect(second).not.toBe(first);
-      expect(await codeOf(as().invitations.lookup('nope'))).toBe('INVITATION_INVALID');
-      await as().invitations.accept(second, 'Clave12345');
-      expect(await codeOf(as().users.resend(item.membershipId))).toBe('NOT_INVITED');
+    it('two administrators approving or rejecting the same request at once: only one wins', async () => {
+      const first = await request('race1');
+      const settled = await Promise.allSettled([
+        as().users.approve(first.membershipId, { roleId: state.viewerRoleId, allBranches: true, branchIds: [] }),
+        as().users.reject(first.membershipId),
+      ]);
+      expect(settled.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const lost = settled.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+      expect((lost.reason as { getResponse(): { code: string } }).getResponse().code).toBe('NOT_PENDING');
+      const row = await state.base.membership.findUniqueOrThrow({ where: { id: first.membershipId } });
+      // never a half state: ACTIVE with a role, or REJECTED without one
+      expect(row.status === 'ACTIVE' ? row.roleId : row.status === 'REJECTED' ? null : 'broken').toBe(row.status === 'ACTIVE' ? state.viewerRoleId : null);
     });
 
-    it('a person who already has a password (another company) accepts without choosing one', async () => {
-      const existing = await fx.newUser('multi', 'hash-of-another-company');
-      const item = await invite(existing.email);
-      const token = await tokenFor(existing.email);
-      expect(await as().invitations.lookup(token)).toMatchObject({ needsPassword: false });
-      await as().invitations.accept(token, undefined);
-      expect((await as().users.list({ q: existing.email }))[0]?.membershipId).toBe(item.membershipId);
-      expect((await state.base.user.findUniqueOrThrow({ where: { id: existing.id } })).passwordHash).toBe('hash-of-another-company');
+    it('a disabled user cannot be approved', async () => {
+      const { user, membershipId } = await request('off');
+      await state.base.user.update({ where: { id: user.id }, data: { status: 'INACTIVE' } });
+      expect(await codeOf(as().users.approve(membershipId, { roleId: state.viewerRoleId, allBranches: true, branchIds: [] }))).toBe('USER_DISABLED');
+    });
+
+    it('rejecting keeps the request as REJECTED; removing it lets the person ask again', async () => {
+      const { user, membershipId } = await request('no');
+      expect((await as().users.reject(membershipId)).status).toBe('REJECTED');
+      expect(await state.base.auditLog.count({ where: { companyId: state.companyId, action: 'settings.user.reject' } })).toBe(1);
+      const cls = { get: () => null } as never;
+      const auth = new AuthService(fx.prisma, {} as never, { idBySlug: async () => state.companyId } as never, new AuditService(fx.prisma, cls), { get: () => undefined } as never, {} as never);
+      expect(await codeOf(auth.loginGoogle('any', google(user.email)))).toBe('ACCESS_REJECTED');
+      expect(await codeOf(as().users.removeRequest(state.admin.membershipId))).toBe('NOT_REJECTED');
+      await as().users.removeRequest(membershipId);
+      expect(await codeOf(auth.loginGoogle('any', google(user.email)))).toBe('ACCESS_PENDING');
+      expect(await state.base.membership.count({ where: { userId: user.id, status: 'PENDING' } })).toBe(1);
+    });
+
+    it('counts the pending requests and lists them by status', async () => {
+      await request('p1');
+      const second = await request('p2');
+      expect((await as().users.pendingCount()).count).toBe(2);
+      await as().users.reject(second.membershipId);
+      expect((await as().users.pendingCount()).count).toBe(1);
+      expect((await as().users.list({ status: 'PENDING' })).map((u) => u.roleId)).toEqual([null]);
+      expect((await as().users.list({ status: 'REJECTED' })).length).toBe(1);
+    });
+
+    it('a pending membership has no role to edit, and a null role gives no permissions', async () => {
+      const { membershipId } = await request('norole');
+      expect(await codeOf(as().users.update(membershipId, { roleId: state.viewerRoleId }))).toBe('REQUEST_NOT_APPROVED');
+      expect(await codeOf(as().users.deactivate(membershipId))).toBe('REQUEST_NOT_APPROVED');
+      expect([...(await new MembershipService(fx.prisma).permissions(membershipId))]).toEqual([]);
+      // even an ACTIVE membership that lost its role (inconsistent data) has none
+      await state.base.membership.update({ where: { id: membershipId }, data: { status: 'ACTIVE' } });
+      expect([...(await new MembershipService(fx.prisma).permissions(membershipId))]).toEqual([]);
+    });
+
+    it('reactivate only brings back a deactivated user', async () => {
+      const { membershipId } = await request('re');
+      expect(await codeOf(as().users.reactivate(membershipId))).toBe('NOT_INACTIVE');
     });
   });
 
   describe('user actions', () => {
     it('lists with the filters of the screen', async () => {
-      await invite(`l1-${state.run}@test.local`, { allBranches: false, branchIds: [state.annexId] });
-      expect((await as().users.list({ status: 'INVITED' })).map((u) => u.email)).toEqual([`l1-${state.run}@test.local`]);
+      const member = await fx.newMember('l1', state.viewerRoleId);
+      await as().users.update(member.membershipId, { allBranches: false, branchIds: [state.annexId] });
+      expect((await as().users.list({ status: 'ACTIVE', q: 'l1' })).map((u) => u.email)).toEqual([member.email]);
       expect((await as().users.list({ roleId: state.managerRoleId })).map((u) => u.roleName)).toEqual(['Encargado']);
       // branch Norte: everyone with all branches plus the one scoped to it
       expect((await as().users.list({ branchId: state.annexId })).length).toBe(3);
@@ -145,32 +166,16 @@ describe('Users and roles (integration, real Postgres)', () => {
       expect(await state.base.membership.count({ where: { companyId: state.companyId, status: 'ACTIVE', role: { key: 'admin' } } })).toBe(1);
     });
 
-    it('reactivating an invited person does not skip the invitation', async () => {
-      const item = await as().users.invite({ email: `inv-${state.run}@test.local`, name: 'Invitado', roleId: state.viewerRoleId, allBranches: true, branchIds: [] });
-      const result = await as().users.reactivate(item.membershipId);
-      expect(result.status).toBe('INVITED');
-    });
-
     it('settings.users.manage alone cannot give the administrator role, nor take it away (it also needs settings.roles.manage)', async () => {
       const member = await fx.newMember('grant', state.viewerRoleId);
       const second = await fx.newMember('admin-grant', state.adminRoleId);
       // the manager manages users but not roles
-      expect(await codeOf(as(state.manager).users.invite({ email: `adm-${state.run}@test.local`, name: 'Otra', roleId: state.adminRoleId, allBranches: true, branchIds: [] }))).toBe('NO_PERMISSION');
       expect(await codeOf(as(state.manager).users.update(member.membershipId, { roleId: state.adminRoleId }))).toBe('NO_PERMISSION');
       expect(await codeOf(as(state.manager).users.update(second.membershipId, { roleId: state.viewerRoleId }))).toBe('NO_PERMISSION');
       expect(await state.base.membership.count({ where: { id: second.membershipId, roleId: state.adminRoleId } })).toBe(1);
       // an administrator holds both, so they can; any other role change stays with the manager
       expect((await as(state.admin).users.update(member.membershipId, { roleId: state.adminRoleId })).roleName).toBe('Administrador');
       expect((await as(state.manager).users.update(member.membershipId, { allBranches: true })).roleName).toBe('Administrador');
-      expect((await as(state.manager).users.invite({ email: `ok-${state.run}@test.local`, name: 'Consulta', roleId: state.viewerRoleId, allBranches: true, branchIds: [] })).status).toBe('INVITED');
-    });
-
-    it('two invitations to the same e-mail at once end in one invitation and USER_ALREADY_MEMBER', async () => {
-      const email = `race-${state.run}@test.local`;
-      const results = await Promise.allSettled([invite(email), invite(email)]);
-      expect(results.filter((r) => r.status === 'fulfilled').length).toBe(1);
-      const refused = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-      expect((refused.reason as { getResponse(): { code: string } }).getResponse().code).toBe('USER_ALREADY_MEMBER');
     });
 
     it('with a second administrator the first can be deactivated, and reactivated', async () => {
@@ -180,16 +185,6 @@ describe('Users and roles (integration, real Postgres)', () => {
       expect(await codeOf(as(state.manager).users.deactivate(second.membershipId))).toBe('LAST_ADMIN');
       expect((await as(state.manager).users.reactivate(state.admin.membershipId)).status).toBe('ACTIVE');
       expect((await state.base.auditLog.count({ where: { companyId: state.companyId, action: { in: ['settings.user.deactivate', 'settings.user.reactivate'] } } }))).toBe(2);
-    });
-
-    it('deactivating an invited user cancels the link; reactivating one who never signed in sends a new one', async () => {
-      const email = `inv-${state.run}@test.local`;
-      const item = await invite(email);
-      const token = await tokenFor(email);
-      expect((await as().users.deactivate(item.membershipId)).status).toBe('INACTIVE');
-      expect(await codeOf(as().invitations.accept(token, 'Clave12345'))).toBe('INVITATION_INVALID');
-      expect((await as().users.reactivate(item.membershipId)).status).toBe('INVITED');
-      expect(await tokenFor(email)).not.toBe(token);
     });
   });
 
@@ -245,6 +240,34 @@ describe('Users and roles (integration, real Postgres)', () => {
       expect(await codeOf(as().roles.setPermissions(state.adminRoleId, ['settings.company.view']))).toBe('LAST_ADMIN');
       const role = await state.base.role.findUniqueOrThrow({ where: { id: state.adminRoleId }, include: { permissions: true } });
       expect(role.permissions.length).toBe(4);
+    });
+  });
+
+  describe('administrator passwords', () => {
+    it('sets a temporary password for another administrator: shown once, audited, sessions closed, and it signs in', async () => {
+      const other = await fx.newMember('adm2', state.adminRoleId);
+      await state.base.refreshToken.create({ data: { userId: other.userId, companyId: state.companyId, familyId: '00000000-0000-4000-8000-000000000001', tokenHash: `t-${state.run}`, expiresAt: new Date(Date.now() + 3_600_000) } });
+      const { password } = await as().users.setTemporaryPassword(other.membershipId);
+      expect(password).toHaveLength(16);
+      expect(await state.base.refreshToken.count({ where: { userId: other.userId, revokedAt: null } })).toBe(0);
+      expect(await state.base.auditLog.count({ where: { companyId: state.companyId, action: 'settings.user.password.set', entityId: other.membershipId } })).toBe(1);
+      const audited = await state.base.auditLog.findMany({ where: { action: 'settings.user.password.set' } });
+      expect(JSON.stringify(audited, (_key, value: unknown) => (typeof value === 'bigint' ? value.toString() : value))).not.toContain(password);
+      const session = await as().auth.login('x', other.email, password, { ip: '10.0.0.1', userAgent: 'jest' });
+      expect(session.user.email).toBe(other.email);
+    });
+
+    it('is refused for yourself, for someone who is not an administrator and without settings.roles.manage upstream', async () => {
+      expect(await codeOf(as().users.setTemporaryPassword(state.admin.membershipId))).toBe('CANNOT_SET_OWN_PASSWORD');
+      const viewer = await fx.newMember('v1', state.viewerRoleId);
+      expect(await codeOf(as().users.setTemporaryPassword(viewer.membershipId))).toBe('TARGET_NOT_ADMIN');
+      expect(await codeOf(as().users.setTemporaryPassword('00000000-0000-0000-0000-000000000000'))).toBe('USER_NOT_FOUND');
+    });
+
+    it('the list tells who is an administrator', async () => {
+      const rows = await as().users.list({});
+      expect(rows.find((r) => r.membershipId === state.admin.membershipId)?.isAdmin).toBe(true);
+      expect(rows.find((r) => r.membershipId === state.manager.membershipId)?.isAdmin).toBe(false);
     });
   });
 });

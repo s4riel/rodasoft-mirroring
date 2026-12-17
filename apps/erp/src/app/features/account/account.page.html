@@ -1,0 +1,106 @@
+<rs-page-header
+  title="Mi cuenta"
+  description="Tus datos y los dispositivos donde tienes la sesión abierta."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="card" role="status" aria-busy="true" aria-label="Cargando tu cuenta">
+      <rs-skeleton shape="text" width="40%" height="var(--space-4)" />
+      <rs-skeleton shape="text" width="60%" height="var(--space-4)" />
+    </section>
+  }
+  @case ('error') {
+    <rs-note type="danger" title="No pudimos cargar tu cuenta" role="alert">
+      {{ errorMessage() }}
+      <button rsButton variant="secondary" size="sm" type="button" (click)="load()">Reintentar</button>
+    </rs-note>
+  }
+  @default {
+    @if (profile(); as me) {
+      <section class="card" aria-labelledby="account-profile">
+        <h2 id="account-profile">Perfil</h2>
+        <div class="identity">
+          <rs-avatar size="md" [initials]="initials()" [src]="me.avatarUrl" [name]="me.name" />
+          <dl class="facts">
+            <div><dt>Correo</dt><dd data-testid="account-email">{{ me.email }}</dd></div>
+            <div><dt>Acceso</dt><dd data-testid="account-signin">{{ me.hasPassword ? 'Google o correo y contraseña' : 'Google (correo)' }}</dd></div>
+            <div><dt>Rol</dt><dd>{{ me.role?.name ?? '—' }}</dd></div>
+            <div><dt>Sucursales</dt><dd>{{ branchesText() }}</dd></div>
+            <div><dt>Último ingreso</dt><dd>{{ lastLogin() }}</dd></div>
+          </dl>
+        </div>
+        <form class="stack" [formGroup]="nameForm" (ngSubmit)="saveName()" novalidate>
+          <rs-field label="Nombre" forId="account-name" required [error]="nameForm.controls.name.touched && nameForm.controls.name.invalid ? 'Escribe tu nombre.' : null">
+            <input rsInput id="account-name" data-testid="account-name" formControlName="name" autocomplete="name" />
+          </rs-field>
+          @if (nameError(); as message) {
+            <rs-note type="danger" role="alert">{{ message }}</rs-note>
+          }
+          <div class="actions">
+            <button rsButton type="submit" variant="primary" data-testid="account-name-save" [loading]="savingName()">Guardar nombre</button>
+          </div>
+        </form>
+      </section>
+
+      @if (me.hasPassword) {
+        <section class="card" aria-labelledby="account-password">
+          <h2 id="account-password">Contraseña</h2>
+          <form class="stack" [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate data-testid="password-section">
+            <rs-field label="Contraseña actual" forId="account-current" required [error]="passwordFieldError('currentPassword')">
+              <input rsInput id="account-current" type="password" autocomplete="current-password" formControlName="currentPassword" data-testid="password-current" />
+            </rs-field>
+            <rs-field label="Nueva contraseña" forId="account-new" required [hint]="'Al menos ' + passwordMin + ' caracteres, con letras y números.'" [error]="passwordFieldError('newPassword')">
+              <input rsInput id="account-new" type="password" autocomplete="new-password" formControlName="newPassword" data-testid="password-new" />
+            </rs-field>
+            <rs-field label="Repite la nueva contraseña" forId="account-repeat" required [error]="passwordFieldError('repeat')">
+              <input rsInput id="account-repeat" type="password" autocomplete="new-password" formControlName="repeat" data-testid="password-repeat" />
+            </rs-field>
+            @if (passwordError(); as message) {
+              <rs-note type="danger" role="alert" data-testid="password-error">{{ message }}</rs-note>
+            }
+            <div class="actions">
+              <button rsButton type="submit" variant="primary" data-testid="password-save" [loading]="savingPassword()">Cambiar contraseña</button>
+            </div>
+          </form>
+        </section>
+      }
+
+      <section class="card" aria-labelledby="account-sessions">
+        <div class="card-head">
+          <h2 id="account-sessions">Sesiones activas</h2>
+          @if (hasOthers()) {
+            <button rsButton variant="secondary" size="sm" type="button" data-testid="sessions-close-others" (click)="confirmOthersOpen.set(true)">Cerrar las demás sesiones</button>
+          }
+        </div>
+        @if (sessionError(); as message) {
+          <rs-note type="danger" role="alert">{{ message }}</rs-note>
+        }
+        <rs-doc-table size="md" tableLabel="Sesiones activas" [columns]="sessionColumns" [rows]="sessionRows()">
+          <ng-template rsDocCell="device" let-row>
+            <span class="device">{{ row.label }}</span>
+            @if (isCurrent(row.id)) {
+              <rs-status-pill status="success" data-testid="session-current">Este dispositivo</rs-status-pill>
+            }
+          </ng-template>
+          <ng-template rsDocCell="actions" let-row>
+            @if (!isCurrent(row.id)) {
+              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'session-close-' + row.id" (click)="closeSession(row.id)">Cerrar sesión</button>
+            }
+          </ng-template>
+        </rs-doc-table>
+      </section>
+    }
+  }
+}
+
+<rs-modal variant="confirmation" closeLabel="Cerrar" heading="¿Cerrar las demás sesiones?" [(open)]="confirmOthersOpen">
+  <p>Se cerrará la sesión en todos tus otros dispositivos. Esta sesión sigue abierta.</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="confirmOthersOpen.set(false)">Cancelar</button>
+    <button rsButton variant="danger" type="button" data-testid="sessions-close-others-confirm" [loading]="closingOthers()" (click)="closeOthers()">Cerrar sesiones</button>
+  </div>
+</rs-modal>

@@ -214,7 +214,7 @@ describe('Company, branches, numbering and parameters (integration, real Postgre
   describe('parameters', () => {
     it('lists every setting in sections with its default, and marks the ones that were changed', async () => {
       const before = await as().parameters.list();
-      expect(before.sections.map((s) => s.title)).toEqual(['Inventario', 'Ventas y POS', 'CRM', 'Facturación', 'Compras', 'Contabilidad', 'Configuración']);
+      expect(before.sections.map((s) => s.title)).toEqual(['Inventario', 'Ventas y POS', 'CRM', 'Facturación', 'Compras', 'Contabilidad', 'Acceso y seguridad']);
       const all = before.sections.flatMap((s) => s.items);
       expect(all.every((item) => item.isDefault)).toBe(true);
       expect(all.find((i) => i.key === 'sales.quoteValidityDays')).toMatchObject({ value: 7, defaultValue: 7, control: 'integer' });

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import type { RoleItem, SettingsUserItem, SettingsUserStatus } from '@rodasoft/domain';
 import {
+  AvatarComponent,
   ButtonComponent,
   CanDirective,
   CheckboxComponent,
@@ -10,7 +11,6 @@ import {
   DocTableRow,
   EmptyStateIllustratedComponent,
   FieldComponent,
-  IconComponent,
   InputDirective,
   ModalComponent,
   NoteComponent,
@@ -25,6 +25,7 @@ import { problemOf } from '../../../core/api-error';
 import { ContextStore } from '../../../core/context.store';
 import { SettingsApi } from '../settings-api.service';
 import { formatInstant, settingsMessage } from '../settings-format';
+import { PendingRequestsStore } from './pending-requests.store';
 
 const COLUMNS: DocTableColumn[] = [
   { key: 'name', label: 'Usuario' },
@@ -37,18 +38,22 @@ const COLUMNS: DocTableColumn[] = [
 
 const STATUS_OPTIONS: SelectOption[] = [
   { value: '', label: 'Todos los estados' },
-  { value: 'ACTIVE', label: 'Activos' },
-  { value: 'INVITED', label: 'Invitados' },
-  { value: 'INACTIVE', label: 'Inactivos' },
+  { value: 'ACTIVE', label: 'Activo' },
+  { value: 'PENDING', label: 'Pendiente' },
+  { value: 'REJECTED', label: 'Rechazado' },
+  { value: 'INACTIVE', label: 'Inactivo' },
 ];
 
-type Draft = { email: string; name: string; roleId: string; allBranches: boolean; branchIds: string[] };
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type Draft = { roleId: string; allBranches: boolean; branchIds: string[] };
 
-/** HU-CFG-02 · Users: list with filters, invitations (e-mail + role + branches), role and branch changes, deactivation. */
+/**
+ * HU-CFG-02, HU-BC-14 · Users: people ask for access by signing in with Google; here an administrator enables them (role + branches)
+ * or rejects them. Also the list with filters, role and branch changes, and deactivation.
+ */
 @Component({
   selector: 'rs-settings-users-page',
   imports: [
+    AvatarComponent,
     ButtonComponent,
     CanDirective,
     CheckboxComponent,
@@ -56,7 +61,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     DocTableComponent,
     EmptyStateIllustratedComponent,
     FieldComponent,
-    IconComponent,
     InputDirective,
     ModalComponent,
     NoteComponent,
@@ -73,6 +77,7 @@ export class UsersPage {
   private readonly api = inject(SettingsApi);
   private readonly toast = inject(ToastService);
   private readonly ctx = inject(ContextStore);
+  private readonly pendingStore = inject(PendingRequestsStore);
 
   protected readonly breadcrumbs = [{ label: 'Inicio', link: '/' }, { label: 'Configuración', link: '/settings' }, { label: 'Usuarios' }];
   protected readonly columns = COLUMNS;
@@ -82,6 +87,8 @@ export class UsersPage {
   protected readonly errorMessage = signal('');
   protected readonly users = signal<readonly SettingsUserItem[]>([]);
   protected readonly roles = signal<readonly RoleItem[]>([]);
+  /** People waiting for approval, whatever the filters say. */
+  protected readonly pending = signal<readonly SettingsUserItem[]>([]);
 
   protected readonly search = signal('');
   protected readonly statusFilter = signal<unknown>('');
@@ -91,39 +98,39 @@ export class UsersPage {
   protected readonly roleFilterOptions = computed<SelectOption[]>(() => [{ value: '', label: 'Todos los roles' }, ...this.roleOptions()]);
   protected readonly branchOptions = computed(() => this.ctx.branches().map((branch) => ({ id: branch.id, name: branch.name })));
 
-  /** The user being edited; `null` with the form open is an invitation. */
+  /** The user whose role and branches the form sets: an approval (status PENDING) or an edit. */
   protected readonly editing = signal<SettingsUserItem | null>(null);
+  protected readonly approving = computed(() => this.editing()?.status === 'PENDING');
   protected readonly formOpen = signal(false);
-  protected readonly draft = signal<Draft>({ email: '', name: '', roleId: '', allBranches: true, branchIds: [] });
+  protected readonly draft = signal<Draft>({ roleId: '', allBranches: true, branchIds: [] });
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
   protected readonly submitError = signal<string | null>(null);
 
   protected readonly errors = computed(() => {
-    const errors: Partial<Record<'email' | 'name' | 'roleId' | 'branchIds', string>> = {};
+    const errors: Partial<Record<'roleId' | 'branchIds', string>> = {};
     if (!this.submitted()) return errors;
     const d = this.draft();
-    if (!this.editing()) {
-      if (!EMAIL.test(d.email.trim())) errors.email = 'Escribe un correo válido.';
-      if (!d.name.trim()) errors.name = 'Escribe el nombre.';
-    }
     if (!d.roleId) errors.roleId = 'Elige un rol.';
     if (!d.allBranches && d.branchIds.length === 0) errors.branchIds = 'Elige al menos una sucursal o marca todas.';
     return errors;
   });
 
+  /** Without a status filter the pending ones show in their own block, not twice. */
   protected readonly rows = computed<DocTableRow[]>(() =>
-    this.users().map((user) => ({
-      id: user.membershipId,
-      label: user.name,
-      cells: {
-        name: `${user.name} · ${user.email}`,
-        role: user.roleName,
-        branches: user.allBranches ? 'Todas' : user.branches.map((branch) => branch.name).join(', ') || '—',
-        lastLogin: user.status === 'INVITED' ? (user.invitationExpired ? 'Invitación vencida' : `Vence ${formatInstant(user.invitationExpiresAt)}`) : formatInstant(user.lastLoginAt),
-        status: statusCell(user),
-      },
-    })),
+    this.users()
+      .filter((user) => this.statusFilter() === 'PENDING' || user.status !== 'PENDING')
+      .map((user) => ({
+        id: user.membershipId,
+        label: user.name,
+        cells: {
+          name: `${user.name} · ${user.email}`,
+          role: user.roleName ?? '—',
+          branches: user.allBranches ? 'Todas' : user.branches.map((branch) => branch.name).join(', ') || '—',
+          lastLogin: user.status === 'PENDING' ? `Solicitó el ${formatInstant(user.requestedAt)}` : formatInstant(user.lastLoginAt),
+          status: statusCell(user),
+        },
+      })),
   );
 
   constructor() {
@@ -142,6 +149,19 @@ export class UsersPage {
     return this.users().find((user) => user.membershipId === id);
   }
 
+  protected initials(name: string): string {
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0].toUpperCase())
+      .join('');
+  }
+
+  protected requestedOn(user: SettingsUserItem): string {
+    return formatInstant(user.requestedAt);
+  }
+
   protected reload(filters = { q: this.search().trim(), status: this.statusFilter() as SettingsUserStatus | '', roleId: this.roleFilter() as string }) {
     this.state.set('loading');
     this.api.users({ ...(filters.q ? { q: filters.q } : {}), ...(filters.status ? { status: filters.status } : {}), ...(filters.roleId ? { roleId: filters.roleId } : {}) }).subscribe({
@@ -155,6 +175,12 @@ export class UsersPage {
         this.state.set(problem.status === 403 ? 'forbidden' : 'error');
       },
     });
+    this.loadPending();
+  }
+
+  private loadPending() {
+    this.pendingStore.refresh();
+    this.api.users({ status: 'PENDING' }).subscribe({ next: (users) => this.pending.set(users), error: () => this.pending.set([]) });
   }
 
   protected set<K extends keyof Draft>(key: K, value: Draft[K]) {
@@ -169,16 +195,17 @@ export class UsersPage {
     this.draft.update((d) => ({ ...d, branchIds: on ? [...new Set([...d.branchIds, id])] : d.branchIds.filter((b) => b !== id) }));
   }
 
-  protected openInvite() {
-    this.editing.set(null);
-    this.draft.set({ email: '', name: '', roleId: '', allBranches: true, branchIds: [] });
+  /** "Habilitar": the same role and branches form, with the role required. */
+  protected openApprove(user: SettingsUserItem) {
+    this.editing.set(user);
+    this.draft.set({ roleId: '', allBranches: true, branchIds: [] });
     this.resetForm();
     this.formOpen.set(true);
   }
 
   protected openEdit(user: SettingsUserItem) {
     this.editing.set(user);
-    this.draft.set({ email: user.email, name: user.name, roleId: user.roleId, allBranches: user.allBranches, branchIds: user.branches.map((branch) => branch.id) });
+    this.draft.set({ roleId: user.roleId ?? '', allBranches: user.allBranches, branchIds: user.branches.map((branch) => branch.id) });
     this.resetForm();
     this.formOpen.set(true);
   }
@@ -190,22 +217,23 @@ export class UsersPage {
   }
 
   protected submit() {
-    if (this.saving()) return;
+    const editing = this.editing();
+    if (this.saving() || !editing) return;
     this.submitted.set(true);
     if (Object.keys(this.errors()).length) return;
     const d = this.draft();
     const branchIds = d.allBranches ? [] : d.branchIds;
-    const editing = this.editing();
+    const approving = this.approving();
     this.saving.set(true);
     this.submitError.set(null);
-    const request = editing
-      ? this.api.updateMembership(editing.membershipId, { roleId: d.roleId, allBranches: d.allBranches, branchIds })
-      : this.api.inviteUser({ email: d.email.trim().toLowerCase(), name: d.name.trim(), roleId: d.roleId, allBranches: d.allBranches, branchIds });
+    const request = approving
+      ? this.api.approveUser(editing.membershipId, { roleId: d.roleId, allBranches: d.allBranches, branchIds })
+      : this.api.updateMembership(editing.membershipId, { roleId: d.roleId, allBranches: d.allBranches, branchIds });
     request.subscribe({
       next: () => {
         this.saving.set(false);
         this.formOpen.set(false);
-        this.toast.success(editing ? 'Usuario actualizado.' : 'Invitación enviada.');
+        this.toast.success(approving ? 'Usuario habilitado.' : 'Usuario actualizado.');
         this.reload();
       },
       error: (err: unknown) => {
@@ -215,18 +243,116 @@ export class UsersPage {
     });
   }
 
-  protected resend(user: SettingsUserItem) {
-    this.api.resendInvitation(user.membershipId).subscribe({
+  protected readonly rejectTarget = signal<SettingsUserItem | null>(null);
+  protected readonly rejectOpen = signal(false);
+
+  protected askReject(user: SettingsUserItem) {
+    this.rejectTarget.set(user);
+    this.rejectOpen.set(true);
+  }
+
+  protected reject() {
+    const user = this.rejectTarget();
+    if (!user) return;
+    this.rejectOpen.set(false);
+    this.api.rejectUser(user.membershipId).subscribe({
       next: () => {
-        this.toast.success('Invitación reenviada.');
+        this.toast.success('Solicitud rechazada.');
         this.reload();
       },
       error: (err: unknown) => this.toast.danger(settingsMessage(problemOf(err))),
     });
   }
 
+  /** Deletes a rejected request so the person may ask again. */
+  protected removeRequest(user: SettingsUserItem) {
+    this.api.removeUserRequest(user.membershipId).subscribe({
+      next: () => {
+        this.toast.success('Solicitud quitada: la persona puede volver a pedir acceso.');
+        this.reload();
+      },
+      error: (err: unknown) => this.toast.danger(settingsMessage(problemOf(err))),
+    });
+  }
+
+  protected readonly sessionsTarget = signal<SettingsUserItem | null>(null);
+  protected readonly sessionsOpen = signal(false);
+
+  protected askRevokeSessions(user: SettingsUserItem) {
+    this.sessionsTarget.set(user);
+    this.sessionsOpen.set(true);
+  }
+
+  protected revokeSessions() {
+    const user = this.sessionsTarget();
+    if (!user) return;
+    this.sessionsOpen.set(false);
+    this.api.revokeUserSessions(user.membershipId).subscribe({
+      next: () => this.toast.success('Sesiones cerradas.'),
+      error: (err: unknown) => this.toast.danger(settingsMessage(problemOf(err))),
+    });
+  }
+
+  /** Lets an e-mail locked by failed attempts try again. */
+  protected unlock(user: SettingsUserItem) {
+    this.api.unlockUser(user.membershipId).subscribe({
+      next: () => {
+        this.toast.success('Usuario desbloqueado.');
+        this.reload();
+      },
+      error: (err: unknown) => this.toast.danger(settingsMessage(problemOf(err))),
+    });
+  }
+
+  protected readonly passwordTarget = signal<SettingsUserItem | null>(null);
+  protected readonly passwordConfirmOpen = signal(false);
+  protected readonly settingPassword = signal(false);
+  /** The temporary password just set: shown once, then gone. */
+  protected readonly temporaryPassword = signal<string | null>(null);
+  protected readonly passwordResultOpen = signal(false);
+
+  protected askTemporaryPassword(user: SettingsUserItem) {
+    this.passwordTarget.set(user);
+    this.passwordConfirmOpen.set(true);
+  }
+
+  protected setTemporaryPassword() {
+    const user = this.passwordTarget();
+    if (!user || this.settingPassword()) return;
+    this.settingPassword.set(true);
+    this.api.setTemporaryPassword(user.membershipId).subscribe({
+      next: ({ password }) => {
+        this.settingPassword.set(false);
+        this.passwordConfirmOpen.set(false);
+        this.temporaryPassword.set(password);
+        this.passwordResultOpen.set(true);
+      },
+      error: (err: unknown) => {
+        this.settingPassword.set(false);
+        this.passwordConfirmOpen.set(false);
+        this.toast.danger(settingsMessage(problemOf(err)));
+      },
+    });
+  }
+
+  protected async copyPassword() {
+    const password = this.temporaryPassword();
+    if (!password) return;
+    try {
+      await navigator.clipboard.writeText(password);
+      this.toast.success('Contraseña copiada.');
+    } catch {
+      this.toast.danger('No pudimos copiarla: anótala antes de cerrar.');
+    }
+  }
+
+  protected closePasswordResult() {
+    this.passwordResultOpen.set(false);
+    this.temporaryPassword.set(null);
+  }
+
   protected toggle(user: SettingsUserItem) {
-    const active = user.status !== 'INACTIVE';
+    const active = user.status === 'ACTIVE';
     (active ? this.api.deactivateUser(user.membershipId) : this.api.reactivateUser(user.membershipId)).subscribe({
       next: () => {
         this.toast.success(active ? 'Usuario desactivado.' : 'Usuario reactivado.');
@@ -238,7 +364,9 @@ export class UsersPage {
 }
 
 function statusCell(user: SettingsUserItem) {
+  if (user.status === 'ACTIVE' && user.lockedUntil) return { label: 'Bloqueado', status: 'warning' as const };
   if (user.status === 'ACTIVE') return { label: 'Activo', status: 'success' as const };
-  if (user.status === 'INVITED') return user.invitationExpired ? { label: 'Invitación vencida', status: 'danger' as const } : { label: 'Invitado', status: 'warning' as const };
+  if (user.status === 'PENDING') return { label: 'Pendiente', status: 'warning' as const };
+  if (user.status === 'REJECTED') return { label: 'Rechazado', status: 'danger' as const };
   return { label: 'Inactivo', status: 'idle' as const };
 }

@@ -1,5 +1,5 @@
 import { ADMIN_PERMISSIONS } from '@rodasoft/domain';
-import type { TenantTransaction } from '../../common/prisma/prisma.service';
+import type { PrismaService, TenantTransaction } from '../../common/prisma/prisma.service';
 import { settingsErrors } from './settings.errors';
 
 /** Active memberships whose role can manage both users and roles. */
@@ -25,3 +25,12 @@ export async function keepAnAdmin<T>(tx: TenantTransaction, companyId: string, c
 
 /** Whether a role (with its permission keys) holds the permissions that make an administrator. */
 export const isAdminRole = (permissionKeys: readonly string[]): boolean => ADMIN_PERMISSIONS.every((key) => permissionKeys.includes(key));
+
+/** Whether a membership is ACTIVE and its role makes an administrator: the people who may sign in with a password (HU-BC-14). */
+export async function isAdminMembership(prisma: PrismaService, membershipId: string): Promise<boolean> {
+  const row = await prisma.membership.findUnique({
+    where: { id: membershipId },
+    select: { status: true, role: { select: { permissions: { select: { permissionKey: true } } } } },
+  });
+  return row?.status === 'ACTIVE' && !!row.role && isAdminRole(row.role.permissions.map((p) => p.permissionKey));
+}

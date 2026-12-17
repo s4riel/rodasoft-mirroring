@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
-  AcceptInvitationInput,
+  TemporaryPasswordResult,
   BackupDownload,
   BackupsSummary,
   BackupView,
@@ -9,8 +9,7 @@ import type {
   EffectiveExchangeRate,
   ExchangeRateItem,
   IntegrationsSummary,
-  InvitationLookup,
-  InviteUserInput,
+  ApproveUserInput,
   MailSettingsView,
   MailTestResult,
   NumberingSeries,
@@ -96,17 +95,32 @@ export class SettingsApi {
     for (const [key, value] of Object.entries(filters)) if (value) params = params.set(key, value);
     return this.http.get<SettingsUserItem[]>(`${BASE}/users`, { params });
   }
-  inviteUser(body: InviteUserInput): Observable<SettingsUserItem> {
-    return this.http.post<SettingsUserItem>(`${BASE}/users/invitations`, body);
+  approveUser(membershipId: string, body: ApproveUserInput): Observable<SettingsUserItem> {
+    return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/approve`, body);
   }
-  resendInvitation(membershipId: string): Observable<SettingsUserItem> {
-    return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/resend-invitation`, {});
+  rejectUser(membershipId: string): Observable<SettingsUserItem> {
+    return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/reject`, {});
+  }
+  removeUserRequest(membershipId: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/users/${membershipId}/request`);
+  }
+  pendingUsersCount(): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>(`${BASE}/users/pending-count`);
   }
   updateMembership(membershipId: string, body: UpdateMembershipInput): Observable<SettingsUserItem> {
     return this.http.patch<SettingsUserItem>(`${BASE}/users/${membershipId}`, body);
   }
   deactivateUser(membershipId: string): Observable<SettingsUserItem> {
     return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/deactivate`, {});
+  }
+  revokeUserSessions(membershipId: string): Observable<SettingsUserItem> {
+    return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/sessions/revoke`, {});
+  }
+  unlockUser(membershipId: string): Observable<SettingsUserItem> {
+    return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/unlock`, {});
+  }
+  setTemporaryPassword(membershipId: string): Observable<TemporaryPasswordResult> {
+    return this.http.post<TemporaryPasswordResult>(`${BASE}/users/${membershipId}/password`, {});
   }
   reactivateUser(membershipId: string): Observable<SettingsUserItem> {
     return this.http.post<SettingsUserItem>(`${BASE}/users/${membershipId}/reactivate`, {});
@@ -128,14 +142,6 @@ export class SettingsApi {
   }
   deleteRole(id: string): Observable<void> {
     return this.http.delete<void>(`${BASE}/roles/${id}`);
-  }
-
-  // ── Public invitation pages ──
-  invitation(token: string): Observable<InvitationLookup> {
-    return this.http.get<InvitationLookup>(`/api/v1/auth/invitations/${encodeURIComponent(token)}`);
-  }
-  acceptInvitation(body: AcceptInvitationInput): Observable<unknown> {
-    return this.http.post(`/api/v1/auth/accept-invitation`, body);
   }
 
   // ── Numbering (HU-CFG-04) ──

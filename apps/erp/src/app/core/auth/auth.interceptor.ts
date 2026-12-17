@@ -26,6 +26,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(withHeaders(req)).pipe(
     catchError((err: unknown) => {
+      // a deactivated person keeps a valid access token for minutes: the server answers 403 ACCOUNT_DISABLED, so leave at once
+      if (err instanceof HttpErrorResponse && err.status === 403 && !isAuthEndpoint(req) && (err.error as { code?: string } | null)?.code === 'ACCOUNT_DISABLED') {
+        auth.expire();
+        void router.navigate(['/login'], { queryParams: { error: 'ACCOUNT_DISABLED' } });
+        return throwError(() => err);
+      }
       if (
         !(err instanceof HttpErrorResponse) ||
         err.status !== 401 ||

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import type { AcceptInvitationInput, MailProvider, MailTestInput, SaveMailSettings, InviteUserInput, SaveBranchInput, SaveRoleInput, UpdateBranchInput, UpdateCompanyInput, UpdateMembershipInput, UpdateNumberingInput, UpdateRoleInput } from '@rodasoft/domain';
+import type { MailProvider, MailTestInput, SaveMailSettings, ApproveUserInput, SaveBranchInput, SaveRoleInput, UpdateBranchInput, UpdateCompanyInput, UpdateMembershipInput, UpdateNumberingInput, UpdateRoleInput } from '@rodasoft/domain';
 import { Transform } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { blankToNull, lower, trim } from './settings-validation';
@@ -36,9 +36,7 @@ export class UpdateBranchDto implements UpdateBranchInput {
   @ApiPropertyOptional({ nullable: true }) @nullable() @Transform(blankToNull) @Matches(/^-?\d{1,3}(\.\d{1,6})?$/, { message: 'longitude must be a decimal' }) longitude?: string | null;
 }
 
-export class InviteUserDto implements InviteUserInput {
-  @ApiProperty() @Transform(lower) @IsEmail() @MaxLength(160) email!: string;
-  @ApiProperty() @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(120) name!: string;
+export class ApproveUserDto implements ApproveUserInput {
   @ApiProperty() @IsUUID() roleId!: string;
   @ApiProperty() @IsBoolean() allBranches!: boolean;
   @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(100) @IsUUID('all', { each: true }) branchIds!: string[];
@@ -63,11 +61,6 @@ export class UpdateRoleDto implements UpdateRoleInput {
 
 export class SetRolePermissionsDto {
   @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(500) @IsString({ each: true }) permissions!: string[];
-}
-
-export class AcceptInvitationDto implements AcceptInvitationInput {
-  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(200) token!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) password?: string;
 }
 
 export class UpdateNumberingDto implements UpdateNumberingInput {
