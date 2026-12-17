@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  color: var(--text-primary);
+  font-size: var(--body-md-strong-size);
+  line-height: var(--body-md-strong-line-height);
+  font-weight: var(--body-md-strong-weight);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.state {
+  max-width: 30rem; /* a short message column */
+  margin: 0 auto;
+}

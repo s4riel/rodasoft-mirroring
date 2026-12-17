@@ -1,0 +1,62 @@
+:host {
+  display: block;
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  color: var(--text-primary);
+  font-size: var(--body-md-strong-size);
+  line-height: var(--body-md-strong-line-height);
+  font-weight: var(--body-md-strong-weight);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+.meta {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+.meta dt {
+  color: var(--text-secondary);
+}
+
+.meta dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.subtitle {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--body-md-strong-size);
+  font-weight: var(--body-md-strong-weight);
+}
+
+.json {
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.state {
+  max-width: 30rem; /* a short message column */
+  margin: 0 auto;
+}

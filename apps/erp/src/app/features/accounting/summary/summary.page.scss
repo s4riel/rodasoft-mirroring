@@ -1,0 +1,61 @@
+:host {
+  display: block;
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  color: var(--text-primary);
+  font-size: var(--body-md-strong-size);
+  line-height: var(--body-md-strong-line-height);
+  font-weight: var(--body-md-strong-weight);
+}
+
+.state {
+  max-width: 30rem; /* a short message column */
+  margin: 0 auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-4);
+}
+
+.widget {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.list {
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.list-title {
+  margin: 0 0 var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--body-md-strong-size);
+  font-weight: var(--body-md-strong-weight);
+}
+
+.taxes {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.taxes li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.muted {
+  color: var(--text-secondary);
+}
+
+.more {
+  color: var(--text-link, var(--text-primary));
+}

@@ -1,0 +1,72 @@
+<h2 class="title">Resumen contable</h2>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" aria-live="polite">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el resumen" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el resumen" [description]="errorText()">
+        <button rsButton variant="secondary" type="button" data-testid="summary-retry" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @case ('ready') {
+    @if (widgets().length === 0) {
+      <section class="state" data-testid="summary-empty">
+        <rs-empty-state-illustrated illustration="no-results" heading="Todavía no hay datos para resumir" description="Cuando haya movimientos contables aparecerán aquí." [showAction]="false" />
+      </section>
+    } @else {
+      <div class="grid" data-testid="summary-widgets">
+        @for (widget of widgets(); track widget.key) {
+          @if (asKpi(widget); as kpi) {
+            <a class="widget" [routerLink]="kpi.href" [attr.data-testid]="'summary-' + kpi.key">
+              <rs-kpi-card [label]="kpi.label" [value]="money(kpi.value)" [note]="kpi.note ?? ''" [trend]="trend(kpi.severity)" />
+            </a>
+          } @else if (asCount(widget); as item) {
+            <a class="widget" [routerLink]="item.href" [attr.data-testid]="'summary-' + item.key">
+              <rs-kpi-card [label]="item.label" [value]="'' + item.count" [trend]="trend(item.severity)" />
+            </a>
+          } @else if (asClose(widget); as close) {
+            <a class="widget" [routerLink]="close.href" [attr.data-testid]="'summary-' + close.key">
+              <rs-kpi-card [label]="close.label" [value]="statusLabel(close.status)" [note]="'Período ' + close.period" />
+            </a>
+          } @else if (asTaxes(widget); as taxes) {
+            <section class="widget list" [attr.data-testid]="'summary-' + taxes.key" [attr.aria-label]="taxes.label">
+              <h3 class="list-title">{{ taxes.label }}</h3>
+              @if (taxes.items.length === 0) {
+                <p class="muted">No hay vencimientos próximos.</p>
+              } @else {
+                <ul class="taxes">
+                  @for (tax of taxes.items; track tax.id) {
+                    <li>
+                      <span>{{ tax.form }} · {{ tax.period }}</span>
+                      <span class="muted">vence el {{ dueDate(tax.dueDate) }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+              <a class="more" [routerLink]="taxes.href">Ver impuestos</a>
+            </section>
+          } @else if (asFailure(widget); as failed) {
+            <section class="widget failed" [attr.data-testid]="'summary-' + failed.key + '-error'">
+              <rs-note type="danger" [title]="failed.label">
+                No pudimos calcular este dato.
+                <button rsButton variant="secondary" size="sm" type="button" [disabled]="retrying() === failed.key" [loading]="retrying() === failed.key" (click)="retry(failed.key)">Reintentar</button>
+              </rs-note>
+            </section>
+          }
+        }
+      </div>
+    }
+  }
+  @default {
+    <section class="grid" role="status" aria-busy="true" aria-label="Cargando el resumen">
+      @for (i of skeletons; track i) {
+        <rs-skeleton height="88px" />
+      }
+    </section>
+  }
+}

@@ -33,3 +33,15 @@ export class ReportExportQueryDto extends ReportQueryDto {
   @IsIn(REPORT_FORMATS)
   format!: ReportFormat;
 }
+
+type Constructor<T> = new (...args: never[]) => T;
+
+/** The export variant of a report query: the same filters plus the file `format`. */
+export function exportQueryOf<T extends Constructor<ReportQueryDto>>(Base: T) {
+  class Exported extends (Base as unknown as Constructor<ReportQueryDto>) {
+    @ApiProperty({ enum: REPORT_FORMATS })
+    @IsIn(REPORT_FORMATS)
+    format!: ReportFormat;
+  }
+  return Exported as unknown as new () => InstanceType<T> & { format: ReportFormat };
+}

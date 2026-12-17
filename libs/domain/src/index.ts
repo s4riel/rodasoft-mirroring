@@ -83,3 +83,4 @@ export * from './lib/taxes';
 export * from './lib/taxes-contracts';
 export * from './lib/keyset';
 export * from './lib/reports';
+export * from './lib/accounting-summary';
