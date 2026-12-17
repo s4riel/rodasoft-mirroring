@@ -1,0 +1,35 @@
+<div class="text">
+  <div class="title">
+    @if (inputId()) {
+      <label class="label" [id]="labelId" [attr.for]="inputId()">{{ label() }}</label>
+    } @else {
+      <span class="label" [id]="labelId">{{ label() }}</span>
+    }
+    @if (dirty() && dirtyLabel()) {
+      <span class="dirty-mark">{{ dirtyLabel() }}</span>
+    }
+  </div>
+  @if (description()) {
+    <p class="description" [id]="descriptionId">{{ description() }}</p>
+  }
+  @if (modified() && defaultText()) {
+    <p class="default">
+      <span>{{ defaultText() }}</span>
+      @if (canRestore() && restoreLabel()) {
+        <button type="button" class="restore" (click)="restore.emit()">{{ restoreLabel() }}</button>
+      }
+    </p>
+  }
+</div>
+<div
+  class="control"
+  [attr.data-size]="size()"
+  [attr.role]="inputId() ? null : 'group'"
+  [attr.aria-labelledby]="inputId() ? null : labelId"
+  [attr.aria-describedby]="description() ? descriptionId : null"
+>
+  <ng-content />
+  @if (unit()) {
+    <span class="unit">{{ unit() }}</span>
+  }
+</div>

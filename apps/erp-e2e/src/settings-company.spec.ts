@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { expect, test } from '@playwright/test';
 import { login } from './support/auth';
+import { chooseRowAction } from './support/layout';
 
 /**
  * HU-CFG-01 · Configuración › Empresa and Sucursales with the demo administrator: the company's contact data is edited and survives a
@@ -100,7 +101,7 @@ test(
     await expect(row).toContainText('Cochabamba');
     await expect(row).toContainText('Activa');
 
-    await row.getByRole('button', { name: 'Editar' }).click();
+    await chooseRowAction(row, 'Editar');
     await expect(dialog.getByTestId('branch-name')).toHaveValue(BRANCH);
     await dialog.getByTestId('branch-city').fill('Quillacollo');
     await dialog.getByTestId('branch-save').click();
@@ -108,7 +109,7 @@ test(
     await expect(row).toContainText('Quillacollo');
 
     // a branch with no open cash shift deactivates straight from its row
-    await page.getByTestId(`branch-toggle-${code}`).click();
+    await chooseRowAction(row, 'Desactivar');
     await expect(page.getByText('Sucursal desactivada.')).toBeVisible();
     await expect(row).toContainText('Inactiva');
   },

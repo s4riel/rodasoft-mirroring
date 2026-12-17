@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { IconButtonComponent } from '../icon-button/icon-button.component';
+import { RS_FLOATING_LAYER } from '../select/floating-layer';
 import { IconComponent } from '../icon/icon.component';
 
 export type DrawerSize = 'default' | 'wide';
@@ -37,6 +38,7 @@ let nextId = 0;
 @Component({
   selector: 'rs-drawer',
   imports: [IconButtonComponent, IconComponent],
+  providers: [{ provide: RS_FLOATING_LAYER, useValue: true }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'onKeydown($event)' },
   templateUrl: './drawer.component.html',

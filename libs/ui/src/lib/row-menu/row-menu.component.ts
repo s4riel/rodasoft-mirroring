@@ -8,6 +8,8 @@ export interface RowMenuItem {
   icon: IconName;
   /** Destructive action (Figma: status/danger text). */
   danger?: boolean;
+  /** `data-testid` of the item's button (specs and e2e). */
+  testId?: string;
   /** Draws the divider above the item. */
   separated?: boolean;
 }

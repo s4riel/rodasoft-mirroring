@@ -43,7 +43,7 @@ Story text is translated to English; UI strings quoted in "…" stay in Spanish.
 | P1 | G · Taxes | 24 + 25 + 26 + 27 + 28 | Builds on the VAT books (HU-FAC-18/19/21) |
 | P1 | H · Fixed assets | 29 + 30 | Depreciation rates of DS 24051 |
 | P1 | F2 · Year-end close | 23 | Needs B, E and H; UFV adjustment only when the setting is on |
-| P1 | J · Dashboard | 35 | Last: reads everything else |
+| P1 | J · Dashboard | 35 | Last: reads everything else. Planned in the reports module, block F2 (`docs/plans/reports/00-master-plan.md`) |
 | P2 | I · Payroll | 31 + 32 + 33 + 34 | Biggest scope risk; confirm with the client that it is in the contract (decision #76) |
 
 Risks:
@@ -90,6 +90,6 @@ Risks:
 | HU-CON-32 | Payroll | Accounting | Could | CN-36, CN-37 | Monthly payroll: base salary, seniority bonus (on the minimum-wage base), overtime and other income; labor contributions (Gestora: vejez, riesgo común, comisión, solidario) and RC-IVA (13 % with the 2 minimum-wage deduction and the F-110 invoices declared); employer contributions (CNS, riesgo profesional, Provivienda, patronal solidario); payslips ("Boletas de pago") PDF; payroll entry; all rates dated settings (#74) |
 | HU-CON-33 | Payroll | Accounting | Could | CN-38 | Christmas bonus ("Aguinaldo") calculation and payslip; monthly provisions for severance ("Indemnización") and vacations with their entries |
 | HU-CON-34 | Payroll | Accounting | Could | CN-39 | Payroll exports for the Gestora, the CNS and the Ministerio de Trabajo (quarterly payroll / OVT) in their file layouts, to confirm with the accountant |
-| HU-CON-35 | Dashboard | Accounting / Management | Should | CN-01 | "Resumen": KPIs Caja y bancos, Cuentas por cobrar (vencido), Cuentas por pagar, IVA estimado del mes, Resultado del mes; upcoming tax due dates (HU-CON-24); "Eventos en espera" and drafts to review; state of the current month close |
+| HU-CON-35 | Dashboard | Accounting / Management | Should | CN-01 | "Resumen": KPIs Caja y bancos, Cuentas por cobrar (vencido), Cuentas por pagar, IVA estimado del mes, Resultado del mes; upcoming tax due dates (HU-CON-24); "Eventos en espera" and drafts to review; state of the current month close. Planned in the reports module, block F2 (`docs/plans/reports/00-master-plan.md`) |
 
 Full Spanish acceptance criteria are in the Sheet.

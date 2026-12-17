@@ -1,9 +1,6 @@
-import type { CanDeactivateFn } from '@angular/router';
+import { unsavedChangesGuard } from '../../../core/unsaved-changes.guard';
 
-/** A page that knows whether leaving would lose changes, and asks the user when it would. */
-export interface ConfirmsLeave {
-  confirmLeave(): boolean | Promise<boolean>;
-}
+export type { ConfirmsLeave } from '../../../core/unsaved-changes.guard';
 
 /** The transfer editor asks before leaving with changes that were not saved. */
-export const unsavedTransferGuard: CanDeactivateFn<ConfirmsLeave> = (page) => page.confirmLeave();
+export const unsavedTransferGuard = unsavedChangesGuard;

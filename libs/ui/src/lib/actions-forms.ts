@@ -11,3 +11,6 @@ export * from './field/field.component';
 export * from './checkbox/checkbox.component';
 export * from './radio/radio.component';
 export * from './switch/switch.component';
+export * from './select/floating-layer';
+export * from './setting-row/setting-row.component';
+export * from './save-bar/save-bar.component';

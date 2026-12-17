@@ -52,6 +52,8 @@ export class HeaderComponent {
 
   readonly userName = input('');
   readonly userRole = input('');
+  /** Photo of the user; without it (or if it fails to load) the avatar shows the initials. */
+  readonly userAvatarUrl = input<string | null | undefined>(null);
   readonly userMenuLabel = input('');
   /** Items of the menu the user button opens; without items the button only emits `userClick`. */
   readonly userMenuItems = input<readonly RowMenuItem[]>([]);

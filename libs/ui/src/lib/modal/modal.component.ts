@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { RS_FLOATING_LAYER } from '../select/floating-layer';
 import { IconComponent } from '../icon/icon.component';
 
 export type ModalVariant = 'confirmation' | 'form';
@@ -42,6 +43,7 @@ let nextId = 0;
 @Component({
   selector: 'rs-modal',
   imports: [IconComponent],
+  providers: [{ provide: RS_FLOATING_LAYER, useValue: true }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './modal.component.html',
   styleUrl: './modal.component.scss',

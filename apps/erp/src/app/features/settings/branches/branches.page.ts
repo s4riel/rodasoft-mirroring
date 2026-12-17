@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { BRANCH_SHORT_CODE_RULE, type BranchItem } from '@rodasoft/domain';
 import {
   ButtonComponent,
@@ -15,6 +15,9 @@ import {
   ModalComponent,
   NoteComponent,
   PageHeaderComponent,
+  RowActionComponent,
+  RowMenuItem,
+  RS_PERMISSIONS,
   SkeletonComponent,
   ToastService,
 } from '@rodasoft/ui';
@@ -51,7 +54,7 @@ const EMPTY: Draft = { code: '', name: '', shortCode: '', city: '', address: '',
     ModalComponent,
     NoteComponent,
     PageHeaderComponent,
-    RouterLink,
+    RowActionComponent,
     SkeletonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +64,8 @@ const EMPTY: Draft = { code: '', name: '', shortCode: '', city: '', address: '',
 export class BranchesPage {
   private readonly api = inject(SettingsApi);
   private readonly toast = inject(ToastService);
+  private readonly permissions = inject(RS_PERMISSIONS);
+  private readonly router = inject(Router);
 
   protected readonly breadcrumbs = [{ label: 'Inicio', link: '/' }, { label: 'Configuración', link: '/settings' }, { label: 'Sucursales' }];
   protected readonly columns = COLUMNS;
@@ -139,6 +144,27 @@ export class BranchesPage {
     this.draft.set(EMPTY);
     this.resetForm();
     this.formOpen.set(true);
+  }
+
+  protected menuFor(branch: BranchItem): RowMenuItem[] {
+    const items: RowMenuItem[] = [
+      { key: 'warehouses', label: 'Almacenes', icon: 'warehouse', testId: `branch-warehouses-${branch.code}` },
+      { key: 'points-of-sale', label: 'Puntos de venta', icon: 'store', testId: `branch-points-of-sale-${branch.code}` },
+    ];
+    if (!this.permissions().has('settings.branches.manage')) return items;
+    items.push({ key: 'edit', label: 'Editar', icon: 'edit', testId: `branch-edit-${branch.code}` });
+    if (!branch.isHeadOffice) {
+      const active = branch.status === 'ACTIVE';
+      items.push({ key: 'toggle', label: active ? 'Desactivar' : 'Reactivar', icon: active ? 'pause' : 'play', danger: active, testId: `branch-toggle-${branch.code}` });
+    }
+    return items;
+  }
+
+  protected onAction(branch: BranchItem, key: string): void {
+    if (key === 'warehouses') void this.router.navigate(['/inventory/warehouses'], { queryParams: { branchId: branch.id } });
+    else if (key === 'points-of-sale') void this.router.navigate(['/invoicing/settings']);
+    else if (key === 'edit') this.openEdit(branch);
+    else if (key === 'toggle') this.toggle(branch);
   }
 
   protected openEdit(branch: BranchItem) {

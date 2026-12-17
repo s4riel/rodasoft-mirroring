@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { PermissionGroup, RoleItem } from '@rodasoft/domain';
-import { http as httpOf, SETTINGS_ADMIN, settingsProviders, text } from '../settings.testing';
+import { chooseRowItem, http as httpOf, openRowMenu, SETTINGS_ADMIN, settingsProviders, text } from '../settings.testing';
 import { RolesPage } from './roles.page';
 
 const GROUPS: PermissionGroup[] = [
@@ -40,7 +40,7 @@ describe('RolesPage (HU-CFG-02)', () => {
 
   it('opens the matrix of a role by module and warns about unsaved changes', async () => {
     const fixture = await open([role()]);
-    click('[data-testid="role-open-seller"]', el(fixture));
+    chooseRowItem(el(fixture), 'Acciones del rol Vendedor', 'role-open-seller', () => fixture.detectChanges());
     fixture.detectChanges();
     expect(text(el(fixture))).toContain('Ventas y POS (1/2)');
     expect(el(fixture).querySelector('[data-testid="matrix-bar"]')).toBeNull();
@@ -56,7 +56,7 @@ describe('RolesPage (HU-CFG-02)', () => {
 
   it('checks a whole module at once and saves the set of permissions', async () => {
     const fixture = await open([role()]);
-    click('[data-testid="role-open-seller"]', el(fixture));
+    chooseRowItem(el(fixture), 'Acciones del rol Vendedor', 'role-open-seller', () => fixture.detectChanges());
     const page = fixture.componentInstance as unknown as { toggleModule(group: PermissionGroup, on: boolean): void };
     page.toggleModule(GROUPS[1], true);
     fixture.detectChanges();
@@ -70,7 +70,7 @@ describe('RolesPage (HU-CFG-02)', () => {
 
   it('duplicates a role starting with the permissions of the original', async () => {
     const fixture = await open([role()]);
-    click('[data-testid="role-duplicate-seller"]', el(fixture));
+    chooseRowItem(el(fixture), 'Acciones del rol Vendedor', 'role-duplicate-seller', () => fixture.detectChanges());
     fixture.detectChanges();
     expect((document.querySelector('[data-testid="role-name"]') as HTMLInputElement).value).toBe('Vendedor (copia)');
     click('[data-testid="role-save"]', document);
@@ -83,7 +83,7 @@ describe('RolesPage (HU-CFG-02)', () => {
 
   it('says in Spanish that a role with users cannot be deleted', async () => {
     const fixture = await open([role()]);
-    click('[data-testid="role-delete-seller"]', el(fixture));
+    chooseRowItem(el(fixture), 'Acciones del rol Vendedor', 'role-delete-seller', () => fixture.detectChanges());
     fixture.detectChanges();
     click('[data-testid="role-delete-confirm"]', document);
     const request = httpOf().expectOne('/api/v1/settings/roles/r1');
@@ -95,8 +95,6 @@ describe('RolesPage (HU-CFG-02)', () => {
 
   it('does not offer to rename or delete a system role', async () => {
     const fixture = await open([role({ isSystem: true })]);
-    expect(el(fixture).querySelector('[data-testid="role-rename-seller"]')).toBeNull();
-    expect(el(fixture).querySelector('[data-testid="role-delete-seller"]')).toBeNull();
-    expect(el(fixture).querySelector('[data-testid="role-duplicate-seller"]')).not.toBeNull();
+    expect(openRowMenu(el(fixture), 'Acciones del rol Vendedor', () => fixture.detectChanges())).toEqual(['role-open-seller', 'role-duplicate-seller']);
   });
 });

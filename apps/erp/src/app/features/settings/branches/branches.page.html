@@ -43,18 +43,7 @@
     <rs-doc-table size="md" tableLabel="Sucursales" [columns]="columns" [rows]="rows()">
       <ng-template rsDocCell="actions" let-row>
         @if (branchOf(row.id); as branch) {
-          <div class="row-actions">
-            <a rsButton variant="ghost" size="sm" routerLink="/inventory/warehouses" [queryParams]="{ branchId: branch.id }">Almacenes</a>
-            <a rsButton variant="ghost" size="sm" routerLink="/invoicing/settings">Puntos de venta</a>
-            <ng-container *rsCan="'settings.branches.manage'">
-              <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'branch-edit-' + branch.code" (click)="openEdit(branch)">Editar</button>
-              @if (!branch.isHeadOffice) {
-                <button rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'branch-toggle-' + branch.code" (click)="toggle(branch)">
-                  {{ branch.status === 'ACTIVE' ? 'Desactivar' : 'Reactivar' }}
-                </button>
-              }
-            </ng-container>
-          </div>
+          <rs-row-action [label]="'Acciones de ' + branch.name" [items]="menuFor(branch)" (selected)="onAction(branch, $event)" />
         }
       </ng-template>
     </rs-doc-table>

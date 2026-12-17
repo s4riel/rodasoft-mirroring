@@ -1,5 +1,5 @@
 @if (type() === 'image') {
-  <img [src]="src()" alt="" (error)="failed.set(true)" />
+  <img [src]="src()" alt="" referrerpolicy="no-referrer" (error)="failedSrc.set(src() ?? null)" />
 } @else {
   <span class="initials" aria-hidden="true">{{ initials() }}</span>
 }

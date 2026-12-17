@@ -197,6 +197,8 @@ export interface ParameterItem {
   options: readonly SettingOption[];
   nullable: boolean;
   managedIn: { label: string; route: string } | null;
+  /** Unit shown after the value of a number ("días", "Bs", "%"). */
+  unit: string | null;
   unsupported: readonly unknown[];
   value: unknown;
   defaultValue: unknown;

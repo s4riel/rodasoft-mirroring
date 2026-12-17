@@ -27,79 +27,188 @@
     </section>
   }
   @default {
-    @for (section of response().sections; track section.prefix) {
-      <rs-accordion [title]="section.title" [open]="$first">
-        <div class="stack" [attr.data-testid]="'section-' + section.prefix">
-          @for (item of section.items; track item.key) {
-            <div class="param" [attr.data-testid]="'param-' + item.key">
-              @switch (item.control) {
-                @case ('switch') {
-                  <rs-switch [checked]="flag(item)" (checkedChange)="setDraft(item, $event)" onText="Sí" offText="No">{{ item.label }}</rs-switch>
-                  <span class="subtitle">{{ item.help }}</span>
-                }
-                @case ('readonly') {
-                  <strong>{{ item.label }}</strong>
-                  <span class="subtitle">{{ item.help }}</span>
-                  @if (item.managedIn; as owner) {
-                    <a [routerLink]="owner.route">Se cambia en {{ owner.label }}</a>
-                  }
-                }
-                @case ('select') {
-                  <rs-field [label]="item.label" [forId]="'p-' + item.key" [hint]="item.help">
-                    <rs-select [inputId]="'p-' + item.key" [options]="optionsOf(item)" [value]="text(item)" (valueChange)="setDraft(item, $any($event))" />
-                  </rs-field>
-                }
-                @case ('multi') {
-                  <fieldset class="stack">
-                    <legend>{{ item.label }}</legend>
-                    <span class="subtitle">{{ item.help }}</span>
-                    @for (option of item.options; track option.value) {
-                      <rs-checkbox [checked]="has(item, option.value)" (checkedChange)="toggleOption(item, option.value, $event)">{{ option.label }}</rs-checkbox>
-                    }
-                  </fieldset>
-                }
-                @case ('integer') {
-                  <rs-field [label]="item.label" [forId]="'p-' + item.key" [hint]="item.help">
-                    <input rsInput rsNumeric="integer" [id]="'p-' + item.key" inputmode="numeric" [placeholder]="item.nullable ? 'Sin límite' : ''" [value]="text(item)" (input)="setDraft(item, $any($event.target).value)" />
-                  </rs-field>
-                }
-                @case ('money') {
-                  <rs-field [label]="item.label" [forId]="'p-' + item.key" [hint]="item.help">
-                    <input rsInput rsNumeric="decimal" [decimals]="2" [id]="'p-' + item.key" inputmode="decimal" [placeholder]="item.nullable ? 'Sin límite' : ''" [value]="text(item)" (input)="setDraft(item, $any($event.target).value)" />
-                  </rs-field>
-                }
-                @default {
-                  <rs-field [label]="item.label" [forId]="'p-' + item.key" [hint]="item.help">
-                    <input rsInput [id]="'p-' + item.key" [value]="text(item)" (input)="setDraft(item, $any($event.target).value)" />
-                  </rs-field>
-                }
-              }
-              @if (item.control !== 'readonly' && !item.isDefault) {
-                <span class="subtitle">
-                  Por defecto: {{ defaultText(item) }}
-                  <button *rsCan="'settings.company.edit'" rsButton variant="ghost" size="sm" type="button" [attr.data-testid]="'restore-' + item.key" (click)="restore(item)">Restablecer</button>
-                </span>
+    <div class="toolbar">
+      <rs-input-group class="search">
+        <rs-icon rsInputLeading name="search" [size]="16" />
+        <input
+          rsInput
+          type="search"
+          data-testid="param-search"
+          aria-label="Buscar un parámetro"
+          placeholder="Buscar un parámetro…"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </rs-input-group>
+      @if (totalChanged() > 0) {
+        <span class="pending-count">{{ totalChanged() === 1 ? '1 cambio sin guardar' : totalChanged() + ' cambios sin guardar' }}</span>
+      }
+    </div>
+
+    <ng-template #rowTpl let-item>
+      <rs-setting-row
+        [attr.data-testid]="'param-' + item.key"
+        [label]="item.label"
+        [description]="item.help"
+        [inputId]="item.control === 'multi' || item.control === 'readonly' ? '' : 'p-' + item.key"
+        [unit]="item.control === 'switch' || item.control === 'select' || item.control === 'multi' ? '' : (item.unit ?? '')"
+        [size]="sizeOf(item)"
+        [modified]="isModified(item)"
+        [defaultText]="defaultText(item)"
+        restoreLabel="Restablecer"
+        [canRestore]="canEdit()"
+        [dirty]="isChanged(item)"
+        dirtyLabel="Sin guardar"
+        (restore)="restore(item)"
+      >
+        @switch (item.control) {
+          @case ('switch') {
+            <rs-switch [inputId]="'p-' + item.key" [disabled]="!canEdit()" [checked]="flag(item)" (checkedChange)="setDraft(item, $event)" onText="Sí" offText="No" />
+          }
+          @case ('readonly') {
+            @if (item.managedIn; as owner) {
+              <a class="owner-link" [routerLink]="owner.route">Se cambia en {{ owner.label }}</a>
+            }
+          }
+          @case ('select') {
+            <rs-select
+              [inputId]="'p-' + item.key"
+              [disabled]="!canEdit()"
+              [options]="optionsOf(item)"
+              [value]="text(item)"
+              (valueChange)="setDraft(item, $any($event))"
+            />
+          }
+          @case ('multi') {
+            <div class="options">
+              @for (option of item.options; track option.value) {
+                <rs-checkbox [disabled]="!canEdit()" [checked]="has(item, option.value)" (checkedChange)="toggleOption(item, option.value, $event)">{{ option.label }}</rs-checkbox>
               }
             </div>
           }
-          @if (sectionError()[section.prefix]; as message) {
-            <rs-note type="danger" title="No se pudieron guardar los parámetros" role="alert" [attr.data-testid]="'error-' + section.prefix">{{ message }}</rs-note>
+          @case ('integer') {
+            <input
+              rsInput
+              rsNumeric="integer"
+              [id]="'p-' + item.key"
+              inputmode="numeric"
+              [disabled]="!canEdit()"
+              [placeholder]="item.nullable ? 'Sin límite' : ''"
+              [value]="text(item)"
+              (input)="setDraft(item, $any($event.target).value)"
+            />
           }
-          <div *rsCan="'settings.company.edit'" class="row-actions">
+          @case ('money') {
+            @if (isAmount(item)) {
+              <rs-money-input
+                [inputId]="'p-' + item.key"
+                [disabled]="!canEdit()"
+                [placeholder]="item.nullable ? 'Sin límite' : ''"
+                [ngModel]="text(item)"
+                (ngModelChange)="setDraft(item, $event ?? '')"
+              />
+            } @else {
+              <input
+                rsInput
+                rsNumeric="decimal"
+                [decimals]="2"
+                [id]="'p-' + item.key"
+                inputmode="decimal"
+                [disabled]="!canEdit()"
+                [placeholder]="item.nullable ? 'Sin límite' : ''"
+                [value]="text(item)"
+                (input)="setDraft(item, $any($event.target).value)"
+              />
+            }
+          }
+          @default {
+            <input
+              rsInput
+              [id]="'p-' + item.key"
+              [disabled]="!canEdit()"
+              [placeholder]="item.control === 'intList' ? 'Por ejemplo: 15, 30, 60' : ''"
+              [value]="text(item)"
+              (input)="setDraft(item, $any($event.target).value)"
+            />
+          }
+        }
+      </rs-setting-row>
+    </ng-template>
+
+    <ng-template #sectionTpl let-view>
+      <section class="section" [attr.data-testid]="'section-' + view.prefix" [attr.aria-label]="view.title">
+        @if (searching()) {
+          <h2 class="section-title">{{ view.title }}</h2>
+        }
+        @if (view.items.length) {
+          <div class="card">
+            @for (item of view.items; track item.key) {
+              <ng-container [ngTemplateOutlet]="rowTpl" [ngTemplateOutletContext]="{ $implicit: item }" />
+            }
+          </div>
+        }
+        @if (view.soon.length) {
+          <rs-accordion [title]="'Próximamente (' + view.soon.length + ')'" [open]="false">
+            <div class="card" [attr.data-testid]="'soon-' + view.prefix">
+              @for (item of view.soon; track item.key) {
+                <rs-setting-row [attr.data-testid]="'param-' + item.key" [label]="item.label" [description]="item.help" size="auto">
+                  <span class="soon-mark">Próximamente</span>
+                </rs-setting-row>
+              }
+            </div>
+          </rs-accordion>
+        }
+        @if (sectionError()[view.prefix]; as message) {
+          <rs-note type="danger" title="No se pudieron guardar los parámetros" role="alert" [attr.data-testid]="'error-' + view.prefix">{{ message }}</rs-note>
+        }
+        @if (canEdit() && view.changed.length > 0) {
+          <rs-save-bar message="Tienes cambios sin guardar" [attr.data-testid]="'bar-' + view.prefix">
+            <button rsButton variant="ghost" type="button" [attr.data-testid]="'discard-' + view.prefix" [disabled]="savingSection() === view.prefix" (click)="discard(view)">Descartar</button>
             <button
               rsButton
               variant="primary"
               type="button"
-              [attr.data-testid]="'save-' + section.prefix"
-              [disabled]="changedIn(section).length === 0"
-              [loading]="savingSection() === section.prefix"
-              (click)="saveSection(section)"
+              [attr.data-testid]="'save-' + view.prefix"
+              [loading]="savingSection() === view.prefix"
+              (click)="saveSection(view)"
             >
-              Guardar sección
+              Guardar cambios
             </button>
-          </div>
-        </div>
-      </rs-accordion>
+          </rs-save-bar>
+        }
+      </section>
+    </ng-template>
+
+    @if (views().length === 0) {
+      <section class="state" data-testid="param-empty">
+        <rs-empty-state-illustrated
+          illustration="no-results"
+          heading="No encontramos ese parámetro"
+          description="Prueba con otra palabra, por ejemplo «factura», «caja» o «días»."
+        >
+          <button rsButton variant="secondary" type="button" data-testid="param-clear-search" (click)="query.set('')">Limpiar búsqueda</button>
+        </rs-empty-state-illustrated>
+      </section>
+    } @else if (searching()) {
+      @for (view of views(); track view.prefix) {
+        <ng-container [ngTemplateOutlet]="sectionTpl" [ngTemplateOutletContext]="{ $implicit: view }" />
+      }
+    } @else {
+      <rs-tabs label="Módulos" [(selected)]="tab">
+        @for (view of views(); track view.prefix) {
+          <rs-tab [value]="view.prefix" [label]="view.title + (view.changed.length ? ' (con cambios)' : '')">
+            <ng-container [ngTemplateOutlet]="sectionTpl" [ngTemplateOutletContext]="{ $implicit: view }" />
+          </rs-tab>
+        }
+      </rs-tabs>
     }
   }
 }
+
+<rs-modal variant="confirmation" closeLabel="Cerrar" heading="¿Salir sin guardar?" [open]="leaveOpen()" (openChange)="$event ? null : decideLeave(false)">
+  <p>Tienes cambios que no guardaste. Si sales ahora, se pierden.</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" data-testid="leave-stay" (click)="decideLeave(false)">Seguir editando</button>
+    <button rsButton variant="danger" type="button" data-testid="leave-confirm" (click)="decideLeave(true)">Salir sin guardar</button>
+  </div>
+</rs-modal>
