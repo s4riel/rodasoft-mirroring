@@ -1,3 +1,7 @@
+:host {
+  /* the drawer is fixed to the viewport: the host must not take a cell of the shell grid, or it adds a row under the sidebar */
+  display: contents;
+}
 .loading {
   display: grid;
   gap: var(--space-3);
