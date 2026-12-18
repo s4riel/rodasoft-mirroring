@@ -1,5 +1,6 @@
 :host {
   --_trend: var(--text-muted);
+  --_accent: var(--text-primary);
   container-type: inline-size; /* the value shrinks when the card sits in a narrow container (see the @container rule below) */
   display: flex;
   flex-direction: column;
@@ -12,7 +13,21 @@
   background: var(--bg-surface);
   box-shadow: var(--shadow-card);
   color: var(--text-primary);
+  transition:
+    box-shadow var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+  animation: kpi-in var(--motion-base) var(--ease-out) both;
+  animation-delay: calc(var(--kpi-index, 0) * 50ms); /* a row of cards set --kpi-index to arrive one after the other */
 }
+
+/* the card rises into place when it first appears */
+@keyframes kpi-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+
 :host([data-trend='positive']) {
   --_trend: var(--status-success);
 }
@@ -28,22 +43,124 @@
   background: var(--action-primary-soft);
   color: var(--text-muted);
 }
-.label {
+
+// accent: a series color or a status tints the card, its badge and its sparkline
+@for $i from 1 through 6 {
+  :host([data-accent='#{$i}']) {
+    --_accent: var(--chart-#{$i});
+  }
+}
+:host([data-accent='success']) {
+  --_accent: var(--status-success);
+}
+:host([data-accent='warning']) {
+  --_accent: var(--status-warning);
+}
+:host([data-accent='danger']) {
+  --_accent: var(--status-danger);
+}
+:host([data-accent]:not([data-variant='stat'])) {
+  border-color: color-mix(in srgb, var(--_accent) 22%, var(--border-default));
+  background: color-mix(in srgb, var(--_accent) 6%, var(--bg-surface));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   width: 100%;
+  min-width: 0;
+}
+.badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+:host([data-accent]) .badge {
+  background: color-mix(in srgb, var(--_accent) 16%, var(--bg-surface));
+  color: color-mix(in srgb, var(--_accent) 75%, var(--text-primary));
+}
+.label {
+  min-width: 0;
   color: var(--text-muted);
   font-size: var(--label-md-size);
   line-height: var(--label-md-line-height);
   letter-spacing: var(--label-md-tracking);
   font-weight: var(--label-md-weight);
 }
-.value {
+.body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
   width: 100%;
+  min-width: 0;
+}
+.value {
+  min-width: 0;
   font-family: var(--font-family-mono);
   font-size: var(--display-h2-size);
   line-height: var(--display-h2-line-height);
   letter-spacing: var(--mono-md-tracking);
   font-weight: var(--mono-md-weight);
   overflow-wrap: anywhere;
+}
+.spark {
+  flex: none;
+  width: calc(var(--space-16) + var(--space-8)); /* 96px, the viewBox width */
+  height: var(--space-8);
+  overflow: visible;
+
+  path {
+    fill: none;
+    stroke: var(--_accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    animation: spark-draw 900ms var(--ease-out) both;
+  }
+}
+
+/* the sparkline draws itself from left to right */
+@keyframes spark-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.trendline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+}
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--_trend) 12%, var(--bg-surface));
+  color: var(--_trend);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--body-md-strong-weight);
+}
+:host([data-trend='neutral']) .delta {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+.delta-note {
+  color: var(--text-muted);
 }
 .note {
   width: 100%;
@@ -60,6 +177,7 @@
 :host([data-variant='stat']) {
   box-shadow: none;
   border-radius: var(--radius-lg);
+  animation: none;
 }
 :host([data-variant='stat']) .label {
   font-size: var(--body-sm-size);
@@ -79,10 +197,13 @@
   line-height: var(--body-sm-line-height);
 }
 
-/* a card narrower than 15rem (240px) uses the smaller value size; threshold set by the cards' content, not by the viewport */
+/* a card narrower than 15rem (240px) uses the smaller value size and drops the sparkline; threshold set by the cards' content, not by the viewport */
 @container (max-width: 15rem) {
   .value {
     font-size: var(--display-h3-size);
     line-height: var(--display-h3-line-height);
+  }
+  .spark {
+    display: none;
   }
 }

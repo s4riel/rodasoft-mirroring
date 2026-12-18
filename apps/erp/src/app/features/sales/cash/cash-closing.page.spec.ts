@@ -1,10 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { CashShiftDetail, CloseCashShiftResponse } from '@rodasoft/domain';
+import { RS_PERMISSIONS } from '@rodasoft/ui';
 import { ContextStore } from '../../../core/context.store';
 import { CashClosingPage } from './cash-closing.page';
 import { CURRENT_SHIFT, shiftDetail } from './cash.testing';
@@ -49,6 +50,7 @@ describe('CashClosingPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ContextStore, useValue: { can: (p: string) => granted.includes(p) } },
+        { provide: RS_PERMISSIONS, useValue: signal(new Set(granted)) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -278,5 +280,17 @@ describe('CashClosingPage', () => {
     TestBed.resetTestingModule();
     const denied = await open({ granted: ['sales.pos.use'] });
     expect(text(denied)).toContain('No tienes permiso para cerrar la caja');
+  });
+
+  it('links the printable daily report of the branch to whoever may see sales reports (HU-REP-07)', async () => {
+    const withReports = await open({ granted: ['sales.cash-register.open', 'reports.sales.view'] });
+    const link = root(withReports).querySelector('[data-testid="cash-closing-daily-report"]') as HTMLAnchorElement | null;
+    expect(link).not.toBeNull();
+    expect(link?.getAttribute('href')).toMatch(/^\/reports\/sales\/daily\/print\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}&branchId=/);
+  });
+
+  it('does not show the daily report link without the reports permission', async () => {
+    const h = await open();
+    expect(root(h).querySelector('[data-testid="cash-closing-daily-report"]')).toBeNull();
   });
 });

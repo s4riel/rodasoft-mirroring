@@ -1,0 +1,40 @@
+@switch (state()) {
+  @case ('loading') {
+    <div class="state" role="status" aria-busy="true" aria-label="Cargando el reporte diario">
+      <rs-skeleton shape="rect" width="100%" height="var(--space-16)" />
+    </div>
+  }
+  @case ('forbidden') {
+    <div class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este reporte" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </div>
+  }
+  @case ('error') {
+    <div class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el reporte" [description]="errorText()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </div>
+  }
+  @default {
+    <div class="toolbar">
+      <button rsButton variant="primary" type="button" data-testid="daily-print" (click)="print()">Imprimir</button>
+    </div>
+    <article class="sheet">
+      @if (companyLine()) {
+        <p class="company" data-testid="daily-print-company">{{ companyLine() }}</p>
+      }
+      <h1 class="heading">Reporte diario de ventas</h1>
+      <p class="day">{{ day() }} · {{ branchName() }} · Montos en Bs</p>
+      <dl class="kpis">
+        @for (kpi of kpis(); track kpi.key) {
+          <div class="kpi">
+            <dt>{{ kpi.label }}</dt>
+            <dd>{{ kpi.value }}</dd>
+          </div>
+        }
+      </dl>
+      <rs-doc-table size="md" tableLabel="Ventas del día" mobileLayout="scroll" emptyLabel="No hay ventas en este día" [columns]="columns()" [rows]="rows()" [totals]="totals()" />
+    </article>
+  }
+}

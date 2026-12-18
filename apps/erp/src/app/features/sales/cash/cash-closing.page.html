@@ -127,6 +127,7 @@
         }
 
         <div class="actions">
+          <a *rsCan="'reports.sales.view'" rsButton variant="ghost" routerLink="/reports/sales/daily/print" [queryParams]="dailyReport()" target="_blank" rel="noopener" data-testid="cash-closing-daily-report">Reporte diario</a>
           <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
           <button rsButton variant="secondary" type="button" data-testid="cash-closing-recount" [disabled]="saving()" (click)="recount()">Recontar</button>
           <button rsButton variant="primary" type="submit" data-testid="cash-closing-submit" [disabled]="saving()" [loading]="saving()" (click)="$event.preventDefault(); submit()">{{ submitLabel() }}</button>

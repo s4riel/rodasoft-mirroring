@@ -56,12 +56,20 @@ export class BarChartComponent {
   protected readonly pad = PAD;
   protected readonly hasCompare = computed(() => this.items().some((item) => item.compare !== undefined));
 
+  /** Index of the largest item: its bar keeps the full color and the others are lighter, so the leader reads first. */
+  private readonly leader = computed(() => {
+    const items = this.items();
+    return items.reduce((best, item, i) => (item.value > (items[best]?.value ?? -Infinity) ? i : best), 0);
+  });
+
   private readonly max = computed(() => niceMax(Math.max(0, ...this.items().flatMap((item) => [item.value, item.compare ?? 0]))));
 
   protected readonly rows = computed(() => {
     const max = this.max();
-    return this.items().map((item) => ({
+    const lead = this.leader();
+    return this.items().map((item, i) => ({
       ...item,
+      leader: i === lead,
       text: this.text(item.display, item.value),
       compareText: item.compare === undefined ? null : this.text(item.compareDisplay, item.compare),
       pct: scale(item.value, max, 100),
@@ -87,6 +95,7 @@ export class BarChartComponent {
       max,
       gridLines: ticks(max).map((value) => ({ y: PAD.top + innerH - scale(value, max, innerH), label: this.valueFormat()(value) })),
     };
+    const lead = this.leader();
     const bars = items.map((item, i) => {
       const center = PAD.left + slot * i + slot / 2;
       const h = scale(item.value, max, innerH);
@@ -105,6 +114,7 @@ export class BarChartComponent {
         w: barW,
         labelX: center,
         showLabel: shown.has(i),
+        leader: i === lead,
       };
     });
     return { layout, bars, baseline: PAD.top + innerH };

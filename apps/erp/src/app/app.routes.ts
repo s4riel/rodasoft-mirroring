@@ -85,6 +85,13 @@ export const routes: Route[] = [
     loadComponent: () => import('./features/sales/receipts/receipt-print.page').then((m) => m.ReceiptPrintPage),
   },
   {
+    // HU-REP-07 · the daily sales report on paper opens in its own tab from the cash-register close, outside the shell
+    path: 'reports/sales/daily/print',
+    title: t('Reporte diario de ventas'),
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/reports/sales/daily-print.page').then((m) => m.DailyPrintPage),
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],

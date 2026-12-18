@@ -11,6 +11,8 @@ import { KpiCardComponent } from './kpi-card.component';
     <rs-kpi-card label="Precio" value="Bs 245,00" />
     <rs-kpi-card label="Ventas" value="Bs 1,00" trend="negative" note="−8% vs. mes anterior" disabled />
     <rs-kpi-card label="Emitidas" value="3 · Bs 665,00" variant="stat" />
+    <rs-kpi-card label="Venta neta" value="Bs 900,00" icon="currency" [accent]="1" delta="+12,5 %" trend="positive" deltaNote="vs. período anterior" [spark]="[1, 3, 2, 5]" />
+    <rs-kpi-card label="Bajo el mínimo" value="4" icon="alert" accent="danger" delta="-8,0 %" trend="negative" />
   `,
 })
 class HostComponent {}
@@ -45,5 +47,20 @@ describe('KpiCardComponent', () => {
     expect(first.getAttribute('data-variant')).toBe('metric');
     expect(stat.getAttribute('data-variant')).toBe('stat');
     expect(stat.querySelector('.value')?.textContent).toBe('3 · Bs 665,00');
+  });
+
+  it('draws the icon badge, the accent, the delta with its arrow and the sparkline', async () => {
+    const cards = await render();
+    const [plain, rich, alert] = [cards[1], cards[4], cards[5]];
+    expect(rich.getAttribute('data-accent')).toBe('1');
+    expect(rich.querySelector('.badge rs-icon')).not.toBeNull();
+    expect(rich.querySelector('.delta')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('↑ +12,5 %');
+    expect(rich.querySelector('.delta-note')?.textContent).toBe('vs. período anterior');
+    expect(rich.querySelector('.spark path')?.getAttribute('d')).toMatch(/^M0\.0,\d/);
+    expect(alert.getAttribute('data-accent')).toBe('danger');
+    expect(alert.querySelector('.delta')?.textContent).toContain('↓');
+    expect(alert.querySelector('.spark')).toBeNull();
+    expect(plain.querySelector('.badge')).toBeNull();
+    expect(plain.querySelector('.trendline')).toBeNull();
   });
 });

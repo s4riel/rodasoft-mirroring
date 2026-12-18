@@ -13,6 +13,7 @@ export interface AccountingTab {
 
 /** The tabs of the section; later blocks add theirs (books, closes). */
 export const ACCOUNTING_TABS: readonly AccountingTab[] = [
+  { key: 'summary', label: 'Resumen', path: 'summary', permissions: ['accounting.reports.view'] },
   { key: 'accounts', label: 'Plan de cuentas', path: 'accounts', permissions: ['accounting.accounts.view', 'accounting.entries.view'] },
   { key: 'fiscal-years', label: 'Gestiones', path: 'fiscal-years', permissions: ['accounting.settings.manage', 'accounting.entries.view'] },
   { key: 'settings', label: 'Configuración', path: 'settings', permissions: ['accounting.settings.manage'] },

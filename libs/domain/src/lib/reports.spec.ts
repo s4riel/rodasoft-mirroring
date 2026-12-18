@@ -1,6 +1,6 @@
 import { Decimal } from './money';
 import { DEFAULT_ROLES, PERMISSIONS, PERMISSION_REPLACEMENTS } from './permissions';
-import { REPORT_MAX_DAYS, periodDelta, previousRange, reportRangeDays, reportRangeError } from './reports';
+import { REPORT_MAX_DAYS, groupPaymentMethods, inventoryTurnover, isDigitalMethod, salesMarginPercent, netSales, periodDelta, previousRange, reportRangeDays, reportRangeError } from './reports';
 
 describe('report ranges', () => {
   it('counts both ends', () => {
@@ -62,5 +62,38 @@ describe('report permissions', () => {
     expect(DEFAULT_ROLES['accountant'].permissions).toEqual(expect.arrayContaining(areas as never[]));
     expect(DEFAULT_ROLES['warehouse'].permissions.filter((p) => p.startsWith('reports.'))).toEqual(['reports.inventory.view']);
     for (const role of ['admin', 'management']) expect(DEFAULT_ROLES[role].permissions).toEqual(expect.arrayContaining(areas as never[]));
+  });
+});
+
+describe('payments, net sales, margin and turnover', () => {
+  it('splits cash, digital and credit', () => {
+    const groups = groupPaymentMethods([
+      { method: 'CASH', amount: '100.00' },
+      { method: 'QR', amount: '40.50' },
+      { method: 'CARD', amount: '9.50' },
+      { method: 'TRANSFER', amount: '10.00' },
+      { method: 'CREDIT', amount: '300.00' },
+    ]);
+    expect(groups.cash.toString()).toBe('100.00');
+    expect(groups.digital.toString()).toBe('60.00');
+    expect(groups.credit.toString()).toBe('300.00');
+    expect(isDigitalMethod('CASH')).toBe(false);
+  });
+
+  it('subtracts returns and adjustments from gross sales', () => {
+    expect(netSales({ gross: Decimal.of('1000'), returns: Decimal.of('120.50'), adjustments: Decimal.of('9.50') }).toString()).toBe('870.00');
+  });
+
+  it('margin is null without sales', () => {
+    expect(salesMarginPercent(Decimal.zero(), Decimal.of('5'))).toBeNull();
+    expect(salesMarginPercent(Decimal.of('200'), Decimal.of('150'))?.toString()).toBe('25.00');
+  });
+
+  it('turnover and days of inventory', () => {
+    const result = inventoryTurnover({ costOfSales: Decimal.of('600'), averageInventory: Decimal.of('300'), days: 30 });
+    expect(result.turnover?.toString()).toBe('2.00');
+    expect(result.daysOfInventory?.toString()).toBe('15.0');
+    expect(inventoryTurnover({ costOfSales: Decimal.of('5'), averageInventory: Decimal.zero(), days: 30 })).toEqual({ turnover: null, daysOfInventory: null });
+    expect(inventoryTurnover({ costOfSales: Decimal.zero(), averageInventory: Decimal.of('5'), days: 30 }).daysOfInventory).toBeNull();
   });
 });

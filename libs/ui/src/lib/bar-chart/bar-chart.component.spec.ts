@@ -54,4 +54,12 @@ describe('BarChartComponent', () => {
     const el = await render('horizontal');
     expect(el.querySelector('rs-bar-chart')?.getAttribute('data-color')).toBe('1');
   });
+
+  it('keeps the full color on the largest item and shows its value over the vertical bar', async () => {
+    const rows = Array.from((await render('horizontal')).querySelectorAll('.row'));
+    expect(rows.map((row) => row.classList.contains('leader'))).toEqual([true, false]);
+    const marks = Array.from((await render('vertical')).querySelectorAll('.mark'));
+    expect(marks.map((mark) => mark.classList.contains('leader'))).toEqual([true, false]);
+    expect(marks[0].querySelector('.value')?.textContent).toBe('Bs 1.200,00');
+  });
 });

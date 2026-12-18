@@ -42,6 +42,10 @@ export class ReportLayoutComponent {
   readonly dataAsOfLabel = input('Datos al');
   readonly currencyNote = input('Montos en Bs');
   readonly loadingLabel = input('Cargando el reporte');
+  /** Heading of the chart panel ("Top 8 por venta neta"); without it the panel has no title row. */
+  readonly chartTitle = input('');
+  /** Heading over the table ("Detalle"). */
+  readonly tableTitle = input('');
   /** Offers "Reintentar" on the error; off for an error that trying again cannot fix (no permission). */
   readonly retryable = input(true);
   /** The user asked to try again after an error. */

@@ -19,6 +19,7 @@ import {
 } from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
+import { addStreamedRow, addXlsxTitle, createStreamingWorkbook, dmy, safeText, XLSX_TYPE, type ExportFile } from '../../../common/export';
 import type { AppClsStore } from '../../../common/cls';
 import { OutboxService } from '../../../common/outbox/outbox.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
@@ -135,6 +136,45 @@ export class PricesService {
       brands,
       categories,
     };
+  }
+
+  /**
+   * The price list as an Excel file (HU-REP-07): every listed product with its code, name, brand and price, filtered like the screen. Cost and margin
+   * columns exist only for whoever holds `inventory.costs.view` (decision #54): without it the file has no cost at all.
+   */
+  async exportList(query: PriceListQuery): Promise<ExportFile> {
+    const db = this.prisma.tenant;
+    const canViewCosts = await this.canViewCosts();
+    const filters: Prisma.ProductWhereInput[] = [LISTED];
+    if (query.q) filters.push(productSearchWhere(query.q).matching);
+    filters.push(...brandCategoryFilters(query));
+    if (query.priced === 'with') filters.push({ salePrice: { gt: 0 } });
+    if (query.priced === 'without') filters.push({ salePrice: { equals: 0 } });
+    const [products, company] = await Promise.all([
+      db.product.findMany({
+        where: { AND: filters },
+        orderBy: [{ manufacturerCode: 'asc' }, { id: 'asc' }],
+        select: { sku: true, manufacturerCode: true, name: true, salePrice: true, cost: true, brand: { select: { name: true } } },
+      }),
+      this.prisma.company.findUnique({ where: { id: this.companyId() }, select: { legalName: true, nit: true } }),
+    ]);
+    const today = laPazToday(new Date());
+    const { sheet, finish } = createStreamingWorkbook('Lista de precios');
+    addXlsxTitle(sheet, 'Lista de precios', { company: company?.legalName ?? '', nit: company?.nit ?? '', range: dmy(today) }, true);
+    addStreamedRow(sheet, ['SKU', 'Código', 'Producto', 'Marca', 'Precio de venta', ...(canViewCosts ? ['Costo', 'Margen %'] : [])], true);
+    for (const p of products) {
+      const salePrice = p.salePrice.toFixed(2);
+      const cost = p.cost?.toFixed(4) ?? null;
+      addStreamedRow(sheet, [
+        safeText(p.sku),
+        safeText(p.manufacturerCode),
+        safeText(p.name),
+        safeText(p.brand.name),
+        salePrice,
+        ...(canViewCosts ? [cost ?? '', cost ? (marginPercent(salePrice, cost) ?? '') : ''] : []),
+      ] as (string | number | null)[]);
+    }
+    return { filename: `lista-de-precios-${today}.xlsx`, contentType: XLSX_TYPE, content: await finish() };
   }
 
   /** VP-11b · the product with its current price and its last changes. */
