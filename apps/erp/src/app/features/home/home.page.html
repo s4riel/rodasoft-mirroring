@@ -1,0 +1,71 @@
+<rs-page-header [title]="greeting()" [subtitle]="subtitle()" />
+
+@switch (state()) {
+  @case ('error') {
+    <rs-note type="danger" title="No pudimos cargar tu resumen" data-testid="home-error">
+      Revisa tu conexión e inténtalo de nuevo.
+      <button rsButton variant="secondary" size="sm" type="button" data-testid="home-retry" (click)="load()">Reintentar</button>
+    </rs-note>
+  }
+  @case ('loading') {
+    <section class="cards" role="status" aria-busy="true" aria-label="Cargando tu resumen">
+      @for (i of skeletons; track i) {
+        <rs-skeleton height="120px" />
+      }
+    </section>
+  }
+  @default {
+    @if (cards().length > 0) {
+      <section class="cards" aria-label="Resumen" data-testid="home-cards">
+        @for (card of cards(); track card.key; let i = $index) {
+          <a class="card" [style.--kpi-index]="i" [routerLink]="card.href" [attr.data-testid]="'home-' + card.key">
+            <rs-kpi-card [label]="card.label" [value]="card.value" [icon]="card.icon" [accent]="card.accent" [delta]="card.delta" [deltaNote]="card.deltaNote" [trend]="card.trend" [spark]="card.spark" />
+          </a>
+        }
+      </section>
+    }
+  }
+}
+
+@if (state() === 'ready') {
+  @if (nothingToShow()) {
+    <rs-note type="info" title="Todavía no hay nada para mostrarte aquí" data-testid="home-empty">
+      Tu rol no tiene indicadores en el inicio. Entra a un módulo desde el menú o con estos accesos:
+      @if (quickLinks().length > 0) {
+        <span class="links">
+          @for (link of quickLinks(); track link.key) {
+            <a class="link" [routerLink]="link.route">{{ link.label }}</a>
+          }
+        </span>
+      }
+    </rs-note>
+  } @else {
+    <div class="panels">
+      <section class="panel" aria-label="Tareas de hoy" data-testid="home-tasks">
+        <h3 class="panel-title">Tareas de hoy</h3>
+        @switch (alertsState()) {
+          @case ('error') {
+            <rs-note type="danger" title="No pudimos cargar tus tareas">
+              <button rsButton variant="secondary" size="sm" type="button" data-testid="home-tasks-retry" (click)="retryTasks()">Reintentar</button>
+            </rs-note>
+          }
+          @case ('ready') {
+            <rs-task-list label="Tareas de hoy" emptyText="Todo al día" [items]="tasks()" />
+          }
+          @default {
+            <div class="loading" role="status" aria-busy="true" aria-label="Cargando tus tareas">
+              <rs-skeleton height="2.5rem" />
+              <rs-skeleton height="2.5rem" />
+            </div>
+          }
+        }
+      </section>
+      @if (chart(); as points) {
+        <section class="panel" aria-label="Ventas últimos 14 días" data-testid="home-trend">
+          <h3 class="panel-title">Ventas últimos 14 días</h3>
+          <rs-line-chart [points]="points" [ariaLabel]="chartLabel()" subject="Ventas por día" seriesLabel="Venta neta" [valueFormat]="money" />
+        </section>
+      }
+    </div>
+  }
+}

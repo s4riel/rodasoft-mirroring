@@ -1,0 +1,20 @@
+<rs-drawer [(open)]="open" heading="Alertas y tareas" closeLabel="Cerrar">
+  @switch (alerts.state()) {
+    @case ('error') {
+      <rs-note type="danger" title="No pudimos cargar las alertas">
+        Revisa tu conexión e inténtalo de nuevo.
+        <button rsButton variant="secondary" size="sm" type="button" data-testid="alerts-retry" (click)="retry()">Reintentar</button>
+      </rs-note>
+    }
+    @case ('ready') {
+      <rs-task-list label="Tareas pendientes" emptyText="Todo al día" [items]="items()" (itemClick)="open.set(false)" />
+    }
+    @default {
+      <div class="loading" role="status" aria-busy="true" aria-label="Cargando las alertas">
+        <rs-skeleton height="40px" />
+        <rs-skeleton height="40px" />
+        <rs-skeleton height="40px" />
+      </div>
+    }
+  }
+</rs-drawer>

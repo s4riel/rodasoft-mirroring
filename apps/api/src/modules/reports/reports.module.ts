@@ -20,14 +20,17 @@ import { PurchasingReportService } from './purchasing/purchasing-report.service'
 import { SalesReportController } from './sales/sales-report.controller';
 import { SalesReportService } from './sales/sales-report.service';
 
+import { DashboardModule } from '../dashboard/dashboard.module';
+import { SalesDashboardProvider } from './sales/sales-dashboard.provider';
+
 /**
  * Reports and dashboard (HU-REP-01…07). Read-only: it never changes the state of a document. Block A holds the shared pieces; each
  * area adds its controllers and services (`GET /reports/<area>/<report>` and `/export`, guarded by `reports.<area>.view`).
  */
 @Module({
-  imports: [InvoicingModule, AccountingModule, PurchasingModule],
+  imports: [InvoicingModule, AccountingModule, PurchasingModule, DashboardModule],
   controllers: [SalesReportController, InventoryReportController, FiscalReportController, AuditReportController, PurchasingReportController, FinanceReportController],
-  providers: [ReportScopeService, ReportReader, ReportExportService, ReportUserService, ReportTableExporter, SalesReportService, InventoryReportService, FiscalReportService, AuditReportService, PurchasingReportService, FinanceReportService],
+  providers: [ReportScopeService, ReportReader, ReportExportService, ReportUserService, ReportTableExporter, SalesReportService, SalesDashboardProvider, InventoryReportService, FiscalReportService, AuditReportService, PurchasingReportService, FinanceReportService],
   exports: [ReportScopeService, ReportReader, ReportExportService, ReportUserService, ReportTableExporter],
 })
 export class ReportsModule {}

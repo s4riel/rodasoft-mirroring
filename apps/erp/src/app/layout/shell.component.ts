@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { BreakpointService, HeaderComponent, NavGroup, RowMenuItem, SidebarComponent, StatusPillComponent, ToastOutletComponent, ToastService } from '@rodasoft/ui';
+import { AlertsStore } from '../core/alerts.store';
 import { AuthService } from '../core/auth/auth.service';
 import { ContextStore } from '../core/context.store';
 import { InvoicingStatusStore } from '../core/invoicing-status.store';
 import { TenantService } from '../core/tenant.service';
 import { CrmPendingBadgeService } from '../features/crm/activities/crm-pending-badge.service';
+import { AlertsDrawerComponent } from './alerts-drawer.component';
 import { ERP_NAV, navItemVisible } from './navigation';
 
 const SIDEBAR_KEY = 'rs.sidebar';
@@ -26,7 +28,7 @@ function readPreference(): 'expanded' | 'rail' | null {
  */
 @Component({
   selector: 'rs-shell',
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, StatusPillComponent, ToastOutletComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, StatusPillComponent, ToastOutletComponent, AlertsDrawerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-sidebar]': 'sidebarMode()' },
   template: `
@@ -51,7 +53,8 @@ function readPreference(): 'expanded' | 'rail' | null {
         searchLabel="Búsqueda global"
         searchPlaceholder="Buscar productos, clientes, documentos…"
         helpLabel="Ayuda"
-        notificationsLabel="Alertas"
+        [notificationsLabel]="alertsLabel()"
+        [notificationCount]="alerts.total()"
         [userName]="auth.user()?.name ?? ''"
         [userRole]="ctx.context()?.role?.name ?? ''"
         [userAvatarUrl]="auth.user()?.avatarUrl"
@@ -60,9 +63,10 @@ function readPreference(): 'expanded' | 'rail' | null {
         (userMenuSelect)="onUserMenu($event)"
         (searchClick)="comingSoon('La búsqueda global')"
         (helpClick)="comingSoon('La ayuda')"
-        (notificationsClick)="comingSoon('Las alertas')" />
+        (notificationsClick)="alertsOpen.set(true)" />
       <main class="content"><router-outlet /></main>
     </div>
+    <rs-alerts-drawer [(open)]="alertsOpen" />
     <rs-toast-outlet closeLabel="Cerrar" />
   `,
   styleUrl: './shell.component.scss',
@@ -74,6 +78,12 @@ export class ShellComponent {
   private readonly toast = inject(ToastService);
   private readonly invoicingStatus = inject(InvoicingStatusStore);
   private readonly crmPending = inject(CrmPendingBadgeService);
+  protected readonly alerts = inject(AlertsStore);
+  protected readonly alertsOpen = signal(false);
+  protected readonly alertsLabel = computed(() => {
+    const n = this.alerts.total();
+    return n > 0 ? `Alertas: ${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : 'Alertas';
+  });
   private readonly breakpoints = inject(BreakpointService);
   private readonly router = inject(Router);
   private readonly desktop = this.breakpoints.isDesktop;
@@ -150,17 +160,32 @@ export class ShellComponent {
 
   constructor() {
     // following a link closes the overlay menu
-    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => e instanceof NavigationEnd && this.menuOpen.set(false));
+    // a navigation also refreshes the alerts: what the user just did may have resolved a task (or created one)
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      if (!(e instanceof NavigationEnd)) return;
+      this.menuOpen.set(false);
+      this.alerts.refreshOnNavigation();
+    });
+    // the bell follows the branch of the selector
+    let lastBranch = this.ctx.branchId();
+    effect(() => {
+      const branch = this.ctx.branchId();
+      if (branch === lastBranch) return;
+      lastBranch = branch;
+      untracked(() => this.alerts.refresh());
+    });
     // leaving the overlay mode (the window grew) must not leave it open
     effect(() => {
       if (this.sidebarMode() !== 'overlay') this.menuOpen.set(false);
     });
     this.invoicingStatus.start();
     this.crmPending.start();
+    this.alerts.start();
     // the shell goes away with the session (logout), and the polling with it
     inject(DestroyRef).onDestroy(() => {
       this.invoicingStatus.stop();
       this.crmPending.stop();
+      this.alerts.stop();
     });
   }
 }

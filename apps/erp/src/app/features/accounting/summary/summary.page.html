@@ -76,29 +76,10 @@
               <div class="panel-head">
                 <h3 class="panel-title">Por hacer</h3>
               </div>
-              <ul class="todo">
-                @for (widget of todo(); track widget.key) {
-                  @if (asCount(widget); as item) {
-                    <li>
-                      <a class="todo-row" [routerLink]="item.href" [attr.data-testid]="'summary-' + item.key">
-                        <span class="badge" aria-hidden="true"><rs-icon [name]="icon(item.key)" [size]="16" /></span>
-                        <span class="todo-label">{{ item.label }}</span>
-                        <rs-status-pill [status]="countStatus(item)">{{ item.count }}</rs-status-pill>
-                      </a>
-                    </li>
-                  } @else if (asClose(widget); as close) {
-                    <li>
-                      <a class="todo-row" [routerLink]="close.href" [attr.data-testid]="'summary-' + close.key">
-                        <span class="badge" aria-hidden="true"><rs-icon [name]="icon(close.key)" [size]="16" /></span>
-                        <span class="todo-label">{{ close.label }} <span class="muted">· Período {{ close.period }}</span></span>
-                        <rs-status-pill [status]="close.status === 'CLOSED' ? 'success' : 'info'">{{ statusLabel(close.status) }}</rs-status-pill>
-                      </a>
-                    </li>
-                  } @else if (asFailure(widget); as failed) {
-                    <li><ng-container *ngTemplateOutlet="failure; context: { $implicit: failed }" /></li>
-                  }
-                }
-              </ul>
+              <rs-task-list label="Por hacer" [items]="todoItems()" />
+              @for (failed of todoFailures(); track failed.key) {
+                <ng-container *ngTemplateOutlet="failure; context: { $implicit: failed }" />
+              }
             </section>
           }
         </div>
