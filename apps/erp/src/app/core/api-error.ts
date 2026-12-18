@@ -140,6 +140,7 @@ const MESSAGES: Record<string, string> = {
   REPORT_RANGE_TOO_LARGE: 'El rango no puede superar 366 días. Elige uno más corto.',
   REPORT_INVALID_RANGE: 'El rango no es válido: «Desde» no puede ser posterior a «Hasta».',
   REPORT_BRANCH_FORBIDDEN: 'No puedes ver los reportes de esa sucursal.',
+  REPORT_COSTS_REQUIRED: 'Este reporte muestra costos y márgenes. Pide al administrador el permiso para ver costos.',
   REPORT_TIMEOUT: 'El reporte tardó demasiado. Acorta el rango o elige una sucursal.',
   INVALID_EMAIL: 'El correo no es válido.',
   SALE_FROM_ORDER_NOT_CANCELLABLE: 'Esta venta nació del despacho de un pedido y no se anula desde aquí.',
