@@ -103,11 +103,12 @@
 }
 .value {
   min-width: 0;
-  font-family: var(--font-family-mono);
+  /* Inter with tabular figures: the mono face read as a typewriter at display size; tabular-nums keeps the digits aligned */
+  font-family: var(--font-family-ui);
   font-size: var(--display-h2-size);
   line-height: var(--display-h2-line-height);
-  letter-spacing: var(--mono-md-tracking);
-  font-weight: var(--mono-md-weight);
+  font-weight: var(--display-h2-weight);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .spark {
@@ -151,7 +152,6 @@
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--_trend) 12%, var(--bg-surface));
   color: var(--_trend);
-  font-family: var(--font-family-mono);
   font-variant-numeric: tabular-nums;
   font-weight: var(--body-md-strong-weight);
 }

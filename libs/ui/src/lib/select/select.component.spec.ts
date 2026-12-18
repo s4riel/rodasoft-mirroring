@@ -56,7 +56,7 @@ describe('SelectComponent', () => {
     const menu = el.querySelector('#d ul[role="listbox"]') as HTMLElement;
     expect(menu.classList.contains('floating')).toBe(true);
     expect(menu.style.top).toMatch(/px$/);
-    expect(menu.style.width).toMatch(/px$/);
+    expect(menu.style.minWidth).toMatch(/px$/);
     await nextFrame();
     // a scroll of the menu itself does not close it, the page's scroll does
     menu.dispatchEvent(new Event('scroll'));

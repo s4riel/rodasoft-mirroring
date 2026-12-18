@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 import { labelIndexes, niceAxis, summarize } from '../charts/chart-geometry';
 
 export interface LinePoint {
@@ -10,9 +10,13 @@ export interface LinePoint {
   display?: string;
 }
 
-const WIDTH = 640;
+/** Width before the first measure (and in tests): the SVG is then drawn at the width of its box, so 1 unit is 1 px. */
+const DEFAULT_WIDTH = 640;
 const HEIGHT = 280;
-const PAD = { top: 12, right: 12, bottom: 32, left: 56 };
+const PAD = { top: 12, right: 24, bottom: 32 }; // right: half of the last date label, centered on the last point
+/** Room per character of a tick label at the 12 px axis font, plus the gap to the plot. */
+const TICK_CHAR = 7;
+const TICK_GAP = 10;
 
 /**
  * Time series drawn in SVG: one 2 px line, an optional `compare` line (the previous period, dashed and gray, aligned point by point) and a
@@ -39,9 +43,30 @@ export class LineChartComponent {
   /** Which `--chart-n` color (1-6) paints the line. */
   readonly color = input(1);
 
-  protected readonly width = WIDTH;
+  /** Measured width of the host: drawing at the real size keeps the 12 px labels at 12 px instead of scaling them with the chart. */
+  protected readonly width = signal(DEFAULT_WIDTH);
   protected readonly height = HEIGHT;
-  protected readonly pad = PAD;
+
+  private readonly axis = computed(() => niceAxis([...this.points().map((p) => p.value), ...(this.compare() ?? []).map((p) => p.value)]));
+  /** The left padding fits the longest tick label ("Bs 1.000,00"), so it is never clipped. */
+  protected readonly pad = computed(() => {
+    const longest = Math.max(0, ...this.axis().ticks.map((value) => this.valueFormat()(value).length));
+    return { ...PAD, left: longest * TICK_CHAR + TICK_GAP };
+  });
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(([entry]) => {
+        const measured = Math.round(entry?.contentRect.width ?? 0);
+        if (measured > 0) this.width.set(measured);
+      });
+      observer.observe(host);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
 
   protected readonly label = computed(
     () => this.ariaLabel() || summarize(this.subject(), this.points().map((p) => p.label), this.points().map((p) => this.text(p))),
@@ -51,11 +76,12 @@ export class LineChartComponent {
     const points = this.points();
     const compare = this.compare() ?? [];
     // a net flow can be negative: the axis covers every value and keeps 0 as a tick, where the baseline goes
-    const axis = niceAxis([...points.map((p) => p.value), ...compare.map((p) => p.value)]);
-    const innerW = WIDTH - PAD.left - PAD.right;
-    const innerH = HEIGHT - PAD.top - PAD.bottom;
-    const x = (i: number, count: number) => PAD.left + (count > 1 ? (innerW / (count - 1)) * i : innerW / 2);
-    const y = (value: number) => PAD.top + innerH - ((value - axis.min) / (axis.max - axis.min)) * innerH;
+    const axis = this.axis();
+    const pad = this.pad();
+    const innerW = this.width() - pad.left - pad.right;
+    const innerH = HEIGHT - pad.top - pad.bottom;
+    const x = (i: number, count: number) => pad.left + (count > 1 ? (innerW / (count - 1)) * i : innerW / 2);
+    const y = (value: number) => pad.top + innerH - ((value - axis.min) / (axis.max - axis.min)) * innerH;
     const path = (list: readonly LinePoint[]) => list.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i, list.length).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
     const shown = labelIndexes(points.length, Math.max(2, Math.floor(innerW / 80)));
     return {
@@ -69,7 +95,7 @@ export class LineChartComponent {
         axis: shown.has(i) ? p.label : null,
       })),
       baseline: y(0),
-      bottom: PAD.top + innerH,
+      bottom: pad.top + innerH,
     };
   });
 
