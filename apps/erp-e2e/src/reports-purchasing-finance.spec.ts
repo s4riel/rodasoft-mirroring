@@ -93,12 +93,13 @@ test.afterAll(async () => {
 });
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, level: 2 });
-const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Reportes del área' }).getByRole('link', { name });
+/** A page of the reports menu (the section nav beside the report). */
+const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Reportes', exact: true }).getByRole('link', { name, exact: true });
 
-test('Compras opens purchases by supplier and its "Por recibir" tab', { tag: ['@HU-REP-03'] }, async ({ page }) => {
+test('the reports menu opens purchases by supplier and "Por recibir"', { tag: ['@HU-REP-03'] }, async ({ page }) => {
   await login(page);
   await page.goto('/reports');
-  await page.getByRole('navigation', { name: 'Áreas de Reportes' }).getByRole('link', { name: 'Compras' }).click();
+  await tab(page, 'Por proveedor').click();
 
   await expect(heading(page, 'Compras por proveedor')).toBeVisible();
   await expect(page.locator('rs-date-range-picker')).toBeVisible();
@@ -121,10 +122,10 @@ test('purchases by supplier shows the invoice figures', { tag: ['@HU-REP-03'] },
   await expect(page.getByTestId('kpi-suppliers')).toContainText('1');
 });
 
-test('Finanzas opens aging, cash flow and gross profit', { tag: ['@HU-REP-04'] }, async ({ page }) => {
+test('the reports menu opens aging, cash flow and gross profit', { tag: ['@HU-REP-04'] }, async ({ page }) => {
   await login(page);
   await page.goto('/reports');
-  await page.getByRole('navigation', { name: 'Áreas de Reportes' }).getByRole('link', { name: 'Finanzas' }).click();
+  await tab(page, 'Antigüedad CxC / CxP').click();
 
   await expect(heading(page, 'Antigüedad de saldos')).toBeVisible();
   await tab(page, 'Flujo de caja').click();
