@@ -58,7 +58,7 @@ describe('AccountingSummaryPage (HU-CON-35)', () => {
     harness.detectChanges();
 
     expect(harness.routeNativeElement?.querySelector('[data-testid=summary-drafts-error]')).toBeNull();
-    expect(text(harness.routeNativeElement?.querySelector('[data-testid=summary-drafts]'))).toContain('3');
+    expect(text(harness.routeNativeElement?.querySelector('[data-testid=task-drafts]'))).toContain('3');
   });
 
   it('shows the empty state when the API has nothing to show', async () => {

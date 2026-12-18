@@ -19,6 +19,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { InvoicingModule } from './modules/invoicing/invoicing.module';
 import { AccountingModule } from './modules/accounting/accounting.module';
 import { CrmModule } from './modules/crm/crm.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { SalesModule } from './modules/sales/sales.module';
@@ -67,6 +68,7 @@ import { TenantGuard } from './modules/tenancy/tenant.guard';
     CrmModule,
     AccountingModule,
     ReportsModule,
+    DashboardModule,
     SettingsModule,
   ],
   providers: [

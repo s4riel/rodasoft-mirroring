@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { Decimal, groupPaymentMethods, salesMarginPercent, netSales, periodDelta, previousRange, type ReportColumn, type ReportKpi, type ReportPaymentMethod, type ReportResult, type ReportRow, type ReportSeries } from '@rodasoft/domain';
 import { dayStart, nextDayStart } from '../../inventory/business-days';
 import { ReportReader } from '../common/report-reader.service';
@@ -222,6 +222,25 @@ export class SalesReportService {
   }
 
   // ── queries ────────────────────────────────────────────────────────────────
+
+  /** Net sales of each business day of the range (days without movement are absent), from the same headers as `totals`: the 14 days chart of the Home. */
+  async dailyNet(tx: Tx, filter: SalesFilter): Promise<Map<string, Decimal>> {
+    const day = (column: Prisma.Sql) => Prisma.sql`(${column} AT TIME ZONE 'America/La_Paz')::date::text`;
+    const sales = await tx.$queryRaw<{ day: string; amount: string }[]>`
+      SELECT ${day(Prisma.sql`s.created_at`)} AS day, SUM(s.total)::text AS amount FROM sales s WHERE ${salesWhere(filter)} GROUP BY 1`;
+    const returns = await tx.$queryRaw<{ day: string; amount: string }[]>`
+      SELECT ${day(Prisma.sql`r.approved_at`)} AS day, SUM(r.total)::text AS amount FROM sale_returns r JOIN sales s ON s.id = r.sale_id WHERE ${returnsWhere(filter)} GROUP BY 1`;
+    const adjustments = await tx.$queryRaw<{ day: string; amount: string }[]>`
+      SELECT ${day(Prisma.sql`cn.issued_at`)} AS day, SUM(cn.total)::text AS amount
+      FROM credit_notes cn JOIN invoices i ON i.id = cn.invoice_id JOIN sales s ON s.id = i.sale_id WHERE ${adjustmentsWhere(filter)} GROUP BY 1`;
+    const net = new Map<string, Decimal>();
+    const add = (rows: { day: string; amount: string }[], sign: 1 | -1) =>
+      rows.forEach((row) => net.set(row.day, (net.get(row.day) ?? Decimal.zero()).add(sign === 1 ? Decimal.of(row.amount) : Decimal.of(row.amount).neg())));
+    add(sales, 1);
+    add(returns, -1);
+    add(adjustments, -1);
+    return net;
+  }
 
   private async groups(tx: Tx, filter: SalesFilter, group: SalesGroup, includeCost: boolean): Promise<GroupRaw[]> {
     const dim = DIMENSIONS[group];

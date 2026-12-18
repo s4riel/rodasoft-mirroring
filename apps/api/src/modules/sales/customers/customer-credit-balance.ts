@@ -23,7 +23,9 @@ const zero = (): Decimal => Decimal.zero();
  * of each sale reduced of its credit (`creditReductionOf`: the refunds beyond the money the sale collected) and what the active collections applied; plus the
  * receivable lines of the posted opening entry (HU-CON-13), each one an item due at the opening date. A customer without items is not in the map.
  */
-export async function loadOpenItems(db: CreditBalanceDb, customerIds: string[] | null): Promise<Map<string, OpenItemFigures[]>> {
+export async function loadOpenItems(db: CreditBalanceDb, customerIds: string[] | null, options: { dueOnOrBefore?: string } = {}): Promise<Map<string, OpenItemFigures[]>> {
+  // with a limit, the sales (and opening lines) whose credit falls due after it are not read, nor are the cancelled sales: the caller cannot need them
+  const dueLimit = options.dueOnOrBefore ? new Date(`${options.dueOnOrBefore}T00:00:00Z`) : null;
   const result = new Map<string, OpenItemFigures[]>();
   const push = (customerId: string, item: OpenItemFigures): void => {
     result.set(customerId, [...(result.get(customerId) ?? []), item]);
@@ -31,7 +33,14 @@ export async function loadOpenItems(db: CreditBalanceDb, customerIds: string[] |
   if (customerIds !== null && customerIds.length === 0) return result;
 
   const payments = await db.salePayment.findMany({
-    where: { method: 'CREDIT', sale: { customerId: customerIds === null ? { not: null } : { in: customerIds } } },
+    where: {
+      method: 'CREDIT',
+      // a sale keeps all its credit payments when any is due in time, so the reduction of its returns is shared among them as in the full read
+      sale: {
+        customerId: customerIds === null ? { not: null } : { in: customerIds },
+        ...(dueLimit ? { status: { not: 'CANCELLED' as const }, payments: { some: { method: 'CREDIT' as const, dueDate: { lte: dueLimit } } } } : {}),
+      },
+    },
     orderBy: { id: 'asc' },
     select: { id: true, saleId: true, amount: true, dueDate: true, sale: { select: { number: true, status: true, customerId: true, createdAt: true } } },
   });
@@ -72,7 +81,7 @@ export async function loadOpenItems(db: CreditBalanceDb, customerIds: string[] |
   const receivable = await db.accountMapping.findFirst({ where: { role: 'ar.customers', accountId: { not: null } }, select: { accountId: true } });
   if (receivable?.accountId) {
     const lines = await db.journalLine.findMany({
-      where: { accountId: receivable.accountId, partyType: 'CUSTOMER', partyId: customerIds === null ? { not: null } : { in: customerIds }, entry: { type: 'OPENING', status: 'POSTED' } },
+      where: { accountId: receivable.accountId, partyType: 'CUSTOMER', partyId: customerIds === null ? { not: null } : { in: customerIds }, entry: { type: 'OPENING', status: 'POSTED', ...(dueLimit ? { date: { lte: dueLimit } } : {}) } },
       orderBy: { id: 'asc' },
       select: { id: true, partyId: true, debit: true, credit: true, entry: { select: { date: true, number: true, fiscalYear: { select: { year: true } } } } },
     });

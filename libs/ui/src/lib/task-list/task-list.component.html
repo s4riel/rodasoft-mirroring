@@ -1,0 +1,25 @@
+@if (items().length === 0) {
+  @if (emptyText()) {
+    <p class="empty" role="status">
+      <span class="mark" aria-hidden="true"><rs-icon name="check" [size]="16" /></span>
+      {{ emptyText() }}
+    </p>
+  }
+} @else {
+  <ul [attr.aria-label]="label() || null">
+    @for (item of items(); track item.key) {
+      <li>
+        <a class="row" [routerLink]="item.href" [attr.data-severity]="item.severity" [attr.data-testid]="'task-' + item.key" (click)="itemClick.emit(item.key)">
+          <span class="mark" aria-hidden="true"><rs-icon [name]="item.icon ?? 'alert'" [size]="16" /></span>
+          <span class="text">
+            <span class="label">{{ item.label }}</span>
+            @if (item.detail) {
+              <span class="detail">{{ item.detail }}</span>
+            }
+          </span>
+          <rs-status-pill [status]="pillStatus(item)">{{ pillText(item) }}</rs-status-pill>
+        </a>
+      </li>
+    }
+  </ul>
+}

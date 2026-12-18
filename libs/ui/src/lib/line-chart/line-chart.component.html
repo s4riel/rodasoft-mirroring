@@ -24,7 +24,7 @@
       <circle class="dot" [attr.cx]="dot.cx" [attr.cy]="dot.cy" r="4" />
     </g>
     @if (dot.axis !== null) {
-      <text class="tick" [attr.x]="dot.cx" [attr.y]="p.baseline + 18" text-anchor="middle">{{ dot.axis }}</text>
+      <text class="tick" [attr.x]="dot.cx" [attr.y]="p.bottom + 18" text-anchor="middle">{{ dot.axis }}</text>
     }
   }
 </svg>

@@ -1,4 +1,4 @@
-import { chartColor, labelIndexes, niceMax, scale, summarize, ticks } from './chart-geometry';
+import { chartColor, labelIndexes, niceAxis, niceMax, scale, summarize, ticks } from './chart-geometry';
 
 describe('chart geometry', () => {
   it('rounds the axis end up to a clean number', () => {
@@ -28,6 +28,16 @@ describe('chart geometry', () => {
     expect(chartColor(0)).toBe('var(--chart-1)');
     expect(chartColor(5)).toBe('var(--chart-6)');
     expect(chartColor(9)).toBe('var(--chart-6)');
+  });
+
+  it('builds an axis that covers negative values with 0 on a tick', () => {
+    expect(niceAxis([120, 300])).toEqual({ min: 0, max: 500, ticks: [0, 125, 250, 375, 500] });
+    expect(niceAxis([-1000])).toEqual({ min: -1000, max: 0, ticks: [-1000, -750, -500, -250, 0] });
+    const mixed = niceAxis([-127.56, 50]);
+    expect(mixed.min).toBeLessThanOrEqual(-127.56);
+    expect(mixed.max).toBeGreaterThanOrEqual(50);
+    expect(mixed.ticks).toContain(0);
+    expect(niceAxis([])).toEqual({ min: 0, max: 1, ticks: [0, 0.25, 0.5, 0.75, 1] });
   });
 
   it('summarizes for a screen reader', () => {

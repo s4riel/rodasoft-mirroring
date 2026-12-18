@@ -18,15 +18,19 @@ import { VatBookExportService } from './vat-book-export.service';
 import { VatBooksService } from './vat-books.service';
 import { VatPeriodsService } from './vat-periods.service';
 
+import { DashboardModule } from '../dashboard/dashboard.module';
+import { InvoicingDashboardProvider } from './invoicing-dashboard.provider';
+
 /**
  * SIAT invoicing (HU-FAC-01…13, 18…20). A completed sale already leaves an `Invoice` in `PENDING`; this module lists, shows and
  * issues it by hand (the worker makes the attempt). There is no contingency. It also lists and issues the credit notes, shows the
  * health of the SIAT link (CUIS, CUFD, connection) and builds the VAT books and their export.
  */
 @Module({
-  imports: [SalesModule],
+  imports: [SalesModule, DashboardModule],
   controllers: [InvoicingController],
   providers: [
+    InvoicingDashboardProvider,
     InvoiceQueriesService,
     InvoiceIssuingService,
     InvoiceDocumentsService,
