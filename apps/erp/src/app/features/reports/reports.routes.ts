@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { reportsHomeRedirect, requiresReportsArea } from './reports-permission.guard';
+import { reportsHomeGuard, requiresReportsArea } from './reports-permission.guard';
 import { FINANCE_REPORTS, FISCAL_REPORTS, INVENTORY_REPORTS, PURCHASING_REPORTS, SALES_REPORTS, type ReportDef } from './report-areas';
 import { REPORTS_AREAS } from './reports-tabs';
 
@@ -46,6 +46,6 @@ export const REPORTS_ROUTES: Route[] = [
   {
     path: '',
     loadComponent: () => import('./reports-layout.page').then((m) => m.ReportsLayoutPage),
-    children: [{ path: '', pathMatch: 'full', redirectTo: reportsHomeRedirect }, ...areaRoutes],
+    children: [{ path: '', pathMatch: 'full', canActivate: [reportsHomeGuard], children: [] }, ...areaRoutes],
   },
 ];

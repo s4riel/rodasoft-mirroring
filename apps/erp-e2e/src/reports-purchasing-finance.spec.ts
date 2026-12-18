@@ -125,7 +125,7 @@ test('purchases by supplier shows the invoice figures', { tag: ['@HU-REP-03'] },
 test('the reports menu opens aging, cash flow and gross profit', { tag: ['@HU-REP-04'] }, async ({ page }) => {
   await login(page);
   await page.goto('/reports');
-  await tab(page, 'Antigüedad CxC / CxP').click();
+  await tab(page, 'Antigüedad').click();
 
   await expect(heading(page, 'Antigüedad de saldos')).toBeVisible();
   await tab(page, 'Flujo de caja').click();

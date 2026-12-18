@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { currentVatBookPeriod, VAT_BOOKS, type VatBook } from '@rodasoft/domain';
+import { currentVatBookPeriod, vatBookFileName, VAT_BOOKS, type VatBook, type VatBookExportFormat } from '@rodasoft/domain';
 import { ButtonComponent, FieldComponent, NoteComponent, SelectComponent, ToastService, type SelectOption } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { saveBlob } from '../../../core/file-download';
@@ -67,9 +67,10 @@ export class VatBooksReportPage {
       .subscribe({
         next: (response) => {
           this.downloading.set(false);
-          this.draft.set(response.headers.get('X-Vat-Book-Draft') === 'true');
-          const name = this.book() === 'SALES' ? 'libro-ventas' : 'libro-compras';
-          if (response.body) saveBlob(response.body, `${name}-${this.period()}.${this.format().toLowerCase()}`);
+          const draft = response.headers.get('X-Vat-Book-Draft') === 'true';
+          this.draft.set(draft);
+          // the same name Invoicing gives it, with `-BORRADOR` while the month is open
+          if (response.body) saveBlob(response.body, vatBookFileName(this.book(), this.period(), this.format() as VatBookExportFormat, draft));
           this.toast.success('El libro se descargó.');
         },
         error: (err: unknown) => {

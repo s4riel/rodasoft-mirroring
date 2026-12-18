@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NavGroup, SidebarComponent, SidebarMode } from './sidebar.component';
+import { NavBack, NavGroup, SidebarComponent, SidebarMode } from './sidebar.component';
 
 const GROUPS: NavGroup[] = [
   {
@@ -20,7 +20,7 @@ const GROUPS: NavGroup[] = [
 @Component({
   imports: [SidebarComponent],
   template: `
-    <rs-sidebar [groups]="groups" brandName="Rodalaser" navLabel="Módulos" [mode]="mode()" [(open)]="open" (closed)="closedCount.set(closedCount() + 1)">
+    <rs-sidebar [groups]="groups" [back]="back()" brandName="Rodalaser" navLabel="Módulos" [mode]="mode()" [(open)]="open" (closed)="closedCount.set(closedCount() + 1)">
       <p rsSidebarFooter>v1.0</p>
     </rs-sidebar>
   `,
@@ -28,6 +28,7 @@ const GROUPS: NavGroup[] = [
 class HostComponent {
   groups = GROUPS;
   mode = signal<SidebarMode>('expanded');
+  back = signal<NavBack | null>(null);
   open = signal(false);
   closedCount = signal(0);
 }
@@ -49,6 +50,21 @@ describe('SidebarComponent', () => {
     expect(el.querySelector('nav')?.getAttribute('aria-label')).toBe('Módulos');
     expect(el.querySelector('.footer')?.textContent).toContain('v1.0');
     expect(el.querySelector('.wordmark')?.textContent).toContain('Rodalaser');
+  });
+
+  it('draws the way out of a section above the groups, with its label in rail mode', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('a.back')).toBeNull();
+    fixture.componentInstance.back.set({ label: 'Salir de Reportes', route: '/' });
+    fixture.componentInstance.mode.set('rail');
+    await fixture.whenStable();
+    const back = el.querySelector('nav > a.back') as HTMLAnchorElement;
+    expect(back.textContent).toContain('Salir de Reportes');
+    expect(back.getAttribute('href')).toBe('/');
+    expect(back.getAttribute('aria-label')).toBe('Salir de Reportes');
+    expect(el.querySelector('nav')?.firstElementChild).toBe(back);
   });
 
   it('renders disabled items as non-interactive', async () => {

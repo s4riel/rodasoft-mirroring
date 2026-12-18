@@ -27,6 +27,12 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+/** A way out of a section that swaps the menu for its own pages (Reportes): drawn above the groups. */
+export interface NavBack {
+  label: string;
+  route: string;
+}
+
 /**
  * Figma: Sidebar Current=Home|Inventory|... (248 px, 3 groups) built from Sidebar/NavItem
  * (State=Default|Hover|Current|Focus|Disabled). States are CSS; Current comes from the router (or `item.current`).
@@ -54,6 +60,8 @@ export class SidebarComponent {
   /** Glyph inside the red MapMarker pin (Figma uses the "bearing" glyph). */
   readonly brandIcon = input<IconName>('inventory');
   readonly homeLink = input('/');
+  /** Inside a section that shows its own pages in the menu: the link that leaves it. */
+  readonly back = input<NavBack | null>(null);
   /** Accessible name of the navigation landmark (Spanish copy comes from the app). */
   readonly navLabel = input('');
   /** Layout mode, chosen by the shell from the viewport width. */
