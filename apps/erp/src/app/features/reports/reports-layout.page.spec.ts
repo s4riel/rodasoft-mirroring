@@ -5,7 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { RS_PERMISSIONS, ToastService } from '@rodasoft/ui';
 import { ContextStore } from '../../core/context.store';
 import { ReportsLayoutPage } from './reports-layout.page';
-import { reportsHomeRedirect, requiresReportsArea } from './reports-permission.guard';
+import { reportsHomeGuard, requiresReportsArea } from './reports-permission.guard';
 import { canSeeReportsArea, REPORTS_AREAS, reportsNavGroups } from './reports-tabs';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -19,7 +19,7 @@ function setup(granted: readonly string[], loaded = true) {
       path: 'reports',
       component: ReportsLayoutPage,
       children: [
-        { path: '', pathMatch: 'full', redirectTo: reportsHomeRedirect },
+        { path: '', pathMatch: 'full', canActivate: [reportsHomeGuard], children: [] },
         ...REPORTS_AREAS.map((area) => ({ path: area.path, canActivate: [requiresReportsArea(area)], children: [] }) satisfies Route),
       ],
     },

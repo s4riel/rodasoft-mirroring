@@ -31,7 +31,7 @@ describe('VatBooksReportPage', () => {
     req.flush(new Blob(['x']), { headers: { 'X-Vat-Book-Draft': 'true' } });
     fixture.detectChanges();
 
-    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'libro-ventas-2026-12.xlsx');
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'libro-ventas-2026-12-BORRADOR.xlsx');
     expect(fixture.nativeElement.querySelector('[data-testid=vat-books-draft]')).not.toBeNull();
   });
 

@@ -44,7 +44,8 @@ export class FiscalReportService {
         total = total.add(Decimal.of(r.total));
         return {
           id: r.id,
-          number: r.number,
+          // an invoice number is an identifier, not a quantity: it must not get thousands separators (9001, not 9.001)
+          number: r.number === null ? '' : String(r.number),
           sale: r.sale_number,
           cancelledAt: r.cancelled_at.toISOString(),
           branch: r.branch,
@@ -56,7 +57,7 @@ export class FiscalReportService {
       });
       return {
         columns: [
-          { key: 'number', label: 'Factura', kind: 'number' },
+          { key: 'number', label: 'Factura', kind: 'text' },
           { key: 'sale', label: 'Venta', kind: 'text' },
           { key: 'cancelledAt', label: 'Fecha de anulación', kind: 'date' },
           { key: 'branch', label: 'Sucursal', kind: 'text' },
