@@ -39,12 +39,13 @@ export interface HomeCard {
   href: string;
 }
 
-/** The change against the comparison as the card reads it: "+12,4 %", or "—" when there is nothing to compare with. */
+/** The change against the comparison as the card reads it: "+12,4 %", or no text when there is nothing to compare with. */
 function deltaText(current: string, previous: string | undefined): { text: string; trend: KpiTrend } {
   if (previous === undefined) return { text: '', trend: 'neutral' };
   const { delta, pct } = periodDelta(Decimal.of(current), Decimal.of(previous));
   const trend: KpiTrend = delta.isZero() ? 'neutral' : delta.isNegative() ? 'negative' : 'positive';
-  if (pct === null) return { text: delta.isZero() ? '0 %' : 'Nuevo', trend };
+  // nothing both days: no chip, a "0 % vs. ayer" under every empty card is only noise
+  if (pct === null) return { text: delta.isZero() ? '' : 'Nuevo', trend };
   const text = formatNumber(pct.toString());
   return { text: `${delta.isNegative() ? '' : '+'}${text} %`, trend };
 }
