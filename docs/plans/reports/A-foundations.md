@@ -58,7 +58,7 @@ After adding new keys: for each `PERMISSION_REPLACEMENTS` entry whose old key ex
 ## ERP screens
 - `apps/erp/src/app/features/reports/` (pattern of `features/accounting/`):
   - `reports-tabs.ts`: areas Ventas (`sales`), Inventario, Compras, Finanzas, Fiscal, Auditoría (`audit.view`), each with its permission; `canSeeReportsArea`.
-  - `reports-permission.guard.ts`: `requiresReportsArea(area)`, `reportsHomeRedirect`.
+  - `reports-permission.guard.ts`: `requiresReportsArea(area)`, `reportsHomeGuard` (a child guard, not a `redirectTo`: redirects resolve before the shell guard loads the context).
   - `reports.routes.ts`, `reports-layout.page.ts/.html/.scss` (`rs-sub-nav` + `router-outlet`).
   - `reports-api.service.ts`: `get<T>(path, filters)`, `export(path, filters, format)` → `saveBlob` (`core/file-download.ts`).
   - `shared/report-page.ts`: logic only — signals state `idle | loading | ready | empty | error | forbidden`, filters synced with query params (like `accounting/books/ledger.page.ts`), 300 ms debounce, `problemOf()` from `core/api-error.ts`, exporting flag. Default range: current month; default branch: the active one from `ContextStore`.

@@ -245,3 +245,18 @@
 .footer:empty {
   display: none;
 }
+
+/* the way out of a section (Reportes): muted, with a rule under it that separates it from the section's pages */
+.back {
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(-1 * var(--space-2));
+    border-bottom: var(--stroke-default) solid var(--border-default);
+  }
+}

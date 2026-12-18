@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, RedirectFunction, Router } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
 import { ToastService } from '@rodasoft/ui';
 import { ContextStore } from '../../core/context.store';
 import { canSeeReportsArea, REPORTS_AREAS, type ReportsArea } from './reports-tabs';
@@ -18,10 +18,14 @@ export function requiresReportsArea(area: ReportsArea): CanActivateFn {
   };
 }
 
-/** `/reports` opens the first area the user may see, or home when there is none. */
-export const reportsHomeRedirect: RedirectFunction = () => {
+/**
+ * `/reports` opens the first area the user may see, or home when there is none. A guard and not a `redirectTo`: Angular resolves redirects
+ * before the guards of the parent route, so on a full page load (F5, a bookmark) the context is not there yet and a redirect would always
+ * pick Ventas, which someone with only Finanzas is then refused. A child guard runs after the shell's, with the context loaded.
+ */
+export const reportsHomeGuard: CanActivateFn = () => {
   const context = inject(ContextStore);
-  if (!context.context()) return `/reports/${REPORTS_AREAS[0].path}`;
+  if (!context.context()) return inject(Router).createUrlTree([`/reports/${REPORTS_AREAS[0].path}`]);
   const first = REPORTS_AREAS.find((area) => canSeeReportsArea(area, (p) => context.permissions().has(p)));
-  return first ? `/reports/${first.path}` : '/';
+  return inject(Router).createUrlTree([first ? `/reports/${first.path}` : '/']);
 };
