@@ -7,7 +7,7 @@
 
 @if (state() === 'forbidden') {
   <section class="state" role="alert" data-testid="report-forbidden">
-    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este reporte" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este reporte" [description]="errorMessage() || 'Pide acceso al administrador de tu empresa.'" [showAction]="false" />
   </section>
 } @else {
 <rs-report-layout [state]="layoutState()" [generatedAt]="result()?.generatedAt ?? null" [emptyTitle]="definition.emptyTitle" [emptyDescription]="definition.snapshot ? 'Prueba con otra sucursal.' : 'Prueba con otro período u otra sucursal.'" [errorMessage]="errorMessage()" [retryable]="state() !== 'forbidden'" [chartTitle]="definition.chart?.subject ?? definition.line?.subject ?? ''" [tableTitle]="tableTitle()" (retry)="reload()">

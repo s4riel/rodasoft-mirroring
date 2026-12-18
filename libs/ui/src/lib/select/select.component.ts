@@ -158,7 +158,9 @@ export class SelectComponent implements ControlValueAccessor {
     const openUp = below < wanted && above > below;
     this.menuStyle.set({
       left: `${rect.left}px`,
-      width: `${rect.width}px`,
+      // at least as wide as the trigger, wider when an option needs it (a narrow filter), never past the viewport's right edge
+      minWidth: `${rect.width}px`,
+      maxWidth: `${Math.max(rect.width, (view?.innerWidth ?? rect.right) - rect.left - FLOATING_MARGIN)}px`,
       maxHeight: `${Math.min(MENU_MAX_HEIGHT, openUp ? above : below)}px`,
       ...(openUp ? { bottom: `${height - rect.top + MENU_GAP}px` } : { top: `${rect.bottom + MENU_GAP}px` }),
     });

@@ -1,0 +1,170 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* phones and tablets: one button that names the current page and unfolds the list */
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--size-control-md);
+  padding: 0 var(--space-3);
+  border: var(--stroke-default) solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: var(--body-md-strong-weight);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+}
+.toggle-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  flex: none;
+  transition: transform var(--motion-base) var(--ease-out);
+}
+:host(.open) .chevron {
+  transform: rotate(180deg);
+}
+
+.panel {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-4);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+:host(.open) .panel {
+  display: flex;
+}
+
+/* laptops and wider: a column always open beside the content, following the scroll */
+@include bp.up(lg) {
+  .toggle {
+    display: none;
+  }
+  .panel {
+    display: flex;
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100dvh - 2 * var(--space-16));
+    margin-top: 0;
+    overflow-y: auto;
+  }
+}
+
+.title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--body-md-strong-size);
+  line-height: var(--body-md-strong-line-height);
+  font-weight: var(--display-h3-weight);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-control-sm);
+  padding: 0 var(--space-3);
+  border: var(--stroke-default) solid var(--border-control);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+
+  &:focus-within {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--body-sm-size);
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--eyebrow-size);
+  line-height: var(--eyebrow-line-height);
+  font-weight: var(--eyebrow-weight);
+  letter-spacing: var(--eyebrow-tracking);
+  text-transform: uppercase;
+}
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  position: relative;
+  display: block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: var(--body-sm-size);
+  line-height: var(--body-sm-line-height);
+
+  &:hover {
+    background: var(--bg-surface-2);
+  }
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+  /* the current page: tinted with the brand bar of the app sidebar */
+  &.current {
+    background: var(--bg-surface-2);
+    font-weight: var(--body-md-strong-weight);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: var(--space-1);
+      bottom: var(--space-1);
+      width: var(--space-1);
+      border-radius: var(--radius-full);
+      background: var(--nav-current-indicator, var(--brand-primary));
+    }
+  }
+}
+.none {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}
