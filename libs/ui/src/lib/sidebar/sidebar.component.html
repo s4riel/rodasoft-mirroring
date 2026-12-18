@@ -5,6 +5,18 @@
     <span class="wordmark">{{ brandName() }}</span>
   </a>
   <nav class="body" [attr.aria-label]="navLabel() || null">
+    @if (back(); as back) {
+      <a
+        class="item back"
+        [routerLink]="back.route"
+        [attr.aria-label]="mode() === 'rail' ? back.label : null"
+        [attr.title]="mode() === 'rail' ? back.label : null"
+        (click)="onNavigate()"
+      >
+        <rs-icon name="chevron-left" [size]="20" />
+        <span class="text">{{ back.label }}</span>
+      </a>
+    }
     @for (group of groups(); track group.label) {
       <p class="group">{{ group.label }}</p>
       @for (item of group.items; track item.route) {

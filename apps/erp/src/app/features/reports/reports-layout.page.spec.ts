@@ -6,7 +6,7 @@ import { RS_PERMISSIONS, ToastService } from '@rodasoft/ui';
 import { ContextStore } from '../../core/context.store';
 import { ReportsLayoutPage } from './reports-layout.page';
 import { reportsHomeRedirect, requiresReportsArea } from './reports-permission.guard';
-import { canSeeReportsArea, REPORTS_AREAS } from './reports-tabs';
+import { canSeeReportsArea, REPORTS_AREAS, reportsNavGroups } from './reports-tabs';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const toast = { warning: jest.fn() };
@@ -41,14 +41,12 @@ function setup(granted: readonly string[], loaded = true) {
 describe('Reports section', () => {
   beforeEach(() => toast.warning.mockClear());
 
-  it('lists only the areas the user may see', async () => {
-    const harness = await setup(['reports.sales.view', 'audit.view']);
-    await harness.navigateByUrl('/reports/sales', ReportsLayoutPage);
-    harness.detectChanges();
-    const nav = text(harness.routeNativeElement);
-    expect(nav).toContain('Ventas');
-    expect(nav).toContain('Auditoría');
-    for (const hidden of ['Inventario', 'Compras', 'Finanzas', 'Fiscal']) expect(nav).not.toContain(hidden);
+  it('lists in the sidebar only the areas the user may see, with their reports', () => {
+    const can = (p: string) => ['reports.sales.view', 'audit.view'].includes(p);
+    const groups = reportsNavGroups(can);
+    expect(groups.map((g) => g.label)).toEqual(['Ventas', 'Auditoría']);
+    expect(groups[0].items.map((i) => i.route)).toContain('/reports/sales/summary');
+    expect(groups[1].items).toEqual([expect.objectContaining({ label: 'Bitácora de auditoría', route: '/reports/audit' })]);
   });
 
   it('says there is no access when the role holds no reports permission', async () => {

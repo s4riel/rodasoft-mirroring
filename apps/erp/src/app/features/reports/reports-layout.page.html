@@ -1,8 +1,5 @@
 @if (noAccess()) {
   <rs-note type="warning" title="Sin acceso a Reportes">Tu rol no tiene permisos para ninguna área de Reportes. Pide acceso a un administrador.</rs-note>
 } @else {
-  <rs-section-nav class="menu" [groups]="groups()" label="Reportes" searchable searchPlaceholder="Buscar reporte" />
-  <div class="report">
-    <router-outlet />
-  </div>
+  <router-outlet />
 }

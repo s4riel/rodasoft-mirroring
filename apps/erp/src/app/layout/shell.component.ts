@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { BreakpointService, HeaderComponent, NavGroup, RowMenuItem, SidebarComponent, StatusPillComponent, ToastOutletComponent, ToastService } from '@rodasoft/ui';
+import { BreakpointService, HeaderComponent, NavBack, NavGroup, RowMenuItem, SidebarComponent, StatusPillComponent, ToastOutletComponent, ToastService } from '@rodasoft/ui';
 import { AlertsStore } from '../core/alerts.store';
 import { AuthService } from '../core/auth/auth.service';
 import { ContextStore } from '../core/context.store';
@@ -9,6 +9,7 @@ import { InvoicingStatusStore } from '../core/invoicing-status.store';
 import { TenantService } from '../core/tenant.service';
 import { CrmPendingBadgeService } from '../features/crm/activities/crm-pending-badge.service';
 import { AlertsDrawerComponent } from './alerts-drawer.component';
+import { reportsNavGroups } from '../features/reports/reports-tabs';
 import { ERP_NAV, navItemVisible } from './navigation';
 
 const SIDEBAR_KEY = 'rs.sidebar';
@@ -32,7 +33,7 @@ function readPreference(): 'expanded' | 'rail' | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-sidebar]': 'sidebarMode()' },
   template: `
-    <rs-sidebar [groups]="navGroups()" [brandName]="tenant.name()" navLabel="Módulos" [mode]="sidebarMode()" [(open)]="menuOpen">
+    <rs-sidebar [groups]="navGroups()" [back]="navBack()" [brandName]="tenant.name()" [navLabel]="inReports() ? 'Reportes' : 'Módulos'" [mode]="sidebarMode()" [(open)]="menuOpen">
       <div rsSidebarFooter class="siat">
         <span class="rs-eyebrow">SIAT</span>
         <rs-status-pill [status]="siat().status" [tooltip]="siat().hint" data-testid="siat-pill">{{ siat().label }}</rs-status-pill>
@@ -117,8 +118,15 @@ export class ShellComponent {
     }
   }
 
+  /** The current URL, kept by the navigation listener below. */
+  private readonly url = signal(this.router.url);
+  /** In Reportes the menu lists its areas and reports instead of the modules (with a way back to Inicio). */
+  protected readonly inReports = computed(() => /^\/reports(\/|\?|$)/.test(this.url()));
+  protected readonly navBack = computed<NavBack | null>(() => (this.inReports() ? { label: 'Salir de Reportes', route: '/' } : null));
+
   /** The "Facturación" item carries the count of invoices the SIAT has not accepted (not issued + rejected). */
   protected readonly navGroups = computed<NavGroup[]>(() => {
+    if (this.inReports()) return reportsNavGroups((p) => this.ctx.can(p));
     const s = this.invoicingStatus.status();
     const pending = s ? s.notIssued + s.rejected : 0;
     // the "CRM" item carries the activities that are due today or late (HU-CRM-10)
@@ -163,6 +171,7 @@ export class ShellComponent {
     // a navigation also refreshes the alerts: what the user just did may have resolved a task (or created one)
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       if (!(e instanceof NavigationEnd)) return;
+      this.url.set(e.urlAfterRedirects);
       this.menuOpen.set(false);
       this.alerts.refreshOnNavigation();
     });

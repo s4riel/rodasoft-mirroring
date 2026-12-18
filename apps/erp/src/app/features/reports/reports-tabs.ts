@@ -1,5 +1,5 @@
 import type { Permission } from '@rodasoft/domain';
-import type { IconName } from '@rodasoft/ui';
+import type { IconName, NavGroup } from '@rodasoft/ui';
 import { FINANCE_REPORTS, FISCAL_REPORTS, INVENTORY_REPORTS, PURCHASING_REPORTS, SALES_REPORTS, type ReportDef } from './report-areas';
 
 /** One area of the reports section: its route and who sees it. */
@@ -46,3 +46,39 @@ export const REPORTS_PAGES: Readonly<Record<string, readonly ReportsPage[]>> = {
   fiscal: [{ label: 'Libros de IVA', path: 'fiscal/vat-books' }, ...pages(FISCAL_REPORTS)],
   audit: [{ label: 'Bitácora de auditoría', path: 'audit' }],
 };
+
+/** The icon of each report in the menu: in the narrow rail of the sidebar only the icons show, so each report gets its own. */
+const PAGE_ICONS: Readonly<Record<string, IconName>> = {
+  'sales/summary': 'reports',
+  'sales/payment-methods': 'card',
+  'sales/branch-month': 'branch',
+  'sales/daily': 'calendar',
+  'inventory/valuation': 'currency',
+  'inventory/turnover': 'transfer',
+  'inventory/no-movement': 'pause',
+  'inventory/stockouts': 'alert',
+  'purchasing/by-supplier': 'truck',
+  'purchasing/to-receive': 'package',
+  'finance/aging': 'wallet',
+  'finance/cash-flow': 'arrow-diagonal',
+  'finance/gross-profit': 'percent',
+  'fiscal/vat-books': 'document',
+  'fiscal/cancelled': 'close',
+  'fiscal/unissued': 'seal',
+  audit: 'eye',
+};
+
+/**
+ * The app menu while the user is in Reportes: one group per area they may see, one item per report (a report that needs one more
+ * permission, such as gross profit with costs, only with it).
+ */
+export function reportsNavGroups(can: (permission: string) => boolean): NavGroup[] {
+  return REPORTS_AREAS.filter((area) => canSeeReportsArea(area, can))
+    .map((area) => ({
+      label: area.label,
+      items: (REPORTS_PAGES[area.key] ?? [])
+        .filter((page) => !page.permission || can(page.permission))
+        .map((page) => ({ key: page.path, label: page.label, icon: PAGE_ICONS[page.path] ?? area.icon, route: `/reports/${page.path}` })),
+    }))
+    .filter((group) => group.items.length > 0);
+}

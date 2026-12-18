@@ -59,7 +59,7 @@ export const SALES_REPORTS: readonly ReportDef[] = [
     emptyTitle: 'No hay ventas en este rango',
   },
   { path: 'sales/payment-methods', label: 'Medios de pago', title: 'Ventas por medio de pago', description: 'Cuánto entró en efectivo, por medios digitales y a crédito.', filters: [ORIGIN], emptyTitle: 'No hay cobros en este rango' },
-  { path: 'sales/branch-month', label: 'Sucursal vs. mes anterior', title: 'Sucursales contra el mes anterior', description: 'La venta de cada sucursal frente a los mismos días del mes anterior.', filters: [ORIGIN], chart: { label: 'branch', value: 'current', previous: 'previous', subject: 'Ventas por sucursal' }, emptyTitle: 'No hay ventas en este rango' },
+  { path: 'sales/branch-month', label: 'Vs. mes anterior', title: 'Sucursales contra el mes anterior', description: 'La venta de cada sucursal frente a los mismos días del mes anterior.', filters: [ORIGIN], chart: { label: 'branch', value: 'current', previous: 'previous', subject: 'Ventas por sucursal' }, emptyTitle: 'No hay ventas en este rango' },
   { path: 'sales/daily', label: 'Reporte diario', title: 'Reporte diario de ventas', description: 'Las ventas de un día con su medio de pago, listas para imprimir al cierre de caja.', filters: [ORIGIN], emptyTitle: 'No hay ventas en este día', printRoute: '/reports/sales/daily/print', singleDay: true },
 ];
 
@@ -102,7 +102,7 @@ export const PURCHASING_REPORTS: readonly ReportDef[] = [
 export const FINANCE_REPORTS: readonly ReportDef[] = [
   {
     path: 'finance/aging',
-    label: 'Antigüedad CxC / CxP',
+    label: 'Antigüedad',
     title: 'Antigüedad de saldos',
     description: 'Lo que deben los clientes o lo que se debe a los proveedores, según los días de atraso o de antigüedad.',
     filters: [{ key: 'side', label: 'Cuentas', options: AGING_SIDE_OPTIONS, initial: 'receivables' }],
