@@ -7,11 +7,20 @@
   align-items: start;
 }
 
-/* the menu beside the report from laptops up; above it, as a button, on narrower screens */
+/* phones and tablets: the menu is a button above the report. From laptops up it is a column on the right, so the report starts at
+   the left edge like every other screen */
 @include bp.up(lg) {
   :host {
-    grid-template-columns: calc(var(--space-16) * 3.5) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) calc(var(--space-16) * 3.5);
     gap: var(--space-8);
+  }
+  .menu {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .report {
+    grid-column: 1;
+    grid-row: 1;
   }
 }
 

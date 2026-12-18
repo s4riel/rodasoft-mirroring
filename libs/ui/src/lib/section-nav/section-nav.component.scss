@@ -55,18 +55,14 @@
   display: flex;
 }
 
-/* laptops and wider: a column always open beside the content, following the scroll */
+/* laptops and wider: a column always open beside the content. It scrolls with the page: no scrollbar of its own */
 @include bp.up(lg) {
   .toggle {
     display: none;
   }
   .panel {
     display: flex;
-    position: sticky;
-    top: var(--space-4);
-    max-height: calc(100dvh - 2 * var(--space-16));
     margin-top: 0;
-    overflow-y: auto;
   }
 }
 

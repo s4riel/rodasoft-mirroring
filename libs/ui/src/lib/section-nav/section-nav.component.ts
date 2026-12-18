@@ -23,7 +23,7 @@ const fold = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u
 
 /**
  * Vertical navigation of a section with many pages in groups (Reportes: areas and their reports): every page one click away, the
- * current one marked. From `lg` it is a column beside the content; below it collapses into a button that names the current page and
+ * current one marked. From `lg` it is a column beside the content (the page places it, left or right); below it collapses into a button that names the current page and
  * opens the list. With `searchable`, a field filters the pages by name.
  *
  *   <rs-section-nav [groups]="groups" label="Reportes" searchable />
