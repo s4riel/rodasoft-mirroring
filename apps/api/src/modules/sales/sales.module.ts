@@ -43,6 +43,11 @@ import { SalesHistoryService } from './sales/sales-history.service';
 import { MockPaymentProvider } from './payments/mock-payment.provider';
 import { PAYMENT_PROVIDERS, type PaymentProviderRegistry } from './payments/payment-provider';
 
+import { DashboardModule } from '../dashboard/dashboard.module';
+import { ApprovalsDashboardProvider } from './approvals/approvals-dashboard.provider';
+import { CashDashboardProvider } from './cash/cash-dashboard.provider';
+import { OrdersDashboardProvider } from './orders/orders-dashboard.provider';
+
 /**
  * Sales and POS. HU-VEN-00 laid the foundations (payment providers); HU-VEN-01 adds the cash register opening
  * (`cash/`); HU-VEN-02 the POS search and cart (`pos/`); HU-VEN-03 the equivalents of an out-of-stock product; HU-VEN-04 the product sheet inside the POS; HU-VEN-05 and 37 the customers (`customers/`) and the customer of the cart. The next stories add their controllers and services here, split into sub-folders (`pos`, `quotes`,
@@ -52,7 +57,7 @@ import { PAYMENT_PROVIDERS, type PaymentProviderRegistry } from './payments/paym
  */
 @Module({
   // the POS reads the inventory's equivalences (HU-VEN-03) and product sheet (HU-VEN-04)
-  imports: [InventoryModule],
+  imports: [InventoryModule, DashboardModule],
   controllers: [ApprovalsController, CashController, CashMovementsController, CustomersController, PosController, PricesController, QuotesController, SalesOrdersController, SaleCancellationController, SaleReturnsController, SaleReceiptController, SalesHistoryController],
   providers: [
     CashRegistersService,
@@ -65,6 +70,9 @@ import { PAYMENT_PROVIDERS, type PaymentProviderRegistry } from './payments/paym
     PricesService,
     PriceBulkService,
     ApprovalsInboxService,
+    ApprovalsDashboardProvider,
+    CashDashboardProvider,
+    OrdersDashboardProvider,
     StorageService,
     CustomersService,
     PosCatalogService,

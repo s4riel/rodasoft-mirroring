@@ -1,0 +1,93 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+rs-note {
+  margin-bottom: var(--space-6);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.card {
+  display: block;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+
+  rs-kpi-card {
+    height: 100%;
+  }
+
+  &:hover rs-kpi-card {
+    transform: translateY(calc(-1 * var(--space-1) / 2));
+    box-shadow: var(--shadow-card), 0 0 0 var(--stroke-default) var(--border-default);
+  }
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+// the tasks and the chart side by side from lg, one under the other before
+.panels {
+  display: grid;
+  gap: var(--space-4);
+
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+
+.panel {
+  padding: var(--space-6);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+// a short bar in the brand color before the heading, as in the report panels
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  color: var(--text-primary);
+  font-size: var(--body-md-strong-size);
+  line-height: var(--body-md-strong-line-height);
+  font-weight: var(--body-md-strong-weight);
+
+  &::before {
+    content: '';
+    width: var(--space-1);
+    height: var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--brand-primary);
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.link {
+  color: var(--text-primary);
+  font-weight: var(--body-md-strong-weight);
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-3);
+}

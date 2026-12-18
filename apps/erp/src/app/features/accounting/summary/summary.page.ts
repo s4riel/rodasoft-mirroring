@@ -3,8 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import type { AccountingSummary, SummaryFailure, SummaryKpi, SummaryMonthClose, SummaryPendingItem, SummarySeverity, SummaryTaxList, SummaryWidget } from '@rodasoft/domain';
-import { ButtonComponent, EmptyStateIllustratedComponent, IconComponent, KpiCardComponent, NoteComponent, SkeletonComponent, StatusPillComponent, type IconName, type KpiAccent, type KpiTrend, type Status } from '@rodasoft/ui';
+import type { AccountingSummary, SummaryFailure, SummaryKpi, SummarySeverity, SummaryTaxList, SummaryWidget } from '@rodasoft/domain';
+import { ButtonComponent, EmptyStateIllustratedComponent, KpiCardComponent, NoteComponent, SkeletonComponent, StatusPillComponent, TaskListComponent, type IconName, type TaskListItem, type KpiAccent, type KpiTrend, type Status } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { formatMoney } from '../../reports/shared/report-format';
 
@@ -46,7 +46,7 @@ const TAX_STATES: Record<string, { status: Status; label: string }> = {
  */
 @Component({
   selector: 'rs-accounting-summary-page',
-  imports: [ButtonComponent, EmptyStateIllustratedComponent, IconComponent, KpiCardComponent, NgTemplateOutlet, NoteComponent, RouterLink, SkeletonComponent, StatusPillComponent],
+  imports: [ButtonComponent, EmptyStateIllustratedComponent, KpiCardComponent, NgTemplateOutlet, NoteComponent, RouterLink, SkeletonComponent, StatusPillComponent, TaskListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './summary.page.html',
   styleUrl: './summary.page.scss',
@@ -67,6 +67,17 @@ export class AccountingSummaryPage implements OnInit {
   /** The tax returns panel, and what waits for someone (postings, drafts, the close). */
   protected readonly taxes = computed(() => this.widgets().find((widget): widget is SummaryTaxList => widget.kind === 'taxes') ?? null);
   protected readonly todo = computed(() => this.widgets().filter((widget) => widget.kind === 'count' || widget.kind === 'close' || (widget.kind === 'error' && PANEL_KEYS.has(widget.key))));
+  /** What waits for someone, as the rows of the shared task list: the counts and the state of the close (a failed source is drawn apart, with its retry). */
+  protected readonly todoItems = computed<TaskListItem[]>(() =>
+    this.todo().flatMap((widget): TaskListItem[] => {
+      if (widget.kind === 'count') return [{ key: widget.key, label: widget.label, count: widget.count, severity: widget.severity ?? 'info', href: widget.href, icon: this.icon(widget.key) }];
+      if (widget.kind === 'close') {
+        return [{ key: widget.key, label: widget.label, count: 0, severity: 'info', href: widget.href, icon: this.icon(widget.key), badgeText: this.statusLabel(widget.status), status: widget.status === 'CLOSED' ? 'success' : 'info', detail: `Período ${widget.period}` }];
+      }
+      return [];
+    }),
+  );
+  protected readonly todoFailures = computed(() => this.todo().filter((widget): widget is SummaryFailure => widget.kind === 'error'));
   protected readonly overdueTaxes = computed(() => this.taxes()?.items.filter((item) => item.status === 'OVERDUE').length ?? 0);
 
   ngOnInit() {
@@ -110,14 +121,8 @@ export class AccountingSummaryPage implements OnInit {
   protected asKpi(widget: SummaryWidget): SummaryKpi | null {
     return widget.kind === 'kpi' ? widget : null;
   }
-  protected asCount(widget: SummaryWidget): SummaryPendingItem | null {
-    return widget.kind === 'count' ? widget : null;
-  }
   protected asTaxes(widget: SummaryWidget): SummaryTaxList | null {
     return widget.kind === 'taxes' ? widget : null;
-  }
-  protected asClose(widget: SummaryWidget): SummaryMonthClose | null {
-    return widget.kind === 'close' ? widget : null;
   }
   protected asFailure(widget: SummaryWidget): SummaryFailure | null {
     return widget.kind === 'error' ? widget : null;
@@ -140,12 +145,6 @@ export class AccountingSummaryPage implements OnInit {
 
   protected taxState(status: string): { status: Status; label: string } {
     return TAX_STATES[status] ?? { status: 'idle', label: status };
-  }
-
-  /** The count of a to-do item as a pill: red or amber when the API flags it, green when nothing waits. */
-  protected countStatus(item: SummaryPendingItem): Status {
-    if (item.count === 0) return 'success';
-    return item.severity === 'danger' ? 'danger' : item.severity === 'warning' ? 'warning' : 'info';
   }
 
   protected trend(severity: SummarySeverity | undefined): KpiTrend {

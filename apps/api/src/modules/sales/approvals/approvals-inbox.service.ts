@@ -116,13 +116,14 @@ export class ApprovalsInboxService {
     return { groups, kpis, truncated: visible.length > APPROVAL_INBOX_MAX || pending.length >= LOAD_MAX };
   }
 
-  async summary(): Promise<ApprovalInboxSummary> {
-    const { pending, subjects } = await this.load({ withDecided: false });
+  /** How many requests wait. `branchIds` narrows the count to the branch picked in the selector (already validated against the user's own branches); without it, every branch the user operates. */
+  async summary(branchIds?: string[] | null): Promise<ApprovalInboxSummary> {
+    const { pending, subjects } = await this.load({ withDecided: false, branchIds });
     return { pending: pending.filter((row) => subjects.has(key(row))).length };
   }
 
   /** The pending requests of the permitted types, oldest first, the decisions of today, and the subjects the caller may see. */
-  private async load(opts: { withDecided: boolean } = { withDecided: true }) {
+  private async load(opts: { withDecided: boolean; branchIds?: string[] | null } = { withDecided: true }) {
     const membershipId = this.cls.get('membershipId') ?? '';
     const granted = membershipId ? await this.membership.permissions(membershipId) : new Set<string>();
     const types = approvalTypesFor(granted);
@@ -149,15 +150,15 @@ export class ApprovalsInboxService {
     // a request of a type this build does not know is ignored
     const pending = onlyInboxTypes(pendingRows);
     const decided = onlyInboxTypes(decidedRows);
-    const subjects = await this.subjectsOf([...pending, ...decided]);
+    const subjects = await this.subjectsOf([...pending, ...decided], opts.branchIds);
     return { types, pending, decided, subjects };
   }
 
   /** One batched query per type; the map has an entry only for the subjects the caller may see. */
-  private async subjectsOf(rows: RequestRow[]): Promise<Map<string, Subject>> {
+  private async subjectsOf(rows: RequestRow[], scoped?: string[] | null): Promise<Map<string, Subject>> {
     const idsOf = (type: ApprovalType) => [...new Set(rows.filter((row) => row.type === type).map((row) => row.subjectId))];
     const membershipId = this.cls.get('membershipId') ?? '';
-    const branchIds = membershipId ? await this.membership.operableBranchIds(membershipId) : [];
+    const branchIds = scoped !== undefined ? scoped : membershipId ? await this.membership.operableBranchIds(membershipId) : [];
     const subjects = new Map<string, Subject>();
 
     const [cancellations, shifts, returns, expenses, exceptions, orders] = await Promise.all([

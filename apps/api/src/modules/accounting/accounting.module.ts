@@ -61,14 +61,18 @@ import { ReceivablesService } from './receivables/receivables.service';
 import { StatementService } from './receivables/statement.service';
 import { StoreCreditService } from './receivables/store-credit.service';
 
+import { DashboardModule } from '../dashboard/dashboard.module';
+import { ReceivablesDashboardProvider } from './receivables/receivables-dashboard.provider';
+
 /**
  * Accounting foundations (HU-CON-01, 07, 08, 09) and the vouchers (HU-CON-02, 10, 11, 12, 13): the chart of accounts, fiscal years and periods, the setup,
  * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  imports: [InvoicingModule, PurchasingModule],
+  imports: [InvoicingModule, PurchasingModule, DashboardModule],
   controllers: [AccountingSummaryController, AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, YearCloseController, BanksController, BankReconciliationsController, FixedAssetsController, TaxesController],
   providers: [
+    ReceivablesDashboardProvider,
     AccountingSummaryService,
     AccountsService,
     AccountsImportService,

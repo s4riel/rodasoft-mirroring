@@ -25,9 +25,14 @@ import { UploadsController } from './uploads.controller';
 import { WarehousesController } from './warehouses.controller';
 import { WarehousesService } from './warehouses.service';
 
+import { DashboardModule } from '../dashboard/dashboard.module';
+import { InventoryDashboardProvider } from './inventory-dashboard.provider';
+
 @Module({
+  imports: [DashboardModule],
   controllers: [KardexController, ProductsController, ProductImportController, EquivalencesController, StockAdjustmentController, StockAdjustmentsController, WarehousesController, TransfersController, UploadsController],
   providers: [
+    InventoryDashboardProvider,
     ProductsService,
     ProductCommandsService,
     ProductImportService,
