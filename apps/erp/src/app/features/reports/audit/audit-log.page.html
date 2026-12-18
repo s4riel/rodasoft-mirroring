@@ -1,0 +1,52 @@
+<h2 class="title">Bitácora de auditoría</h2>
+
+@if (state() === 'forbidden') {
+  <section class="state" role="alert" data-testid="report-forbidden">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este reporte" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+<rs-report-layout [state]="layoutState()" [generatedAt]="result()?.generatedAt ?? null" emptyTitle="No hay eventos con estos filtros" [errorMessage]="errorMessage()" [retryable]="state() !== 'forbidden'" tableTitle="Eventos" (retry)="reload()">
+  <div slot="filters" class="filters" data-testid="audit-filters">
+    <rs-field label="Fechas" forId="audit-range">
+      <rs-date-range-picker inputId="audit-range" placeholder="Rango de fechas" ariaLabel="Rango de fechas" [value]="range()" (valueChange)="setRange($event)" />
+    </rs-field>
+    <rs-field label="Usuario" forId="audit-user">
+      <rs-select inputId="audit-user" ariaLabel="Usuario" placeholder="Todos" [options]="userOptions()" [value]="extra()['userId'] || null" (valueChange)="filter('userId', $event)" />
+    </rs-field>
+    <rs-field label="Entidad" forId="audit-entity">
+      <rs-select inputId="audit-entity" ariaLabel="Entidad" placeholder="Todas" [options]="entityOptions()" [value]="extra()['entity'] || null" (valueChange)="filter('entity', $event)" />
+    </rs-field>
+    <rs-field label="Acción" forId="audit-action">
+      <rs-select inputId="audit-action" ariaLabel="Acción" placeholder="Todas" [options]="actionOptions()" [value]="extra()['action'] || null" (valueChange)="filter('action', $event)" />
+    </rs-field>
+  </div>
+
+  <rs-kpi-card slot="kpis" label="Eventos" [value]="total()" icon="eye" [accent]="1" />
+
+  <div slot="table">
+    <rs-doc-table size="md" tableLabel="Bitácora de auditoría" mobileLayout="scroll" emptyLabel="Sin eventos" rowClickable [columns]="columns()" [rows]="rows()" (rowClick)="open($event.id)" />
+    @if (pageCount() > 1) {
+      <rs-pagination class="pager" label="Paginación de la bitácora" previousLabel="Anterior" nextLabel="Siguiente" [pageCount]="pageCount()" [page]="currentPage()" (pageChange)="goTo($event)" />
+    }
+  </div>
+</rs-report-layout>
+}
+
+<rs-drawer [(open)]="detailOpen" size="wide" [heading]="detailHeading()" closeLabel="Cerrar">
+  @if (detailError(); as message) {
+    <rs-note type="danger" role="alert">{{ message }}</rs-note>
+  } @else if (detail(); as d) {
+    <dl class="meta">
+      <div><dt>Fecha</dt><dd>{{ when(d.createdAt) }}</dd></div>
+      <div><dt>Usuario</dt><dd>{{ d.user ?? '—' }}</dd></div>
+      <div><dt>Entidad</dt><dd>{{ entityName(d.entity) || '—' }} {{ d.entityId ?? '' }}</dd></div>
+      <div><dt>IP</dt><dd>{{ d.ip ?? '—' }}</dd></div>
+    </dl>
+    <h3 class="subtitle">Antes</h3>
+    <pre class="json" data-testid="audit-before">{{ before() }}</pre>
+    <h3 class="subtitle">Después</h3>
+    <pre class="json" data-testid="audit-after">{{ after() }}</pre>
+  } @else {
+    <rs-skeleton shape="rect" width="100%" height="var(--space-16)" role="status" aria-label="Cargando el evento" />
+  }
+</rs-drawer>

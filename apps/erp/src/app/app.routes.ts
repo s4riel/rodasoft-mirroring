@@ -85,6 +85,13 @@ export const routes: Route[] = [
     loadComponent: () => import('./features/sales/receipts/receipt-print.page').then((m) => m.ReceiptPrintPage),
   },
   {
+    // HU-REP-07 · the daily sales report on paper opens in its own tab from the cash-register close, outside the shell
+    path: 'reports/sales/daily/print',
+    title: t('Reporte diario de ventas'),
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/reports/sales/daily-print.page').then((m) => m.DailyPrintPage),
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],
@@ -115,7 +122,10 @@ export const routes: Route[] = [
         loadChildren: () => import('./features/accounting/accounting.routes').then((m) => m.ACCOUNTING_ROUTES),
       },
       modulePlaceholder('store', 'Tienda en línea', 'S3 (30 nov–13 dic)'),
-      modulePlaceholder('reports', 'Reportes', 'S5 (19 ene–1 feb)'),
+      {
+        path: 'reports',
+        loadChildren: () => import('./features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),
+      },
       {
         path: 'account',
         title: t('Mi cuenta'),

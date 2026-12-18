@@ -1,0 +1,124 @@
+<header class="heading">
+  <h2 class="title">Resumen contable</h2>
+  <p class="description">Saldos de hoy, el mes en curso y lo que espera a alguien. Cada dato lleva a su pantalla.</p>
+</header>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state" aria-live="polite">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver el resumen" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el resumen" [description]="errorText()">
+        <button rsButton variant="secondary" type="button" data-testid="summary-retry" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @case ('ready') {
+    @if (widgets().length === 0) {
+      <section class="state" data-testid="summary-empty">
+        <rs-empty-state-illustrated illustration="no-results" heading="Todavía no hay datos para resumir" description="Cuando haya movimientos contables aparecerán aquí." [showAction]="false" />
+      </section>
+    } @else {
+      <div class="board" data-testid="summary-widgets">
+        @if (cards().length > 0) {
+          <div class="cards">
+            @for (widget of cards(); track widget.key; let i = $index) {
+              @if (asKpi(widget); as kpi) {
+                <a class="widget" [style.--kpi-index]="i" [routerLink]="kpi.href" [attr.data-testid]="'summary-' + kpi.key">
+                  <rs-kpi-card [label]="kpi.label" [value]="money(kpi.value)" [note]="kpi.note ?? ''" [trend]="trend(kpi.severity)" [icon]="icon(kpi.key)" [accent]="accent(kpi.severity, i)" />
+                </a>
+              } @else if (asFailure(widget); as failed) {
+                <ng-container *ngTemplateOutlet="failure; context: { $implicit: failed }" />
+              }
+            }
+          </div>
+        }
+
+        <div class="panels">
+          @if (taxes(); as list) {
+            <section class="panel" [attr.data-testid]="'summary-' + list.key" [attr.aria-label]="list.label">
+              <div class="panel-head">
+                <h3 class="panel-title">{{ list.label }}</h3>
+                @if (overdueTaxes() > 0) {
+                  <rs-status-pill status="danger">{{ overdueTaxes() }} {{ overdueTaxes() === 1 ? 'vencido' : 'vencidos' }}</rs-status-pill>
+                }
+              </div>
+              @if (list.items.length === 0) {
+                <p class="muted">No hay obligaciones pendientes.</p>
+              } @else {
+                <ul class="taxes">
+                  @for (tax of list.items; track tax.id) {
+                    @let st = taxState(tax.status);
+                    <li class="tax" [attr.data-status]="tax.status">
+                      <span class="tax-form">
+                        <span class="form">{{ tax.form }}</span>
+                        <span class="muted">Período {{ tax.period }}</span>
+                      </span>
+                      @if (tax.status === 'OVERDUE') {
+                        <span class="due overdue">venció el {{ dueDate(tax.dueDate) }}</span>
+                      } @else {
+                        <span class="due muted">vence el {{ dueDate(tax.dueDate) }}</span>
+                      }
+                      <rs-status-pill [status]="st.status">{{ st.label }}</rs-status-pill>
+                    </li>
+                  }
+                </ul>
+              }
+              <a class="more" [routerLink]="list.href">Ver impuestos</a>
+            </section>
+          }
+
+          @if (todo().length > 0) {
+            <section class="panel" aria-label="Por hacer">
+              <div class="panel-head">
+                <h3 class="panel-title">Por hacer</h3>
+              </div>
+              <ul class="todo">
+                @for (widget of todo(); track widget.key) {
+                  @if (asCount(widget); as item) {
+                    <li>
+                      <a class="todo-row" [routerLink]="item.href" [attr.data-testid]="'summary-' + item.key">
+                        <span class="badge" aria-hidden="true"><rs-icon [name]="icon(item.key)" [size]="16" /></span>
+                        <span class="todo-label">{{ item.label }}</span>
+                        <rs-status-pill [status]="countStatus(item)">{{ item.count }}</rs-status-pill>
+                      </a>
+                    </li>
+                  } @else if (asClose(widget); as close) {
+                    <li>
+                      <a class="todo-row" [routerLink]="close.href" [attr.data-testid]="'summary-' + close.key">
+                        <span class="badge" aria-hidden="true"><rs-icon [name]="icon(close.key)" [size]="16" /></span>
+                        <span class="todo-label">{{ close.label }} <span class="muted">· Período {{ close.period }}</span></span>
+                        <rs-status-pill [status]="close.status === 'CLOSED' ? 'success' : 'info'">{{ statusLabel(close.status) }}</rs-status-pill>
+                      </a>
+                    </li>
+                  } @else if (asFailure(widget); as failed) {
+                    <li><ng-container *ngTemplateOutlet="failure; context: { $implicit: failed }" /></li>
+                  }
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      </div>
+    }
+  }
+  @default {
+    <section class="cards" role="status" aria-busy="true" aria-label="Cargando el resumen">
+      @for (i of skeletons; track i) {
+        <rs-skeleton height="120px" />
+      }
+    </section>
+  }
+}
+
+<ng-template #failure let-failed>
+  <section class="widget failed" [attr.data-testid]="'summary-' + failed.key + '-error'">
+    <rs-note type="danger" [title]="failed.label">
+      No pudimos calcular este dato.
+      <button rsButton variant="secondary" size="sm" type="button" [disabled]="retrying() === failed.key" [loading]="retrying() === failed.key" (click)="retry(failed.key)">Reintentar</button>
+    </rs-note>
+  </section>
+</ng-template>

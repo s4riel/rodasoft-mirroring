@@ -4,11 +4,9 @@ import ExcelJS from 'exceljs';
 import { AuditService } from '../../../common/audit/audit.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { supplierWhere } from './suppliers.service';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
-const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/** A cell that would start a formula in a spreadsheet is written as text (supplier names are free text). */
-const safeText = (value: string): string => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
 
 const ORIGIN_LABEL = { DOMESTIC: 'Nacional', FOREIGN: 'Exterior' } as const;
 const NIT_LABEL = { VERIFIED: 'Verificado', OBSERVED: 'Observado', NOT_APPLICABLE: 'Sin NIT (exterior)' } as const;

@@ -105,6 +105,19 @@
   --brand-focus-on-dark: var(--red-500);
   --brand-accent-on-page: var(--red-700);
 
+  // ── Chart palette · Light (dataviz skill, categorical slots 1-6 in fixed order, never cycled) ──
+  // Validated adjacent: worst CVD Delta E 11.8 (>= 8), normal vision 20.5 (>= 15). Slots 2, 3, 4 and 5 sit under 3:1 on the white
+  // surface: a chart always ships a legend, direct labels or its table as the text alternative. Same hex in every brand.
+  --chart-1: #257de0; // blue
+  --chart-2: #f47230; // orange
+  --chart-3: #00b894; // aqua
+  --chart-4: #f2a600; // yellow
+  --chart-5: #ee7fac; // magenta
+  --chart-6: #008a17; // green
+  --chart-grid: var(--gray-200); // recessive: gridlines
+  --chart-axis: var(--gray-muted-light); // tick labels and axis lines (text token level, 6:1)
+  --chart-compare: var(--gray-400); // the previous period (dashed lines, hollow bars)
+
   // ── Spacing (4 px base) ──
   --space-0: 0;
   --space-1: 4px;
@@ -306,6 +319,16 @@
   --focus-ring: var(--red-500);
   --focus-control: var(--red-500);
   --nav-surface: var(--gray-canvas-dark);
+  // ── Chart palette · Dark: the same six hues stepped for the dark surface ──
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-grid: var(--gray-border-dark);
+  --chart-axis: var(--gray-muted-dark);
+  --chart-compare: var(--gray-500);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }

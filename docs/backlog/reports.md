@@ -19,7 +19,8 @@ The dashboard stories (block F) were pulled into this module by decision of the 
 
 | Status | Stories |
 | ------ | ------- |
-| Pending (10) | HU-REP-01…07, HU-BC-05, HU-BC-08, HU-CON-35 |
+| Implemented, pending merge (6) | HU-REP-01, HU-REP-02, HU-REP-05, HU-REP-06, HU-REP-07, HU-CON-35 (blocks B, C, E, F2) |
+| Pending (4) | HU-REP-03, HU-REP-04, HU-BC-05, HU-BC-08 |
 
 ## Build order
 
@@ -39,7 +40,7 @@ Global order: A → (B, C, E, F2 in parallel) → D, F1. After A, blocks B, C, E
 
 ### HU-REP-01 · Sales
 
-- **Status:** Pending · **Block:** B
+- **Status:** Implemented (17 Dec 2026, pending merge) · **Block:** B
 - **Role:** Management / Accounting · **Priority:** Must · **Delivery:** Wave 3
 - **Permission:** `reports.sales.view`
 
@@ -56,7 +57,7 @@ Global order: A → (B, C, E, F2 in parallel) → D, F1. After A, blocks B, C, E
 
 ### HU-REP-02 · Inventory
 
-- **Status:** Pending · **Block:** C
+- **Status:** Implemented (17 Dec 2026, pending merge) · **Block:** C
 - **Role:** Management / Accounting · **Priority:** Must · **Delivery:** Wave 3
 - **Permission:** `reports.inventory.view`
 
@@ -101,7 +102,7 @@ Global order: A → (B, C, E, F2 in parallel) → D, F1. After A, blocks B, C, E
 
 ### HU-REP-05 · Fiscal
 
-- **Status:** Pending · **Block:** E
+- **Status:** Implemented (17 Dec 2026, pending merge) · **Block:** E
 - **Role:** Management / Accounting · **Priority:** Must · **Delivery:** Wave 3
 - **Permission:** `reports.fiscal.view`
 
@@ -116,7 +117,7 @@ Global order: A → (B, C, E, F2 in parallel) → D, F1. After A, blocks B, C, E
 
 ### HU-REP-06 · Audit
 
-- **Status:** Pending · **Block:** E
+- **Status:** Implemented (17 Dec 2026, pending merge) · **Block:** E
 - **Role:** Management / Accounting · **Priority:** Must · **Delivery:** Wave 3
 - **Permission:** `audit.view`
 
@@ -130,7 +131,7 @@ Global order: A → (B, C, E, F2 in parallel) → D, F1. After A, blocks B, C, E
 
 ### HU-REP-07 · Sales reports
 
-- **Status:** Pending · **Block:** B
+- **Status:** Implemented (17 Dec 2026, pending merge) · **Block:** B
 - **Role:** Management · **Priority:** Should · **Delivery:** Wave 2
 - **Screens:** VP-26, VP-27, VP-28, VP-11 (not mapped in the Sheet)
 - **Permission:** `reports.sales.view`
@@ -192,7 +193,7 @@ Principle: the dashboard computes no figures of its own. Each widget calls the s
 
 ### HU-CON-35 · Accounting summary
 
-- **Status:** Pending · **Block:** F2
+- **Status:** Implemented (17 Dec 2026, pending merge) · **Block:** F2
 - **Role:** Accounting / Management · **Priority:** Should
 - **Screen:** CN-01
 - **Permission:** `accounting.reports.view`

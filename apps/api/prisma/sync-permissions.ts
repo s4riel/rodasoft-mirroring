@@ -14,7 +14,8 @@ import { syncPermissions } from '../src/common/access/permission-sync';
 async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
-    const { addedKeys, grants } = await syncPermissions(prisma);
+    const { addedKeys, grants, replacedKeys, replacementGrants } = await syncPermissions(prisma);
+    if (replacedKeys.length > 0) console.log(`Replaced permissions (removed): ${replacedKeys.join(', ')} · ${replacementGrants} grants of their replacements created`);
     if (addedKeys.length === 0) {
       console.log('Permissions already up to date: nothing to add.');
       return;

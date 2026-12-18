@@ -4,6 +4,7 @@ import { ACCOUNTING_TABS, ASSETS_TAB, BANKS_TAB, CLOSINGS_TAB, COLLECT_TAB, RECE
 
 /** Every tab of the accounting section and the screen it opens. */
 const BUILT_TABS: Record<string, Pick<Route, 'loadComponent'>> = {
+  summary: { loadComponent: () => import('./summary/summary.page').then((m) => m.AccountingSummaryPage) },
   accounts: { loadComponent: () => import('./accounts/accounts.page').then((m) => m.AccountsPage) },
   'fiscal-years': { loadComponent: () => import('./fiscal-years/fiscal-years.page').then((m) => m.FiscalYearsPage) },
   settings: { loadComponent: () => import('./settings/settings.page').then((m) => m.AccountingSettingsPage) },

@@ -116,7 +116,11 @@ export const PERMISSIONS = {
   // Store and reports
   'store.orders.manage': 'Gestionar pedidos en línea',
   'store.content.manage': 'Gestionar catálogo y contenido web',
-  'reports.view': 'Ver reportes',
+  'reports.sales.view': 'Ver reportes de ventas',
+  'reports.inventory.view': 'Ver reportes de inventario',
+  'reports.purchasing.view': 'Ver reportes de compras',
+  'reports.finance.view': 'Ver reportes financieros',
+  'reports.fiscal.view': 'Ver reportes fiscales',
 } as const;
 
 /** Spanish label of each permission module (first segment of the key), as the Roles matrix groups them. */
@@ -135,6 +139,23 @@ export const PERMISSION_MODULE_LABELS: Readonly<Record<string, string>> = {
 
 export type Permission = keyof typeof PERMISSIONS;
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
+
+/** One report permission per area (the Audit area is protected by `audit.view`). */
+const REPORT_PERMISSIONS = [
+  'reports.sales.view',
+  'reports.inventory.view',
+  'reports.purchasing.view',
+  'reports.finance.view',
+  'reports.fiscal.view',
+] as const satisfies readonly Permission[];
+
+/**
+ * Permission keys that were replaced by finer ones. The permission sync grants the replacements to every role that held the
+ * old key and then removes it (the one case where a key leaves the catalog).
+ */
+export const PERMISSION_REPLACEMENTS: Readonly<Record<string, readonly Permission[]>> = {
+  'reports.view': REPORT_PERMISSIONS,
+};
 
 const byPrefix = (...prefixes: string[]): Permission[] =>
   ALL_PERMISSIONS.filter((p) => prefixes.some((prefix) => p.startsWith(prefix)));
@@ -181,6 +202,7 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
     // the story role "Almacén / Compras" also prepares purchase orders; approving them is Management's
     permissions: ([
       ...byPrefix('inventory.'),
+      'reports.inventory.view',
       'purchasing.receipts.view',
       'purchasing.receipts.record',
       'purchasing.imports.view',
@@ -208,7 +230,7 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
       'inventory.products.view',
       'inventory.costs.view',
       'inventory.kardex.view',
-      'reports.view',
+      ...REPORT_PERMISSIONS,
     ],
   },
 };

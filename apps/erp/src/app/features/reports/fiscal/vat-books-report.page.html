@@ -1,0 +1,22 @@
+<h2 class="title">Libros de IVA</h2>
+<p class="intro">Descarga el libro de ventas o de compras de un mes. Los libros los genera Facturación y aquí no se recalculan.</p>
+
+<section class="filters" data-testid="vat-books-filters">
+  <rs-field label="Libro" forId="vat-book">
+    <rs-select inputId="vat-book" ariaLabel="Libro" [options]="books" [value]="book()" (valueChange)="setBook($event)" />
+  </rs-field>
+  <rs-field label="Mes" forId="vat-period">
+    <rs-select inputId="vat-period" ariaLabel="Mes" [options]="periods" [value]="period()" (valueChange)="setPeriod($event)" />
+  </rs-field>
+  <rs-field label="Formato" forId="vat-format">
+    <rs-select inputId="vat-format" ariaLabel="Formato" [options]="formats" [value]="format()" (valueChange)="setFormat($event)" />
+  </rs-field>
+  <button rsButton variant="primary" type="button" data-testid="vat-books-download" [disabled]="downloading()" [loading]="downloading()" (click)="download()">Descargar</button>
+</section>
+
+@if (errorText(); as message) {
+  <rs-note type="danger" title="No se pudo descargar el libro" role="alert" data-testid="vat-books-error">{{ message }}</rs-note>
+}
+@if (draft()) {
+  <rs-note type="warning" title="Borrador" data-testid="vat-books-draft">El mes todavía no termina: el libro descargado es un borrador.</rs-note>
+}

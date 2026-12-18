@@ -19,8 +19,8 @@ import { RequirePermissions } from '../access/require-permissions.decorator';
 import { ImportFieldsDto } from './product-import.dto';
 import { type ImportFile, ProductImportService } from './product-import.service';
 import { UploadLimitInterceptor } from './uploads.controller';
+import { XLSX_TYPE } from '../../common/export';
 
-const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 const fieldsPipe = new ValidationPipe({
   transform: true,

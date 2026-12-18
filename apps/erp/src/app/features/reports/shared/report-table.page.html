@@ -1,0 +1,47 @@
+<header class="heading">
+  <h2 class="title">{{ definition.title }}</h2>
+  @if (definition.description) {
+    <p class="description">{{ definition.description }}</p>
+  }
+</header>
+
+@if (state() === 'forbidden') {
+  <section class="state" role="alert" data-testid="report-forbidden">
+    <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este reporte" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+  </section>
+} @else {
+<rs-report-layout [state]="layoutState()" [generatedAt]="result()?.generatedAt ?? null" [emptyTitle]="definition.emptyTitle" [errorMessage]="errorMessage()" [retryable]="state() !== 'forbidden'" [chartTitle]="definition.chart?.subject ?? ''" [tableTitle]="tableTitle()" (retry)="reload()">
+  <div slot="filters" class="filters" data-testid="report-filters">
+    <rs-field label="Fechas" forId="report-range">
+      <rs-date-range-picker inputId="report-range" placeholder="Rango de fechas" ariaLabel="Rango de fechas" [value]="range()" (valueChange)="setRange($event)" />
+    </rs-field>
+    @if (showBranch()) {
+      <rs-field label="Sucursal" forId="report-branch">
+        <rs-select inputId="report-branch" ariaLabel="Sucursal" [options]="branchOptions()" [value]="branchValue()" (valueChange)="setBranch($event)" />
+      </rs-field>
+    }
+    @for (filter of definition.filters ?? []; track filter.key) {
+      <rs-field [label]="filter.label" [forId]="'report-' + filter.key">
+        <rs-select [inputId]="'report-' + filter.key" [ariaLabel]="filter.label" [placeholder]="'Todos'" [options]="filter.options" [value]="extra()[filter.key] || null" (valueChange)="pick(filter.key, $event)" />
+      </rs-field>
+    }
+    @if (definition.compare) {
+      <rs-field label="Comparar con el período anterior" forId="report-compare">
+        <rs-switch inputId="report-compare" [checked]="compare()" (checkedChange)="setCompare($event)" />
+      </rs-field>
+    }
+  </div>
+
+  <rs-export-menu slot="actions" [print]="!!definition.printRoute" [loading]="exporting() !== null" [disabled]="state() !== 'ready'" (chosen)="choose($event)" />
+
+  @for (kpi of kpis(); track kpi.key) {
+    <rs-kpi-card slot="kpis" [style.--kpi-index]="$index" [attr.data-testid]="'kpi-' + kpi.key" [label]="kpi.label" [value]="kpi.value" [icon]="kpi.icon" [accent]="kpi.accent" [delta]="kpi.delta" [trend]="kpi.trend" [deltaNote]="kpi.delta ? deltaNote : ''" />
+  }
+
+  @if (chartItems().length > 0) {
+    <rs-bar-chart slot="chart" orientation="horizontal" [items]="chartItems()" [subject]="definition.chart?.subject ?? ''" [ariaLabel]="definition.chart?.subject ?? ''" />
+  }
+
+  <rs-doc-table slot="table" size="md" [tableLabel]="definition.title" [columns]="columns()" [rows]="rows()" [totals]="totals()" mobileLayout="scroll" emptyLabel="Sin filas" />
+</rs-report-layout>
+}

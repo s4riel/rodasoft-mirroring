@@ -8,10 +8,11 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import { asClient } from '../../purchasing/purchasing-transaction';
 import { loadOpenItems, loadReturnSplits, loadStoreCredit } from '../../sales/customers/customer-credit-balance';
-import { isRealDay, safeText } from '../accounting-validation';
+import { isRealDay } from '../accounting-validation';
 import { accountingErrors } from '../accounting.errors';
 import { BOOK_MARGIN, BOOK_PAGE_BOTTOM, createBookPdf, dmy, type BookFile } from '../books/book-pdf';
 import { dayOf } from './receivables.shared';
+import { safeText } from '../../../common/export';
 
 const MARGIN = BOOK_MARGIN;
 const KIND_LABEL: Record<StatementEvent['kind'], string> = { OPENING: 'Apertura', SALE: 'Venta a crédito', RETURN: 'Devolución', COLLECTION: 'Cobro', CONVERSION: 'Pasa a saldo a favor', REFUND: 'Devolución de saldo' };

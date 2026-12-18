@@ -44,4 +44,15 @@ describe('date-range', () => {
     expect(formatRange({ from: '2023-10-02', to: null })).toBe('Desde 02/10/2023');
     expect(formatRange({ from: null, to: null })).toBe('');
   });
+
+  it('gives the running week, month and year for the reports', () => {
+    // 2026-12-17 is a Thursday
+    expect(presetRange('today', '2026-12-17')).toEqual({ from: '2026-12-17', to: '2026-12-17' });
+    expect(presetRange('this-week', '2026-12-17')).toEqual({ from: '2026-12-14', to: '2026-12-20' });
+    expect(presetRange('this-week', '2026-12-20')).toEqual({ from: '2026-12-14', to: '2026-12-20' });
+    expect(presetRange('this-month', '2026-12-17')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(presetRange('this-month', '2028-02-10')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+    expect(presetRange('previous-month', '2026-01-05')).toEqual({ from: '2025-12-01', to: '2025-12-31' });
+    expect(presetRange('this-year', '2026-12-17')).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+  });
 });

@@ -1,0 +1,17 @@
+<button
+  rsButton
+  variant="secondary"
+  type="button"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open()"
+  [loading]="loading()"
+  [disabled]="disabled()"
+  (click)="toggle()"
+>
+  <rs-icon name="export" [size]="16" />
+  {{ label() }}
+  <rs-icon name="chevron-down" [size]="16" />
+</button>
+@if (open()) {
+  <rs-row-menu class="menu" [items]="items()" (selected)="choose($event)" />
+}

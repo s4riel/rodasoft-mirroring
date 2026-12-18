@@ -1,6 +1,7 @@
 export * from './lib/money';
 export * from './lib/tenancy';
 export * from './lib/permissions';
+export * from './lib/audit-labels';
 export * from './lib/state-machine';
 export * from './lib/nit';
 export * from './lib/customer';
@@ -82,3 +83,5 @@ export * from './lib/fixed-assets-contracts';
 export * from './lib/taxes';
 export * from './lib/taxes-contracts';
 export * from './lib/keyset';
+export * from './lib/reports';
+export * from './lib/accounting-summary';

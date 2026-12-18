@@ -18,10 +18,11 @@ import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { loadOpenItems, loadStoreCredit } from '../../sales/customers/customer-credit-balance';
-import { XLSX_TYPE, isRealDay, safeText } from '../accounting-validation';
+import { isRealDay } from '../accounting-validation';
 import { accountingErrors } from '../accounting.errors';
 import { dmy, type BookFile } from '../books/book-pdf';
 import type { AgingQueryDto, ReceivablesQueryDto } from './receivables.dto';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 const AGING_LABELS: Record<(typeof AGING_BUCKETS)[number], string> = {
   CURRENT: 'Por vencer',

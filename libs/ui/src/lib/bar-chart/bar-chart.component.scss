@@ -1,0 +1,167 @@
+@use 'breakpoints' as bp;
+
+:host {
+  --fill: var(--chart-1);
+  display: block;
+  font-family: var(--font-family-ui);
+  color: var(--text-primary);
+}
+
+// the series color comes from the `color` input (1-6) as one of the chart tokens
+@for $i from 1 through 6 {
+  :host([data-color='#{$i}']) {
+    --fill: var(--chart-#{$i});
+  }
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.swatch {
+  width: var(--space-3);
+  height: var(--space-3);
+  background: var(--fill);
+  border-radius: var(--radius-xs);
+
+  &.compare {
+    background: var(--chart-compare);
+  }
+}
+
+// horizontal ranking: label · bar · value
+.rows {
+  display: grid;
+  gap: var(--space-3);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  transition: background-color var(--motion-fast) var(--ease-out);
+
+  &:hover {
+    background: var(--bg-surface-2);
+  }
+}
+.row.leader .name,
+.row.leader .amount,
+.row:hover .name {
+  font-weight: var(--body-md-strong-weight);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track {
+  display: grid;
+  gap: var(--space-1);
+}
+// the leader keeps the full series color, the rest are lighter until pointed at
+.row .bar {
+  display: block;
+  background: color-mix(in srgb, var(--fill) 45%, var(--bg-surface));
+  transform-origin: left center;
+  animation: bar-grow-x 700ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+  transition: background-color var(--motion-fast) var(--ease-out);
+  height: var(--space-3);
+  min-width: var(--space-1);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0; // rounded data end, flat on the baseline
+}
+.row.leader .bar:not(.compare),
+.row:hover .bar:not(.compare) {
+  background: var(--fill);
+}
+.row .bar.compare {
+  height: var(--space-2);
+  background: var(--chart-compare);
+}
+.amount {
+  min-width: var(--space-16);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+// vertical series
+.plot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.axis {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+.tick {
+  font-size: var(--text-xs);
+  fill: var(--chart-axis);
+}
+.plot .bar {
+  fill: color-mix(in srgb, var(--fill) 45%, var(--bg-surface));
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-grow-y 700ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+  transition: fill var(--motion-fast) var(--ease-out);
+}
+.mark.leader .bar:not(.compare),
+.mark:hover .bar:not(.compare) {
+  fill: var(--fill);
+}
+.plot .value {
+  opacity: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--text-xs);
+  fill: var(--text-primary);
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.mark.leader .value,
+.mark:hover .value {
+  opacity: 1;
+}
+.plot .bar.compare {
+  fill: var(--chart-compare);
+}
+
+/* the bars grow from the baseline when the chart first appears */
+@keyframes bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bar-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@include bp.down(sm) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}

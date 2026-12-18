@@ -2,9 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { CrmCreditListQuery, CrmCustomerListQuery } from '@rodasoft/domain';
 import ExcelJS from 'exceljs';
 import { AuditService } from '../../../common/audit/audit.service';
-import { CREDIT_STATUS_TEXT, safeText, termText, XLSX_TYPE } from '../crm-format';
+import { CREDIT_STATUS_TEXT, termText } from '../crm-format';
 import { CreditService } from '../credit/credit.service';
 import { CrmCustomersService } from './crm-customers.service';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 export interface ExportedFile {
   filename: string;

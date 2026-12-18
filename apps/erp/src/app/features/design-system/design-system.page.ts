@@ -4,11 +4,12 @@ import { ButtonComponent } from '@rodasoft/ui';
 import { ActionsFormsSection } from './sections/actions-forms.section';
 import { ErpComponentsSection } from './sections/erp-components.section';
 import { IconsSection } from './sections/icons.section';
+import { ReportsSection } from './sections/reports.section';
 import { ResponsiveSection } from './sections/responsive.section';
 import { NavigationContentSection } from './sections/navigation-content.section';
 import { SelectionFeedbackSection } from './sections/selection-feedback.section';
 
-type SectionKey = 'actions' | 'selection' | 'navigation' | 'erp' | 'responsive' | 'icons';
+type SectionKey = 'actions' | 'selection' | 'navigation' | 'erp' | 'reports' | 'responsive' | 'icons';
 type Theme = 'light' | 'dark';
 type Brand = 'rodalaser' | 'company2';
 
@@ -20,7 +21,7 @@ type Brand = 'rodalaser' | 'company2';
 @Component({
   selector: 'rs-design-system-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, ActionsFormsSection, SelectionFeedbackSection, NavigationContentSection, ErpComponentsSection, ResponsiveSection, IconsSection],
+  imports: [ButtonComponent, ActionsFormsSection, SelectionFeedbackSection, NavigationContentSection, ErpComponentsSection, ReportsSection, ResponsiveSection, IconsSection],
   template: `
     <header class="bar">
       <h1 class="rs-text-display-h3">Librería UI · Design System</h1>
@@ -44,6 +45,7 @@ type Brand = 'rodalaser' | 'company2';
         @case ('selection') { <rs-selection-feedback-section /> }
         @case ('navigation') { <rs-navigation-content-section /> }
         @case ('erp') { <rs-erp-components-section /> }
+        @case ('reports') { <rs-reports-section /> }
         @case ('responsive') { <rs-responsive-section /> }
         @case ('icons') { <rs-icons-section /> }
       }
@@ -68,6 +70,7 @@ export class DesignSystemPage {
     { key: 'selection', label: 'Selección y feedback' },
     { key: 'navigation', label: 'Navegación y contenido' },
     { key: 'erp', label: 'Componentes ERP' },
+    { key: 'reports', label: 'Reportes' },
     { key: 'responsive', label: 'Responsive' },
     { key: 'icons', label: 'Íconos' },
   ];

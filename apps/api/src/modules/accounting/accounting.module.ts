@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { InvoicingModule } from '../invoicing/invoicing.module';
+import { PurchasingModule } from '../purchasing/purchasing.module';
 import { StorageService } from '../../common/storage/storage.service';
 import { AccountsController } from './accounts/accounts.controller';
 import { AccountsImportService } from './accounts/accounts-import.service';
@@ -46,6 +48,8 @@ import { AssetCategoriesService } from './fixed-assets/asset-categories.service'
 import { DepreciationRunsService } from './fixed-assets/depreciation-runs.service';
 import { FixedAssetsController } from './fixed-assets/fixed-assets.controller';
 import { FixedAssetsService } from './fixed-assets/fixed-assets.service';
+import { AccountingSummaryController } from './summary/accounting-summary.controller';
+import { AccountingSummaryService } from './summary/accounting-summary.service';
 import { BankingRiskService } from './taxes/banking-risk.service';
 import { TaxCalendarService } from './taxes/tax-calendar.service';
 import { TaxReturnsService } from './taxes/tax-returns.service';
@@ -62,8 +66,10 @@ import { StoreCreditService } from './receivables/store-credit.service';
  * the journal book, the general ledger and the trial balance (HU-CON-05, 18), manual vouchers, the "En espera" inbox of automatic entries and the opening entry, and receivables (HU-CON-03, 14, 15). The worker writes the automatic entries.
  */
 @Module({
-  controllers: [AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, YearCloseController, BanksController, BankReconciliationsController, FixedAssetsController, TaxesController],
+  imports: [InvoicingModule, PurchasingModule],
+  controllers: [AccountingSummaryController, AccountsController, FiscalYearsController, SetupController, EntriesController, PendingPostingsController, OpeningEntryController, BooksController, StatementsController, LegalBooksController, ReceivablesController, ClosingsController, YearCloseController, BanksController, BankReconciliationsController, FixedAssetsController, TaxesController],
   providers: [
+    AccountingSummaryService,
     AccountsService,
     AccountsImportService,
     FiscalYearsService,

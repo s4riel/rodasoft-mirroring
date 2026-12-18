@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { SegmentExportFormat } from '@rodasoft/domain';
 import ExcelJS from 'exceljs';
 import { AuditService } from '../../../common/audit/audit.service';
-import { csvField, CSV_TYPE, safeText, termText, XLSX_TYPE } from '../crm-format';
+import { csvField, CSV_TYPE, termText } from '../crm-format';
 import { SegmentsService } from './segments.service';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
 /** A leading byte order mark lets Excel read the accents of a UTF-8 file. */
 const BOM = String.fromCharCode(0xfeff);

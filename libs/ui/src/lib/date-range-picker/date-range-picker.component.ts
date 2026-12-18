@@ -78,16 +78,23 @@ export class DateRangePickerComponent {
   readonly applyLabel = input('Aplicar');
   readonly previousMonthLabel = input('Mes anterior');
   readonly nextMonthLabel = input('Mes siguiente');
-  readonly presetLabels = input({
+  readonly presetLabels = input<Record<DateRangePreset | 'custom', string>>({
     'last-week': 'Semana pasada',
     'last-month': 'Mes pasado',
     'last-year': 'Año pasado',
+    today: 'Hoy',
+    'this-week': 'Esta semana',
+    'this-month': 'Este mes',
+    'previous-month': 'Mes anterior',
+    'this-year': 'Este año',
     custom: 'Personalizado',
   });
+  /** The quick ranges offered, in order; "Personalizado" always closes the list. The reports use today, this-week, this-month, previous-month and this-year. */
+  readonly presets = input<readonly DateRangePreset[]>(['last-week', 'last-month', 'last-year']);
 
   protected readonly panelId = `rs-date-range-panel-${nextPickerId++}`;
   protected readonly weekdays = WEEKDAY_NAMES;
-  protected readonly presets: readonly (DateRangePreset | 'custom')[] = ['last-week', 'last-month', 'last-year', 'custom'];
+  protected readonly presetList = computed<readonly (DateRangePreset | 'custom')[]>(() => [...this.presets(), 'custom']);
 
   /** What the panel shows before "Aplicar". */
   protected readonly draft = signal<DateRangeValue>(EMPTY_DATE_RANGE);

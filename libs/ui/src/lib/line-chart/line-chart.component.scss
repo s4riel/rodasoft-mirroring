@@ -1,0 +1,82 @@
+:host {
+  --fill: var(--chart-1);
+  display: block;
+  font-family: var(--font-family-ui);
+  color: var(--text-primary);
+}
+// the series color comes from the `color` input (1-6) as one of the chart tokens
+@for $i from 1 through 6 {
+  :host([data-color='#{$i}']) {
+    --fill: var(--chart-#{$i});
+  }
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.swatch {
+  width: var(--space-4);
+  height: var(--space-1);
+  background: var(--fill);
+  border-radius: var(--radius-xs);
+
+  &.dashed {
+    height: 0;
+    background: none;
+    border-top: var(--stroke-focus) dashed var(--chart-compare);
+  }
+}
+.plot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.axis {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+.tick {
+  font-size: var(--text-xs);
+  fill: var(--chart-axis);
+}
+.line {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.compare {
+  fill: none;
+  stroke: var(--chart-compare);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  stroke-linejoin: round;
+}
+.hit {
+  fill: transparent;
+}
+.dot {
+  fill: var(--fill);
+  stroke: var(--bg-surface); // 2 px ring so overlapping marks stay apart
+  stroke-width: 2;
+  opacity: 0; // markers appear on hover only: a line of 30 days is not 30 dots
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.point:hover .dot {
+  fill: var(--fill);
+  opacity: 1;
+}

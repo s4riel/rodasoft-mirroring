@@ -17,7 +17,7 @@
   <div class="panel" role="dialog" [style]="panelStyle()" [id]="panelId" [attr.aria-label]="ariaLabel() || null">
     <div class="side">
       <ul class="presets">
-        @for (preset of presets; track preset) {
+        @for (preset of presetList(); track preset) {
           <li>
             <button
               type="button"

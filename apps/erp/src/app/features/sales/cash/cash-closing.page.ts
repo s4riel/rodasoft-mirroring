@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   CASH_DENOMINATIONS,
   CLOSING_COMMENT_MAX,
   closingDifferences,
   countedTotal,
   DECLARED_METHODS,
+  laPazToday,
   Decimal,
   planClosing,
   validateOpeningFloat,
@@ -16,6 +17,7 @@ import {
 } from '@rodasoft/domain';
 import {
   ButtonComponent,
+  CanDirective,
   DocTableCellDirective,
   DocTableComponent,
   type DocTableColumn,
@@ -67,6 +69,8 @@ const isBill = (denomination: string) => Decimal.of(denomination).cmp(Decimal.of
   selector: 'rs-cash-closing-page',
   imports: [
     ButtonComponent,
+    CanDirective,
+    RouterLink,
     DocTableCellDirective,
     DocTableComponent,
     EmptyStateIllustratedComponent,
@@ -102,6 +106,12 @@ export class CashClosingPage implements OnInit {
   protected readonly declared = signal<Record<DeclaredMethod, string>>({ QR: '', CARD: '', TRANSFER: '' });
   protected readonly closingFloat = signal('');
   protected readonly comment = signal('');
+
+  /** The printable daily report of the branch of this shift, for today (HU-REP-07). */
+  protected readonly dailyReport = computed(() => {
+    const today = laPazToday(new Date());
+    return { from: today, to: today, branchId: this.shift()?.branch.id ?? null };
+  });
 
   protected readonly countColumns = COUNT_COLUMNS;
   protected readonly compareColumns = COMPARE_COLUMNS;

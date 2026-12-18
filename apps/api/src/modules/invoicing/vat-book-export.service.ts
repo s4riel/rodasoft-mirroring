@@ -17,6 +17,7 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import type { InvoiceFile } from './invoice-documents.service';
 import { invoicingErrors } from './invoicing.errors';
 import { VatBooksService } from './vat-books.service';
+import { safeText } from '../../common/export';
 
 const LA_PAZ_DAY = new Intl.DateTimeFormat('es-BO', { timeZone: 'America/La_Paz', day: '2-digit', month: '2-digit', year: 'numeric' });
 const CONTENT_TYPES: Record<VatBookExportFormat, string> = {
@@ -25,8 +26,6 @@ const CONTENT_TYPES: Record<VatBookExportFormat, string> = {
 };
 const DRAFT_MARK = 'BORRADOR';
 
-/** A cell that would start a formula in a spreadsheet is written as text (customer and supplier names are free text). */
-const safeText = (value: string): string => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
 const negative = (amount: string): string => (Decimal.of(amount).isZero() ? amount : `-${amount}`);
 const pad = (n: number): string => String(n).padStart(6, '0');
 

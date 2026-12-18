@@ -2,7 +2,6 @@
  * Tables as legal files: one description (`TableSpec`) is written as an Excel sheet or drawn in a PDF with the layout every book shares. The statements, the
  * trial balance of the inventory book and the equity matrix all go through here, so a figure is written the same way in every file.
  */
-import { safeText } from '../accounting-validation';
 import {
   BOOK_MARGIN,
   BOOK_PAGE_BOTTOM,
@@ -14,6 +13,7 @@ import {
   type BookHeader,
   type BookSignatures,
 } from './book-pdf';
+import { safeText } from '../../../common/export';
 
 export interface TableColumn {
   header: string;

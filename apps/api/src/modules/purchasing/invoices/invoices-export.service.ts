@@ -4,11 +4,9 @@ import ExcelJS from 'exceljs';
 import { AuditService } from '../../../common/audit/audit.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { day, invoiceWhere } from './invoices.service';
+import { XLSX_TYPE, safeText } from '../../../common/export';
 
-const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/** A cell that would start a formula in a spreadsheet is written as text (supplier names and numbers are free text). */
-const safeText = (value: string): string => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
 
 const STATUS_LABEL: Record<PurchaseInvoiceStatus, string> = { DRAFT: 'Borrador', REGISTERED: 'Registrada', OBSERVED: 'Observada', VOIDED: 'Anulada' };
 

@@ -1,0 +1,30 @@
+@let p = plot();
+@if (compare()?.length) {
+  <div class="legend" aria-hidden="true">
+    <span class="key"><span class="swatch"></span>{{ seriesLabel() }}</span>
+    <span class="key"><span class="swatch dashed"></span>{{ compareLabel() }}</span>
+  </div>
+}
+<svg class="plot" role="img" [attr.aria-label]="label()" [attr.viewBox]="'0 0 ' + width + ' ' + height" preserveAspectRatio="xMidYMid meet">
+  @for (line of p.grid; track line.y) {
+    <line class="grid" [attr.x1]="pad.left" [attr.x2]="width - pad.right" [attr.y1]="line.y" [attr.y2]="line.y" />
+    <text class="tick" [attr.x]="pad.left - 6" [attr.y]="line.y + 4" text-anchor="end">{{ line.label }}</text>
+  }
+  <line class="axis" [attr.x1]="pad.left" [attr.x2]="width - pad.right" [attr.y1]="p.baseline" [attr.y2]="p.baseline" />
+  @if (p.compareLine) {
+    <path class="compare" [attr.d]="p.compareLine" />
+  }
+  @if (p.line) {
+    <path class="line" [attr.d]="p.line" />
+  }
+  @for (dot of p.dots; track $index) {
+    <g class="point">
+      <title>{{ dot.title }}</title>
+      <circle class="hit" [attr.cx]="dot.cx" [attr.cy]="dot.cy" r="12" />
+      <circle class="dot" [attr.cx]="dot.cx" [attr.cy]="dot.cy" r="4" />
+    </g>
+    @if (dot.axis !== null) {
+      <text class="tick" [attr.x]="dot.cx" [attr.y]="p.baseline + 18" text-anchor="middle">{{ dot.axis }}</text>
+    }
+  }
+</svg>

@@ -1,6 +1,8 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, ValidationError, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res, ValidationError, ValidationPipe } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { BulkPricePreview, BulkPriceResult, PriceDetail, PriceListResponse } from '@rodasoft/domain';
+import type { Response } from 'express';
+import { sendFile } from '../../../common/export';
 import { RequirePermissions } from '../../access/require-permissions.decorator';
 import { PriceBulkService } from './price-bulk.service';
 import { BulkPriceApplyDto, BulkPriceDto, EditPriceDto, ListPricesQueryDto } from './prices.dto';
@@ -36,6 +38,12 @@ export class PricesController {
   @Get()
   list(@Query(filterPipe) query: ListPricesQueryDto): Promise<PriceListResponse> {
     return this.prices.list(query);
+  }
+
+  /** The list as an Excel file, with cost and margin only for `inventory.costs.view` (HU-REP-07). Before `:productId` so "export" is not read as an id. */
+  @Get('export')
+  async export(@Query(filterPipe) query: ListPricesQueryDto, @Res({ passthrough: true }) res: Response) {
+    return sendFile(res, await this.prices.exportList(query));
   }
 
   /** VP-11c · what the bulk update would do, page by page. Writes nothing. */
