@@ -1,5 +1,20 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* the menu beside the report from laptops up; above it, as a button, on narrower screens */
+@include bp.up(lg) {
+  :host {
+    grid-template-columns: calc(var(--space-16) * 3.5) minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+}
+
+.report {
+  min-width: 0;
 }

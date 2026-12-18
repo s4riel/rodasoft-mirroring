@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { ReportResult, ReportRow } from '@rodasoft/domain';
 import { ALL_BRANCHES, ToastService } from '@rodasoft/ui';
 import { ContextStore } from '../../core/context.store';
-import { ReportAreaPage } from './report-area.page';
+import { ReportsLayoutPage } from './reports-layout.page';
 import { FINANCE_REPORTS, PURCHASING_REPORTS, type ReportDef } from './report-areas';
 import { REPORTS_ROUTES } from './reports.routes';
 import { ReportTablePage } from './shared/report-table.page';
@@ -107,26 +107,23 @@ describe('purchasing and finance reports (HU-REP-03, HU-REP-04)', () => {
   });
 });
 
-describe('the tabs of the finance area', () => {
-  async function tabs(can: (permission: string) => boolean) {
+describe('the finance pages of the reports menu', () => {
+  async function menu(can: (permission: string) => boolean) {
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([{ path: 'reports', component: ReportAreaPage, data: { tabs: FINANCE_REPORTS.map((r) => ({ label: r.label, path: r.path, ...(r.requires ? { permission: r.requires } : {}) })) } }]),
-        { provide: ContextStore, useValue: { can } },
-      ],
+      providers: [provideRouter([{ path: 'reports', component: ReportsLayoutPage }]), { provide: ContextStore, useValue: { context: signal({ id: 'x' }), can } }],
     });
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/reports', ReportAreaPage);
+    await harness.navigateByUrl('/reports', ReportsLayoutPage);
     return text(harness.routeNativeElement);
   }
 
   it('hides gross profit without inventory.costs.view', async () => {
-    const without = await tabs((p) => p !== 'inventory.costs.view');
+    const without = await menu((p) => p !== 'inventory.costs.view');
     expect(without).toContain('Flujo de caja');
     expect(without).not.toContain('Utilidad bruta');
   });
 
   it('shows gross profit with inventory.costs.view', async () => {
-    expect(await tabs(() => true)).toContain('Utilidad bruta');
+    expect(await menu(() => true)).toContain('Utilidad bruta');
   });
 });
