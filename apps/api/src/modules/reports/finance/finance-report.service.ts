@@ -170,7 +170,7 @@ export class FinanceReportService {
         { key: 'outflow', label: 'Salidas', points: buckets.map((b) => ({ x: label(b.start, b.end), y: b.outflow })) },
       ],
       rows,
-      totals: { concept: 'Flujo neto', total: String(net.total) },
+      // no footer: the last row is already the net flow of the whole range
       generatedAt: new Date().toISOString(),
     };
   }

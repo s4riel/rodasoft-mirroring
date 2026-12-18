@@ -22,6 +22,25 @@ export function ticks(max: number, count = 4): number[] {
   return Array.from({ length: count + 1 }, (_, i) => (max / count) * i);
 }
 
+/**
+ * The value axis for values that may be negative (a net cash flow): a round step and the multiples of it that cover every value and 0,
+ * so 0 is always one of the ticks. With no negative value it matches `niceMax` and `ticks`.
+ */
+export function niceAxis(values: readonly number[], count = 4): { min: number; max: number; ticks: number[] } {
+  const finite = values.filter((v) => Number.isFinite(v));
+  const low = Math.min(0, ...finite);
+  const high = Math.max(0, ...finite);
+  if (low === 0) {
+    const max = niceMax(high);
+    return { min: 0, max, ticks: ticks(max, count) };
+  }
+  const step = niceMax((high - low) / count);
+  const min = Math.floor(low / step) * step;
+  const max = Math.max(Math.ceil(high / step) * step, min + step);
+  const n = Math.round((max - min) / step);
+  return { min, max, ticks: Array.from({ length: n + 1 }, (_, i) => min + step * i) };
+}
+
 /** Position of `value` between 0 and `max` over `length` pixels. */
 export function scale(value: number, max: number, length: number): number {
   return max > 0 ? (Math.max(0, value) / max) * length : 0;

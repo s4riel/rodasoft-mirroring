@@ -48,4 +48,16 @@ describe('LineChartComponent', () => {
     expect(el.querySelector('path.compare')).not.toBeNull();
     expect(el.querySelector('.legend')?.textContent).toContain('Período anterior');
   });
+
+  it('draws a negative value below the zero line instead of flattening it', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.points = [{ label: 'nov', value: 50 }, { label: 'dic', value: -1000 }];
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const zero = Number(el.querySelector('line.axis')?.getAttribute('y1'));
+    const dots = Array.from(el.querySelectorAll('circle.dot')).map((c) => Number(c.getAttribute('cy')));
+    expect(dots[0]).toBeLessThan(zero);
+    expect(dots[1]).toBeGreaterThan(zero);
+    expect(Array.from(el.querySelectorAll('text.tick')).map((t) => t.textContent)).toContain('-1000');
+  });
 });
