@@ -150,3 +150,79 @@ export function inventoryTurnover(input: { costOfSales: Decimal; averageInventor
   if (turnover.isZero()) return { turnover, daysOfInventory: null };
   return { turnover, daysOfInventory: Decimal.of(input.days, 6).div(turnover, 1) };
 }
+
+// ── Finance (HU-REP-04) ──
+
+export type CashFlowGranularity = 'week' | 'month';
+export const CASH_FLOW_GRANULARITIES: readonly CashFlowGranularity[] = ['week', 'month'];
+
+export type CashFlowDirection = 'IN' | 'OUT';
+
+/** One group of money that moved on a business day: what the report sums per period and concept. */
+export interface CashFlowRow {
+  /** The La Paz business day (`YYYY-MM-DD`). */
+  day: string;
+  /** The concept the money belongs to ("Cobranzas", "Pagos a proveedores"…). */
+  concept: string;
+  direction: CashFlowDirection;
+  /** Bs, a positive Decimal as text; the direction says whether it came in or went out. */
+  amount: string;
+}
+
+export interface CashFlowBucket {
+  /** First day of the period (a Monday for weeks, the 1st for months). */
+  start: string;
+  /** Last day of the period. */
+  end: string;
+  inflow: string;
+  outflow: string;
+  net: string;
+  /** Per concept: the amount that moved in this period (positive). */
+  byConcept: Record<string, string>;
+}
+
+const mondayOf = (day: string): string => {
+  const date = new Date(parseDay(day));
+  const sinceMonday = (date.getUTCDay() + 6) % 7;
+  return toDay(parseDay(day) - sinceMonday * DAY_MS);
+};
+
+/**
+ * Groups money movements into weeks (Monday to Sunday) or calendar months and sums them. Every period that touches `from`..`to` is returned,
+ * the empty ones too, so a chart has no holes. Movements outside the range are ignored. Days are La Paz business days, so no time zone maths.
+ */
+export function cashFlowBuckets(rows: readonly CashFlowRow[], granularity: CashFlowGranularity, from: string, to: string): CashFlowBucket[] {
+  const startOf = (day: string): string => (granularity === 'week' ? mondayOf(day) : `${day.slice(0, 7)}-01`);
+  const endOf = (start: string): string => {
+    if (granularity === 'week') return toDay(parseDay(start) + 6 * DAY_MS);
+    const date = new Date(parseDay(start));
+    return toDay(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0));
+  };
+  const nextStart = (start: string): string => toDay(parseDay(endOf(start)) + DAY_MS);
+
+  const sums = new Map<string, { inflow: Decimal; outflow: Decimal; byConcept: Map<string, Decimal> }>();
+  for (let start = startOf(from); start <= to; start = nextStart(start)) sums.set(start, { inflow: Decimal.zero(), outflow: Decimal.zero(), byConcept: new Map() });
+  for (const row of rows) {
+    if (row.day < from || row.day > to) continue;
+    const bucket = sums.get(startOf(row.day));
+    if (!bucket) continue;
+    const amount = Decimal.of(row.amount);
+    if (row.direction === 'IN') bucket.inflow = bucket.inflow.add(amount);
+    else bucket.outflow = bucket.outflow.add(amount);
+    bucket.byConcept.set(row.concept, (bucket.byConcept.get(row.concept) ?? Decimal.zero()).add(amount));
+  }
+  return [...sums.entries()].map(([start, s]) => ({
+    start,
+    end: endOf(start),
+    inflow: s.inflow.toString(),
+    outflow: s.outflow.toString(),
+    net: s.inflow.sub(s.outflow).toString(),
+    byConcept: Object.fromEntries([...s.byConcept.entries()].map(([concept, amount]) => [concept, amount.toString()])),
+  }));
+}
+
+/** Gross profit = net sales − cost of sales, and the margin over net sales as a percentage with two decimals (`null` without sales). */
+export function grossProfit(net: Decimal, cost: Decimal): { profit: Decimal; marginPct: Decimal | null } {
+  const profit = net.sub(cost);
+  return { profit, marginPct: net.isZero() ? null : profit.mul(100, 6).div(net, 2) };
+}

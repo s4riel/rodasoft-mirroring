@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { DateRangePickerComponent, DocTableComponent, EmptyStateIllustratedComponent, ExportMenuComponent, FieldComponent, KpiCardComponent, ReportLayoutComponent, SelectComponent, BarChartComponent, SwitchComponent, ALL_BRANCHES, type BarChartItem, type ExportChoice } from '@rodasoft/ui';
+import { DateRangePickerComponent, DocTableComponent, EmptyStateIllustratedComponent, ExportMenuComponent, FieldComponent, KpiCardComponent, ReportLayoutComponent, SelectComponent, BarChartComponent, LineChartComponent, SwitchComponent, ALL_BRANCHES, type BarChartItem, type ExportChoice, type LinePoint } from '@rodasoft/ui';
 import type { ReportRow } from '@rodasoft/domain';
 import type { ReportDef } from '../report-areas';
 import { formatMoney, kpiView, tableColumns, tableRows, tableTotals } from './report-format';
@@ -12,7 +12,7 @@ import { ReportPage, selectedText } from './report-page';
  */
 @Component({
   selector: 'rs-report-table-page',
-  imports: [BarChartComponent, DateRangePickerComponent, DocTableComponent, EmptyStateIllustratedComponent, ExportMenuComponent, FieldComponent, KpiCardComponent, ReportLayoutComponent, SelectComponent, SwitchComponent],
+  imports: [BarChartComponent, DateRangePickerComponent, DocTableComponent, EmptyStateIllustratedComponent, ExportMenuComponent, FieldComponent, KpiCardComponent, LineChartComponent, ReportLayoutComponent, SelectComponent, SwitchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './report-table.page.html',
   styleUrl: './report-table.page.scss',
@@ -45,6 +45,11 @@ export class ReportTablePage extends ReportPage<ReportRow> {
 
   protected readonly chartItems = computed<BarChartItem[]>(() => {
     const chart = this.def.chart;
+    if (chart?.series) {
+      // a chart of a series of the result (aging by bucket): its points are the bars
+      const points = this.result()?.series?.find((series) => series.key === chart.series)?.points ?? [];
+      return points.map((point) => ({ label: point.x, value: Number(point.y), display: formatMoney(point.y) }));
+    }
     const rows = this.result()?.rows ?? [];
     // without the value column (costs hidden by permission) there is nothing to draw
     if (!chart || !rows.some((row) => row[chart.value] !== undefined && row[chart.value] !== null)) return [];
@@ -53,6 +58,13 @@ export class ReportTablePage extends ReportPage<ReportRow> {
       const previous = chart.previous ? row[chart.previous] : null;
       return { label: String(row[chart.label] ?? ''), value: Number(value), display: formatMoney(value), ...(this.compare() || this.def.path.endsWith('branch-month') ? { compare: Number(previous ?? 0), compareDisplay: formatMoney(previous ?? '0') } : {}) };
     });
+  });
+
+  /** The net cash flow per period, as the points of the line. */
+  protected readonly linePoints = computed<LinePoint[]>(() => {
+    const line = this.def.line;
+    const points = line ? (this.result()?.series?.find((series) => series.key === line.series)?.points ?? []) : [];
+    return points.map((point) => ({ label: point.x, value: Number(point.y), display: formatMoney(point.y) }));
   });
 
   protected pick(key: string, value: unknown): void {

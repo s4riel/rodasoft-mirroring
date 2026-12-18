@@ -19,8 +19,8 @@ The dashboard stories (block F) were pulled into this module by decision of the 
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented, pending merge (6) | HU-REP-01, HU-REP-02, HU-REP-05, HU-REP-06, HU-REP-07, HU-CON-35 (blocks B, C, E, F2) |
-| Pending (4) | HU-REP-03, HU-REP-04, HU-BC-05, HU-BC-08 |
+| Implemented, pending merge (8) | HU-REP-01, HU-REP-02, HU-REP-03, HU-REP-04, HU-REP-05, HU-REP-06, HU-REP-07, HU-CON-35 (blocks B, C, D, E, F2) |
+| Pending (2) | HU-BC-05, HU-BC-08 |
 
 ## Build order
 
@@ -73,7 +73,7 @@ Global order: A → (B, C, E, F2 in parallel) → D, F1. After A, blocks B, C, E
 
 ### HU-REP-03 · Purchasing
 
-- **Status:** Pending · **Block:** D
+- **Status:** Implemented (18 Dec 2026, pending merge) · **Block:** D
 - **Role:** Management / Accounting · **Priority:** Must · **Delivery:** Wave 3
 - **Permission:** `reports.purchasing.view`
 
@@ -87,7 +87,7 @@ Global order: A → (B, C, E, F2 in parallel) → D, F1. After A, blocks B, C, E
 
 ### HU-REP-04 · Finance
 
-- **Status:** Pending · **Block:** D
+- **Status:** Implemented (18 Dec 2026, pending merge) · **Block:** D
 - **Role:** Management / Accounting · **Priority:** Must · **Delivery:** Wave 3
 - **Permission:** `reports.finance.view`
 

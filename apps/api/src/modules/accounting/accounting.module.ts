@@ -112,6 +112,6 @@ import { StoreCreditService } from './receivables/store-credit.service';
     StoreCreditService,
     StorageService,
   ],
-  exports: [AccountingProvisioningService, ExchangeRatesService],
+  exports: [AccountingProvisioningService, ExchangeRatesService, ReceivablesService],
 })
 export class AccountingModule {}

@@ -1,3 +1,4 @@
+import type { Permission } from '@rodasoft/domain';
 import type { SelectOption } from '@rodasoft/ui';
 
 /** A filter of one report besides range and branch: sent as a query parameter of the same name. */
@@ -24,13 +25,19 @@ export interface ReportDef {
   filters?: readonly ReportFilterDef[];
   /** The report compares with the previous period when asked. */
   compare?: boolean;
-  /** The first KPI is shown as a bar chart of the rows (`label` column → `value` column). */
-  chart?: { label: string; value: string; previous?: string; subject: string };
+  /** A bar chart of the rows (`label` column → `value` column), or of the points of a series of the result when `series` is set. */
+  chart?: { label: string; value: string; previous?: string; subject: string; series?: string };
+  /** A line chart of one series of the result (the net cash flow per period). */
+  line?: { series: string; subject: string };
   emptyTitle: string;
   /** Print route of the report (daily report). */
   printRoute?: string;
   /** The report covers one business day: it opens on today. */
   singleDay?: boolean;
+  /** A picture of today (balances, open orders): the range does not filter it, so the picker is not shown. */
+  snapshot?: boolean;
+  /** The tab shows only to whoever also holds this permission (gross profit needs `inventory.costs.view`). */
+  requires?: Permission;
 }
 
 const option = (value: string, label: string): SelectOption<string> => ({ value, label });
@@ -66,4 +73,60 @@ export const INVENTORY_REPORTS: readonly ReportDef[] = [
 export const FISCAL_REPORTS: readonly ReportDef[] = [
   { path: 'fiscal/cancelled', label: 'Facturas anuladas', title: 'Facturas anuladas', description: 'Facturas anuladas en el rango, con su motivo y quién las anuló.', emptyTitle: 'No hay facturas anuladas en este rango' },
   { path: 'fiscal/unissued', label: 'No emitidas en SIAT', title: 'Facturas no emitidas en SIAT', description: 'Facturas rechazadas por el SIAT o que todavía esperan su envío.', emptyTitle: 'Todas las facturas fueron aceptadas por el SIAT' },
+];
+
+export const AGING_SIDE_OPTIONS = [option('receivables', 'Por cobrar (clientes)'), option('payables', 'Por pagar (proveedores)')];
+export const CASH_FLOW_GRANULARITY_OPTIONS = [option('month', 'Mes'), option('week', 'Semana')];
+export const GROSS_PROFIT_GROUP_OPTIONS = [option('month', 'Mes'), option('branch', 'Sucursal'), option('category', 'Categoría')];
+
+export const PURCHASING_REPORTS: readonly ReportDef[] = [
+  {
+    path: 'purchasing/by-supplier',
+    label: 'Por proveedor',
+    title: 'Compras por proveedor',
+    description: 'Facturas de compra registradas en el rango, en bolivianos (las de dólares con su tipo de cambio).',
+    compare: true,
+    chart: { label: 'name', value: 'total', previous: 'previous', subject: 'Compras por proveedor' },
+    emptyTitle: 'No hay compras en este rango',
+  },
+  {
+    path: 'purchasing/to-receive',
+    label: 'Por recibir',
+    title: 'Mercadería por recibir',
+    description: 'Lo pedido menos lo recibido de las órdenes de compra abiertas, con su fecha de llegada esperada.',
+    snapshot: true,
+    emptyTitle: 'No hay mercadería pendiente de recibir',
+  },
+];
+
+export const FINANCE_REPORTS: readonly ReportDef[] = [
+  {
+    path: 'finance/aging',
+    label: 'Antigüedad CxC / CxP',
+    title: 'Antigüedad de saldos',
+    description: 'Lo que deben los clientes o lo que se debe a los proveedores, según los días de atraso o de antigüedad.',
+    filters: [{ key: 'side', label: 'Cuentas', options: AGING_SIDE_OPTIONS, initial: 'receivables' }],
+    chart: { label: 'x', value: 'y', series: 'aging', subject: 'Saldos por antigüedad' },
+    snapshot: true,
+    emptyTitle: 'No hay saldos pendientes',
+  },
+  {
+    path: 'finance/cash-flow',
+    label: 'Flujo de caja',
+    title: 'Flujo de caja',
+    description: 'Lo que entró y salió por ventas, cobranzas, pagos a proveedores, gastos de caja y banco, sin contar nada dos veces.',
+    filters: [{ key: 'granularity', label: 'Agrupar por', options: CASH_FLOW_GRANULARITY_OPTIONS, initial: 'month' }],
+    line: { series: 'net', subject: 'Flujo neto por período' },
+    emptyTitle: 'No hubo movimientos de dinero en este rango',
+  },
+  {
+    path: 'finance/gross-profit',
+    label: 'Utilidad bruta',
+    title: 'Utilidad bruta',
+    description: 'Venta neta menos costo de ventas, con su margen, por mes, sucursal o categoría.',
+    filters: [{ key: 'groupBy', label: 'Agrupar por', options: GROSS_PROFIT_GROUP_OPTIONS, initial: 'month' }],
+    chart: { label: 'name', value: 'profit', subject: 'Utilidad bruta' },
+    requires: 'inventory.costs.view',
+    emptyTitle: 'No hay ventas en este rango',
+  },
 ];

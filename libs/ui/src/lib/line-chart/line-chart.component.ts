@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { labelIndexes, niceMax, scale, summarize, ticks } from '../charts/chart-geometry';
+import { labelIndexes, niceAxis, summarize } from '../charts/chart-geometry';
 
 export interface LinePoint {
   /** The day, month or category on the x axis. */
@@ -50,24 +50,26 @@ export class LineChartComponent {
   protected readonly plot = computed(() => {
     const points = this.points();
     const compare = this.compare() ?? [];
-    const max = niceMax(Math.max(0, ...points.map((p) => p.value), ...compare.map((p) => p.value)));
+    // a net flow can be negative: the axis covers every value and keeps 0 as a tick, where the baseline goes
+    const axis = niceAxis([...points.map((p) => p.value), ...compare.map((p) => p.value)]);
     const innerW = WIDTH - PAD.left - PAD.right;
     const innerH = HEIGHT - PAD.top - PAD.bottom;
     const x = (i: number, count: number) => PAD.left + (count > 1 ? (innerW / (count - 1)) * i : innerW / 2);
-    const y = (value: number) => PAD.top + innerH - scale(value, max, innerH);
+    const y = (value: number) => PAD.top + innerH - ((value - axis.min) / (axis.max - axis.min)) * innerH;
     const path = (list: readonly LinePoint[]) => list.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i, list.length).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
     const shown = labelIndexes(points.length, Math.max(2, Math.floor(innerW / 80)));
     return {
       line: path(points),
       compareLine: compare.length > 1 ? path(compare) : '',
-      grid: ticks(max).map((value) => ({ y: y(value), label: this.valueFormat()(value) })),
+      grid: axis.ticks.map((value) => ({ y: y(value), label: this.valueFormat()(value) })),
       dots: points.map((p, i) => ({
         cx: x(i, points.length),
         cy: y(p.value),
         title: `${p.label}: ${this.text(p)}${compare[i] ? ` · ${this.compareLabel()}: ${this.text(compare[i])}` : ''}`,
         axis: shown.has(i) ? p.label : null,
       })),
-      baseline: PAD.top + innerH,
+      baseline: y(0),
+      bottom: PAD.top + innerH,
     };
   });
 

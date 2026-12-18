@@ -9,6 +9,7 @@ import {
   sumByCurrency,
   type PayableInvoiceOption,
   type PayableRow,
+  type PayablesAging,
   type PayablesQuery,
   type PayablesResponse,
   type PaymentAccountOption,
@@ -57,6 +58,26 @@ export class PayablesService {
       ),
       empty: any === 0 && shown.length === 0,
     };
+  }
+
+  /**
+   * What is owed, aged and grouped by supplier, in Bs (HU-REP-04): the same `payablesAging` the payables screen shows, applied per supplier. The
+   * `total` row equals the `aging` of `list()` for the unpaid documents.
+   */
+  async agingBySupplier(today: string = laPazToday(new Date())): Promise<{ today: string; rows: { supplierId: string; name: string; aging: PayablesAging }[]; totals: PayablesAging }> {
+    const open = (await this.entries({})).filter((entry) => entry.row.status !== 'PAID');
+    const bySupplier = new Map<string, { name: string; documents: { date: string; balance: string; exchangeRate: string }[] }>();
+    for (const { invoice, row } of open) {
+      const group = bySupplier.get(row.supplierId) ?? { name: row.supplierName, documents: [] };
+      group.documents.push({ date: invoice.date, balance: row.balance, exchangeRate: invoice.exchangeRate });
+      bySupplier.set(row.supplierId, group);
+    }
+    const rows = [...bySupplier.entries()]
+      .map(([supplierId, group]) => ({ supplierId, name: group.name, aging: payablesAging(group.documents, today) }))
+      .filter((row) => !Decimal.of(row.aging.total).isZero())
+      .sort((a, b) => Decimal.of(b.aging.total).cmp(Decimal.of(a.aging.total)) || a.name.localeCompare(b.name));
+    const all = open.map(({ invoice, row }) => ({ date: invoice.date, balance: row.balance, exchangeRate: invoice.exchangeRate }));
+    return { today, rows, totals: payablesAging(all, today) };
   }
 
   /** Every row that matches the filters but the status and the page: the export and the totals read them all. */
