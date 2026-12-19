@@ -87,6 +87,16 @@ describe('HomePage (HU-BC-05)', () => {
     expect(text(card)).toContain('12');
   });
 
+  it('draws the out-of-stock card in the danger accent', async () => {
+    const { harness, http } = await open({ permissions: ['inventory.products.view'] });
+    http.expectOne(URL).flush(home([{ key: 'out-of-stock', kind: 'kpi', label: 'Productos agotados', value: '7', unit: 'count', severity: 'danger', href: '/inventory/products' }]));
+    harness.detectChanges();
+    const card = harness.routeNativeElement?.querySelector('[data-testid=home-out-of-stock] rs-kpi-card');
+    expect(card?.getAttribute('data-accent')).toBe('danger');
+    expect(text(card)).toContain('Productos agotados');
+    expect(text(card)).toContain('7');
+  });
+
   it('with nothing visible it says so and links to the modules the user can open', async () => {
     const { harness, http } = await open({ permissions: ['crm.customers.view'] });
     http.expectOne(URL).flush(home([]));

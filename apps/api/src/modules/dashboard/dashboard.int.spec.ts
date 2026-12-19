@@ -307,14 +307,19 @@ describe('Home widgets (HU-BC-05)', () => {
     expect((await widget('sales-today', a.b1))?.value).toBe('30.00');
     expect((await widget('low-stock', a.b0))?.value).toBe('0');
     expect((await widget('low-stock', a.b1))?.value).toBe('2');
+    // out of stock: in b0 only p2, which was never brought there; in b1 p2 sits at 0
+    expect((await widget('out-of-stock', a.b0))?.value).toBe('1');
+    expect((await widget('out-of-stock', a.b1))?.value).toBe('1');
     expect((await widget('invoices-pending', a.b1))?.value).toBe('0');
     expect((await widget('invoices-pending', a.b0))?.value).toBe('1');
   });
 
   it('counts the products under their minimum over every branch and ignores the other company', async () => {
     expect((await widget('low-stock'))?.value).toBe('2');
+    expect((await widget('out-of-stock'))?.value).toBe('1'); // p1 has stock somewhere; p2 has none in any branch
     current = b.companyId;
     expect((await widget('low-stock'))?.value).toBe('1');
+    expect((await widget('out-of-stock'))?.value).toBe('2');
     expect((await widget('sales-today'))?.value).toBe('999.00');
   });
 

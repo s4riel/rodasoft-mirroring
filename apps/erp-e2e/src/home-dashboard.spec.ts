@@ -125,6 +125,7 @@ test(
     await expect(page.getByTestId('home-cards')).toBeVisible();
     await expect(page.getByTestId('home-sales-today')).toBeVisible();
     await expect(page.getByTestId('home-low-stock')).toBeVisible();
+    await expect(page.getByTestId('home-out-of-stock')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Tareas de hoy' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Ventas últimos 14 días' })).toBeVisible();
     await expect(page.getByTestId('home-error')).toHaveCount(0);
@@ -144,6 +145,7 @@ test(
     // the cashier may view products and invoices, but not the sales reports
     await expect(page.getByTestId('home-cards')).toBeVisible();
     await expect(page.getByTestId('home-low-stock')).toBeVisible();
+    await expect(page.getByTestId('home-out-of-stock')).toBeVisible();
     await expect(page.getByTestId('home-sales-today')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Ventas últimos 14 días' })).toHaveCount(0);
     await expect(page.getByTestId('home-empty')).toHaveCount(0);

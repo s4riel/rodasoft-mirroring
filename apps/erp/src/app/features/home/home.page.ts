@@ -20,6 +20,7 @@ const ICONS: Readonly<Record<string, IconName>> = {
   'sales-ticket': 'card',
   'cash-open': 'wallet',
   'low-stock': 'inventory',
+  'out-of-stock': 'alert',
   'invoices-pending': 'invoice',
 };
 
