@@ -1,0 +1,27 @@
+:host {
+  --_tone: var(--status-success);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--_tone) 14%, transparent);
+  color: var(--_tone);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+:host([data-level='low']) {
+  --_tone: var(--status-warning);
+}
+:host([data-level='out']) {
+  --_tone: var(--status-danger);
+}
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: var(--radius-full);
+  background: var(--_tone);
+}

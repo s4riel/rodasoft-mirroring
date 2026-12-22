@@ -6,13 +6,15 @@
   <input
     type="range"
     class="thumb"
+    [class.on-top]="lowOnTop()"
     [attr.aria-label]="lowLabel() || null"
     [min]="min()"
     [max]="max()"
     [step]="step()"
     [value]="low()"
     [disabled]="isDisabled()"
-    (input)="setLow($any($event.target).valueAsNumber)"
+    (input)="setLow($any($event.target))"
+    (change)="commit()"
     (blur)="onTouched()"
   />
   <input
@@ -24,7 +26,8 @@
     [step]="step()"
     [value]="high()"
     [disabled]="isDisabled()"
-    (input)="setHigh($any($event.target).valueAsNumber)"
+    (input)="setHigh($any($event.target))"
+    (change)="commit()"
     (blur)="onTouched()"
   />
 </div>
@@ -44,7 +47,7 @@
         [step]="step()"
         [value]="low()"
         [disabled]="isDisabled()"
-        (change)="setLow(lowField.valueAsNumber); lowField.value = '' + low()"
+        (change)="setLow(lowField); commit()"
         (blur)="onTouched()"
       />
     </span>
@@ -64,7 +67,7 @@
         [step]="step()"
         [value]="high()"
         [disabled]="isDisabled()"
-        (change)="setHigh(highField.valueAsNumber); highField.value = '' + high()"
+        (change)="setHigh(highField); commit()"
         (blur)="onTouched()"
       />
     </span>

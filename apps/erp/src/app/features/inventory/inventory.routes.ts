@@ -59,6 +59,12 @@ export const INVENTORY_ROUTES: Route[] = [
         loadComponent: () => import('./equivalences/link/equivalence-link.page').then((m) => m.EquivalenceLinkPage),
       },
       {
+        // the page shows its own no-permission state
+        path: 'web-catalog',
+        title: 'Catálogo web · ERP',
+        loadComponent: () => import('./web-catalog/web-catalog.page').then((m) => m.WebCatalogPage),
+      },
+      {
         // the page shows its own no-permission state, as the product list does
         path: 'warehouses',
         title: 'Almacenes · ERP',

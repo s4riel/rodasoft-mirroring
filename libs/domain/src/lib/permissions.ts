@@ -116,6 +116,7 @@ export const PERMISSIONS = {
   // Store and reports
   'store.orders.manage': 'Gestionar pedidos en línea',
   'store.content.manage': 'Gestionar catálogo y contenido web',
+  'store.catalog.manage': 'Publicar, ocultar y destacar productos en la tienda',
   'reports.sales.view': 'Ver reportes de ventas',
   'reports.inventory.view': 'Ver reportes de inventario',
   'reports.purchasing.view': 'Ver reportes de compras',

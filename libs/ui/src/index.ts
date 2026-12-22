@@ -18,9 +18,13 @@ export * from './lib/export-menu/export-menu.component';
 export * from './lib/report-layout/report-layout.component';
 // Store (S0): liquid-glass surface
 export * from './lib/glass-panel/glass-panel.component';
+export * from './lib/store-state/store-state.component';
 export * from './lib/tilt/tilt.directive';
 export * from './lib/search-bar/search-bar.component';
 export * from './lib/proposal-card/proposal-card.component';
 export * from './lib/feature-item/feature-item.component';
 export * from './lib/brand-tile/brand-tile.component';
 export * from './lib/logo-marquee/logo-marquee.component';
+// Store (S1): catalog
+export * from './lib/stock-badge/stock-badge.component';
+export * from './lib/product-card/product-card.component';

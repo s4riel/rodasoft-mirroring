@@ -644,6 +644,8 @@ model Product {
   isPublished      Boolean       @default(false) @map("is_published")
   /// highlighted on the store home
   featured         Boolean       @default(false)
+  /// upper bound of the stock the online store shows (HU-TIE-02); null = the real available stock of the store warehouses
+  storeStockCap    Int?          @map("store_stock_cap")
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 

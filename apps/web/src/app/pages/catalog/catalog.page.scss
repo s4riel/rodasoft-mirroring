@@ -1,0 +1,171 @@
+@use 'breakpoints' as bp;
+
+:host {
+  // no stacking context here (isolation, z-index): it would trap the filters drawer of phones under the site header and the bottom bar
+  position: relative;
+  display: block;
+  padding-block: var(--space-6) var(--space-16);
+  // glass panels and cards of this page sit on the scene glow: they skip their own backdrop blur (24+ cards would be heavy)
+  --glass-backdrop: none;
+}
+// the Home's scene language, quiet: a soft red-tinted glow and a cool streak behind the heading; no photo
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 30rem;
+  background:
+    radial-gradient(ellipse 55% 70% at 18% 0%, color-mix(in srgb, var(--brand-accent-on-dark) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 60% at 85% 10%, color-mix(in srgb, var(--white) 7%, transparent) 0%, transparent 70%);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.page {
+  position: relative; // painted over the glow, which comes first
+  display: grid;
+  gap: var(--space-6);
+}
+.head {
+  display: grid;
+  gap: var(--space-3);
+  h1 {
+    margin: 0;
+    font-size: var(--text-display-xl);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+  }
+}
+.lede {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted-on-glass);
+  font-size: var(--text-md);
+}
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.category {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: var(--stroke-default) solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: border-color var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out);
+  &:hover,
+  &:focus-visible {
+    border-color: var(--brand-accent-on-dark);
+    box-shadow: var(--glow-accent-soft);
+  }
+  .count {
+    color: var(--text-muted-on-glass);
+    font-size: var(--text-xs);
+  }
+}
+.layout {
+  display: grid;
+  gap: var(--space-6);
+  @include bp.up(md) {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.filters {
+  min-width: 0;
+  @include bp.up(md) {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+    // taller than a laptop screen: it scrolls on its own, so the last filters are always reachable
+    max-height: calc(100dvh - var(--header-height) - 2 * var(--space-4));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: var(--space-4);
+    border: var(--stroke-default) solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    // flat: over the diagonal highlight the unselected chips lost their edge
+    background: var(--glass-bg);
+    box-shadow: var(--elevation-3d-2);
+  }
+}
+.panel {
+  display: grid;
+  gap: var(--space-5);
+}
+.group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  legend {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.measures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.results {
+  display: grid;
+  // where the page stops when a filter or another page brings the list back to its start (same offset as the sticky filters)
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+  gap: var(--space-4);
+  min-width: 0;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+// phones clear from the filters drawer
+.clear {
+  @include bp.down(md) {
+    display: none;
+  }
+}
+.total {
+  margin: 0;
+  white-space: nowrap;
+  color: var(--text-muted-on-glass);
+}
+.sort {
+  width: min(100%, 15rem);
+}
+.results[aria-busy='true'] .grid {
+  opacity: 0.6;
+}
+.grid {
+  transition: opacity var(--motion-base) var(--ease-out);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pager {
+  justify-self: center;
+  margin-top: var(--space-4);
+}

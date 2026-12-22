@@ -1,0 +1,22 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.subtitle {
+  margin: 0;
+  color: var(--text-muted);
+}
+.switches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.suggest {
+  align-self: flex-start;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

@@ -1,0 +1,48 @@
+<rs-glass-panel class="card" padding="none" [elevation]="2" interactive>
+  <div class="media">
+    @if (photo(); as src) {
+      @if (!photoFailed()) {
+        <img [src]="src" alt="" width="320" height="240" loading="lazy" decoding="async" (error)="photoFailed.set(true)" />
+      }
+    }
+    @if (!photo() || photoFailed()) {
+      <rs-icon class="placeholder" name="bearing" [size]="24" />
+    }
+    @if (featured() && featuredLabel()) {
+      <span class="ribbon">{{ featuredLabel() }}</span>
+    }
+  </div>
+  <div class="body">
+    <div class="maker">
+      @if (brand()) {
+        <p class="brand">{{ brand() }}</p>
+      }
+      @if (country()) {
+        <span class="country" [attr.title]="countryLabel() || null">
+          @if (flag(); as code) {
+            <rs-flag [country]="code" [label]="countryLabel()" />
+          } @else {
+            <span role="img" [attr.aria-label]="countryLabel() || null">{{ country() }}</span>
+          }
+        </span>
+      }
+    </div>
+    <h3 class="name">
+      <a class="link" [routerLink]="link()">{{ name() }}</a>
+    </h3>
+    @if (showCode()) {
+      <p class="code">{{ code() }}</p>
+    }
+    @if (measures()) {
+      <p class="measures">{{ measures() }}</p>
+    }
+    <div class="foot">
+      <p class="price">{{ price() }}</p>
+      <rs-stock-badge [level]="stockLevel()" [label]="stockLabel()" />
+    </div>
+    <button rsButton variant="secondary" class="add" type="button" size="sm" fill [disabled]="addDisabled()" [attr.aria-label]="addAriaLabel()" (click)="add.emit()">
+      <rs-icon name="cart" [size]="16" />
+      {{ addLabel() }}
+    </button>
+  </div>
+</rs-glass-panel>

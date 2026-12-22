@@ -23,12 +23,12 @@ The Sheet has short acceptance criteria for HU-WEB and none for HU-TIE ("Se deta
 | S-5 | Web orders model | Reuse `SalesOrder` with a new `WEB` value in `SaleOrigin`; guest checkout creates or links a `Customer` by document or phone; no store accounts in v1 |
 | S-6 | Framework | Angular SSR (already in `apps/web`); Three.js + GSAP ScrollTrigger for the 3D bearing, browser-only with `@defer` |
 
-## Status summary (19 Dec 2026)
+## Status summary (22 Dec 2026)
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented (0) | — |
-| Pending (25) | HU-WEB-01…20, HU-TIE-01…05 |
+| Implemented (3) | HU-WEB-02, HU-WEB-03, HU-TIE-02 |
+| Pending (22) | HU-WEB-01, HU-WEB-04…20, HU-TIE-01, HU-TIE-03…05 |
 
 ## Build order
 
@@ -68,7 +68,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-02 · Catalog with filters
 
-- **Status:** Pending · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-02
+- **Status:** Implemented (S1) · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-02
 
 **Story:** As a visitor, I want to explore the catalog with filters, so that I find products by family, brand, size or sector.
 
@@ -82,7 +82,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-03 · Category page
 
-- **Status:** Pending · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-03
+- **Status:** Implemented (S1) · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-03
 
 **Story:** As a visitor, I want to browse by category, so that I only see one product family.
 
@@ -300,7 +300,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-TIE-02 · Web catalog
 
-- **Status:** Pending · **Block:** S1 · **Role:** Management · **Priority:** Must · **Wave:** 3
+- **Status:** Implemented (S1) · **Block:** S1 · **Role:** Management · **Priority:** Must · **Wave:** 3
 
 **Story:** As Management, I want to publish, hide and feature products and define the visible stock, so that I control what is sold online.
 
