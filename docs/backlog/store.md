@@ -27,8 +27,9 @@ The Sheet has short acceptance criteria for HU-WEB and none for HU-TIE ("Se deta
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented (3) | HU-WEB-02, HU-WEB-03, HU-TIE-02 |
-| Pending (22) | HU-WEB-01, HU-WEB-04…20, HU-TIE-01, HU-TIE-03…05 |
+| Implemented (5) | HU-WEB-02, HU-WEB-03, HU-TIE-01, HU-TIE-02, HU-TIE-05 |
+| Partial (3) | HU-WEB-10, 11, 20 (API only; the checkout screens are pending) |
+| Pending (17) | HU-WEB-01, HU-WEB-04…09, HU-WEB-12…19, HU-TIE-03, HU-TIE-04 |
 
 ## Build order
 
@@ -164,7 +165,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-10 · Checkout and payment
 
-- **Status:** Pending · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-11, W-11d · **Pending from client:** payment gateway
+- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-11, W-11d · **Pending from client:** payment gateway
 
 **Story:** As a customer, I want to pay with QR, card or transfer, so that I complete the purchase online.
 
@@ -177,7 +178,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-11 · Order confirmation
 
-- **Status:** Pending · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-12
+- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-12
 
 **Story:** As a customer, I want to see the order confirmation, so that I know when and where I receive it.
 
@@ -275,7 +276,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-20 · Rejected payment
 
-- **Status:** Pending · **Block:** S5 · **Role:** Customer · **Priority:** Must
+- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must
 
 **Story:** As a customer, I want to know that my payment was rejected and retry it, so that I do not lose the purchase.
 
@@ -286,7 +287,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-TIE-01 · Web orders
 
-- **Status:** Pending · **Block:** S5 · **Role:** Sales · **Priority:** Must · **Wave:** 3
+- **Status:** Implemented (S5a) · **Block:** S5 · **Role:** Sales · **Priority:** Must · **Wave:** 3
 
 **Story:** As Sales, I want to confirm, prepare, invoice and dispatch store orders, so that online purchases are fulfilled.
 
@@ -328,7 +329,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-TIE-05 · Shipping and pickup
 
-- **Status:** Pending · **Block:** S5 · **Role:** Management · **Priority:** Must · **Wave:** 3 · **Pending from client:** shipping zones and costs
+- **Status:** Implemented (S5a) · **Block:** S5 · **Role:** Management · **Priority:** Must · **Wave:** 3 · **Pending from client:** shipping zones and costs
 
 **Story:** As Management, I want to set up zones, costs and pickup points, so that I can offer delivery or pickup.
 

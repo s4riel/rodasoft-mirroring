@@ -19,7 +19,7 @@ export class OrdersDashboardProvider implements DashboardProvider {
   async tasks(ctx: DashboardContext): Promise<PendingTask[]> {
     if (!ctx.can('sales.orders.manage')) return [];
     const branch = branchScope(ctx);
-    const count = await this.prisma.tenant.salesOrder.count({ where: { status: { in: ['OPEN', 'PARTIALLY_DISPATCHED'] }, ...(branch ? { branchId: branch } : {}) } });
+    const count = await this.prisma.tenant.salesOrder.count({ where: { status: { in: ['OPEN', 'PARTIALLY_DISPATCHED'] }, OR: [{ webOrder: null }, { webOrder: { paymentStatus: 'CONFIRMED' } }], ...(branch ? { branchId: branch } : {}) } });
     return [{ key: 'orders-to-dispatch', label: 'Pedidos por despachar', count, severity: 'info', href: '/sales/orders' }];
   }
 }

@@ -114,6 +114,7 @@ export const PERMISSIONS = {
   'accounting.settings.manage': 'Configuración contable',
 
   // Store and reports
+  'store.settings.manage': 'Configurar envíos, retiro y cobro de la tienda',
   'store.orders.manage': 'Gestionar pedidos en línea',
   'store.content.manage': 'Gestionar catálogo y contenido web',
   'store.catalog.manage': 'Publicar, ocultar y destacar productos en la tienda',
@@ -191,6 +192,7 @@ export const DEFAULT_ROLES: Record<string, { name: string; permissions: Permissi
       'sales.pos.use',
       'sales.quotes.manage',
       'sales.orders.manage',
+      'store.orders.manage',
       'crm.customers.view',
       'crm.customers.manage',
       'crm.opportunities.view',

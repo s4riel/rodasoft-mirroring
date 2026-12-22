@@ -183,6 +183,10 @@ model Company {
   taxReturns                 TaxReturn[]
   taxReminders               TaxReminder[]
   withholdings               Withholding[]
+  webOrders                  WebOrder[]
+  shippingZones              ShippingZone[]
+  storePickupPoints          StorePickupPoint[]
+  storePaymentSettings       StorePaymentSettings?
 
   @@map("companies")
 }
@@ -218,6 +222,8 @@ model Branch {
   costCenters       CostCenter[]
   documentSequences DocumentSequence[]
   fixedAssets       FixedAsset[]
+  storePickupPoint  StorePickupPoint?
+  webOrders         WebOrder[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -1090,6 +1096,8 @@ enum SaleStatus {
 enum SaleOrigin {
   POS
   ORDER
+  /// an order placed in the online store (only on `SalesOrder`; its dispatch sales stay `ORDER`)
+  WEB
 }
 
 enum PaymentMethod {
@@ -1693,6 +1701,7 @@ model SalesOrder {
   branchId       String               @map("branch_id") @db.Uuid
   warehouseId    String               @map("warehouse_id") @db.Uuid
   status         SalesOrderStatus     @default(OPEN)
+  origin         SaleOrigin           @default(ORDER)
   subtotal       Decimal              @db.Decimal(14, 2)
   discountType   CustomerDiscountType @default(NONE) @map("discount_type")
   discountValue  Decimal              @default(0) @map("discount_value") @db.Decimal(14, 2)
@@ -1700,7 +1709,8 @@ model SalesOrder {
   roundingAmount Decimal              @default(0) @map("rounding_amount") @db.Decimal(14, 2)
   total          Decimal              @db.Decimal(14, 2)
   cancelledAt    DateTime?            @map("cancelled_at") @db.Timestamptz(3)
-  createdById    String               @map("created_by_id") @db.Uuid
+  /// null for a web order: nobody of the company created it
+  createdById    String?              @map("created_by_id") @db.Uuid
   createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1711,6 +1721,7 @@ model SalesOrder {
   warehouse  Warehouse        @relation(fields: [warehouseId], references: [id])
   items      SalesOrderItem[]
   dispatches Dispatch[]
+  webOrder   WebOrder?
 
   @@unique([companyId, number])
   @@index([companyId, status, createdAt(sort: Desc)])
@@ -3855,4 +3866,140 @@ model Withholding {
   @@index([companyId, createdAt])
   @@index([paymentId])
   @@map("withholdings")
+}
+
+// ── Web orders of the online store (block S5a; HU-TIE-01, HU-TIE-05) ─────────
+
+/// Same values as `WebPaymentStatus` in libs/domain (`webPaymentMachine`).
+enum WebPaymentStatus {
+  AWAITING_PROOF
+  IN_REVIEW
+  REJECTED
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+enum WebPaymentMethod {
+  QR
+  TRANSFER
+}
+
+enum WebFulfillmentType {
+  PICKUP
+  DELIVERY
+}
+
+/// What the store adds to a `SalesOrder` with origin `WEB`: the access link of the buyer, the payment and where it goes.
+model WebOrder {
+  id                    String             @id @default(uuid(7)) @db.Uuid
+  companyId             String             @map("company_id") @db.Uuid
+  orderId               String             @unique @map("order_id") @db.Uuid
+  /// 256 random bits; whoever holds it can read the order and upload its receipt
+  accessToken           String             @map("access_token")
+  idempotencyKey        String             @map("idempotency_key")
+  /// sha-256 of the request body, so a key cannot be reused for another order
+  requestHash           String             @map("request_hash")
+  paymentStatus         WebPaymentStatus   @default(AWAITING_PROOF) @map("payment_status")
+  paymentMethod         WebPaymentMethod   @map("payment_method")
+  fulfillment           WebFulfillmentType
+  pickupBranchId        String?            @map("pickup_branch_id") @db.Uuid
+  shippingZoneId        String?            @map("shipping_zone_id") @db.Uuid
+  /// copied from the zone, which may change later
+  shippingZoneName      String?            @map("shipping_zone_name")
+  /// null = to be coordinated with the buyer (or a pickup)
+  shippingCost          Decimal?           @map("shipping_cost") @db.Decimal(14, 2)
+  deliveryAddress       String?            @map("delivery_address")
+  deliveryReference     String?            @map("delivery_reference")
+  contactName           String             @map("contact_name")
+  contactPhone          String             @map("contact_phone")
+  contactEmail          String?            @map("contact_email")
+  /// invoice data typed at checkout; the customer record is never overwritten with it
+  billingName           String             @map("billing_name")
+  billingDocumentType   Int                @map("billing_document_type")
+  billingDocumentNumber String             @map("billing_document_number")
+  billingComplement     String?            @map("billing_complement")
+  notes                 String?
+  /// null while a receipt waits for review and once the payment is final
+  expiresAt             DateTime?          @map("expires_at") @db.Timestamptz(3)
+  proofFile             String?            @map("proof_file")
+  proofUploadedAt       DateTime?          @map("proof_uploaded_at") @db.Timestamptz(3)
+  proofCount            Int                @default(0) @map("proof_count")
+  rejectionReason       String?            @map("rejection_reason")
+  reviewedAt            DateTime?          @map("reviewed_at") @db.Timestamptz(3)
+  reviewedById          String?            @map("reviewed_by_id") @db.Uuid
+  /// bank operation number the reviewer noted
+  paymentReference      String?            @map("payment_reference")
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company      Company    @relation(fields: [companyId], references: [id])
+  order        SalesOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  pickupBranch Branch?    @relation(fields: [pickupBranchId], references: [id])
+
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, paymentStatus, createdAt(sort: Desc)])
+  @@index([paymentStatus, expiresAt])
+  @@map("web_orders")
+}
+
+/// A delivery area of the store and what it costs (HU-TIE-05).
+model ShippingZone {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  name        String
+  city        String
+  /// null = "a coordinar": no cost is shown or charged
+  cost        Decimal? @db.Decimal(14, 2)
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, name])
+  @@map("shipping_zones")
+}
+
+/// A branch where buyers can pick up web orders (HU-TIE-05).
+model StorePickupPoint {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  branchId     String   @unique @map("branch_id") @db.Uuid
+  isActive     Boolean  @default(true) @map("is_active")
+  openingHours String?  @map("opening_hours")
+  instructions String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+  branch  Branch  @relation(fields: [branchId], references: [id])
+
+  @@index([companyId])
+  @@map("store_pickup_points")
+}
+
+/// Where buyers pay (one row per company). Nothing is defaulted: a method without its data is not offered.
+model StorePaymentSettings {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  companyId       String   @unique @map("company_id") @db.Uuid
+  bankName        String?  @map("bank_name")
+  accountHolder   String?  @map("account_holder")
+  accountNumber   String?  @map("account_number")
+  accountType     String?  @map("account_type")
+  holderDocument  String?  @map("holder_document")
+  instructions    String?
+  qrFile          String?  @map("qr_file")
+  qrEnabled       Boolean  @default(false) @map("qr_enabled")
+  transferEnabled Boolean  @default(false) @map("transfer_enabled")
+  /// hours an unpaid order holds its stock
+  expiryHours     Int      @default(24) @map("expiry_hours")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@map("store_payment_settings")
 }

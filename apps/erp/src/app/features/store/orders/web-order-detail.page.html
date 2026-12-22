@@ -1,0 +1,165 @@
+<rs-page-header
+  [title]="order() ? 'Pedido ' + order()!.number : 'Pedido web'"
+  type="detail"
+  [breadcrumbs]="breadcrumbs()"
+  breadcrumbLabel="Ruta de navegación"
+  [subtitle]="order()?.customerName ?? ''"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando el pedido">
+      <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+      <div class="skeleton-row"><rs-skeleton shape="text" width="60%" height="var(--space-4)" /></div>
+    </section>
+  }
+  @case ('forbidden') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver este pedido" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el pedido" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (order(); as o) {
+      @switch (o.paymentStatus) {
+        @case ('CONFIRMED') {
+          <rs-note type="success" title="Pago confirmado">
+            Despacha y factura el pedido desde Ventas. <a class="link" data-testid="web-order-sales-link" [routerLink]="['/sales/orders', o.salesOrderId]">Abrir el pedido de venta</a>
+          </rs-note>
+        }
+        @case ('REJECTED') {
+          <rs-note type="warning" title="Pago rechazado">{{ o.rejectionReason }} El cliente puede subir otro comprobante.</rs-note>
+        }
+        @case ('AWAITING_PROOF') {
+          <rs-note type="info">El cliente todavía no subió el comprobante. El stock está reservado @if (o.expiresAt) { hasta el {{ formatDateTime(o.expiresAt) }} }.</rs-note>
+        }
+        @case ('EXPIRED') {
+          <rs-note type="info">Venció sin pago: el pedido se anuló y el stock volvió a estar disponible.</rs-note>
+        }
+        @case ('CANCELLED') {
+          <rs-note type="info">El pedido fue anulado y el stock volvió a estar disponible.</rs-note>
+        }
+      }
+      @if (o.needsTransfer) {
+        <rs-note type="warning" title="Hace falta un traspaso">
+          El stock está reservado en {{ o.warehouseName }}, pero el cliente retira en {{ o.pickupBranchName }}.
+        </rs-note>
+      }
+
+      <div class="layout">
+        <div class="column">
+          <section class="card" aria-label="Datos del pedido">
+            <div class="head">
+              @if (pill(); as p) {
+                <rs-status-pill [status]="p.status">{{ p.label }}</rs-status-pill>
+              }
+              <a class="link" [routerLink]="['/sales/orders', o.salesOrderId]">Ver en Ventas</a>
+            </div>
+            <dl class="facts">
+              <div><dt>Contacto</dt><dd>{{ o.contact.name }}</dd></div>
+              <div><dt>Teléfono</dt><dd>{{ o.contact.phone }}</dd></div>
+              <div><dt>Correo</dt><dd>{{ o.contact.email ?? '—' }}</dd></div>
+              <div><dt>Factura a nombre de</dt><dd>{{ o.billing.name }}</dd></div>
+              <div><dt>Documento</dt><dd>{{ documentLabel() }}</dd></div>
+              <div><dt>Creado</dt><dd>{{ formatDateTime(o.createdAt) }}</dd></div>
+              <div><dt>Entrega</dt><dd>{{ fulfillmentLabels[o.fulfillment] }}</dd></div>
+              @if (o.fulfillment === 'PICKUP') {
+                <div><dt>Retira en</dt><dd>{{ o.pickupBranchName }}</dd></div>
+              } @else {
+                <div><dt>Zona</dt><dd>{{ o.shippingZoneName }}</dd></div>
+                <div><dt>Dirección</dt><dd>{{ o.deliveryAddress }}@if (o.deliveryReference) { · {{ o.deliveryReference }} }</dd></div>
+              }
+              <div><dt>Sucursal · almacén</dt><dd>{{ o.branchName }} · {{ o.warehouseName }}</dd></div>
+              @if (o.notes) {
+                <div><dt>Nota del cliente</dt><dd>{{ o.notes }}</dd></div>
+              }
+            </dl>
+          </section>
+          <section class="card" aria-label="Productos">
+            <rs-doc-table size="md" tableLabel="Productos del pedido" [columns]="columns" [rows]="rows()" />
+            <dl class="totals">
+              <div><dt>Productos</dt><dd>{{ formatBs(o.goodsTotal) }}</dd></div>
+              @if (o.fulfillment === 'DELIVERY') {
+                <div><dt>Envío</dt><dd>{{ o.shippingCost ? formatBs(o.shippingCost) : 'A coordinar' }}</dd></div>
+              }
+              <div class="grand"><dt>Total a pagar</dt><dd data-testid="web-order-total">{{ formatBs(o.total) }}</dd></div>
+            </dl>
+            @if (o.shippingCost) {
+              <rs-note type="info">La factura del pedido incluye solo los productos: el envío ({{ formatBs(o.shippingCost) }}) no está en ella.</rs-note>
+            }
+          </section>
+        </div>
+
+        <div class="column">
+          <section class="card" aria-label="Pago">
+            <dl class="facts">
+              <div><dt>Forma de pago</dt><dd>{{ methodLabels[o.paymentMethod] }}</dd></div>
+              <div><dt>Monto esperado</dt><dd>{{ formatBs(o.total) }}</dd></div>
+              @if (o.reviewedAt) {
+                <div><dt>Revisado</dt><dd>{{ formatDateTime(o.reviewedAt) }}@if (o.reviewedByName) { · {{ o.reviewedByName }} }</dd></div>
+              }
+              @if (o.paymentReference) {
+                <div><dt>N.º de operación</dt><dd>{{ o.paymentReference }}</dd></div>
+              }
+            </dl>
+            @if (!o.proof) {
+              <p class="subtitle">Sin comprobante todavía.</p>
+            } @else if (proofError()) {
+              <rs-note type="danger" title="No pudimos abrir el comprobante">
+                <button rsButton variant="secondary" type="button" (click)="loadProof(o)">Reintentar</button>
+              </rs-note>
+            } @else if (proof(); as p) {
+              @if (p.isPdf) {
+                <iframe class="proof" title="Comprobante de pago" [src]="p.safeUrl"></iframe>
+              } @else {
+                <img class="proof" alt="Comprobante de pago" [src]="p.url" />
+              }
+              <p class="subtitle">Subido el {{ formatDateTime(o.proof.uploadedAt) }} · <a class="link" [href]="p.safeUrl" target="_blank" rel="noopener">Abrir en otra pestaña</a></p>
+            } @else {
+              <rs-skeleton shape="rect" width="100%" height="var(--space-12)" />
+            }
+            @if (o.paymentStatus === 'IN_REVIEW') {
+              <rs-note type="info">Confirma solo después de ver el dinero en la cuenta: el comprobante por sí solo no basta.</rs-note>
+              <div class="decision">
+                <button rsButton variant="secondary" type="button" data-testid="web-order-reject" (click)="openReject()">Rechazar pago</button>
+                <button rsButton variant="primary" type="button" data-testid="web-order-confirm" (click)="openConfirm()">Confirmar pago</button>
+              </div>
+            }
+          </section>
+        </div>
+      </div>
+    }
+  }
+}
+
+<rs-modal variant="form" heading="¿Confirmar el pago?" closeLabel="Cerrar" [(open)]="confirmOpen">
+  <div class="stack">
+    <p>Confirma que {{ order() ? formatBs(order()!.total) : '' }} ya está en la cuenta. El pedido queda listo para despachar y facturar.</p>
+    <rs-field label="N.º de operación del banco" forId="web-order-reference" hint="Opcional.">
+      <input rsInput id="web-order-reference" maxlength="60" [value]="reference()" (input)="reference.set($any($event.target).value)" />
+    </rs-field>
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="confirmOpen.set(false)">Volver</button>
+    <button rsButton variant="primary" type="button" data-testid="web-order-confirm-submit" [loading]="saving()" (click)="confirm()">Confirmar pago</button>
+  </div>
+</rs-modal>
+
+<rs-modal variant="form" heading="¿Rechazar el pago?" closeLabel="Cerrar" [(open)]="rejectOpen">
+  <div class="stack">
+    <p>El stock vuelve a estar disponible. El cliente verá el motivo y podrá subir otro comprobante.</p>
+    <rs-field label="Motivo" forId="web-order-reason" required [error]="reasonMissing() ? 'Escribe el motivo del rechazo.' : ''">
+      <textarea rsTextarea id="web-order-reason" rows="3" [attr.maxlength]="reasonMax" [value]="reason()" [invalid]="reasonMissing()" (input)="reason.set($any($event.target).value)"></textarea>
+    </rs-field>
+  </div>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="rejectOpen.set(false)">Volver</button>
+    <button rsButton variant="danger" type="button" data-testid="web-order-reject-submit" [loading]="saving()" (click)="reject()">Rechazar pago</button>
+  </div>
+</rs-modal>

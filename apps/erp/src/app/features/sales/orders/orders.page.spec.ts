@@ -56,6 +56,14 @@ describe('OrdersPage', () => {
     expect(text(h)).toContain('Anulado');
   });
 
+  it('asks only for the web orders with the channel filter of the URL (HU-TIE-01)', async () => {
+    const h = await open('/orders?origin=WEB');
+    const request = http.expectOne((r) => r.url === '/api/v1/sales/orders');
+    expect(request.request.params.get('origin')).toBe('WEB');
+    request.flush(response([item()]));
+    h.detectChanges();
+  });
+
   it('sends the status filter of the URL', async () => {
     const h = await open('/orders?status=CANCELLED');
     const request = http.expectOne((r) => r.url === '/api/v1/sales/orders');

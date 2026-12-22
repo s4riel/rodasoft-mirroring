@@ -25,6 +25,7 @@ import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { StoreModule } from './modules/store/store.module';
+import { StoreOrdersModule } from './modules/store/orders/store-orders.module';
 import { resolveCompanySlug } from './modules/tenancy/tenant-resolver';
 import { TenancyModule } from './modules/tenancy/tenancy.module';
 import { TenantGuard } from './modules/tenancy/tenant.guard';
@@ -36,7 +37,7 @@ import { TenantGuard } from './modules/tenancy/tenant.guard';
       pinoHttp: {
         genReqId: (req) => (req.headers['x-request-id'] as string) ?? randomUUID(),
         transport: process.env.NODE_ENV === 'development' ? { target: 'pino-pretty', options: { singleLine: true } } : undefined,
-        redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+        redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-order-token"]', 'res.headers["set-cookie"]'],
         autoLogging: { ignore: (req) => req.url?.startsWith('/api/v1/health') ?? false },
       },
     }),
@@ -72,6 +73,7 @@ import { TenantGuard } from './modules/tenancy/tenant.guard';
     DashboardModule,
     SettingsModule,
     StoreModule,
+    StoreOrdersModule,
   ],
   providers: [
     // order: rate limit -> token -> company -> permissions

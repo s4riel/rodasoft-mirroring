@@ -80,7 +80,7 @@ export class CloudinaryStorageDriver implements StorageDriver {
       const stream = cloudinary.uploader.upload_stream(
         // `asset_folder` is what the Media Library shows as the folder on accounts with dynamic folders (the default today);
         // the public id keeps the same path, so the URL is the same on accounts with fixed folders
-        { public_id: publicId, asset_folder: publicId.slice(0, publicId.lastIndexOf('/')), resource_type: resourceType, type: 'upload', overwrite: false },
+        { public_id: publicId, asset_folder: publicId.slice(0, publicId.lastIndexOf('/')), resource_type: resourceType, type: this.deliveryOf(key), overwrite: false },
         // with `overwrite: false` Cloudinary answers the asset that already uses the id, flagged `existing`
         // Cloudinary rejects with a plain object ({ message, http_code }), not an Error: wrap it so the cause reaches the log
         (err, result) =>
@@ -94,7 +94,7 @@ export class CloudinaryStorageDriver implements StorageDriver {
 
   async get(key: string): Promise<Buffer | null> {
     const { publicId, resourceType, format } = this.targetOf(key);
-    const url = cloudinary.url(publicId, { resource_type: resourceType, type: 'upload', secure: true, format });
+    const url = cloudinary.url(publicId, { resource_type: resourceType, type: this.deliveryOf(key), sign_url: this.deliveryOf(key) === 'authenticated', secure: true, format });
     const response = await fetch(url);
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`Cloudinary answered ${response.status} for ${key}`);
@@ -103,7 +103,12 @@ export class CloudinaryStorageDriver implements StorageDriver {
 
   async remove(key: string): Promise<void> {
     const { publicId, resourceType } = this.targetOf(key);
-    await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, type: 'upload', invalidate: true });
+    await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, type: this.deliveryOf(key), invalidate: true });
+  }
+
+  /** Payment receipts are private: they can only be fetched with a signed URL. */
+  private deliveryOf(key: string): 'upload' | 'authenticated' {
+    return key.includes('/payment-proof/') ? 'authenticated' : 'upload';
   }
 
   private targetOf(key: string): { publicId: string; resourceType: 'image' | 'raw'; format?: string } {

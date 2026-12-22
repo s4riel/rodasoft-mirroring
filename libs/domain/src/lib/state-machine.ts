@@ -503,3 +503,22 @@ export const bankReconciliationMachine = createMachine<BankReconciliationStatus,
   OPEN: { close: 'CLOSED' },
   CLOSED: { reopen: 'OPEN' },
 });
+
+// ── Payment of a web order (HU-WEB-10, HU-WEB-20, HU-TIE-01) ──
+
+/** The payment of an online order. The order itself (`salesOrderMachine`) is only about dispatch. */
+export type WebPaymentStatus = 'AWAITING_PROOF' | 'IN_REVIEW' | 'REJECTED' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED';
+export type WebPaymentEvent = 'submit' | 'confirm' | 'reject' | 'expire' | 'cancel';
+
+/**
+ * The buyer uploads a receipt (`submit`, again to replace it); Sales confirms or rejects it. A rejected payment can be retried.
+ * Only an order nobody is reviewing expires. A confirmed payment can only be cancelled with its order (the money is returned by hand).
+ */
+export const webPaymentMachine = createMachine<WebPaymentStatus, WebPaymentEvent>({
+  AWAITING_PROOF: { submit: 'IN_REVIEW', expire: 'EXPIRED', cancel: 'CANCELLED' },
+  IN_REVIEW: { submit: 'IN_REVIEW', confirm: 'CONFIRMED', reject: 'REJECTED', cancel: 'CANCELLED' },
+  REJECTED: { submit: 'IN_REVIEW', expire: 'EXPIRED', cancel: 'CANCELLED' },
+  CONFIRMED: { cancel: 'CANCELLED' },
+  EXPIRED: {},
+  CANCELLED: {},
+});
