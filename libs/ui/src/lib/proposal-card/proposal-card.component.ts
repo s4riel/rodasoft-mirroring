@@ -29,6 +29,8 @@ export class ProposalCardComponent {
   /** Full accessible name of the card link when the visible label is not enough on its own ("Ver repuestos de minería, 1.240 productos"). */
   readonly ctaAriaLabel = input<string | null>(null);
   readonly ctaLink = input.required<string | readonly string[]>();
+  /** Query parameters of the link (a catalog filter, e.g. `{ sector: 'mineria' }`). */
+  readonly ctaQueryParams = input<Record<string, string> | null>(null);
   /**
    * Base path of a background photo, without extension (`/images/home/sector-mineria`): the card loads `<base>.avif` / `<base>.webp`
    * lazily and covers the card with it. The left side is darkened for the text; the right side stays light so the subject shows.

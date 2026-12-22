@@ -17,7 +17,7 @@ import { SettingsService } from '../../../common/settings/settings.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { ClsService } from 'nestjs-cls';
 import type { AppClsStore } from '../../../common/cls';
-import { canBeSoldOnline, ONLINE_SALE_SELECT } from './online-sale.rules';
+import { canBeSoldOnline, exceedsWebStock, ONLINE_SALE_SELECT, type OnlineSaleProduct } from './online-sale.rules';
 import { storeAvailability, warehousesThatFit, type StoreDb } from './web-stock';
 import { webOrderErrors } from './web-order.errors';
 
@@ -45,6 +45,9 @@ export class StoreCheckoutService {
     });
     // a line is short when no single warehouse holds it; the whole cart must also fit in one warehouse
     const short = new Set(sellable.filter((l) => warehousesThatFit(stock, [l], null).length === 0).map((l) => l.productId));
+    for (const l of sellable) {
+      if (exceedsWebStock(byId.get(l.productId) as OnlineSaleProduct, l.quantity)) short.add(l.productId);
+    }
     if (short.size === 0 && sellable.length > 0 && warehousesThatFit(stock, sellable, null).length === 0) {
       for (const l of sellable) short.add(l.productId);
     }

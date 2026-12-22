@@ -387,6 +387,15 @@ describe('store setup', () => {
     expect(quote.paymentMethods).toEqual(['TRANSFER']);
   });
 
+  it('never sells more than the stock the ERP lets the store show', async () => {
+    const p = await publishedProduct(10, '33.00');
+    await base().product.update({ where: { id: p.id }, data: { storeStockCap: 3 } });
+    const reasonFor = async (quantity: number) => (await services().checkout.quote([{ productId: p.id, quantity }])).lines[0].reason;
+    expect(await reasonFor(3)).toBeNull();
+    expect(await reasonFor(4)).toBe('INSUFFICIENT_STOCK');
+    expect(await codeOf(place(orderInput([{ productId: p.id, quantity: 4 }])))).toBe('INSUFFICIENT_STOCK');
+  });
+
   it('does not enable a payment method without its data', async () => {
     const { settings } = services();
     const current = await settings.payment();

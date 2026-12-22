@@ -1,17 +1,21 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ButtonComponent, FeatureItemComponent, GlassPanelComponent, IconComponent, LogoMarqueeComponent, ProposalCardComponent, SearchBarComponent } from '@rodasoft/ui';
+import { ButtonComponent, FeatureItemComponent, GlassPanelComponent, IconComponent, LogoMarqueeComponent, type MarqueeBrand, ProposalCardComponent, SearchBarComponent } from '@rodasoft/ui';
+import { catchError, forkJoin, of } from 'rxjs';
 import { BrandService } from '../../core/brand.service';
 import { SeoService, SITE_URL } from '../../core/seo.service';
 import { ShellSceneService } from '../../core/shell-scene.service';
+import { StoreApiClient } from '../../data-access/store-api.client';
 import { Bearing3dComponent } from './bearing-3d.component';
 import { BearingHeroComponent } from './bearing-hero.component';
 import { InfoPanelComponent, SpecPanelComponent } from './hero-panels.component';
-import { HOME_BRANDS, HOME_FAMILY_COUNT, HOME_HEADLINE, HOME_SECTOR_CARDS, HOME_WHATSAPP, HOME_WHY_ITEMS } from './home.sample-data';
+import { BRAND_LOGOS, HOME_HEADLINE, HOME_SECTOR_CARDS, HOME_WHATSAPP, HOME_WHY_ITEMS } from './home.sample-data';
 
 /**
  * Home: a dark liquid-glass workshop scene (headline, search, 3D bearing, data panels, sector cards, "why Rodalaser" band and brands strip) followed by the white / gray / black section rhythm.
- * The hero content is sample data until S1 (see `home.sample-data.ts`).
+ * The hero panels are sample data until S6 (see `home.sample-data.ts`); the sector counts, the brands strip and the family count come from the store API (and the page
+ * still renders without them when the API is down).
  */
 @Component({
   selector: 'rs-home-page',
@@ -39,10 +43,43 @@ export class HomePage {
   protected readonly query = signal('');
   protected readonly headline = HOME_HEADLINE;
   protected readonly why = HOME_WHY_ITEMS;
-  protected readonly brands = HOME_BRANDS;
-  protected readonly familyCount = HOME_FAMILY_COUNT;
+  private readonly api = inject(StoreApiClient);
+
+  /** Catalog facts of the store; an API failure leaves them empty and the page falls back to its static text. */
+  private readonly facts = rxResource({
+    stream: () =>
+      forkJoin({ brands: this.api.brands(), sectors: this.api.sectors(), categories: this.api.categories() }).pipe(
+        catchError(() => of({ brands: [], sectors: [], categories: [] })),
+      ),
+  });
+
+  /** Brands with published products, with their logo file when we have one. */
+  protected readonly brands = computed<MarqueeBrand[]>(() => {
+    const brands = this.facts.value()?.brands ?? [];
+    return brands.length
+      ? brands.map((b) => ({ name: b.name, slug: b.slug, ...BRAND_LOGOS[b.slug] }))
+      : Object.entries(BRAND_LOGOS).map(([slug, logo]) => ({ name: slug.toUpperCase(), slug, ...logo }));
+  });
+  /** Number of product families (root categories with published products); null until known. */
+  protected readonly familyCount = computed(() => {
+    const roots = (this.facts.value()?.categories ?? []).filter((c) => !c.parentId).length;
+    return roots || null;
+  });
   protected readonly whatsappUrl = `https://wa.me/${HOME_WHATSAPP.phone}?text=${encodeURIComponent(HOME_WHATSAPP.message)}`;
-  protected readonly cards = HOME_SECTOR_CARDS;
+  /** The sector cards with the number of published products of their sectors (summed: a product tagged with two of them counts twice). */
+  protected readonly cards = computed(() => {
+    const sectors = this.facts.value()?.sectors ?? [];
+    return HOME_SECTOR_CARDS.map((card) => {
+      const count = sectors.filter((s) => card.sectorSlugs.includes(s.slug)).reduce((sum, s) => sum + s.productCount, 0);
+      const known = sectors.length > 0;
+      return {
+        ...card,
+        query: { sector: card.sectorSlugs.join(',') },
+        ctaLabel: known ? `Ver ${count.toLocaleString('es-BO')} productos` : 'Ver productos',
+        ctaAriaLabel: `Ver repuestos de ${card.title.toLowerCase()}${known ? `, ${count.toLocaleString('es-BO')} productos` : ''}`,
+      };
+    });
+  });
 
   constructor() {
     const seo = inject(SeoService);

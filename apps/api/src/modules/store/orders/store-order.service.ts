@@ -24,7 +24,7 @@ import { SettingsService } from '../../../common/settings/settings.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { StockReservationService } from '../../inventory/stock-reservation.service';
 import { nextDocumentNumber } from '../../sales/document-sequence';
-import { canBeSoldOnline, ONLINE_SALE_SELECT } from './online-sale.rules';
+import { canBeSoldOnline, exceedsWebStock, ONLINE_SALE_SELECT } from './online-sale.rules';
 import { StoreCheckoutService } from './store-checkout.service';
 import { PUBLIC_ORDER_INCLUDE, publicOrderView } from './web-order-views';
 import { webOrderErrors } from './web-order.errors';
@@ -287,6 +287,8 @@ export class StoreOrderService {
       return !product || !canBeSoldOnline(product, i.quantity);
     });
     if (refused.length) throw webOrderErrors.notForSale(refused.map((i) => i.productId));
+    const short = items.filter((i) => products.some((p) => p.id === i.productId && exceedsWebStock(p, i.quantity)));
+    if (short.length) throw webOrderErrors.insufficientStock(short.map((i) => i.productId));
     return byId;
   }
 

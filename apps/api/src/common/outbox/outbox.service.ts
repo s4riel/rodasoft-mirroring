@@ -40,6 +40,7 @@ export type OutboxType =
   | 'inventory.product-status-changed'
   | 'inventory.stock.changed'
   | 'inventory.warehouse.changed'
+  | 'store.product.visibility-changed'
   | 'inventory.transfer.sent'
   | 'inventory.transfer.cancelled'
   | 'inventory.transfer.received_partial'

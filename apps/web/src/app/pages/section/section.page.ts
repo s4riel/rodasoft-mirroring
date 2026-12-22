@@ -1,22 +1,15 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ButtonComponent, GlassPanelComponent, StoreStateComponent } from '@rodasoft/ui';
 
+/** Placeholder of the sections that are not built yet. */
 @Component({
   selector: 'rs-section-page',
+  imports: [ButtonComponent, GlassPanelComponent, RouterLink, StoreStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="rs-container">
-      <p class="rs-eyebrow">En construcción</p>
-      <h1>{{ title() }}</h1>
-      <p class="muted">{{ delivery() }}</p>
-    </section>
-  `,
-  styles: `
-    section { padding: var(--space-16) 0; display: grid; gap: var(--space-3); }
-    h1 { font-size: var(--text-display-xl); }
-    .muted { color: var(--text-muted); }
-  `,
+  templateUrl: './section.page.html',
+  styleUrl: './section.page.scss',
 })
 export class SectionPage {
   readonly title = input('Sección');
-  readonly delivery = input('');
 }
