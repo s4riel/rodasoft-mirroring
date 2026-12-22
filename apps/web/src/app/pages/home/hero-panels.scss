@@ -1,0 +1,172 @@
+// Shared by the two data panels beside the hero bearing. Tokens only.
+// Flat and crisp at rest; on hover they turn toward the centre and follow the pointer a little (--tilt-x / --tilt-y from rsTilt).
+:host {
+  display: block;
+  width: 100%;
+  max-width: 19rem;
+}
+:host(.side-left) {
+  justify-self: start;
+  --panel-rotate: var(--panel-tilt);
+}
+:host(.side-right) {
+  justify-self: end;
+  --panel-rotate: calc(-1 * var(--panel-tilt));
+}
+rs-glass-panel {
+  transform: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :host(:hover) rs-glass-panel {
+    transform: perspective(var(--perspective-3d)) rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--panel-rotate) * 0.6 + var(--tilt-y, 0deg)));
+  }
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+.title {
+  margin: 0;
+  font-size: var(--body-md-size);
+  font-weight: 600;
+}
+.sub {
+  color: var(--text-muted-on-glass);
+  font-size: var(--body-sm-size);
+}
+.text {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted-on-glass);
+  font-size: var(--body-sm-size);
+  line-height: 1.5;
+}
+.dims {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--body-sm-size);
+    color: var(--text-muted-on-glass);
+  }
+  b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+}
+
+// stock: a status dot (green / amber tokens) and a line of text. Nothing here looks interactive.
+.dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--status-success);
+}
+.stock {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted-on-glass);
+  font-size: var(--body-sm-size);
+  line-height: 1.4;
+  .dot {
+    margin-top: var(--space-1);
+  }
+  b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  &[data-level='low'] .dot {
+    background: var(--status-warning);
+  }
+}
+
+.product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--stroke-default) solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg-strong);
+  color: var(--text-primary);
+  font-size: var(--body-sm-size);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+  &:hover {
+    border-color: var(--brand-accent-on-dark);
+    box-shadow: var(--glow-accent-soft);
+  }
+  &:focus-visible {
+    outline: var(--stroke-focus, 2px) solid var(--text-primary);
+    outline-offset: var(--space-1);
+  }
+}
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--status-success-soft);
+  color: var(--status-success);
+  font-size: var(--body-sm-size);
+  font-weight: 600;
+}
+
+// primary action: red pill (the cart arrives in S4)
+.buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-control-md);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--brand-primary);
+  color: var(--brand-on-primary, var(--white));
+  font-size: var(--body-md-size);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--glow-accent-soft);
+  transition:
+    transform var(--motion-fast) var(--motion-spring),
+    background var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+  &:hover {
+    background: var(--brand-primary-hover);
+    color: var(--brand-on-hover);
+    box-shadow: var(--glow-accent);
+  }
+  &:active {
+    transform: scale(var(--motion-press-scale));
+  }
+  &:focus-visible {
+    outline: var(--stroke-focus, 2px) solid var(--text-primary);
+    outline-offset: var(--space-1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buy {
+    transition: none;
+    &:active {
+      transform: none;
+    }
+  }
+}

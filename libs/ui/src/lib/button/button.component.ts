@@ -1,6 +1,6 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'brand' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'brand' | 'danger' | 'glass';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 /**

@@ -53,6 +53,15 @@
   --_fg: var(--text-primary);
   --_border: var(--border-control);
 }
+:host(.rs-button--glass) {
+  // for dark glass scenes (store Home): translucent white with a glass border, light text, turns red on hover
+  --_bg: color-mix(in srgb, var(--white) 12%, transparent);
+  --_bg-hover: var(--brand-primary-hover);
+  --_bg-active: var(--brand-primary);
+  --_fg: var(--white);
+  --_fg-hover: var(--brand-on-hover);
+  --_border: var(--glass-border);
+}
 :host(.rs-button--ghost) {
   --_bg: transparent;
   --_bg-hover: var(--bg-surface-2);

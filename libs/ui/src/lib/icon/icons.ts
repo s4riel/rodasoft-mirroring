@@ -27,6 +27,9 @@ export interface IconDef {
 }
 
 export const ICONS = {
+  // Theme toggle glyphs (store header); not in the Figma set, drawn on the same 24x24 grid and stroke.
+  sun: { d: ['M12 2.5V4.5M12 19.5V21.5M2.5 12H4.5M19.5 12H21.5M5.3 5.3L6.7 6.7M17.3 17.3L18.7 18.7M5.3 18.7L6.7 17.3M17.3 6.7L18.7 5.3'], circles: [[12, 12, 4]] },
+  moon: { d: ['M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5A6.8 6.8 0 0 0 20.5 14.2Z'] },
   home: { d: ['M3 10L12 3L21 10M5 9V21H10V15H14V21H19V9'] },
   search: {
     d: [

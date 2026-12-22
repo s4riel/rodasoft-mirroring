@@ -1,21 +1,30 @@
 import { Route } from '@angular/router';
+import { DEFAULT_DESCRIPTION } from './core/seo.routes';
 
-const section = (path: string, title: string, delivery: string): Route => ({
+const section = (path: string, title: string, delivery: string, description: string): Route => ({
   path,
   title: `${title} · Rodalaser`,
-  data: { title, delivery },
+  data: { title, delivery, seo: { description } },
   loadComponent: () => import('./pages/section/section.page').then((m) => m.SectionPage),
 });
 
 /** Site information architecture: 6-item header + cart (design-system, Site/Header). */
 export const routes: Route[] = [
-  { path: '', title: 'Rodalaser · Rodamientos en Bolivia', loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePage) },
-  section('productos', 'Productos', 'S3: catálogo con filtros por marca, sector y medida'),
-  section('marcas', 'Marcas', 'S3'),
-  section('sectores', 'Sectores', 'S3'),
-  section('nosotros', 'Nosotros', 'S3: video de fondo y contenido al hacer scroll'),
-  section('novedades', 'Novedades', 'S3'),
-  section('contacto', 'Contacto', 'S3: mapa de Bolivia con las sucursales'),
-  section('carrito', 'Carrito', 'S3: carrito y checkout con QR, tarjeta y transferencia'),
+  {
+    path: '',
+    title: 'Rodamientos y repuestos con stock en Bolivia · Rodalaser',
+    data: { seo: { description: DEFAULT_DESCRIPTION } },
+    loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePage),
+  },
+  section('productos', 'Productos', 'S3: catálogo con filtros por marca, sector y medida', 'Catálogo de rodamientos y repuestos por marca, sector y medida, con precio y stock por sucursal.'),
+  section('marcas', 'Marcas', 'S3', 'Las marcas de rodamientos que importa y distribuye Rodalaser en Bolivia.'),
+  section('sectores', 'Sectores', 'S3', 'Rodamientos para minería, agro, industria y transporte pesado.'),
+  section('nosotros', 'Nosotros', 'S3: video de fondo y contenido al hacer scroll', 'Quiénes somos: importadores y distribuidores de rodamientos en Bolivia.'),
+  section('novedades', 'Novedades', 'S3', 'Novedades, lanzamientos y noticias de Rodalaser.'),
+  section('sectores/:slug', 'Sector', 'S3: repuestos del sector', 'Repuestos y rodamientos por sector: minería, automotriz, industria y agro.'),
+  section('buscar', 'Búsqueda', 'S2: búsqueda inteligente por código, medida o vehículo', 'Busca rodamientos y repuestos por código, medida o vehículo.'),
+  section('ofertas', 'Ofertas', 'S3', 'Ofertas y promociones en rodamientos y repuestos.'),
+  section('contacto', 'Contacto', 'S3: mapa de Bolivia con las sucursales', 'Contacta a Rodalaser: sucursales, teléfonos y WhatsApp.'),
+  section('carrito', 'Carrito', 'S3: carrito y checkout con QR, tarjeta y transferencia', 'Tu carrito de compras en Rodalaser.'),
   { path: '**', redirectTo: '' },
 ];

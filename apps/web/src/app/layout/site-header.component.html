@@ -1,5 +1,5 @@
 <a class="skip" href="#main-content">Saltar al contenido</a>
-<div class="bar rs-container">
+<div class="bar" [attr.data-theme]="scene.active() ? 'dark' : null">
   <button type="button" class="menu-btn" aria-label="Abrir menú" aria-haspopup="dialog" (click)="menuOpen.set(true)">
     <rs-icon name="menu" />
   </button>
@@ -14,7 +14,6 @@
   <div class="tools">
     <a routerLink="/productos" aria-label="Buscar por código de rodamiento"><rs-icon name="search" /></a>
     <a routerLink="/carrito" aria-label="Carrito"><rs-icon name="cart" /></a>
-    <a routerLink="/contacto" aria-label="Mi cuenta"><rs-icon name="user" /></a>
   </div>
 </div>
 

@@ -24,6 +24,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { StoreModule } from './modules/store/store.module';
 import { resolveCompanySlug } from './modules/tenancy/tenant-resolver';
 import { TenancyModule } from './modules/tenancy/tenancy.module';
 import { TenantGuard } from './modules/tenancy/tenant.guard';
@@ -70,6 +71,7 @@ import { TenantGuard } from './modules/tenancy/tenant.guard';
     ReportsModule,
     DashboardModule,
     SettingsModule,
+    StoreModule,
   ],
   providers: [
     // order: rate limit -> token -> company -> permissions

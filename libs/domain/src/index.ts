@@ -86,3 +86,4 @@ export * from './lib/keyset';
 export * from './lib/reports';
 export * from './lib/accounting-summary';
 export * from './lib/dashboard';
+export * from './lib/store';

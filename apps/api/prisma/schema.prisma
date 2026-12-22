@@ -635,6 +635,15 @@ model Product {
   sinProductCode   String?       @map("sin_product_code")
   sinActivityCode  String?       @map("sin_activity_code")
   sinUnitCode      Int?          @map("sin_unit_code")
+  /// public URL key of the online store (`/productos/<slug>`), unique per company; readable name + sku. Null only for rows created outside the app
+  slug             String?
+  /// overrides the page title / meta description of the store product page (S1)
+  seoTitle         String?       @map("seo_title")
+  seoDescription   String?       @map("seo_description")
+  /// shown in the online store; requires status ACTIVE and a slug (checked when publishing)
+  isPublished      Boolean       @default(false) @map("is_published")
+  /// highlighted on the store home
+  featured         Boolean       @default(false)
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -663,7 +672,9 @@ model Product {
   importFileItems      ImportFileItem[]
 
   @@unique([companyId, sku])
+  @@unique([companyId, slug])
   @@unique([companyId, brandId, manufacturerCode])
+  @@index([companyId, isPublished, featured])
   @@index([companyId, status])
   @@index([companyId, brandId])
   @@index([companyId, categoryId])

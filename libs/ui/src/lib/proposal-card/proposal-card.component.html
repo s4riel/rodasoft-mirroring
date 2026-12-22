@@ -1,0 +1,30 @@
+<rs-glass-panel class="card" [class.has-photo]="image() && !imageFailed()" padding="md" [elevation]="2" interactive>
+  @if (image(); as base) {
+    @if (!imageFailed()) {
+      <picture class="photo" aria-hidden="true">
+        <source type="image/avif" [attr.srcset]="base + '.avif'" />
+        <source type="image/webp" [attr.srcset]="base + '.webp'" />
+        <img
+          [src]="base + '.webp'"
+          [style.object-position]="imagePosition()"
+          alt=""
+          width="1344"
+          height="756"
+          loading="lazy"
+          decoding="async"
+          (error)="imageFailed.set(true)"
+        />
+      </picture>
+    }
+  }
+  <div class="inner">
+    <h3 class="label">{{ title() }}</h3>
+    @if (subtitle()) {
+      <p class="statement">{{ subtitle() }}</p>
+    }
+    <a rsButton variant="secondary" class="cta" [routerLink]="ctaLink()" [attr.aria-label]="ctaAriaLabel()">
+      {{ ctaLabel() }}
+      <rs-icon name="arrow" [size]="16" />
+    </a>
+  </div>
+</rs-glass-panel>

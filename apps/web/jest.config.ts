@@ -9,7 +9,8 @@ export default {
       { tsconfig: '<rootDir>/tsconfig.spec.json', stringifyContentPathRegex: '\\.(html|svg)$' },
     ],
   },
-  transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$)'],
+  // three.js ships ES modules only (the home bearing logic is unit tested), so it is transformed too
+  transformIgnorePatterns: ['node_modules/(?!.*(\\.mjs$|three))'],
   snapshotSerializers: [
     'jest-preset-angular/build/serializers/no-ng-attributes',
     'jest-preset-angular/build/serializers/ng-snapshot',

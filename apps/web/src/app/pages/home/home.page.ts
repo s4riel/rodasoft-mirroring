@@ -1,67 +1,65 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ButtonComponent, IconComponent } from '@rodasoft/ui';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { ButtonComponent, FeatureItemComponent, GlassPanelComponent, IconComponent, LogoMarqueeComponent, ProposalCardComponent, SearchBarComponent } from '@rodasoft/ui';
+import { BrandService } from '../../core/brand.service';
+import { SeoService, SITE_URL } from '../../core/seo.service';
+import { ShellSceneService } from '../../core/shell-scene.service';
+import { Bearing3dComponent } from './bearing-3d.component';
 import { BearingHeroComponent } from './bearing-hero.component';
+import { InfoPanelComponent, SpecPanelComponent } from './hero-panels.component';
+import { HOME_BRANDS, HOME_FAMILY_COUNT, HOME_HEADLINE, HOME_SECTOR_CARDS, HOME_WHATSAPP, HOME_WHY_ITEMS } from './home.sample-data';
 
-/** Home: product as hero (Apple style), big numbers and a white / gray / black section rhythm. */
+/**
+ * Home: a dark liquid-glass workshop scene (headline, search, 3D bearing, data panels, sector cards, "why Rodalaser" band and brands strip) followed by the white / gray / black section rhythm.
+ * The hero content is sample data until S1 (see `home.sample-data.ts`).
+ */
 @Component({
   selector: 'rs-home-page',
-  imports: [RouterLink, ButtonComponent, IconComponent, BearingHeroComponent],
+  imports: [
+    GlassPanelComponent,
+    IconComponent,
+    ButtonComponent,
+    RouterLink,
+    FeatureItemComponent,
+    LogoMarqueeComponent,
+    SearchBarComponent,
+    ProposalCardComponent,
+    BearingHeroComponent,
+    Bearing3dComponent,
+    SpecPanelComponent,
+    InfoPanelComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="hero">
-      <div class="rs-container center">
-        <p class="rs-eyebrow">Rodamientos para Bolivia</p>
-        <h1>Precisión que no se detiene.</h1>
-        <p class="lead">Rodamientos para transporte pesado, minería, agro e industria, con stock en cada sucursal.</p>
-        <div class="ctas">
-          <a rsButton variant="brand" size="lg" routerLink="/contacto">Cotizar</a>
-          <a class="more" routerLink="/productos">Ver catálogo <rs-icon name="chevron-right" [size]="16" /></a>
-        </div>
-      </div>
-      <rs-bearing-hero />
-    </section>
-
-    <section class="stats">
-      <div class="rs-container grid rs-grid-auto">
-        @for (s of stats; track s.label) {
-          <div>
-            <p class="stat">{{ s.value }}</p>
-            <p class="muted">{{ s.label }}</p>
-          </div>
-        }
-      </div>
-    </section>
-
-    <section class="dark">
-      <div class="rs-container center">
-        <p class="rs-eyebrow">Encuentra tu rodamiento</p>
-        <h2>Busca por código, marca o medida.<br />Y por su equivalente.</h2>
-        <p class="lead">El mismo rodamiento en otras marcas, con sus diferencias claras. Lo trae el catálogo de S3.</p>
-      </div>
-    </section>
-  `,
-  styles: `
-    .center { text-align: center; display: grid; justify-items: center; gap: var(--space-4); }
-    .hero { background: var(--bg-surface); padding: var(--space-16) 0 var(--space-12); display: grid; gap: var(--space-10); }
-    h1 { font-size: var(--display-hero-size); line-height: var(--display-hero-line-height); max-width: 14ch; }
-    h2 { font-size: var(--display-xl-size); line-height: var(--display-xl-line-height); }
-    .lead { font-size: var(--body-lg-size); color: var(--text-muted); max-width: 46ch; }
-    .ctas { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; margin-top: var(--space-2); }
-    .more { display: inline-flex; align-items: center; gap: 4px; color: var(--status-info); text-decoration: none; font-weight: 500; }
-    .stats { background: var(--bg-section-alt); padding: var(--space-16) 0; }
-    .stats .grid { --rs-grid-min: 12.5rem; --rs-grid-gap: var(--space-8); text-align: center; }
-    .stat { font-size: var(--stat-xl-size); font-weight: 600; letter-spacing: var(--tracking-tight); line-height: 1; }
-    .muted { color: var(--text-muted); }
-    .dark { background: var(--bg-section-dark); color: var(--text-on-dark); padding: var(--space-16) 0; }
-    .dark .lead, .dark .rs-eyebrow { color: #a1a1a6; }
-  `,
+  templateUrl: './home.page.html',
+  styleUrl: './home.page.scss',
 })
 export class HomePage {
-  // PROVISIONAL figures: confirm with the client (Phase 0)
-  protected readonly stats = [
-    { value: '3', label: 'sucursales en Cochabamba' },
-    { value: '5', label: 'marcas importadas' },
-    { value: '22', label: 'familias de producto' },
-  ];
+  private readonly router = inject(Router);
+
+  protected readonly query = signal('');
+  protected readonly headline = HOME_HEADLINE;
+  protected readonly why = HOME_WHY_ITEMS;
+  protected readonly brands = HOME_BRANDS;
+  protected readonly familyCount = HOME_FAMILY_COUNT;
+  protected readonly whatsappUrl = `https://wa.me/${HOME_WHATSAPP.phone}?text=${encodeURIComponent(HOME_WHATSAPP.message)}`;
+  protected readonly cards = HOME_SECTOR_CARDS;
+
+  constructor() {
+    const seo = inject(SeoService);
+    const siteUrl = inject(SITE_URL);
+    seo.setJsonLd('organization', { '@context': 'https://schema.org', '@type': 'Organization', name: inject(BrandService).brand.name, url: siteUrl });
+
+    // the header becomes transparent glass over the hero scene while this page is shown
+    const scene = inject(ShellSceneService);
+    scene.active.set(true);
+
+    inject(DestroyRef).onDestroy(() => {
+      seo.clearJsonLd('organization');
+      scene.active.set(false);
+    });
+  }
+
+  protected search(q: string): void {
+    void this.router.navigate(['/buscar'], { queryParams: { q } });
+  }
 }

@@ -1,0 +1,55 @@
+:host {
+  display: block;
+  width: 100%;
+}
+.marquee {
+  --_gap: var(--space-3);
+  overflow: hidden;
+  // fade both edges
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.track {
+  display: flex;
+  width: max-content;
+  animation: marquee-slide var(--marquee-duration, 36s) linear infinite;
+  will-change: transform;
+}
+.list {
+  display: flex;
+  flex: none;
+  gap: var(--_gap);
+  margin: 0;
+  // the trailing gap makes each copy exactly as wide as its slide distance
+  padding: var(--space-1) var(--_gap) var(--space-1) 0;
+  list-style: none;
+}
+.item {
+  flex: none;
+  width: 9rem;
+}
+// pause while the pointer is over the strip or a link inside has focus
+.marquee:hover .track,
+.marquee:focus-within .track {
+  animation-play-state: paused;
+}
+@keyframes marquee-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+// no motion: a still row of the first copy, scrollable by hand
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .track {
+    animation: none;
+  }
+  .copy {
+    display: none;
+  }
+}

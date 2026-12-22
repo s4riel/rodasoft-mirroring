@@ -1,0 +1,87 @@
+// Liquid-glass panel (store). Tokens only: see `--glass-*`, `--elevation-3d-*`, `--glow-accent` in _tokens.scss.
+:host {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  overflow: hidden;
+  border: var(--stroke-default) solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  // no backdrop-filter yet: an opaque surface, so text never sits on a busy background
+  background: var(--glass-fallback-bg);
+  box-shadow: var(--elevation-3d-2), 0 0 0 var(--stroke-default) var(--glass-edge);
+  color: var(--text-primary);
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :host {
+    background: var(--glass-bg);
+    // a scene can set `--glass-backdrop: none` on an ancestor so panels nested in one blurred layer don't each blur again
+    -webkit-backdrop-filter: var(--glass-backdrop, blur(var(--glass-blur)) saturate(var(--glass-saturate)));
+    backdrop-filter: var(--glass-backdrop, blur(var(--glass-blur)) saturate(var(--glass-saturate)));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :host {
+    background: var(--glass-fallback-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+// specular highlight on the top-left edge
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--glass-highlight);
+  pointer-events: none;
+}
+
+:host([data-elevation='1']) {
+  box-shadow: var(--elevation-3d-1), 0 0 0 var(--stroke-default) var(--glass-edge);
+}
+:host([data-elevation='3']) {
+  box-shadow: var(--elevation-3d-3), 0 0 0 var(--stroke-default) var(--glass-edge);
+}
+
+:host([data-padding='none']) {
+  padding: 0;
+}
+:host([data-padding='sm']) {
+  padding: var(--space-3);
+}
+:host([data-padding='md']) {
+  padding: var(--space-5);
+}
+:host([data-padding='lg']) {
+  padding: var(--space-8);
+}
+
+:host([data-interactive]) {
+  cursor: pointer;
+}
+:host([data-interactive]:hover),
+:host([data-interactive]:focus-within) {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-3d-3), var(--glow-accent-soft);
+}
+:host([data-interactive]:active) {
+  transform: scale(var(--motion-press-scale));
+}
+:host([data-interactive]:focus-within) {
+  box-shadow: var(--elevation-3d-3), var(--glow-accent);
+}
+
+// less motion: keep the colour/shadow feedback, drop the movement
+@media (prefers-reduced-motion: reduce) {
+  :host([data-interactive]:hover),
+  :host([data-interactive]:focus-within),
+  :host([data-interactive]:active) {
+    transform: none;
+  }
+}

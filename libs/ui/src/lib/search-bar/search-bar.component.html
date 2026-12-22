@@ -1,0 +1,23 @@
+<form class="form" role="search" (submit)="onSubmit($event)">
+  @if (label()) {
+    <label class="label" [for]="inputId">{{ label() }}</label>
+  }
+  <div class="field">
+    <rs-icon class="lead" name="search" [size]="20" />
+    <input
+      class="input"
+      type="search"
+      name="q"
+      autocomplete="off"
+      enterkeyhint="search"
+      [id]="inputId"
+      [placeholder]="placeholder()"
+      [attr.aria-label]="label() || submitLabel()"
+      [value]="value()"
+      (input)="onInput($event)"
+    />
+    <button class="submit" type="submit" [attr.aria-label]="submitLabel()">
+      <rs-icon name="chevron-right" [size]="20" />
+    </button>
+  </div>
+</form>

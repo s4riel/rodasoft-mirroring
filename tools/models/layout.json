@@ -1,0 +1,10 @@
+{
+  "_comment": "Shared by build-textures.py and build-bearing.mjs: where each part's texture lives. UV v runs 0 (top of the image) to 1; u wraps once around the axis.",
+  "textureSize": 1024,
+  "ringMainSlot": [0.0, 0.78],
+  "engraveSlot": [0.8, 0.98],
+  "outerDiameterMm": 52,
+  "engraveBandHeightMm": 13.4,
+  "engraveText": "RODALASER · 6205-2RS",
+  "engraveTextHeightMm": 5.2
+}

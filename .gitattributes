@@ -4,3 +4,6 @@
 *.png binary
 *.jpg binary
 *.glb binary
+*.hdr binary
+*.avif binary
+*.webp binary
