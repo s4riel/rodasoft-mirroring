@@ -1,0 +1,108 @@
+<rs-page-header
+  title="Cobro"
+  description="Cómo pagan los clientes de la tienda en línea. Revisa dos veces la cuenta y el QR: el dinero va ahí."
+  type="form"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@switch (state()) {
+  @case ('forbidden') {
+    <section class="state">
+      <rs-empty-state-illustrated illustration="no-access" heading="No tienes permiso para ver los datos de cobro" description="Pide acceso al administrador de tu empresa." [showAction]="false" />
+    </section>
+  }
+  @case ('loading') {
+    <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando los datos de cobro">
+      <div class="skeleton-row"><rs-skeleton shape="text" width="40%" height="var(--space-4)" /></div>
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar los datos de cobro" [description]="errorMessage()">
+        <button rsButton variant="secondary" type="button" (click)="load()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (form(); as f) {
+      @if (closed()) {
+        <rs-note type="warning" title="La tienda no recibe pedidos">Activa al menos una forma de pago para que los clientes puedan comprar.</rs-note>
+      }
+
+      <section class="card" aria-label="Cuenta bancaria">
+        <h2 class="group-title">Cuenta bancaria</h2>
+        <rs-switch inputId="store-transfer" data-testid="store-transfer" onText="Activado" offText="Desactivado" [checked]="f.transferEnabled" (checkedChange)="set('transferEnabled', $event)">Recibir pagos por transferencia</rs-switch>
+        @if (errors().transfer; as message) {
+          <rs-note type="danger" role="alert">{{ message }}</rs-note>
+        }
+        <div class="form-grid">
+          <rs-field label="Banco" forId="store-bank">
+            <input rsInput id="store-bank" data-testid="store-bank" maxlength="80" [value]="f.bankName" (input)="set('bankName', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Titular" forId="store-holder">
+            <input rsInput id="store-holder" data-testid="store-holder" maxlength="120" [value]="f.accountHolder" (input)="set('accountHolder', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Número de cuenta" forId="store-account">
+            <input rsInput id="store-account" data-testid="store-account" maxlength="40" inputmode="numeric" [value]="f.accountNumber" (input)="set('accountNumber', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="Tipo de cuenta" forId="store-account-type" hint="Opcional. Por ejemplo, caja de ahorro.">
+            <input rsInput id="store-account-type" maxlength="40" [value]="f.accountType" (input)="set('accountType', $any($event.target).value)" />
+          </rs-field>
+          <rs-field label="NIT o CI del titular" forId="store-holder-document" hint="Opcional.">
+            <input rsInput id="store-holder-document" maxlength="20" [value]="f.holderDocument" (input)="set('holderDocument', $any($event.target).value)" />
+          </rs-field>
+        </div>
+      </section>
+
+      <section class="card" aria-label="QR bancario">
+        <h2 class="group-title">QR bancario</h2>
+        <rs-switch inputId="store-qr" data-testid="store-qr" onText="Activado" offText="Desactivado" [checked]="f.qrEnabled" (checkedChange)="set('qrEnabled', $event)">Recibir pagos con QR</rs-switch>
+        @if (errors().qr; as message) {
+          <rs-note type="danger" role="alert">{{ message }}</rs-note>
+        }
+        @if (qrUrl(); as url) {
+          <img class="qr" alt="QR de cobro cargado" [src]="url" />
+          <div class="qr-actions">
+            <button rsButton variant="ghost" type="button" data-testid="store-qr-remove" [disabled]="uploading()" (click)="removeQr()">Quitar imagen</button>
+          </div>
+        }
+        <rs-file-dropzone
+          [title]="saved()?.hasQr ? 'Reemplazar la imagen del QR' : 'Sube la imagen del QR de tu banco'"
+          formats="JPG, PNG, WEBP"
+          limit="Máx. 2 MB"
+          buttonLabel="Seleccionar imagen"
+          accept="image/jpeg,image/png,image/webp"
+          [disabled]="uploading()"
+          [invalid]="!!qrError()"
+          (filesSelected)="upload($event)"
+        >
+          <rs-icon name="image" [size]="24" />
+        </rs-file-dropzone>
+        @if (qrError(); as message) {
+          <rs-note type="danger" role="alert">{{ message }}</rs-note>
+        }
+      </section>
+
+      <section class="card" aria-label="Pedidos">
+        <h2 class="group-title">Pedidos</h2>
+        <div class="form-grid">
+          <rs-field label="Horas para pagar" forId="store-expiry" hint="Pasado este tiempo sin comprobante, el pedido se anula y el stock vuelve a estar disponible." [error]="errors().expiry">
+            <input rsInput rsNumeric="integer" id="store-expiry" data-testid="store-expiry" inputmode="numeric" [attr.maxlength]="3" [value]="f.expiryHours" (input)="set('expiryHours', $any($event.target).value)" />
+          </rs-field>
+        </div>
+        <rs-field label="Indicaciones para el cliente" forId="store-instructions" hint="Opcional. Se muestran junto a los datos de pago.">
+          <textarea rsTextarea id="store-instructions" rows="3" maxlength="500" [value]="f.instructions" (input)="set('instructions', $any($event.target).value)"></textarea>
+        </rs-field>
+      </section>
+
+      @if (submitError(); as message) {
+        <rs-note type="danger" title="No se pudo guardar" role="alert">{{ message }}</rs-note>
+      }
+      <div class="save-bar">
+        <span></span>
+        <button rsButton variant="primary" type="button" data-testid="store-payment-save" [loading]="saving()" (click)="save()">Guardar</button>
+      </div>
+    }
+  }
+}

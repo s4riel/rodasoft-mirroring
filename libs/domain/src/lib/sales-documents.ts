@@ -3,7 +3,7 @@ import type { SalesLineSpec } from './sales-line-spec';
 import { availableQuantity } from './pos-cart';
 import type { QuoteSendLogEntry, QuoteTimelineStep } from './quote-tracking';
 import type { DispatchSummary, OrderTimelineStep } from './sales-order-dispatch';
-import type { QuoteStatus, SalesOrderStatus } from './state-machine';
+import type { QuoteStatus, SalesOrderStatus, WebPaymentStatus } from './state-machine';
 
 /**
  * Quotes (HU-VEN-16) and the orders born from them (HU-VEN-19): contracts of `/api/v1/sales/quotes` and
@@ -220,6 +220,8 @@ export interface ConvertQuoteInput {
 
 export interface SalesOrderListQuery {
   q?: string;
+  /** `WEB` lists the orders of the online store (HU-TIE-01). */
+  origin?: 'ORDER' | 'WEB';
   status?: SalesOrderStatus;
   page?: number;
   pageSize?: number;
@@ -227,6 +229,7 @@ export interface SalesOrderListQuery {
 
 export interface SalesOrderListItem {
   id: string;
+  origin?: 'POS' | 'ORDER' | 'WEB';
   number: string;
   customerName: string;
   quoteNumber: string | null;
@@ -258,6 +261,8 @@ export interface SalesOrderLineDetail {
 
 export interface SalesOrderDetail {
   id: string;
+  /** Set for an order of the online store: its payment has to be confirmed before it can be dispatched. */
+  web?: { id: string; paymentStatus: WebPaymentStatus } | null;
   number: string;
   status: SalesOrderStatus;
   customer: { id: string; name: string; documentNumber: string | null };

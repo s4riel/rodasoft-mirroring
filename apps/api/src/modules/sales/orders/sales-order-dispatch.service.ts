@@ -33,7 +33,7 @@ import { quoteErrors } from '../quotes/quotes.errors';
 import { dispatchErrors, dispatchIssueError } from './sales-order-dispatch.errors';
 import { SalesOrdersService } from './sales-orders.service';
 
-type LoadedOrder = Prisma.SalesOrderGetPayload<{ include: { items: true; customer: true } }>;
+type LoadedOrder = Prisma.SalesOrderGetPayload<{ include: { items: true; customer: true; webOrder: true } }>;
 type DispatchLine = { item: LoadedOrder['items'][number]; quantity: number };
 type OrderEvent = 'dispatchAll' | 'dispatchPartial';
 
@@ -62,6 +62,14 @@ function isIdempotencyKeyConflict(err: unknown): boolean {
   const known = err as { code?: string; meta?: { target?: unknown } };
   return known?.code === 'P2002' && JSON.stringify(known.meta?.target ?? '').includes('idempotency_key');
 }
+
+/** An online order is invoiced to what its buyer typed at checkout, checked then; the customer record is left alone. */
+const webInvoiceDataOf = (web: NonNullable<LoadedOrder['webOrder']>) => ({
+  name: web.billingName,
+  documentType: web.billingDocumentType,
+  documentNumber: web.billingDocumentNumber,
+  complement: web.billingComplement,
+});
 
 const asTx = (tx: TenantTransaction) => tx as unknown as Prisma.TransactionClient;
 const money = (value: { toFixed(digits: number): string }) => Decimal.of(value.toFixed(2));
@@ -135,6 +143,8 @@ export class SalesOrderDispatchService {
 
       const order = await this.lockAndLoadOrder(tx, orderId, companyId);
       this.requireDispatchable(order.status);
+      // an online order that was not paid must not leave the warehouse (HU-TIE-01)
+      if (order.webOrder && order.webOrder.paymentStatus !== 'CONFIRMED') throw dispatchErrors.webPaymentPending();
       const items = dispatchableItemsOf(order);
       const allowPartial = await this.settings.get('sales.allowPartialDispatch', tx);
       const issues = validateDispatch(items, input.items, allowPartial);
@@ -145,7 +155,7 @@ export class SalesOrderDispatchService {
       const nextStatus = this.nextStatus(order.status, orderEvent);
 
       // the tax data is checked before any number is taken or any unit moves
-      const invoice = invoiceDataOf(order.customer);
+      const invoice = order.webOrder ? webInvoiceDataOf(order.webOrder) : invoiceDataOf(order.customer);
       const lines = this.resolveLines(order, request);
       const completed = orderEvent === 'dispatchAll';
       const totals = await this.totalsOf(tx, order, lines, completed);
@@ -220,7 +230,7 @@ export class SalesOrderDispatchService {
     await tx.$queryRaw`SELECT id FROM sales_order_items WHERE order_id = ${orderId}::uuid AND company_id = ${companyId}::uuid ORDER BY id FOR UPDATE`;
     return tx.salesOrder.findFirstOrThrow({
       where: { id: orderId },
-      include: { items: { orderBy: { sortOrder: 'asc' } }, customer: true },
+      include: { items: { orderBy: { sortOrder: 'asc' } }, customer: true, webOrder: true },
     });
   }
 

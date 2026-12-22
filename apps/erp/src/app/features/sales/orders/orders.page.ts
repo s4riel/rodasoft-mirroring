@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { SalesOrderListItem, SalesOrderListQuery, SalesOrderListResponse, SalesOrderStatus } from '@rodasoft/domain';
 import {
   DocTableCellDirective,
@@ -10,6 +11,7 @@ import {
   PageHeaderComponent,
   PaginationComponent,
   SelectComponent,
+  SelectOption,
   SkeletonComponent,
 } from '@rodasoft/ui';
 import { DocumentListBase } from '../quotes/document-list.base';
@@ -53,6 +55,18 @@ const COLUMNS: DocTableColumn[] = [
 })
 export class OrdersPage extends DocumentListBase<SalesOrderStatus, SalesOrderListItem, SalesOrderListQuery, SalesOrderListResponse> {
   private readonly api = inject(OrdersApi);
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+
+  /** "Pedidos web" (HU-TIE-01): only the orders made in the online store. */
+  protected readonly origin = computed(() => (this.query().get('origin') === 'WEB' ? ('WEB' as const) : null));
+  protected readonly originOptions: SelectOption[] = [
+    { value: '', label: 'Todos los canales' },
+    { value: 'WEB', label: 'Pedidos web' },
+  ];
+  protected override readonly extraFilterKeys = ['origin'];
+  protected override readonly hasFilters = computed(
+    () => !!(this.filters().status || this.filters().q || this.origin()) || this.searchText().trim() !== '',
+  );
 
   protected readonly breadcrumbs = [{ label: 'Inicio', link: '/' }, { label: 'Ventas y POS', link: '/sales' }, { label: 'Pedidos' }];
   protected readonly columns = COLUMNS;
@@ -65,7 +79,8 @@ export class OrdersPage extends DocumentListBase<SalesOrderStatus, SalesOrderLis
   }
 
   protected toQuery(filters: DocumentUrlFilters<SalesOrderStatus>) {
-    return toOrderQuery(filters);
+    const origin = this.origin();
+    return { ...toOrderQuery(filters), ...(origin ? { origin } : {}) };
   }
 
   protected fetchList(query: SalesOrderListQuery) {

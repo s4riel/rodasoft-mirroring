@@ -1,0 +1,11 @@
+.qr {
+  justify-self: start;
+  max-width: var(--size-card-md);
+  max-height: var(--size-card-md);
+  object-fit: contain;
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-sm);
+}
+.qr-actions {
+  display: flex;
+}

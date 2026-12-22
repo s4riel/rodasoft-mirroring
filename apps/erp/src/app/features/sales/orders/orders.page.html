@@ -29,6 +29,7 @@
   >
     <div rsFilters class="filters">
       <rs-select placeholder="Estado" ariaLabel="Estado" [options]="statusOptions" [value]="filters().status" (valueChange)="setStatus($event)" />
+      <rs-select ariaLabel="Canal" [options]="originOptions" [value]="origin() ?? ''" (valueChange)="setFilter('origin', $event)" />
     </div>
   </rs-filter-bar-products>
 

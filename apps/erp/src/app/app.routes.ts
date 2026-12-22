@@ -121,7 +121,10 @@ export const routes: Route[] = [
         path: 'accounting',
         loadChildren: () => import('./features/accounting/accounting.routes').then((m) => m.ACCOUNTING_ROUTES),
       },
-      modulePlaceholder('store', 'Tienda en línea', 'S3 (30 nov–13 dic)'),
+      {
+        path: 'store',
+        loadChildren: () => import('./features/store/store.routes').then((m) => m.STORE_ROUTES),
+      },
       {
         path: 'reports',
         loadChildren: () => import('./features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),

@@ -114,6 +114,13 @@ const MESSAGES: Record<string, string> = {
   IDEMPOTENCY_KEY_REUSED: 'Este cobro ya pertenece a otra venta. Vuelve a intentarlo.',
   QUOTE_NOT_FOUND: 'La cotización ya no existe. Actualiza la lista.',
   SALES_ORDER_NOT_FOUND: 'El pedido ya no existe. Actualiza la lista.',
+  // online store (HU-TIE-01, HU-TIE-05)
+  ORDER_NOT_FOUND: 'El pedido web ya no existe o es de una sucursal que no operas.',
+  PAYMENT_STATE: 'El pago de este pedido ya cambió. Actualizamos la pantalla.',
+  PAYMENT_DATA_MISSING: 'Faltan datos para activar esa forma de pago.',
+  SHIPPING_ZONE_NOT_FOUND: 'La zona ya no existe. Actualiza la pantalla.',
+  SHIPPING_ZONE_DUPLICATED: 'Ya existe una zona con ese nombre en esa ciudad.',
+  WEB_ORDER_PAYMENT_PENDING: 'Primero confirma el pago del pedido web en Tienda en línea.',
   QUOTE_EMPTY: 'Agrega al menos un producto a la cotización.',
   QUOTE_VALIDITY_INVALID: 'La fecha de validez no es válida.',
   QUOTE_VALIDITY_IN_PAST: 'La validez no puede ser una fecha pasada.',

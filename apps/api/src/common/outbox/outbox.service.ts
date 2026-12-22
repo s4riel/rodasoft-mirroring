@@ -68,7 +68,12 @@ export type OutboxType =
   | 'crm.activity.reminder'
   | 'tax.reminder'
   | 'settings.mail-test'
-  | 'settings.backup-run';
+  | 'settings.backup-run'
+  | 'store.order.created'
+  | 'store.order.proof-submitted'
+  | 'store.order.payment-confirmed'
+  | 'store.order.payment-rejected'
+  | 'store.order.expired';
 
 type Tx = Prisma.TransactionClient | PrismaService | TenantTransaction;
 

@@ -1,0 +1,24 @@
+.number {
+  font-family: var(--font-mono);
+  font-size: var(--mono-md-size);
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  white-space: nowrap; /* an order number is one token: it must not break at its hyphens */
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-control);
+    outline-offset: var(--focus-offset);
+  }
+}
+.footer {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.range {
+  font-size: var(--body-md-size);
+  color: var(--text-muted);
+}

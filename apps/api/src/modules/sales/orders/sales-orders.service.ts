@@ -5,6 +5,7 @@ import {
   dispatchableQuantity,
   InvalidTransitionError,
   isInvoicedStatus,
+  webPaymentMachine,
   effectiveQuoteStatus,
   isQuoteConvertible,
   laPazToday,
@@ -187,6 +188,7 @@ export class SalesOrdersService {
         await tx.salesOrderItem.update({ where: { id: item.id }, data: { reservedQuantity: item.dispatchedQuantity } });
       }
       await tx.salesOrder.update({ where: { id: orderId }, data: { status: next, cancelledAt: new Date() } });
+      await this.cancelWebPayment(tx, orderId);
 
       await this.audit.log(
         {
@@ -207,6 +209,18 @@ export class SalesOrdersService {
     return this.detail(orderId);
   }
 
+  /** The payment of an online order goes with it; a confirmed one is left for someone to give the money back. */
+  private async cancelWebPayment(tx: TenantTransaction, orderId: string): Promise<void> {
+    const web = await tx.webOrder.findFirst({ where: { orderId }, select: { id: true, paymentStatus: true } });
+    if (!web || !webPaymentMachine.can(web.paymentStatus, 'cancel')) return;
+    const next = webPaymentMachine.next(web.paymentStatus, 'cancel');
+    await tx.webOrder.update({ where: { id: web.id }, data: { paymentStatus: next, expiresAt: null } });
+    await this.audit.log(
+      { action: 'store.order.payment.cancel', entity: 'SalesOrder', entityId: orderId, before: { paymentStatus: web.paymentStatus }, after: { paymentStatus: next } },
+      asTx(tx),
+    );
+  }
+
   async list(query: SalesOrderListQuery): Promise<SalesOrderListResponse> {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? SALES_DOCUMENT_PAGE_SIZE_DEFAULT;
@@ -215,6 +229,7 @@ export class SalesOrdersService {
     const where: Prisma.SalesOrderWhereInput = {
       ...(branchIds ? { branchId: { in: branchIds } } : {}),
       ...(query.status ? { status: query.status } : {}),
+      ...(query.origin ? { origin: query.origin } : {}),
       ...(text
         ? {
             OR: [
@@ -235,6 +250,7 @@ export class SalesOrdersService {
         select: {
           id: true,
           number: true,
+          origin: true,
           status: true,
           total: true,
           createdAt: true,
@@ -248,6 +264,7 @@ export class SalesOrdersService {
     return {
       items: rows.map((row) => ({
         id: row.id,
+        origin: row.origin,
         number: row.number,
         customerName: row.customer.name,
         quoteNumber: row.quote?.number ?? null,
@@ -271,6 +288,7 @@ export class SalesOrdersService {
         quote: { select: { id: true, number: true } },
         branch: { select: { name: true } },
         warehouse: { select: { name: true } },
+        webOrder: { select: { id: true, paymentStatus: true } },
         items: { orderBy: { sortOrder: 'asc' }, include: { product: { select: { sku: true, manufacturerCode: true, name: true, ...LINE_SPEC_PRODUCT_SELECT } } } },
         dispatches: {
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -279,7 +297,7 @@ export class SalesOrdersService {
       },
     });
     if (!order) throw quoteErrors.salesOrderNotFound();
-    const userIds = [...new Set([order.createdById, ...order.dispatches.map((d) => d.createdById)])];
+    const userIds = [...new Set([order.createdById, ...order.dispatches.map((d) => d.createdById)])].filter((id): id is string => id !== null);
     const [users, partialDispatchAllowed, roundingMode, company, specs] = await Promise.all([
       this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } }),
       this.settings.get('sales.allowPartialDispatch'),
@@ -301,7 +319,8 @@ export class SalesOrdersService {
       branchName: order.branch.name,
       warehouseName: order.warehouse.name,
       createdAt: order.createdAt.toISOString(),
-      createdByName: userName.get(order.createdById) ?? null,
+      createdByName: order.createdById ? (userName.get(order.createdById) ?? null) : null,
+      web: order.webOrder,
       cancelledAt: order.cancelledAt?.toISOString() ?? null,
       subtotal: order.subtotal.toFixed(2),
       discountAmount: order.discountAmount.toFixed(2),
@@ -335,7 +354,11 @@ export class SalesOrdersService {
       })),
       invoicedTotal: invoicedTotal.toString(),
       timeline: orderTimeline({ status: order.status, createdAt: order.createdAt.toISOString(), dispatchedAt, completedAt }),
-      dispatchable: salesOrderMachine.can(order.status, 'dispatchPartial') && order.items.some((item) => dispatchableQuantity(item) > 0),
+      // an online order leaves only once its payment was confirmed (HU-TIE-01)
+      dispatchable:
+        (!order.webOrder || order.webOrder.paymentStatus === 'CONFIRMED') &&
+        salesOrderMachine.can(order.status, 'dispatchPartial') &&
+        order.items.some((item) => dispatchableQuantity(item) > 0),
       partialDispatchAllowed,
       roundingMode,
     };

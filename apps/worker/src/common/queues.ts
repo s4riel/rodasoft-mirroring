@@ -85,6 +85,12 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'iue.provisioned': QUEUE.accounting,
   'customer-statement.email': QUEUE.mail,
   'import-file.confirmed': QUEUE.accounting,
+  // online store orders: no consumer yet (Sales sees them on the Home and in the inbox); accounting just logs them
+  'store.order.created': QUEUE.accounting,
+  'store.order.proof-submitted': QUEUE.accounting,
+  'store.order.payment-confirmed': QUEUE.accounting,
+  'store.order.payment-rejected': QUEUE.accounting,
+  'store.order.expired': QUEUE.accounting,
 };
 
 export const DEFAULT_JOB_OPTS = {
