@@ -17,6 +17,7 @@ import {
   IconComponent,
   RevealComponent,
   SkeletonComponent,
+  StoreStateComponent,
 } from '@rodasoft/ui';
 import { BrandService } from '../../core/brand.service';
 import { SeoService, SITE_URL } from '../../core/seo.service';
@@ -37,6 +38,7 @@ import { ContactFormComponent } from './contact-form.component';
     RevealComponent,
     RouterLink,
     SkeletonComponent,
+    StoreStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contact.page.html',

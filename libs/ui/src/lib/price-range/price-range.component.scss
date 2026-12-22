@@ -1,5 +1,7 @@
 :host {
   display: grid;
+  // the native range and number inputs have an intrinsic width: without a zero minimum they push the control out of a narrow panel
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   color: var(--text-primary);
 }
@@ -46,6 +48,9 @@
   pointer-events: none;
   appearance: none;
   -webkit-appearance: none;
+}
+.thumb.on-top {
+  z-index: 1;
 }
 .thumb::-webkit-slider-runnable-track {
   background: transparent;
@@ -98,11 +103,12 @@
 }
 .fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 .field-label {

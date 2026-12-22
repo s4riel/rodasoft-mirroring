@@ -1,0 +1,44 @@
+<svg class="art" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="rs-store-state-steel" x1="0" y1="0" x2="1" y2="1">
+      <stop class="steel-light" offset="0" />
+      <stop class="steel-mid" offset="0.45" />
+      <stop class="steel-light" offset="0.65" />
+      <stop class="steel-dark" offset="1" />
+    </linearGradient>
+    <radialGradient id="rs-store-state-ball" cx="0.35" cy="0.3" r="0.75">
+      <stop class="ball-light" offset="0" />
+      <stop class="ball-mid" offset="0.4" />
+      <stop class="ball-dark" offset="1" />
+    </radialGradient>
+    <path id="rs-store-state-engraving" d="M45.5 160a114.5 114.5 0 0 1 229 0" />
+  </defs>
+
+  <path class="axis" d="M160 6v308M6 160h308" />
+
+  <circle class="ring outer" cx="160" cy="160" r="119" pathLength="360" />
+  @if (scene() === 'broken') {
+    <path class="gap" d="M262.6 220.4A119 119 0 0 1 199.4 272.3" />
+  }
+  <text class="engraving"><textPath href="#rs-store-state-engraving" startOffset="50%" text-anchor="middle">RODALASER</textPath></text>
+
+  <g class="balls">
+    <circle class="cage" cx="160" cy="160" r="87" />
+    @for (slot of slots(); track slot.index) {
+      <circle [class]="slot.empty ? 'slot' : 'ball'" [attr.cx]="slot.x" [attr.cy]="slot.y" r="17" />
+    }
+  </g>
+
+  <circle class="ring inner" cx="160" cy="160" r="56" />
+</svg>
+
+<div class="copy">
+  @if (eyebrow()) {
+    <p class="eyebrow">{{ eyebrow() }}</p>
+  }
+  <h2 class="title">{{ heading() }}</h2>
+  @if (description()) {
+    <p class="description">{{ description() }}</p>
+  }
+  <div class="actions"><ng-content /></div>
+</div>

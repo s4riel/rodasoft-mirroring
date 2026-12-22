@@ -13,7 +13,14 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { parseContent, youtubeId, type PublicNewsPost } from '@rodasoft/domain';
-import { ButtonComponent, ContentBlocksComponent, IconComponent, SkeletonComponent } from '@rodasoft/ui';
+import {
+  ButtonComponent,
+  ContentBlocksComponent,
+  GlassPanelComponent,
+  IconComponent,
+  SkeletonComponent,
+  StoreStateComponent,
+} from '@rodasoft/ui';
 import { SeoService, SITE_URL } from '../../core/seo.service';
 import { SiteContentApi, siteImageUrl } from '../../data-access/site-content.api';
 import { newsDate } from './news-date';
@@ -21,7 +28,15 @@ import { newsDate } from './news-date';
 /** HU-WEB-16 · One article or video. */
 @Component({
   selector: 'rs-news-article-page',
-  imports: [ButtonComponent, ContentBlocksComponent, IconComponent, RouterLink, SkeletonComponent],
+  imports: [
+    ButtonComponent,
+    ContentBlocksComponent,
+    GlassPanelComponent,
+    IconComponent,
+    RouterLink,
+    SkeletonComponent,
+    StoreStateComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './news-article.page.html',
   styleUrls: ['../content-page.scss', './news-article.page.scss'],

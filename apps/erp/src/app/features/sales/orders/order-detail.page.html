@@ -33,6 +33,12 @@
   }
   @default {
     @if (detail(); as d) {
+      @if (d.web) {
+        <rs-note [type]="d.web.paymentStatus === 'CONFIRMED' ? 'success' : 'warning'" title="Pedido de la tienda en línea">
+          {{ d.web.paymentStatus === 'CONFIRMED' ? 'El pago está confirmado.' : 'No se puede despachar hasta confirmar el pago.' }}
+          <a *rsCan="'store.orders.manage'" class="link" data-testid="order-web-link" [routerLink]="['/store/orders', d.web.id]">Ver el pedido web</a>
+        </rs-note>
+      }
       @if (d.status === 'OPEN' || d.status === 'PARTIALLY_DISPATCHED') {
         <rs-note type="info">El stock de este pedido está reservado en {{ d.warehouseName }}: nadie más puede venderlo.</rs-note>
       }

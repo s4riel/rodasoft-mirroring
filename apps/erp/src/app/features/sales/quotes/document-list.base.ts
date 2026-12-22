@@ -101,9 +101,16 @@ export abstract class DocumentListBase<
     this.searchTimer = setTimeout(() => this.navigate({ q: text.trim() || null, page: null }), SEARCH_DEBOUNCE_MS);
   }
 
+  /** Query parameters of a list's own filters, emptied by "Limpiar" too. */
+  protected readonly extraFilterKeys: readonly string[] = [];
+
+  protected setFilter(key: string, value: unknown) {
+    this.navigate({ [key]: value ? String(value) : null, page: null });
+  }
+
   protected clearAll() {
     clearTimeout(this.searchTimer);
-    this.navigate({ q: null, status: null, page: null });
+    this.navigate({ q: null, status: null, page: null, ...Object.fromEntries(this.extraFilterKeys.map((key) => [key, null])) });
   }
 
   protected goToPage(page: number) {

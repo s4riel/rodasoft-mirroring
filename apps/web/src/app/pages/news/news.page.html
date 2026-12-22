@@ -14,15 +14,17 @@
       }
     </div>
   } @else if (posts.error()) {
-    <div class="state" role="alert">
-      <p>No pudimos cargar las novedades.</p>
-      <button rsButton variant="secondary" type="button" (click)="posts.reload()">Reintentar</button>
-    </div>
+    <rs-glass-panel padding="lg" role="alert">
+      <rs-store-state scene="broken" heading="No pudimos cargar las novedades" description="Revisa tu internet e inténtalo otra vez.">
+        <button rsButton variant="primary" type="button" (click)="posts.reload()">Reintentar</button>
+      </rs-store-state>
+    </rs-glass-panel>
   } @else if (!list().length) {
-    <div class="state">
-      <p class="muted">Todavía no publicamos novedades.</p>
-      <a rsButton variant="glass" routerLink="/productos">Ver productos</a>
-    </div>
+    <rs-glass-panel padding="lg">
+      <rs-store-state scene="assembly" heading="Estamos preparando las primeras novedades" description="Mientras tanto, revisa el catálogo con precio y stock.">
+        <a rsButton variant="primary" routerLink="/productos">Ver productos</a>
+      </rs-store-state>
+    </rs-glass-panel>
   } @else {
     <ul class="grid">
       @for (p of list(); track p.slug) {

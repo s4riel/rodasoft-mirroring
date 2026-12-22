@@ -6,6 +6,7 @@ import {
   forwardRef,
   input,
   model,
+  output,
   signal,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -15,6 +16,8 @@ export type PriceRangeValue = readonly [number, number];
 /**
  * Figma: PriceRange State=Default|Hover|Pressed|Focus|Disabled.
  * Dual slider + two numeric fields. ControlValueAccessor over `[min, max]`; also usable with `[(value)]`.
+ * `value` follows the thumb while it is dragged; `committed` fires once, when it is released or a field is confirmed: use it for
+ * work that must not run on every step (a search, a navigation).
  * Without a value the full range `[min, max]` is selected.
  */
 @Component({
@@ -30,6 +33,8 @@ export type PriceRangeValue = readonly [number, number];
 export class PriceRangeComponent implements ControlValueAccessor {
   /** Selected `[from, to]`; `null` means the whole range. */
   readonly value = model<PriceRangeValue | null>(null);
+  /** The range the user settled on. */
+  readonly committed = output<PriceRangeValue>();
   readonly min = input(0);
   readonly max = input(1000);
   readonly step = input(1);
@@ -48,6 +53,9 @@ export class PriceRangeComponent implements ControlValueAccessor {
   protected readonly fromPct = computed(() => this.pct(this.low()));
   protected readonly toPct = computed(() => this.pct(this.high()));
 
+  /** With both thumbs in the upper half the low one goes on top; at the maximum it would be stuck under the high one. */
+  protected readonly lowOnTop = computed(() => this.fromPct() > 50);
+
   private onChange: (value: PriceRangeValue) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
 
@@ -57,18 +65,30 @@ export class PriceRangeComponent implements ControlValueAccessor {
   }
 
   private clamp(n: number): number {
-    return Math.min(this.max(), Math.max(this.min(), Number.isFinite(n) ? n : this.min()));
+    return Math.min(this.max(), Math.max(this.min(), n));
   }
 
-  protected setLow(n: number): void {
-    this.commit([Math.min(this.clamp(n), this.high()), this.high()]);
+  /**
+   * An emptied field goes back to its end of the range. The input is rewritten because a clamped value may equal the bound one, which
+   * Angular would not refresh.
+   */
+  protected setLow(field: HTMLInputElement): void {
+    const n = field.valueAsNumber;
+    this.update([Math.min(Number.isFinite(n) ? this.clamp(n) : this.min(), this.high()), this.high()]);
+    field.value = String(this.low());
   }
 
-  protected setHigh(n: number): void {
-    this.commit([this.low(), Math.max(this.clamp(n), this.low())]);
+  protected setHigh(field: HTMLInputElement): void {
+    const n = field.valueAsNumber;
+    this.update([this.low(), Math.max(Number.isFinite(n) ? this.clamp(n) : this.max(), this.low())]);
+    field.value = String(this.high());
   }
 
-  private commit(next: PriceRangeValue): void {
+  protected commit(): void {
+    this.committed.emit([this.low(), this.high()]);
+  }
+
+  private update(next: PriceRangeValue): void {
     this.value.set(next);
     this.onChange(next);
   }

@@ -88,3 +88,4 @@ export * from './lib/accounting-summary';
 export * from './lib/dashboard';
 export * from './lib/store';
 export * from './lib/site-content';
+export * from './lib/web-orders';

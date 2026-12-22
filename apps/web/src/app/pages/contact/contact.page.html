@@ -50,10 +50,11 @@
         }
       </div>
     } @else if (branches.error()) {
-      <div class="state" role="alert">
-        <p>No pudimos cargar las sucursales.</p>
-        <button rsButton variant="secondary" type="button" (click)="branches.reload()">Reintentar</button>
-      </div>
+      <rs-glass-panel padding="lg" role="alert">
+        <rs-store-state scene="broken" heading="No pudimos cargar las sucursales" description="Revisa tu internet e inténtalo otra vez.">
+          <button rsButton variant="primary" type="button" (click)="branches.reload()">Reintentar</button>
+        </rs-store-state>
+      </rs-glass-panel>
     } @else if (!list().length) {
       <p class="state muted">Pronto publicaremos nuestras sucursales. Escríbenos por WhatsApp.</p>
     } @else {

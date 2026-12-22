@@ -2,7 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import type { PublicNewsSummary } from '@rodasoft/domain';
-import { ButtonComponent, GlassPanelComponent, SkeletonComponent } from '@rodasoft/ui';
+import {
+  ButtonComponent,
+  GlassPanelComponent,
+  SkeletonComponent,
+  StoreStateComponent,
+} from '@rodasoft/ui';
 import { SiteContentApi, siteImageUrl } from '../../data-access/site-content.api';
 import { ContentBannersComponent } from '../../layout/content-banners.component';
 import { newsDate } from './news-date';
@@ -10,7 +15,14 @@ import { newsDate } from './news-date';
 /** HU-WEB-16 · News list. */
 @Component({
   selector: 'rs-news-page',
-  imports: [ButtonComponent, ContentBannersComponent, GlassPanelComponent, RouterLink, SkeletonComponent],
+  imports: [
+    ButtonComponent,
+    ContentBannersComponent,
+    GlassPanelComponent,
+    RouterLink,
+    SkeletonComponent,
+    StoreStateComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './news.page.html',
   styleUrls: ['../content-page.scss', './news.page.scss'],

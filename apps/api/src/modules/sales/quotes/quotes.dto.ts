@@ -70,6 +70,11 @@ export class ListQuotesQueryDto extends PagingDto {
 }
 
 export class ListSalesOrdersQueryDto extends PagingDto {
+  @ApiPropertyOptional({ enum: ['ORDER', 'WEB'], description: 'WEB: orders of the online store' })
+  @IsOptional()
+  @IsIn(['ORDER', 'WEB'])
+  origin?: 'ORDER' | 'WEB';
+
   @ApiPropertyOptional({ enum: ORDER_STATUSES })
   @IsOptional()
   @IsIn(ORDER_STATUSES)

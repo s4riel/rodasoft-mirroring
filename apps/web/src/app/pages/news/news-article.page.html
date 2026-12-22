@@ -42,15 +42,16 @@
       <rs-skeleton height="var(--size-card-lg)" />
     </div>
   } @else if (missing()) {
-    <div class="state">
-      <h1>No encontramos esta novedad</h1>
-      <p class="muted">Puede que ya no esté publicada.</p>
-      <a rsButton variant="primary" routerLink="/novedades">Ver las novedades</a>
-    </div>
+    <rs-glass-panel padding="lg">
+      <rs-store-state heading="No encontramos esta novedad" description="Puede que ya no esté publicada.">
+        <a rsButton variant="primary" routerLink="/novedades">Ver las novedades</a>
+      </rs-store-state>
+    </rs-glass-panel>
   } @else {
-    <div class="state" role="alert">
-      <p>No pudimos cargar la novedad.</p>
-      <button rsButton variant="secondary" type="button" (click)="post.reload()">Reintentar</button>
-    </div>
+    <rs-glass-panel padding="lg" role="alert">
+      <rs-store-state scene="broken" heading="No pudimos cargar la novedad" description="Revisa tu internet e inténtalo otra vez.">
+        <button rsButton variant="primary" type="button" (click)="post.reload()">Reintentar</button>
+      </rs-store-state>
+    </rs-glass-panel>
   }
 </div>

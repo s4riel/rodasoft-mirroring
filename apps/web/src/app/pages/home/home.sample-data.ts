@@ -1,7 +1,8 @@
 /**
  * SAMPLE DATA for the Home hero (visual composition only).
- * TODO(S1): replace every constant in this file with data from the store API (featured product, stock, sector counts, contact data).
- * Nothing here is real: figures, brands, prices and the phone number are placeholders to be confirmed with the client.
+ * TODO(S6): replace the hero panels (featured product, stock, specs) and the contact data with data from the store API. The sector product counts, the brands strip and the family count
+ * already come from the API (S1); what stays here for them is only design copy and logo files.
+ * Nothing else here is real: figures, prices and the phone number are placeholders to be confirmed with the client.
  */
 
 export const HOME_HEADLINE = {
@@ -34,15 +35,13 @@ export const HOME_INFO_PANEL = {
 
 export interface SampleSectorCard {
   slug: string;
+  /** Slugs of the store sectors (`GET /store/sectors`) whose products the card counts and links to. */
+  sectorSlugs: string[];
   photo: 'mineria' | 'automotriz' | 'industria';
   /** The sector name: the card heading, shown as a small label. */
   title: string;
   /** One-line value statement, shown large. */
   subtitle: string;
-  /** Visible button label, with the catalog count merged in. */
-  ctaLabel: string;
-  /** Full accessible name of the card link. */
-  ctaAriaLabel: string;
   /** CSS `object-position` that keeps the bearing of the photo visible when the card crops it. */
   photoPosition: string;
 }
@@ -50,29 +49,26 @@ export interface SampleSectorCard {
 export const HOME_SECTOR_CARDS: SampleSectorCard[] = [
   {
     slug: 'mineria',
+    sectorSlugs: ['mineria'],
     photo: 'mineria',
     title: 'Minería',
     subtitle: 'Para trabajo pesado, polvo y alta carga.',
-    ctaLabel: 'Ver 1.240 productos',
-    ctaAriaLabel: 'Ver repuestos de minería, 1.240 productos',
     photoPosition: '78% center',
   },
   {
     slug: 'automotriz',
+    sectorSlugs: ['automotriz'],
     photo: 'automotriz',
     title: 'Automotriz',
     subtitle: 'Línea liviana y pesada, por vehículo.',
-    ctaLabel: 'Ver 2.870 productos',
-    ctaAriaLabel: 'Ver repuestos automotrices, 2.870 productos',
     photoPosition: '72% center',
   },
   {
     slug: 'industria-agro',
+    sectorSlugs: ['industria', 'agricola'],
     photo: 'industria',
     title: 'Industria y agro',
     subtitle: 'Chumaceras, poleas y equivalencias de marca.',
-    ctaLabel: 'Ver 4.200 productos',
-    ctaAriaLabel: 'Ver repuestos de industria y agro, 4.200 productos',
     photoPosition: '74% center',
   },
 ];
@@ -97,38 +93,30 @@ export const HOME_WHY_ITEMS: SampleWhyItem[] = [
   { icon: 'whatsapp', title: 'Atención por WhatsApp', description: 'Te asesoramos con tu código o medida', whatsapp: true },
 ];
 
-export interface SampleBrand {
-  name: string;
-  /** URL slug: the brand page is `/marcas/<slug>`. */
-  slug: string;
-  /** Logo under `apps/web/public/images/brands/`. Without one the tile draws the name as a text wordmark. */
-  logo?: string;
+/** Logo files of the brands strip, by brand slug. The brands themselves come from `GET /store/brands`; a brand without a file here is drawn as a text wordmark. */
+export interface BrandLogo {
+  /** Logo under `apps/web/public/images/brands/`. */
+  logo: string;
   /** Intrinsic size of the logo file (viewBox or pixels): reserves the box and gives the aspect ratio. */
-  logoWidth?: number;
-  logoHeight?: number;
+  logoWidth: number;
+  logoHeight: number;
   /** Visual balance: multiplies the logo height (compact square marks get < 1). */
   logoScale?: number;
 }
 
 /**
- * Brands of the catalog seed (`apps/api/prisma/seed-catalog.ts`, BRANDS).
- * TODO(S1/S8): load them from `GET /store/brands` instead of this sample list.
- *
  * The logo files were taken from Wikimedia Commons (they are the brands' trademarks). TODO(client): confirm that Rodalaser is authorised
  * to use each one, or replace them with the official files from each manufacturer's brand portal (same filenames in
  * `apps/web/public/images/brands/`). They are drawn in one flat white colour, so only the shape of the mark matters.
+ * INA uses ina-mono.svg: the original ina.svg has white letters on a green diamond, which the one-colour filter turns into a blob,
+ * so the mono version cuts the letters out of the diamond (even-odd fill).
  */
-export const HOME_BRANDS: SampleBrand[] = [
-  { name: 'SKF', slug: 'skf', logo: '/images/brands/skf.svg', logoWidth: 275, logoHeight: 66 },
-  { name: 'NSK', slug: 'nsk', logo: '/images/brands/nsk.svg', logoWidth: 552, logoHeight: 220 },
-  { name: 'FAG', slug: 'fag', logo: '/images/brands/fag.svg', logoWidth: 1024, logoHeight: 343 },
-  // INA uses ina-mono.svg: the original ina.svg has white letters on a green diamond, which the one-colour filter turns into a blob,
-  // so the mono version cuts the letters out of the diamond (even-odd fill).
-  { name: 'INA', slug: 'ina', logo: '/images/brands/ina-mono.svg', logoWidth: 768, logoHeight: 768 },
-  { name: 'NTN', slug: 'ntn', logo: '/images/brands/ntn.svg', logoWidth: 300, logoHeight: 108 },
-  { name: 'Fersa', slug: 'fersa', logo: '/images/brands/fersa.png', logoWidth: 800, logoHeight: 240 },
-  { name: 'Gates', slug: 'gates', logo: '/images/brands/gates.svg', logoWidth: 421, logoHeight: 238, logoScale: 0.9 },
-];
-
-/** PROVISIONAL: number of product families, confirm with the client (Phase 0). TODO(S1): take it from the catalog. */
-export const HOME_FAMILY_COUNT = 22;
+export const BRAND_LOGOS: Record<string, BrandLogo> = {
+  skf: { logo: '/images/brands/skf.svg', logoWidth: 275, logoHeight: 66 },
+  nsk: { logo: '/images/brands/nsk.svg', logoWidth: 552, logoHeight: 220 },
+  fag: { logo: '/images/brands/fag.svg', logoWidth: 1024, logoHeight: 343 },
+  ina: { logo: '/images/brands/ina-mono.svg', logoWidth: 768, logoHeight: 768 },
+  ntn: { logo: '/images/brands/ntn.svg', logoWidth: 300, logoHeight: 108 },
+  fersa: { logo: '/images/brands/fersa.png', logoWidth: 800, logoHeight: 240 },
+  gates: { logo: '/images/brands/gates.svg', logoWidth: 421, logoHeight: 238, logoScale: 0.9 },
+};

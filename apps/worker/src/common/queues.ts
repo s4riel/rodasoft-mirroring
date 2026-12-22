@@ -20,6 +20,10 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'sale.completed': QUEUE.accounting,
   'sale.receipt-email': QUEUE.mail,
   'sales.quote-email': QUEUE.mail,
+  // no consumer yet; the sale of a dispatched order is booked by its own `sale.completed` event (HU-VEN-20)
+  'sales.order.created': QUEUE.accounting,
+  'sales.order.cancelled': QUEUE.accounting,
+  'sales.order.dispatched': QUEUE.accounting,
   'sales.cash-shift.opened': QUEUE.accounting,
   'sales.cash-shift.float-mismatch': QUEUE.accounting,
   // HU-VEN-22 and 23: no consumer yet either; Accounting reviews differences and Management approves expenses in HU-VEN-24 and 29
@@ -48,6 +52,7 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'inventory.product-status-changed': QUEUE.inventory,
   'inventory.stock.changed': QUEUE.inventory,
   'inventory.warehouse.changed': QUEUE.inventory,
+  'store.product.visibility-changed': QUEUE.inventory,
   'inventory.transfer.sent': QUEUE.inventory,
   'inventory.transfer.cancelled': QUEUE.inventory,
   'inventory.transfer.received_partial': QUEUE.inventory,
@@ -87,6 +92,12 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'iue.provisioned': QUEUE.accounting,
   'customer-statement.email': QUEUE.mail,
   'import-file.confirmed': QUEUE.accounting,
+  // online store orders: no consumer yet (Sales sees them on the Home and in the inbox); accounting just logs them
+  'store.order.created': QUEUE.accounting,
+  'store.order.proof-submitted': QUEUE.accounting,
+  'store.order.payment-confirmed': QUEUE.accounting,
+  'store.order.payment-rejected': QUEUE.accounting,
+  'store.order.expired': QUEUE.accounting,
 };
 
 export const DEFAULT_JOB_OPTS = {

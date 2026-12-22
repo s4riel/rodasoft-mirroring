@@ -23,12 +23,13 @@ The Sheet has short acceptance criteria for HU-WEB and none for HU-TIE ("Se deta
 | S-5 | Web orders model | Reuse `SalesOrder` with a new `WEB` value in `SaleOrigin`; guest checkout creates or links a `Customer` by document or phone; no store accounts in v1 |
 | S-6 | Framework | Angular SSR (already in `apps/web`); Three.js + GSAP ScrollTrigger for the 3D bearing, browser-only with `@defer` |
 
-## Status summary (19 Dec 2026)
+## Status summary (22 Dec 2026)
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented (6) | HU-WEB-13…17, HU-TIE-04 (block S8a; texts and branch data are drafts until the client supplies them) |
-| Pending (19) | HU-WEB-01…12, HU-WEB-18…20, HU-TIE-01…03, HU-TIE-05 |
+| Implemented (11) | HU-WEB-02, HU-WEB-03, HU-WEB-13…17, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
+| Partial (3) | HU-WEB-10, 11, 20 (API only; the checkout screens are pending) |
+| Pending (11) | HU-WEB-01, HU-WEB-04…09, HU-WEB-12, HU-WEB-18, HU-WEB-19, HU-TIE-03 |
 
 ## Build order
 
@@ -68,7 +69,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-02 · Catalog with filters
 
-- **Status:** Pending · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-02
+- **Status:** Implemented (S1) · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-02
 
 **Story:** As a visitor, I want to explore the catalog with filters, so that I find products by family, brand, size or sector.
 
@@ -82,7 +83,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-03 · Category page
 
-- **Status:** Pending · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-03
+- **Status:** Implemented (S1) · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-03
 
 **Story:** As a visitor, I want to browse by category, so that I only see one product family.
 
@@ -164,7 +165,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-10 · Checkout and payment
 
-- **Status:** Pending · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-11, W-11d · **Pending from client:** payment gateway
+- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-11, W-11d · **Pending from client:** payment gateway
 
 **Story:** As a customer, I want to pay with QR, card or transfer, so that I complete the purchase online.
 
@@ -177,7 +178,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-11 · Order confirmation
 
-- **Status:** Pending · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-12
+- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-12
 
 **Story:** As a customer, I want to see the order confirmation, so that I know when and where I receive it.
 
@@ -275,7 +276,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-20 · Rejected payment
 
-- **Status:** Pending · **Block:** S5 · **Role:** Customer · **Priority:** Must
+- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must
 
 **Story:** As a customer, I want to know that my payment was rejected and retry it, so that I do not lose the purchase.
 
@@ -286,7 +287,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-TIE-01 · Web orders
 
-- **Status:** Pending · **Block:** S5 · **Role:** Sales · **Priority:** Must · **Wave:** 3
+- **Status:** Implemented (S5a) · **Block:** S5 · **Role:** Sales · **Priority:** Must · **Wave:** 3
 
 **Story:** As Sales, I want to confirm, prepare, invoice and dispatch store orders, so that online purchases are fulfilled.
 
@@ -300,7 +301,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-TIE-02 · Web catalog
 
-- **Status:** Pending · **Block:** S1 · **Role:** Management · **Priority:** Must · **Wave:** 3
+- **Status:** Implemented (S1) · **Block:** S1 · **Role:** Management · **Priority:** Must · **Wave:** 3
 
 **Story:** As Management, I want to publish, hide and feature products and define the visible stock, so that I control what is sold online.
 
@@ -336,7 +337,7 @@ Plan: `docs/plans/store/S8a-pages.md`.
 
 ### HU-TIE-05 · Shipping and pickup
 
-- **Status:** Pending · **Block:** S5 · **Role:** Management · **Priority:** Must · **Wave:** 3 · **Pending from client:** shipping zones and costs
+- **Status:** Implemented (S5a) · **Block:** S5 · **Role:** Management · **Priority:** Must · **Wave:** 3 · **Pending from client:** shipping zones and costs
 
 **Story:** As Management, I want to set up zones, costs and pickup points, so that I can offer delivery or pickup.
 

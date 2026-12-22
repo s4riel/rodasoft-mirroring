@@ -182,7 +182,8 @@ export class AccountingFacts {
             total: dec(sale.total),
             itRate: this.itRate,
             customerId: sale.customerId,
-            origin: sale.origin,
+            // a web order is invoiced as an ORDER sale; `WEB` only marks sales orders
+            origin: sale.origin === 'POS' ? 'POS' : 'ORDER',
             registerId: sale.shift?.registerId ?? null,
             costCenterId,
             payments: sale.payments.map((payment) => ({ method: payment.method, amount: dec(payment.amount) })),

@@ -125,7 +125,10 @@ export class FlagComponent {
   /** Accessible name. Empty = decorative. */
   readonly label = input<string>('');
 
+  /** The whole `<svg>`, set on an HTML element: the server renderer cannot set `innerHTML` on an SVG one. */
   protected readonly art = computed<SafeHtml>(() =>
-    this.sanitizer.bypassSecurityTrustHtml(FLAG_ART[this.country()]),
+    this.sanitizer.bypassSecurityTrustHtml(
+      `<svg viewBox="0 0 20 14" width="100%" height="100%" preserveAspectRatio="none">${FLAG_ART[this.country()]}</svg>`,
+    ),
   );
 }

@@ -31,6 +31,7 @@ export class InventoryLayoutPage {
   protected readonly tabs = computed<SubNavItem[]>(() => [
     { key: 'products', label: 'Productos', route: '/inventory/products' },
     { key: 'equivalences', label: 'Equivalencias', route: '/inventory/equivalences' },
+    ...(this.ctx.can('store.catalog.manage') ? [{ key: 'web-catalog', label: 'Catálogo web', route: '/inventory/web-catalog' }] : []),
     { key: 'warehouses', label: 'Almacenes', route: '/inventory/warehouses' },
     { key: 'transfers', label: 'Transferencias', route: '/inventory/transfers', badge: this.openTransfers() || undefined },
     { key: 'adjustments', label: 'Ajustes', route: '/inventory/adjustments' },

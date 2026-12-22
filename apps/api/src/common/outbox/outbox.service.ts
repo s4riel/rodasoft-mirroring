@@ -40,6 +40,7 @@ export type OutboxType =
   | 'inventory.product-status-changed'
   | 'inventory.stock.changed'
   | 'inventory.warehouse.changed'
+  | 'store.product.visibility-changed'
   | 'inventory.transfer.sent'
   | 'inventory.transfer.cancelled'
   | 'inventory.transfer.received_partial'
@@ -69,7 +70,12 @@ export type OutboxType =
   | 'tax.reminder'
   | 'settings.mail-test'
   | 'settings.backup-run'
-  | 'store.contact-message';
+  | 'store.contact-message'
+  | 'store.order.created'
+  | 'store.order.proof-submitted'
+  | 'store.order.payment-confirmed'
+  | 'store.order.payment-rejected'
+  | 'store.order.expired';
 
 type Tx = Prisma.TransactionClient | PrismaService | TenantTransaction;
 

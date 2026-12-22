@@ -1,0 +1,153 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: var(--space-6);
+  max-width: 760px;
+  margin-inline: auto;
+  text-align: center;
+
+  @include bp.up(md) {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: var(--space-8);
+    text-align: left;
+  }
+}
+
+/* ── Bearing ── */
+.art {
+  display: block;
+  width: 200px;
+  height: auto;
+  overflow: visible;
+
+  @include bp.up(md) {
+    width: 100%;
+  }
+}
+.steel-light {
+  stop-color: var(--gray-200);
+}
+.steel-mid {
+  stop-color: var(--gray-400);
+}
+.steel-dark {
+  stop-color: var(--gray-500);
+}
+.ball-light {
+  stop-color: var(--white);
+}
+.ball-mid {
+  stop-color: var(--gray-300);
+}
+.ball-dark {
+  stop-color: var(--gray-500);
+}
+.axis {
+  fill: none;
+  stroke: var(--border-default);
+  stroke-dasharray: 14 5 3 5; /* centre line of a technical drawing */
+}
+.ring {
+  fill: none;
+  stroke: url(#rs-store-state-steel);
+  stroke-width: 26;
+}
+.inner {
+  stroke-width: 24;
+}
+.engraving {
+  fill: var(--gray-900);
+  font: 700 13px var(--font-family-ui);
+  letter-spacing: 0.32em;
+}
+.cage {
+  fill: none;
+  stroke: var(--border-control);
+  stroke-width: 3;
+}
+.ball {
+  fill: url(#rs-store-state-ball);
+}
+
+/* The red part is the message: the missing piece or the open ring */
+.slot {
+  fill: color-mix(in srgb, var(--brand-accent-on-dark) 16%, var(--bg-surface));
+  stroke: var(--brand-accent-on-dark);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+}
+:host([data-scene='broken']) .outer {
+  stroke-dasharray: 310 50; /* degrees (pathLength 360): the opening sits at the lower right */
+  stroke-dashoffset: -75;
+}
+.gap {
+  fill: none;
+  stroke: var(--brand-accent-on-dark);
+  stroke-width: 3;
+  stroke-dasharray: 5 6;
+}
+
+/* The balls sway as if someone turned the bearing by hand; a broken one does not move */
+.balls {
+  transform-origin: 160px 160px;
+  animation: sway 7s ease-in-out infinite alternate;
+}
+:host([data-scene='broken']) .balls {
+  animation: none;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .balls {
+    animation: none;
+  }
+}
+
+/* ── Copy ── */
+.copy {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+
+  @include bp.up(md) {
+    justify-items: start;
+  }
+}
+.eyebrow {
+  color: var(--brand-accent-on-dark);
+  font-size: var(--body-sm-size);
+  font-weight: 600;
+}
+.title {
+  color: var(--text-primary);
+  font-size: var(--display-h2-size);
+  line-height: var(--display-h2-line-height);
+  font-weight: var(--display-h2-weight);
+  letter-spacing: var(--display-h2-tracking);
+  text-wrap: balance;
+}
+.description {
+  max-width: 46ch;
+  color: var(--text-muted);
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-line-height);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.actions:empty {
+  display: none;
+}
