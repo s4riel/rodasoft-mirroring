@@ -1,0 +1,135 @@
+<div class="rs-container page">
+  <header class="intro">
+    <p class="rs-eyebrow">Contacto</p>
+    <h1>Hablemos de tu repuesto</h1>
+    <p class="lead">
+      Envíanos el código o las medidas y te ayudamos a encontrarlo. También puedes visitarnos en Cochabamba.
+    </p>
+  </header>
+
+  <div class="top">
+    <div class="quick">
+      <rs-glass-panel padding="lg">
+        <div class="quick-card">
+          <h2>La vía más rápida</h2>
+          <p class="muted">Escríbenos por WhatsApp con una foto o el código de la pieza.</p>
+          <a
+            rsButton
+            variant="primary"
+            class="whatsapp"
+            [href]="whatsapp()"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <rs-icon name="whatsapp" [size]="20" /> Escribir por WhatsApp
+          </a>
+          <a rsButton variant="ghost" routerLink="/contacto" fragment="sucursales">
+            <rs-icon name="location" [size]="16" /> Ver sucursales
+          </a>
+        </div>
+      </rs-glass-panel>
+    </div>
+    <section aria-labelledby="form-title">
+      <rs-glass-panel padding="lg">
+        <h2 id="form-title" class="form-title">Déjanos un mensaje</h2>
+        <rs-contact-form />
+      </rs-glass-panel>
+    </section>
+  </div>
+
+  <section id="sucursales" class="section" aria-labelledby="branches-title">
+    <div class="intro">
+      <p class="rs-eyebrow">Sucursales</p>
+      <h2 id="branches-title">Dónde comprar y retirar</h2>
+    </div>
+
+    @if (branches.isLoading()) {
+      <div class="cards" role="status" aria-busy="true" aria-label="Cargando las sucursales">
+        @for (i of [1, 2, 3]; track i) {
+          <rs-skeleton height="var(--size-card-md)" />
+        }
+      </div>
+    } @else if (branches.error()) {
+      <div class="state" role="alert">
+        <p>No pudimos cargar las sucursales.</p>
+        <button rsButton variant="secondary" type="button" (click)="branches.reload()">Reintentar</button>
+      </div>
+    } @else if (!list().length) {
+      <p class="state muted">Pronto publicaremos nuestras sucursales. Escríbenos por WhatsApp.</p>
+    } @else {
+      <rs-glass-panel padding="lg">
+        <rs-branch-map [places]="list()" [(selected)]="selected" />
+      </rs-glass-panel>
+      <ul class="cards">
+        @for (b of list(); track b.id; let i = $index) {
+          <li>
+            <rs-reveal>
+              <rs-glass-panel padding="lg" class="card" [class.selected]="selected() === b.id">
+                <article class="branch" [id]="'sucursal-' + b.code">
+                  <span class="number" aria-hidden="true">{{ i + 1 }}</span>
+                  <h3>{{ b.name }}</h3>
+                  <dl>
+                    <div>
+                      <dt>Dirección</dt>
+                      <dd>{{ b.address ?? 'Por confirmar' }}, {{ b.city }}</dd>
+                    </div>
+                    <div>
+                      <dt>Teléfono</dt>
+                      <dd>
+                        @if (b.phone) {
+                          <a [href]="'tel:' + b.phone">{{ b.phone }}</a>
+                        } @else {
+                          Por confirmar
+                        }
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Horario</dt>
+                      <dd class="hours">{{ b.openingHours ?? 'Por confirmar' }}</dd>
+                    </div>
+                  </dl>
+                  <div class="actions">
+                    @if (directions(b); as url) {
+                      <a
+                        rsButton
+                        variant="secondary"
+                        [href]="url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        [attr.aria-label]="'Cómo llegar a ' + b.name"
+                        >Cómo llegar</a
+                      >
+                    }
+                    @if (branchWhatsapp(b); as url) {
+                      <a
+                        rsButton
+                        variant="ghost"
+                        [href]="url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        [attr.aria-label]="'WhatsApp de ' + b.name"
+                      >
+                        <rs-icon name="whatsapp" [size]="16" /> WhatsApp
+                      </a>
+                    }
+                    @if (b.latitude !== null && b.longitude !== null) {
+                      <button
+                        rsButton
+                        variant="ghost"
+                        type="button"
+                        [attr.aria-label]="'Ver ' + b.name + ' en el croquis'"
+                        (click)="showOnMap(b.id)"
+                      >
+                        Ver en el croquis
+                      </button>
+                    }
+                  </div>
+                </article>
+              </rs-glass-panel>
+            </rs-reveal>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

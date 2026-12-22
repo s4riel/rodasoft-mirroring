@@ -24,3 +24,7 @@ export * from './lib/proposal-card/proposal-card.component';
 export * from './lib/feature-item/feature-item.component';
 export * from './lib/brand-tile/brand-tile.component';
 export * from './lib/logo-marquee/logo-marquee.component';
+// Website content pages (S8a)
+export * from './lib/branch-map/branch-map.component';
+export * from './lib/reveal/reveal.component';
+export * from './lib/content-blocks/content-blocks.component';

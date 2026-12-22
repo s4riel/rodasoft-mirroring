@@ -70,3 +70,27 @@ describe('MailProcessor · purchase-order.email (HU-COM-12)', () => {
     expect(sent.attachments[0].content.toString()).toBe('%PDF-1.4');
   });
 });
+
+describe('MailProcessor · store.contact-message (HU-WEB-15)', () => {
+  const sendMail = jest.fn().mockResolvedValue({});
+  const config = { get: (key: string) => (key === 'MAIL_FROM' ? 'web@rodalaser.test' : 'smtp://localhost') } as unknown as ConfigService<never, true>;
+  const run = async (email: string) => {
+    sendMail.mockClear();
+    (nodemailer.createTransport as jest.Mock).mockReturnValue({ sendMail });
+    const payload = { messageId: 'm1', email, name: 'Ana <x>', replyEmail: 'ana@demo.test', phone: '', message: 'Hola\n<b>6205</b>' };
+    await systemOnly(config).process({ name: 'store.contact-message', data: { outboxId: '1', companyId: 'c', payload } } as unknown as Job);
+  };
+
+  it('mails the message to the company, escaped', async () => {
+    await run('ventas@demo.test');
+    const sent = sendMail.mock.calls[0][0];
+    expect(sent).toMatchObject({ to: 'ventas@demo.test', subject: 'Mensaje desde la web: Ana <x>' });
+    expect(sent.html).toContain('Ana &lt;x&gt;');
+    expect(sent.html).toContain('Hola<br>&lt;b&gt;6205&lt;/b&gt;');
+  });
+
+  it('sends nothing when the company has no e-mail', async () => {
+    await run('');
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+});

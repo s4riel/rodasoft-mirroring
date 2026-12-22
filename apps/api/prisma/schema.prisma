@@ -78,6 +78,10 @@ model Company {
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   branches                   Branch[]
+  storeBanners               StoreBanner[]
+  storeNewsPosts             StoreNewsPost[]
+  storeBranchProfiles        StoreBranchProfile[]
+  storeContactMessages       StoreContactMessage[]
   warehouses                 Warehouse[]
   memberships                Membership[]
   roles                      Role[]
@@ -218,6 +222,7 @@ model Branch {
   costCenters       CostCenter[]
   documentSequences DocumentSequence[]
   fixedAssets       FixedAsset[]
+  webProfile        StoreBranchProfile?
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -3853,4 +3858,90 @@ model Withholding {
   @@index([companyId, createdAt])
   @@index([paymentId])
   @@map("withholdings")
+}
+
+// ── Store: site content (HU-TIE-04) ─────────────────────────────────────────
+
+enum StoreBannerPlacement {
+  HOME
+  NEWS
+  ABOUT
+}
+
+model StoreBanner {
+  id          String               @id @default(uuid(7)) @db.Uuid
+  companyId   String               @map("company_id") @db.Uuid
+  placement   StoreBannerPlacement
+  title       String
+  subtitle    String?
+  /// name of the file this module uploaded (`web-…`), not a storage key
+  imageFile   String?              @map("image_file")
+  linkUrl     String?              @map("link_url")
+  linkLabel   String?              @map("link_label")
+  sortOrder   Int                  @default(0) @map("sort_order")
+  isPublished Boolean              @default(false) @map("is_published")
+  startsAt    DateTime?            @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime?            @map("ends_at") @db.Timestamptz(3)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, placement, isPublished])
+  @@map("store_banners")
+}
+
+model StoreNewsPost {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  slug        String
+  title       String
+  summary     String
+  /// plain text with `## ` headings and `- ` lists (see `parseContent` in the domain)
+  body        String
+  imageFile   String?   @map("image_file")
+  videoUrl    String?   @map("video_url")
+  isPublished Boolean   @default(false) @map("is_published")
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, slug])
+  @@index([companyId, isPublished, publishedAt])
+  @@map("store_news_posts")
+}
+
+/// What the website shows of a branch; a branch without a row is visible.
+model StoreBranchProfile {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  branchId     String   @unique @map("branch_id") @db.Uuid
+  isVisible    Boolean  @default(true) @map("is_visible")
+  whatsapp     String?
+  openingHours String?  @map("opening_hours")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+  branch  Branch  @relation(fields: [branchId], references: [id])
+
+  @@index([companyId])
+  @@map("store_branch_profiles")
+}
+
+model StoreContactMessage {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  name      String
+  email     String?
+  phone     String?
+  message   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@map("store_contact_messages")
 }

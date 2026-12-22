@@ -67,6 +67,19 @@ export class MailProcessor extends WorkerHost {
           `<p>${escapeHtml(p['text']).replace(/\n/g, '<br>')}</p>`,
         );
         break;
+      case 'store.contact-message':
+        // HU-WEB-15: the message is already saved; without a company e-mail there is nobody to send it to
+        if (!p['email']) {
+          this.logger.warn(`Contact message ${p['messageId']}: the company has no e-mail to notify`);
+          break;
+        }
+        await this.send(
+          companyId,
+          p['email'],
+          `Mensaje desde la web: ${p['name']}`,
+          `<p><strong>${escapeHtml(p['name'])}</strong> escribió desde el formulario de contacto.</p><p>Correo: ${escapeHtml(p['replyEmail']) || '—'}<br>Teléfono: ${escapeHtml(p['phone']) || '—'}</p><p>${escapeHtml(p['message']).replace(/\n/g, '<br>')}</p>`,
+        );
+        break;
       case 'invoice.email':
         // HU-FAC-06: the API renders the PDF and the XML (base64 in the payload); the worker only delivers them
         await this.send(

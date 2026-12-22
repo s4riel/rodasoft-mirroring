@@ -110,6 +110,10 @@ export const TENANT_MODELS = new Set<Prisma.ModelName>([
   'ImportFile',
   'ImportFileItem',
   'ImportCost',
+  'StoreBanner',
+  'StoreNewsPost',
+  'StoreBranchProfile',
+  'StoreContactMessage',
 ]);
 
 /** Models with company_id that are intentionally queried WITHOUT a filter (system / authentication). */

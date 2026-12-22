@@ -1,0 +1,30 @@
+<figure class="country">
+  <svg viewBox="0 0 244 276" role="img" [attr.aria-label]="'Mapa de Bolivia. ' + summary()">
+    <path class="border" [attr.d]="outline" />
+    <circle class="pulse" [attr.cx]="cityPoint().x" [attr.cy]="cityPoint().y" r="14" />
+    <circle class="city" [attr.cx]="cityPoint().x" [attr.cy]="cityPoint().y" r="6" />
+  </svg>
+  <figcaption>{{ summary() }}</figcaption>
+</figure>
+
+<div class="sketch" role="group" [attr.aria-label]="'Ubicación relativa de las sucursales en ' + city()">
+  @if (markers().length) {
+    @for (m of markers(); track m.id) {
+      <button
+        type="button"
+        class="marker"
+        [style.left.%]="m.x"
+        [style.top.%]="m.y"
+        [class.selected]="selected() === m.id"
+        [attr.aria-pressed]="selected() === m.id"
+        [attr.aria-label]="m.name"
+        (click)="selected.set(m.id)"
+      >
+        {{ m.number }}
+      </button>
+    }
+    <p class="note">Croquis de ubicación, sin escala</p>
+  } @else {
+    <p class="pending">Ubicación exacta por confirmar</p>
+  }
+</div>

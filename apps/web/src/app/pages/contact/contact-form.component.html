@@ -1,0 +1,95 @@
+@if (state() === 'sent') {
+  <div class="done" role="status">
+    <h3>Recibimos tu mensaje</h3>
+    <p>Te responderemos al correo o teléfono que dejaste.</p>
+    <button rsButton variant="secondary" type="button" (click)="state.set('idle')">
+      Enviar otro mensaje
+    </button>
+  </div>
+} @else {
+  <form novalidate (submit)="submit($event)">
+    <rs-field label="Nombre" forId="contact-name" required [error]="errors().name">
+      <input
+        rsInput
+        id="contact-name"
+        name="name"
+        autocomplete="name"
+        [attr.maxlength]="limits.contactName"
+        [value]="draft().name"
+        [invalid]="!!errors().name"
+        (input)="set('name', $any($event.target).value)"
+      />
+    </rs-field>
+    <div class="pair">
+      <rs-field label="Correo" forId="contact-email" [error]="errors().email">
+        <input
+          rsInput
+          id="contact-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          [value]="draft().email"
+          [invalid]="!!errors().email"
+          (input)="set('email', $any($event.target).value)"
+        />
+      </rs-field>
+      <rs-field label="Teléfono o WhatsApp" forId="contact-phone" [error]="errors().phone">
+        <input
+          rsInput
+          id="contact-phone"
+          name="phone"
+          type="tel"
+          autocomplete="tel"
+          [value]="draft().phone"
+          [invalid]="!!errors().phone"
+          (input)="set('phone', $any($event.target).value)"
+        />
+      </rs-field>
+    </div>
+    <rs-field
+      label="Mensaje"
+      forId="contact-message"
+      required
+      [error]="errors().message"
+      hint="Si buscas un repuesto, incluye el código o las medidas."
+    >
+      <textarea
+        rsTextarea
+        id="contact-message"
+        name="message"
+        rows="5"
+        [attr.maxlength]="limits.contactMessage"
+        [invalid]="!!errors().message"
+        [value]="draft().message"
+        (input)="set('message', $any($event.target).value)"
+      ></textarea>
+    </rs-field>
+    <div class="trap" aria-hidden="true">
+      <label for="contact-website">No completar</label>
+      <input
+        id="contact-website"
+        name="website"
+        tabindex="-1"
+        autocomplete="off"
+        [value]="draft().website"
+        (input)="set('website', $any($event.target).value)"
+      />
+    </div>
+    @if (state() === 'failed') {
+      <rs-note type="danger" title="No pudimos enviar tu mensaje"
+        >Revisa tu conexión e inténtalo de nuevo, o escríbenos por WhatsApp.</rs-note
+      >
+    }
+    @if (state() === 'throttled') {
+      <rs-note type="warning" title="Demasiados envíos seguidos"
+        >Espera un minuto e inténtalo de nuevo.</rs-note
+      >
+    }
+    <button rsButton variant="primary" type="submit" class="send" [loading]="state() === 'sending'">
+      Enviar mensaje
+    </button>
+    <p class="legal">
+      Al enviar aceptas la <a routerLink="/politicas" fragment="privacidad">Política de privacidad</a>.
+    </p>
+  </form>
+}

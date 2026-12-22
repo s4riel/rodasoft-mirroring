@@ -1,0 +1,22 @@
+@for (b of banners.value(); track b.id) {
+  <rs-glass-panel class="banner" padding="lg">
+    <div class="text">
+      <h2>{{ b.title }}</h2>
+      @if (b.subtitle) {
+        <p>{{ b.subtitle }}</p>
+      }
+      @if (b.linkUrl) {
+        @if (isExternal(b.linkUrl)) {
+          <a rsButton variant="glass" [href]="b.linkUrl" target="_blank" rel="noopener noreferrer">{{
+            b.linkLabel || 'Ver más'
+          }}</a>
+        } @else {
+          <a rsButton variant="glass" [routerLink]="b.linkUrl">{{ b.linkLabel || 'Ver más' }}</a>
+        }
+      }
+    </div>
+    @if (b.imageFile) {
+      <img [src]="imageUrl(b.imageFile)" alt="" loading="lazy" />
+    }
+  </rs-glass-panel>
+}

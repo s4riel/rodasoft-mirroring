@@ -1,0 +1,126 @@
+<header class="hero">
+  <div class="backdrop" aria-hidden="true">
+    @if (video; as sources) {
+      <video #player muted loop playsinline preload="metadata" tabindex="-1">
+        @if (sources.webm) {
+          <source [src]="sources.webm" type="video/webm" />
+        }
+        @if (sources.mp4) {
+          <source [src]="sources.mp4" type="video/mp4" />
+        }
+      </video>
+    }
+  </div>
+  <div class="rs-container hero-text">
+    <p class="rs-eyebrow">Nosotros</p>
+    <h1>Las piezas que mantienen todo en movimiento</h1>
+    <p class="lead">
+      {{ brand }} importa y distribuye rodamientos y repuestos industriales y automotrices desde Cochabamba,
+      Bolivia.
+    </p>
+    <div class="hero-actions">
+      <a rsButton variant="primary" routerLink="/productos">Ver productos</a>
+      <a rsButton variant="glass" routerLink="/contacto">Contáctanos</a>
+    </div>
+  </div>
+</header>
+
+<div class="rs-container page">
+  <rs-content-banner-list placement="ABOUT" />
+
+  <rs-reveal>
+    <section class="pair" aria-label="Misión y visión">
+      <rs-glass-panel padding="lg">
+        <div class="statement">
+          <h2>Misión</h2>
+          <p>{{ mission }}</p>
+          <span class="badge">Borrador por confirmar</span>
+        </div>
+      </rs-glass-panel>
+      <rs-glass-panel padding="lg">
+        <div class="statement">
+          <h2>Visión</h2>
+          <p>{{ vision }}</p>
+          <span class="badge">Borrador por confirmar</span>
+        </div>
+      </rs-glass-panel>
+    </section>
+  </rs-reveal>
+
+  <section class="section" aria-labelledby="steps-title">
+    <div class="intro">
+      <h2 id="steps-title">Del fabricante a tu máquina</h2>
+      <span class="badge">Borrador por confirmar</span>
+    </div>
+    <ol class="steps">
+      @for (step of steps; track step.title; let i = $index) {
+        <li>
+          <rs-reveal>
+            <rs-glass-panel padding="lg">
+              <div class="step">
+                <span class="number" aria-hidden="true">{{ i + 1 }}</span>
+                <div>
+                  <h3>{{ step.title }}</h3>
+                  <p class="muted">{{ step.description }}</p>
+                </div>
+              </div>
+            </rs-glass-panel>
+          </rs-reveal>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <rs-reveal>
+    <section class="section" aria-labelledby="team-title">
+      <div class="intro">
+        <h2 id="team-title">El equipo</h2>
+        <span class="badge">Por confirmar</span>
+      </div>
+      <ul class="team">
+        @for (member of team; track member.role) {
+          <li>
+            <rs-glass-panel padding="lg">
+              <div class="member">
+                <span class="avatar" aria-hidden="true"><rs-icon name="user" [size]="24" /></span>
+                <strong>{{ member.name }}</strong>
+                <span class="muted">{{ member.role }}</span>
+              </div>
+            </rs-glass-panel>
+          </li>
+        }
+      </ul>
+    </section>
+  </rs-reveal>
+
+  @if (certifications.length) {
+    <rs-reveal>
+      <section class="section" aria-labelledby="certifications-title">
+        <h2 id="certifications-title">Certificaciones</h2>
+        <ul>
+          @for (c of certifications; track c) {
+            <li>{{ c }}</li>
+          }
+        </ul>
+      </section>
+    </rs-reveal>
+  }
+
+  <rs-reveal>
+    <rs-glass-panel padding="lg">
+      <section class="visit" aria-labelledby="visit-title">
+        <div class="intro">
+          <h2 id="visit-title">Visítanos en Cochabamba</h2>
+          @if (list().length) {
+            <p class="muted">
+              @for (b of list(); track b.id) {
+                <span class="branch">{{ b.name }}</span>
+              }
+            </p>
+          }
+        </div>
+        <a rsButton variant="primary" routerLink="/contacto" fragment="sucursales">Ver sucursales</a>
+      </section>
+    </rs-glass-panel>
+  </rs-reveal>
+</div>

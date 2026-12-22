@@ -8,13 +8,15 @@ import { RECEIVABLES_TAB } from './features/accounting/accounting-tabs';
 import { requiresAccountingTab } from './features/accounting/accounting-permission.guard';
 import { ORDERS_TAB, POS_TAB, QUOTES_TAB } from './features/sales/sales-tabs';
 import { ShellComponent } from './layout/shell.component';
+import { requiresStoreContent } from './features/store-content/store-content.guard';
+import type { PlaceholderLink } from './features/module-placeholder/module-placeholder.page';
 
 const t = (s: string) => `${s} · ERP`;
 
-const modulePlaceholder = (path: string, title: string, sprint: string): Route => ({
+const modulePlaceholder = (path: string, title: string, sprint: string, links: PlaceholderLink[] = []): Route => ({
   path,
   title: t(title),
-  data: { title, sprint },
+  data: { title, sprint, links },
   loadComponent: () =>
     import('./features/module-placeholder/module-placeholder.page').then((m) => m.ModulePlaceholderPage),
 });
@@ -121,7 +123,13 @@ export const routes: Route[] = [
         path: 'accounting',
         loadChildren: () => import('./features/accounting/accounting.routes').then((m) => m.ACCOUNTING_ROUTES),
       },
-      modulePlaceholder('store', 'Tienda en línea', 'S3 (30 nov–13 dic)'),
+      {
+        path: 'store/content',
+        title: t('Contenido web'),
+        canActivate: [requiresStoreContent],
+        loadComponent: () => import('./features/store-content/store-content.page').then((m) => m.StoreContentPage),
+      },
+      modulePlaceholder('store', 'Tienda en línea', 'S3 (30 nov–13 dic)', [{ label: 'Contenido web', path: '/store/content', permission: 'store.content.manage' }]),
       {
         path: 'reports',
         loadChildren: () => import('./features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),

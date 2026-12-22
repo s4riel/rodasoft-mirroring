@@ -1,0 +1,54 @@
+<div class="rs-container page">
+  <header class="intro">
+    <p class="rs-eyebrow">Novedades</p>
+    <h1>Lo nuevo en el taller</h1>
+    <p class="lead">Noticias, artículos y videos sobre rodamientos y repuestos.</p>
+  </header>
+
+  <rs-content-banner-list placement="NEWS" />
+
+  @if (posts.isLoading()) {
+    <div class="grid" role="status" aria-busy="true" aria-label="Cargando las novedades">
+      @for (i of [1, 2, 3]; track i) {
+        <rs-skeleton height="var(--size-card-lg)" />
+      }
+    </div>
+  } @else if (posts.error()) {
+    <div class="state" role="alert">
+      <p>No pudimos cargar las novedades.</p>
+      <button rsButton variant="secondary" type="button" (click)="posts.reload()">Reintentar</button>
+    </div>
+  } @else if (!list().length) {
+    <div class="state">
+      <p class="muted">Todavía no publicamos novedades.</p>
+      <a rsButton variant="glass" routerLink="/productos">Ver productos</a>
+    </div>
+  } @else {
+    <ul class="grid">
+      @for (p of list(); track p.slug) {
+        <li>
+          <rs-glass-panel padding="none" interactive>
+            <article class="card">
+              @if (p.imageFile) {
+                <img [src]="imageUrl(p.imageFile)" alt="" loading="lazy" />
+              }
+              <div class="body">
+                <p class="meta">
+                  <time [attr.datetime]="p.publishedAt">{{ date(p.publishedAt) }}</time>
+                  @if (p.hasVideo) {
+                    <span>&ngsp;· Video</span>
+                  }
+                </p>
+                <!-- the stretched link makes the whole card clickable with one accessible name -->
+                <h2>
+                  <a [routerLink]="['/novedades', p.slug]">{{ p.title }}</a>
+                </h2>
+                <p class="muted">{{ p.summary }}</p>
+              </div>
+            </article>
+          </rs-glass-panel>
+        </li>
+      }
+    </ul>
+  }
+</div>

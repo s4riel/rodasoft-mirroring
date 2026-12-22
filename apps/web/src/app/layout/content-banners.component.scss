@@ -1,0 +1,38 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+:host:empty {
+  display: none;
+}
+.banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.banner:has(img) {
+  @include bp.up(md) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  h2,
+  p {
+    margin: 0;
+  }
+  p {
+    color: var(--text-muted);
+  }
+}
+img {
+  width: 100%;
+  max-height: var(--size-card-lg);
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}

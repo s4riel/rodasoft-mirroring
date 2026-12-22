@@ -27,8 +27,8 @@ The Sheet has short acceptance criteria for HU-WEB and none for HU-TIE ("Se deta
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented (0) | — |
-| Pending (25) | HU-WEB-01…20, HU-TIE-01…05 |
+| Implemented (6) | HU-WEB-13…17, HU-TIE-04 (block S8a; texts and branch data are drafts until the client supplies them) |
+| Pending (19) | HU-WEB-01…12, HU-WEB-18…20, HU-TIE-01…03, HU-TIE-05 |
 
 ## Build order
 
@@ -198,7 +198,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-13 · About us
 
-- **Status:** Pending · **Block:** S8 · **Role:** Visitor · **Priority:** Must · **Screens:** W-14 · **Pending from client:** video, certifications, import steps and image rights of the team
+- **Status:** Implemented · **Block:** S8 · **Role:** Visitor · **Priority:** Must · **Screens:** W-14 · **Pending from client:** video, certifications, import steps and image rights of the team
 
 **Story:** As a visitor, I want to get to know Rodalaser in "Nosotros", so that I trust the company.
 
@@ -209,7 +209,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-14 · Branches map
 
-- **Status:** Pending · **Block:** S8 · **Role:** Visitor · **Priority:** Must · **Screens:** W-15 · **Pending from client:** real branch data and coordinates
+- **Status:** Implemented · **Block:** S8 · **Role:** Visitor · **Priority:** Must · **Screens:** W-15 · **Pending from client:** real branch data and coordinates
 
 **Story:** As a visitor, I want to see the branches on the map of Bolivia, so that I know where to buy or pick up.
 
@@ -221,7 +221,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-15 · Contact
 
-- **Status:** Pending · **Block:** S8 · **Role:** Visitor · **Priority:** Must · **Screens:** W-16 · **Pending from client:** destination WhatsApp number
+- **Status:** Implemented · **Block:** S8 · **Role:** Visitor · **Priority:** Must · **Screens:** W-16 · **Pending from client:** destination WhatsApp number
 
 **Story:** As a visitor, I want to contact by form or WhatsApp, so that I can ask questions.
 
@@ -232,7 +232,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-16 · News
 
-- **Status:** Pending · **Block:** S8 · **Role:** Visitor · **Priority:** Should · **Screens:** W-17, W-18
+- **Status:** Implemented · **Block:** S8 · **Role:** Visitor · **Priority:** Should · **Screens:** W-17, W-18
 
 **Story:** As a visitor, I want to read news, articles and videos, so that I stay informed.
 
@@ -243,7 +243,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-17 · Policies
 
-- **Status:** Pending · **Block:** S8 · **Role:** Visitor · **Priority:** Must · **Screens:** W-19
+- **Status:** Implemented · **Block:** S8 · **Role:** Visitor · **Priority:** Must · **Screens:** W-19
 
 **Story:** As a visitor, I want to read the purchase, shipping and privacy policies, so that I know the conditions.
 
@@ -320,11 +320,19 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-TIE-04 · Site content
 
-- **Status:** Pending · **Block:** S8 · **Role:** Management · **Priority:** Must · **Wave:** 3
+- **Status:** Implemented · **Block:** S8 · **Role:** Management · **Priority:** Must · **Wave:** 3
 
 **Story:** As Management, I want to edit the site's banners, news and branches, so that the web is updated without a developer.
 
-**Acceptance criteria:** To be detailed when the block is planned.
+**Acceptance criteria:**
+
+• With `store.content.manage`, banners, news and the web details of the branches are edited in the ERP (`/store/content`); without it, screen and API answer 403
+• Banners: image, link, placement, order, published switch and optional date window; only published ones inside the window are public
+• News: unique slug, summary, body, image, optional YouTube video; a draft is never public
+• Branches: show on the web, address, phone, coordinates, WhatsApp and opening hours
+• Every change is audited; the body is plain text (no HTML is stored or rendered); contact messages are listed read-only
+
+Plan: `docs/plans/store/S8a-pages.md`.
 
 ### HU-TIE-05 · Shipping and pickup
 
