@@ -1,0 +1,90 @@
+:host {
+  display: block;
+}
+.form {
+  display: grid;
+  gap: var(--space-2);
+}
+.label {
+  padding-inline-start: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  font-weight: 500;
+  letter-spacing: var(--tracking-tight);
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-control-lg);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: var(--stroke-default) solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-backdrop, blur(var(--glass-blur)));
+  backdrop-filter: var(--glass-backdrop, blur(var(--glass-blur)));
+  box-shadow: var(--elevation-3d-1);
+  transition:
+    box-shadow var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out);
+  &:focus-within {
+    border-color: var(--brand-accent-on-dark);
+    box-shadow: var(--glow-accent);
+  }
+}
+.lead {
+  flex: none;
+  color: var(--text-muted);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--body-lg-size);
+  text-overflow: ellipsis;
+  &::placeholder {
+    color: var(--text-muted);
+  }
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+.submit {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--brand-primary);
+  color: var(--white);
+  cursor: pointer;
+  transition:
+    transform var(--motion-fast) var(--motion-spring),
+    background var(--motion-fast) var(--ease-out);
+  &:hover {
+    background: var(--brand-primary-hover);
+    color: var(--brand-on-hover);
+  }
+  &:active {
+    transform: scale(var(--motion-press-scale));
+  }
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field,
+  .submit {
+    transition: none;
+  }
+  .submit:active {
+    transform: none;
+  }
+}

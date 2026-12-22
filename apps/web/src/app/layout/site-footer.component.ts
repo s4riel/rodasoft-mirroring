@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
       <nav aria-label="Pie de página">
         <a routerLink="/productos">Productos</a>
         <a routerLink="/nosotros">Nosotros</a>
+        <a routerLink="/novedades">Novedades</a>
         <a routerLink="/contacto">Sucursales y contacto</a>
       </nav>
       <p class="muted small">© {{ year }} {{ brand() }}. Todos los derechos reservados.</p>

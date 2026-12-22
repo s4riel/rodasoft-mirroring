@@ -1,0 +1,7 @@
+<a class="tile" [routerLink]="link()" [attr.aria-label]="'Marca ' + name()" [attr.tabindex]="focusable() ? null : -1">
+  @if (logo(); as src) {
+    <img class="logo" [src]="src" [alt]="name()" [attr.width]="logoWidth()" [attr.height]="logoHeight()" [style.aspect-ratio]="logoWidth() + ' / ' + logoHeight()" [style.--logo-scale]="logoScale()" loading="lazy" decoding="async" />
+  } @else {
+    <span class="wordmark" aria-hidden="true">{{ name() }}</span>
+  }
+</a>

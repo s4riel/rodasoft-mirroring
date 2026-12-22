@@ -1,0 +1,83 @@
+<section class="scene" data-theme="dark" aria-labelledby="home-title">
+  <div class="bg" aria-hidden="true"><div class="bg-image"></div><div class="bg-vignette"></div></div>
+
+  <rs-glass-panel class="frame" padding="none" [elevation]="3">
+    <div class="frame-inner">
+      <header class="headline">
+        <h1 id="home-title" class="headline-title">{{ headline.title }}</h1>
+      </header>
+
+      <div class="search">
+        <rs-search-bar
+          placeholder="Describe lo que necesitas: código, medida o vehículo…"
+          submitLabel="Buscar"
+          [(value)]="query"
+          (submitted)="search($event)"
+        />
+      </div>
+
+      <rs-spec-panel class="panel-left" />
+
+      <div class="stage">
+        <div class="pedestal" aria-hidden="true"><i></i><i></i></div>
+        <div class="bearing">
+          @defer (on viewport) {
+            <rs-bearing-3d />
+          } @placeholder {
+            <rs-bearing-hero />
+          }
+        </div>
+      </div>
+
+      <rs-info-panel class="panel-right" />
+
+      <div class="cards">
+        @for (c of cards; track c.slug) {
+          <rs-proposal-card
+            [title]="c.title"
+            [subtitle]="c.subtitle"
+            [ctaLabel]="c.ctaLabel"
+            [ctaAriaLabel]="c.ctaAriaLabel"
+            [ctaLink]="['/sectores', c.slug]"
+            [image]="'/images/home/sector-' + c.photo"
+            [imagePosition]="c.photoPosition"
+          />
+        }
+      </div>
+    </div>
+  </rs-glass-panel>
+
+  <section class="why" aria-labelledby="why-title">
+    <h2 id="why-title" class="band-title">Por qué Rodalaser</h2>
+    <ul class="why-list">
+      @for (w of why; track w.title) {
+        <li>
+          <rs-feature-item
+            [icon]="w.icon"
+            [title]="w.title"
+            [description]="w.description"
+            [href]="w.whatsapp ? whatsappUrl : null"
+            [external]="!!w.whatsapp"
+          />
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="brands" aria-labelledby="brands-title">
+    <h2 id="brands-title" class="band-title">Marcas que distribuimos</h2>
+    <rs-logo-marquee class="brand-marquee" label="Marcas que distribuimos" [items]="brands" />
+    <a rsButton variant="glass" class="families" routerLink="/productos">
+      Ver las {{ familyCount }} familias de producto
+      <rs-icon name="arrow" [size]="16" />
+    </a>
+  </section>
+</section>
+
+<section class="dark">
+  <div class="rs-container center">
+    <p class="rs-eyebrow">Encuentra tu rodamiento</p>
+    <h2>Busca por código, marca o medida.<br />Y por su equivalente.</h2>
+    <p class="lead">El mismo rodamiento en otras marcas, con sus diferencias claras. Lo trae el catálogo de S3.</p>
+  </div>
+</section>

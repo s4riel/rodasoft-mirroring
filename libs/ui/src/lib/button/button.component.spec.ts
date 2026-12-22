@@ -51,4 +51,12 @@ describe('ButtonComponent', () => {
     expect(el.classList).toContain('rs-button--brand');
     expect(el.disabled).toBe(true);
   });
+
+  it('has a glass variant for dark scenes', async () => {
+    @Component({ imports: [ButtonComponent], template: `<a id="g" rsButton variant="glass" href="/x">Ver</a>` })
+    class GlassHost {}
+    const fixture = TestBed.createComponent(GlassHost);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('#g').classList.contains('rs-button--glass')).toBe(true);
+  });
 });

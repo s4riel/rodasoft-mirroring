@@ -4,8 +4,8 @@ import { ICON_NAMES, ICONS, resolveIcon } from './icons';
 
 describe('icons', () => {
   it('exposes the 62 Figma glyphs plus info, the responsive filter glyph, the card and QR payment glyphs, the Google mark and the 3 derived chevrons', () => {
-    expect(Object.keys(ICONS)).toHaveLength(67);
-    expect(ICON_NAMES).toHaveLength(70);
+    expect(Object.keys(ICONS)).toHaveLength(69);
+    expect(ICON_NAMES).toHaveLength(72);
   });
 
   it.each(ICON_NAMES)('%s resolves to a non-empty definition', (name) => {

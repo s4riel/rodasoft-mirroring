@@ -3,7 +3,7 @@
  * name as text, no logos). Idempotent. Display names (categories, products) are Spanish content.
  */
 import type { PrismaClient } from '@prisma/client';
-import { normalizePair } from '@rodasoft/domain';
+import { normalizePair, productSlug } from '@rodasoft/domain';
 
 import { seedReferenceData } from './seed-reference';
 
@@ -197,6 +197,7 @@ export async function seedCatalog(prisma: PrismaClient, companyId: string, bulk 
       create: {
         companyId,
         sku,
+        slug: productSlug(r.name, sku),
         manufacturerCode: r.code,
         brandId: brandId.get(brand)!,
         categoryId: categoryId.get(r.category)!,
@@ -339,12 +340,26 @@ export async function seedCatalog(prisma: PrismaClient, companyId: string, bulk 
     if (x && y) await linkProducts(x.id, y.id);
   }
 
+  // Online store demo (S0): publish the first 40 active products and feature 8, only while none is published so a re-run
+  // never undoes what was chosen in the ERP.
+  if (!(await prisma.product.count({ where: { companyId, isPublished: true } }))) {
+    const first = await prisma.product.findMany({
+      where: { companyId, status: 'ACTIVE', slug: { not: null }, sku: { startsWith: 'RL-' } },
+      orderBy: { sku: 'asc' },
+      take: 40,
+      select: { id: true },
+    });
+    await prisma.product.updateMany({ where: { id: { in: first.map((p) => p.id) } }, data: { isPublished: true } });
+    await prisma.product.updateMany({ where: { id: { in: first.slice(0, 8).map((p) => p.id) } }, data: { featured: true } });
+  }
+
   // Performance fixture: SEED_BULK_PRODUCTS=5000 pnpm db:seed
   if (bulk > 0) {
     const bearingsId = categoryId.get('Rígidos de bolas')!;
     const data = Array.from({ length: bulk }, (_, i) => ({
       companyId,
       sku: `BULK-${String(i + 1).padStart(6, '0')}`,
+      slug: productSlug(`Rodamiento de prueba ${i + 1}`, `BULK-${String(i + 1).padStart(6, '0')}`),
       manufacturerCode: `BULK-${i + 1}`,
       brandId: brandId.get(brandNames[i % brandNames.length])!,
       categoryId: bearingsId,

@@ -1,0 +1,14 @@
+<div class="marquee" [style.--marquee-duration.s]="duration()">
+  <div class="track">
+    <ul class="list" [attr.aria-label]="label()">
+      @for (b of items(); track b.slug) {
+        <li class="item"><rs-brand-tile [name]="b.name" [link]="[linkBase(), b.slug]" [logo]="b.logo ?? null" [logoWidth]="b.logoWidth ?? 120" [logoHeight]="b.logoHeight ?? 40" [logoScale]="b.logoScale ?? 1" /></li>
+      }
+    </ul>
+    <ul class="list copy" aria-hidden="true">
+      @for (b of items(); track b.slug) {
+        <li class="item"><rs-brand-tile [name]="b.name" [link]="[linkBase(), b.slug]" [logo]="b.logo ?? null" [logoWidth]="b.logoWidth ?? 120" [logoHeight]="b.logoHeight ?? 40" [logoScale]="b.logoScale ?? 1" [focusable]="false" /></li>
+      }
+    </ul>
+  </div>
+</div>

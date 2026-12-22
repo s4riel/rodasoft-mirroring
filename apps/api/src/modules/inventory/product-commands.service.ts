@@ -19,6 +19,7 @@ import {
   MOVEMENT_LOCKED_FIELDS,
   parseSkuNumber,
   PRODUCT_READONLY_FIELDS,
+  productSlug,
   type PriceChangeSource,
   type ProductChange,
   type ProductLifecycleStatus,
@@ -132,6 +133,7 @@ export class ProductCommandsService {
           data: {
             companyId,
             sku,
+            slug: productSlug(payload.name, sku),
             manufacturerCode: payload.manufacturerCode,
             brandId: payload.brandId,
             countryId: payload.countryId,
@@ -434,8 +436,9 @@ export class ProductCommandsService {
             if (count !== 1) throw new ConflictException({ code: 'NOT_A_DRAFT', message: 'Only a draft can be saved from the wizard' });
             product = { id: existing.id, sku: existing.sku };
           } else {
+            const newSku = await this.nextSku(tx, companyId);
             product = await tx.product.create({
-              data: { ...data, companyId, sku: await this.nextSku(tx, companyId), createdById: userId },
+              data: { ...data, companyId, sku: newSku, slug: productSlug(data.name, newSku), createdById: userId },
               select: { id: true, sku: true },
             });
           }

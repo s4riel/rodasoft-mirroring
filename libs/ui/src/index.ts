@@ -16,3 +16,11 @@ export * from './lib/line-chart/line-chart.component';
 export * from './lib/share-bar/share-bar.component';
 export * from './lib/export-menu/export-menu.component';
 export * from './lib/report-layout/report-layout.component';
+// Store (S0): liquid-glass surface
+export * from './lib/glass-panel/glass-panel.component';
+export * from './lib/tilt/tilt.directive';
+export * from './lib/search-bar/search-bar.component';
+export * from './lib/proposal-card/proposal-card.component';
+export * from './lib/feature-item/feature-item.component';
+export * from './lib/brand-tile/brand-tile.component';
+export * from './lib/logo-marquee/logo-marquee.component';
