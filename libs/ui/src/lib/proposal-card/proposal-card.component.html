@@ -22,7 +22,7 @@
     @if (subtitle()) {
       <p class="statement">{{ subtitle() }}</p>
     }
-    <a rsButton variant="secondary" class="cta" [routerLink]="ctaLink()" [attr.aria-label]="ctaAriaLabel()">
+    <a rsButton variant="secondary" class="cta" [routerLink]="ctaLink()" [queryParams]="ctaQueryParams()" [attr.aria-label]="ctaAriaLabel()">
       {{ ctaLabel() }}
       <rs-icon name="arrow" [size]="16" />
     </a>

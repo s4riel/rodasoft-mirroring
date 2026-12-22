@@ -1,0 +1,49 @@
+<rs-modal variant="form" [heading]="'Datos web · ' + (item()?.code ?? '')" closeLabel="Cerrar" [(open)]="open">
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()" id="web-catalog-form" novalidate>
+    <p class="subtitle">{{ item()?.name }}</p>
+
+    <div class="switches">
+      <rs-switch formControlName="isPublished" onText="Publicado en la tienda" offText="Oculto de la tienda">Publicado en la tienda</rs-switch>
+      <rs-switch formControlName="featured" onText="Aparece como destacado" offText="No destacado">Destacado</rs-switch>
+    </div>
+
+    <rs-field label="Dirección web" forId="web-slug" hint="Letras minúsculas, números y guiones. Es la dirección del producto en la tienda." [error]="form.controls.slug.touched && form.controls.slug.invalid ? 'Usa solo minúsculas, números y guiones.' : null">
+      <rs-input-group [invalid]="form.controls.slug.touched && form.controls.slug.invalid">
+        <input rsInput id="web-slug" formControlName="slug" autocomplete="off" maxlength="160" />
+      </rs-input-group>
+    </rs-field>
+    <button rsButton class="suggest" variant="secondary" size="sm" type="button" (click)="suggestSlug()">Generar desde el nombre</button>
+
+    <rs-field label="Título para buscadores" forId="web-seo-title" hint="Hasta 70 caracteres. Vacío usa el nombre del producto.">
+      <rs-input-group>
+        <input rsInput id="web-seo-title" formControlName="seoTitle" autocomplete="off" maxlength="70" />
+      </rs-input-group>
+    </rs-field>
+
+    <rs-field label="Descripción para buscadores" forId="web-seo-description" hint="Hasta 170 caracteres.">
+      <textarea rsTextarea id="web-seo-description" formControlName="seoDescription" rows="3" maxlength="170"></textarea>
+    </rs-field>
+
+    <rs-field
+      label="Tope de stock visible"
+      forId="web-stock-cap"
+      [hint]="'Stock disponible en los almacenes de la tienda: ' + (item()?.availableStock ?? 0) + '. Déjalo vacío para mostrarlo completo.'"
+      [error]="form.controls.storeStockCap.touched && form.controls.storeStockCap.invalid ? 'Ingresa un número entero desde 0.' : null"
+    >
+      <rs-input-group [invalid]="form.controls.storeStockCap.touched && form.controls.storeStockCap.invalid">
+        <input rsInput id="web-stock-cap" type="number" min="0" step="1" formControlName="storeStockCap" placeholder="Sin tope" />
+      </rs-input-group>
+    </rs-field>
+
+    @if (item()?.status !== 'ACTIVE') {
+      <rs-note type="warning">Este producto está inactivo: no se puede publicar hasta reactivarlo.</rs-note>
+    }
+    @if (submitError(); as message) {
+      <rs-note type="danger">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="actions">
+    <button rsButton variant="secondary" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+    <button rsButton variant="brand" type="submit" form="web-catalog-form" [loading]="saving()">Guardar</button>
+  </div>
+</rs-modal>

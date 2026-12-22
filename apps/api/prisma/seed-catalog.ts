@@ -49,6 +49,8 @@ const UNIT_OF: Record<string, string> = { 'CAD-80': 'M', 'KIT-INST': 'JGO' };
  * equivalents are pinned (`EQUIVALENT_BASE`), so a link is EXACT unless a listed specification differs. The 6205-2RS keeps
  * exactly these three equivalents (the product sheet e2e counts them).
  */
+/** Sector tags the demo products rotate through (same names as the ERP wizard chips). */
+const SEED_SECTORS: string[][] = [['Minería', 'Industria'], ['Automotriz', 'Transporte'], ['Industria', 'Agrícola'], ['Minería'], ['Automotriz']];
 const EQUIVALENT_BASE = { dynamicLoad: 17.8, staticLoad: 10.8 };
 const EQUIVALENTS: { original: string; items: { code: string; brand: string; attrs: Record<string, unknown> }[] }[] = [
   {
@@ -203,6 +205,8 @@ export async function seedCatalog(prisma: PrismaClient, companyId: string, bulk 
         categoryId: categoryId.get(r.category)!,
         countryId: countryOfBrand.get(brand),
         name: r.name,
+        // the sectors column feeds the store filters (the attribute below is only the sheet's text)
+        sectors: SEED_SECTORS[n % SEED_SECTORS.length],
         salePrice: price,
         cost: (Number(price) * 0.6).toFixed(4),
         status: n % 13 === 0 ? 'INACTIVE' : 'ACTIVE',
@@ -232,7 +236,7 @@ export async function seedCatalog(prisma: PrismaClient, companyId: string, bulk 
             lubricant: 'Grasa de litio',
             tariffCode: '8482.10.00',
             supplierName: 'Proveedor DEMO',
-            sectors: 'Minería, Industria',
+            sectors: SEED_SECTORS[n % SEED_SECTORS.length].join(', '),
             ...(EQUIVALENT_ORIGINALS.has(r.code) ? EQUIVALENT_BASE : {}),
             ...(opts.attrs ?? {}),
           },

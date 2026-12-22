@@ -1,0 +1,137 @@
+<rs-page-header
+  title="Catálogo web"
+  description="Elige qué productos se venden en la tienda en línea y cuánto stock se muestra."
+  type="list"
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+@if (state() === 'forbidden') {
+  <section class="state" aria-live="polite">
+    <rs-empty-state-illustrated
+      illustration="no-access"
+      heading="No tienes permiso para gestionar el catálogo web"
+      description="Pide acceso al administrador de tu empresa."
+      [showAction]="false"
+    />
+  </section>
+} @else {
+  <p class="summary" aria-live="polite">
+    {{ counts().published }} publicados · {{ counts().hidden }} ocultos · {{ counts().featured }} destacados
+  </p>
+
+  <rs-filter-bar-products
+    searchPlaceholder="Buscar por código, SKU o nombre"
+    searchLabel="Buscar productos"
+    clearLabel="Limpiar"
+    [clearDisabled]="!hasFilters()"
+    [search]="searchText()"
+    (searchChange)="onSearch($event)"
+    (cleared)="clearAll()"
+  >
+    <div rsFilters class="filters">
+      <rs-select
+        leadingIcon="store"
+        placeholder="Visibilidad"
+        ariaLabel="Visibilidad en la tienda"
+        [options]="visibilityOptions"
+        [value]="filters().visibility"
+        (valueChange)="setVisibility($event)"
+      />
+    </div>
+  </rs-filter-bar-products>
+
+  @if (selectedIds().length) {
+    <div class="bulk" role="region" aria-label="Acciones sobre la selección">
+      <span class="bulk-count">{{ selectedIds().length }} {{ selectedIds().length === 1 ? 'seleccionado' : 'seleccionados' }}</span>
+      <button rsButton variant="brand" size="sm" type="button" [disabled]="busy()" (click)="bulk('publish')">Publicar</button>
+      <button rsButton variant="secondary" size="sm" type="button" [disabled]="busy()" (click)="bulk('hide')">Ocultar</button>
+      <button rsButton variant="secondary" size="sm" type="button" [disabled]="busy()" (click)="bulk('feature')">Destacar</button>
+      <button rsButton variant="secondary" size="sm" type="button" [disabled]="busy()" (click)="bulk('unfeature')">Quitar destacado</button>
+    </div>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <section class="skeleton" role="status" aria-busy="true" aria-label="Cargando productos">
+        @for (i of skeletonRows; track i) {
+          <div class="skeleton-row">
+            <rs-skeleton shape="text" width="10%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="30%" height="var(--space-4)" />
+            <rs-skeleton shape="text" width="12%" height="var(--space-4)" />
+          </div>
+        }
+      </section>
+    }
+    @case ('error') {
+      <section class="state" role="alert">
+        <rs-empty-state-illustrated illustration="error" heading="No pudimos cargar el catálogo web" [description]="errorMessage()">
+          <button rsButton variant="secondary" type="button" (click)="retry()">Reintentar</button>
+        </rs-empty-state-illustrated>
+      </section>
+    }
+    @default {
+      @if (showEmpty()) {
+        <section class="state">
+          <rs-empty-state-illustrated
+            illustration="empty-catalog"
+            heading="Aún no hay productos"
+            description="Crea productos en Inventario y vuelve aquí para publicarlos en la tienda."
+            [showAction]="false"
+          />
+        </section>
+      } @else if (showNoResults()) {
+        <section class="state">
+          <rs-empty-state-illustrated illustration="no-results" heading="No encontramos productos" description="Prueba con otros filtros o con otro código.">
+            <button rsButton variant="secondary" type="button" (click)="clearAll()">Limpiar filtros</button>
+          </rs-empty-state-illustrated>
+        </section>
+      } @else {
+        <rs-doc-table
+          size="md"
+          tableLabel="Productos y su visibilidad en la tienda"
+          selectable
+          selectionHeader="Seleccionar productos"
+          [columns]="columns"
+          [rows]="rows()"
+          [(selectedIds)]="selectedIds"
+        >
+          <ng-template rsDocCell="actions" let-row>
+            @if (itemOf(row.id); as item) {
+              <span class="row-actions">
+                <button
+                  rsIconButton
+                  size="sm"
+                  type="button"
+                  [disabled]="busy()"
+                  [label]="(item.isPublished ? 'Ocultar ' : 'Publicar ') + item.code"
+                  [rsTooltip]="item.isPublished ? 'Ocultar de la tienda' : 'Publicar en la tienda'"
+                  (click)="togglePublished(item)"
+                >
+                  <rs-icon [name]="item.isPublished ? 'close' : 'eye'" [size]="16" />
+                </button>
+                <button rsIconButton size="sm" type="button" [label]="'Editar ' + item.code" rsTooltip="Editar datos web" (click)="edit(item)">
+                  <rs-icon name="edit" [size]="16" />
+                </button>
+              </span>
+            }
+          </ng-template>
+          <div slot="footer" class="footer">
+            <span class="range">{{ range() }}</span>
+            <rs-pagination
+              label="Paginación"
+              previousLabel="Anterior"
+              nextLabel="Siguiente"
+              [showLabels]="true"
+              [page]="filters().page"
+              [pageCount]="pageCount()"
+              (pageChange)="goToPage($event)"
+            />
+          </div>
+        </rs-doc-table>
+      }
+    }
+  }
+}
+
+<rs-web-catalog-edit-dialog [(open)]="editOpen" [item]="editing()" (saved)="saved($event)" />

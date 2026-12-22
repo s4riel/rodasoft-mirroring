@@ -1,0 +1,205 @@
+<div class="rs-container page">
+  <rs-breadcrumb [items]="breadcrumbs()" label="Ruta de navegación" />
+
+  @if (notFound()) {
+    <rs-glass-panel padding="lg">
+      <rs-store-state heading="No encontramos esa categoría" description="Puede que haya cambiado de nombre. Busca la pieza en el catálogo completo.">
+        <a rsButton variant="primary" routerLink="/productos">Ver todos los productos</a>
+      </rs-store-state>
+    </rs-glass-panel>
+  } @else {
+    <header class="head">
+      <h1>{{ heading() }}</h1>
+      <p class="lede">
+        @if (category(); as cat) {
+          {{ cat.productCount.toLocaleString('es-BO') }} productos de {{ cat.name.toLowerCase() }} con precio y stock, listos para comprar o retirar en sucursal.
+        } @else {
+          Rodamientos y repuestos con precio y stock en Bolivia. Filtra por marca, sector, medida o disponibilidad.
+        }
+      </p>
+      @if (subCategories().length) {
+        <nav class="categories" aria-label="Categorías">
+          @for (sub of subCategories(); track sub.id) {
+            <a class="category" [routerLink]="['/productos', sub.slug]">
+              {{ sub.name }} <span class="count">{{ sub.productCount.toLocaleString('es-BO') }}</span>
+            </a>
+          }
+        </nav>
+      }
+    </header>
+
+    <div class="layout">
+      <aside class="filters" aria-label="Filtros">
+        <rs-filter-panel
+          label="Filtros"
+          applyLabel="Ver resultados"
+          clearLabel="Limpiar filtros"
+          closeLabel="Cerrar filtros"
+          removeLabel="Quitar filtro"
+          [activeCount]="activeCount()"
+          [chips]="chips()"
+          [clearDisabled]="activeCount() === 0"
+          (cleared)="clearAll()"
+          (chipRemoved)="removeChip($event)"
+        >
+          <div class="panel">
+            @if (brands().length) {
+              <fieldset class="group">
+                <legend>Marca</legend>
+                <div class="chips">
+                  @for (brand of brands(); track brand.slug) {
+                    <rs-filter-chip
+                      size="m"
+                      [label]="brand.name"
+                      [showMedia]="false"
+                      [removeLabel]="'Quitar filtro: ' + brand.name"
+                      [selected]="isBrandOn(brand.slug)"
+                      (selectedChange)="toggleBrand(brand.slug, $event)"
+                    />
+                  }
+                </div>
+              </fieldset>
+            }
+            @if (sectors().length) {
+              <fieldset class="group">
+                <legend>Sector</legend>
+                <div class="chips">
+                  @for (sector of sectors(); track sector.slug) {
+                    <rs-filter-chip
+                      size="m"
+                      [label]="sector.name"
+                      [showMedia]="false"
+                      [removeLabel]="'Quitar filtro: ' + sector.name"
+                      [selected]="isSectorOn(sector.slug)"
+                      (selectedChange)="toggleSector(sector.slug, $event)"
+                    />
+                  }
+                </div>
+              </fieldset>
+            }
+            <fieldset class="group">
+              <legend>Medida (mm)</legend>
+              <div class="measures">
+                <rs-field label="d" forId="f-d" hint="Interior">
+                  <rs-input-group>
+                    <input rsInput id="f-d" type="number" inputmode="decimal" min="0" step="any" [value]="filters().d ?? ''" (change)="setMeasure('d', $any($event.target).value)" />
+                  </rs-input-group>
+                </rs-field>
+                <rs-field label="D" forId="f-D" hint="Exterior">
+                  <rs-input-group>
+                    <input rsInput id="f-D" type="number" inputmode="decimal" min="0" step="any" [value]="filters().D ?? ''" (change)="setMeasure('D', $any($event.target).value)" />
+                  </rs-input-group>
+                </rs-field>
+                <rs-field label="B" forId="f-B" hint="Ancho">
+                  <rs-input-group>
+                    <input rsInput id="f-B" type="number" inputmode="decimal" min="0" step="any" [value]="filters().B ?? ''" (change)="setMeasure('B', $any($event.target).value)" />
+                  </rs-input-group>
+                </rs-field>
+              </div>
+            </fieldset>
+            @if (list()?.priceBounds) {
+              <fieldset class="group">
+                <legend>Precio</legend>
+                <rs-price-range
+                  lowLabel="Mínimo"
+                  highLabel="Máximo"
+                  prefix="Bs"
+                  [min]="priceMin()"
+                  [max]="priceMax()"
+                  [value]="priceValue()"
+                  (committed)="setPrice($event)"
+                />
+              </fieldset>
+            }
+            <div class="group">
+              <rs-switch [checked]="filters().inStock" (checkedChange)="setInStock($event)">Solo con stock</rs-switch>
+            </div>
+          </div>
+        </rs-filter-panel>
+      </aside>
+
+      <section #results class="results" aria-live="polite" [attr.aria-busy]="products.isLoading()">
+        <div class="toolbar">
+          <div class="summary">
+            <p class="total">{{ resultLabel() }}</p>
+            @if (activeCount()) {
+              <button rsButton class="clear" variant="ghost" size="sm" type="button" (click)="clearAll()">
+                <rs-icon name="close" [size]="16" />
+                Limpiar filtros
+              </button>
+            }
+          </div>
+          <div class="sort">
+            <rs-select ariaLabel="Ordenar por" [options]="sortOptions" [value]="filters().sort" (valueChange)="setSort($event)" />
+          </div>
+        </div>
+
+        @if (loading()) {
+          <div class="grid" role="status" aria-label="Cargando productos">
+            @for (i of skeletons; track i) {
+              <rs-skeleton shape="rect" height="15rem" />
+            }
+          </div>
+        } @else if (failed()) {
+          <rs-glass-panel padding="lg" role="alert">
+            <rs-store-state scene="broken" heading="No pudimos cargar los productos" description="Se cortó la conexión con el catálogo. Revisa tu internet e inténtalo otra vez.">
+              <button rsButton variant="primary" type="button" (click)="retry()">Reintentar</button>
+            </rs-store-state>
+          </rs-glass-panel>
+        } @else if (cards().length === 0) {
+          <rs-glass-panel padding="lg">
+            <rs-store-state
+              [heading]="activeCount() ? 'No encontramos una pieza con esos filtros' : 'Todavía no hay piezas en esta categoría'"
+              description="Dinos el código, la medida o para qué máquina es, y un especialista te ayuda a encontrarla."
+            >
+              @if (activeCount()) {
+                <button rsButton variant="primary" type="button" (click)="clearAll()">Limpiar filtros</button>
+              } @else {
+                <a rsButton variant="primary" routerLink="/productos">Ver todos los productos</a>
+              }
+              <a rsButton variant="secondary" routerLink="/contacto">Hablar con un especialista</a>
+            </rs-store-state>
+          </rs-glass-panel>
+        } @else {
+          <ul class="grid">
+            @for (card of cards(); track card.id) {
+              <li>
+                <rs-product-card
+                  [name]="card.name"
+                  [code]="card.code"
+                  [brand]="card.brand.name"
+                  [country]="card.country?.code ?? null"
+                  [countryLabel]="card.country ? 'Industria: ' + card.country.name : ''"
+                  [link]="link(card)"
+                  [photo]="photo(card)"
+                  [measures]="measures(card)"
+                  [price]="price(card)"
+                  [stockLevel]="card.stock.level"
+                  [stockLabel]="stock(card)"
+                  [featured]="card.featured && showFeatured()"
+                  featuredLabel="Destacado"
+                  addLabel="Agregar"
+                  [addAriaLabel]="'Agregar ' + card.code + ' al carrito'"
+                  [addDisabled]="card.stock.level === 'out'"
+                  (add)="addToCart(card)"
+                />
+              </li>
+            }
+          </ul>
+          @if ((list()?.pageCount ?? 1) > 1) {
+            <rs-pagination
+              class="pager"
+              label="Paginación del catálogo"
+              previousLabel="Anterior"
+              nextLabel="Siguiente"
+              [showLabels]="true"
+              [page]="filters().page"
+              [pageCount]="list()?.pageCount ?? 1"
+              (pageChange)="goToPage($event)"
+            />
+          }
+        }
+      </section>
+    </div>
+  }
+</div>

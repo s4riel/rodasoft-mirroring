@@ -32,13 +32,14 @@
       <rs-info-panel class="panel-right" />
 
       <div class="cards">
-        @for (c of cards; track c.slug) {
+        @for (c of cards(); track c.slug) {
           <rs-proposal-card
             [title]="c.title"
             [subtitle]="c.subtitle"
             [ctaLabel]="c.ctaLabel"
             [ctaAriaLabel]="c.ctaAriaLabel"
-            [ctaLink]="['/sectores', c.slug]"
+            ctaLink="/productos"
+            [ctaQueryParams]="c.query"
             [image]="'/images/home/sector-' + c.photo"
             [imagePosition]="c.photoPosition"
           />
@@ -66,9 +67,13 @@
 
   <section class="brands" aria-labelledby="brands-title">
     <h2 id="brands-title" class="band-title">Marcas que distribuimos</h2>
-    <rs-logo-marquee class="brand-marquee" label="Marcas que distribuimos" [items]="brands" />
+    <rs-logo-marquee class="brand-marquee" label="Marcas que distribuimos" [items]="brands()" />
     <a rsButton variant="glass" class="families" routerLink="/productos">
-      Ver las {{ familyCount }} familias de producto
+      @if (familyCount(); as n) {
+        Ver las {{ n }} familias de producto
+      } @else {
+        Ver todas las familias de producto
+      }
       <rs-icon name="arrow" [size]="16" />
     </a>
   </section>

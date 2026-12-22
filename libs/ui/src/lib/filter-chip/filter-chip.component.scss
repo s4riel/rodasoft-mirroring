@@ -9,7 +9,7 @@
   display: inline-flex;
   align-items: center;
   height: 40px; /* Figma Size=M */
-  padding: 0 0 0 6px; /* Figma: 6 + media; the text carries px 8 */
+  padding: 0 6px; /* 6 + the text's own 8 on both sides, so an unselected chip is centred (a media slot, when used, takes the left 6) */
   border: 0;
   border-radius: var(--radius-full);
   background: var(--_bg);
@@ -35,7 +35,7 @@
 :host([data-size='l']) .chip {
   height: 48px;
   font-size: var(--body-lg-size);
-  padding-left: 10px;
+  padding-inline: 10px;
 }
 .text {
   padding: 0 8px;
@@ -49,7 +49,7 @@
   --_bg: var(--brand-primary-soft);
   --_ring: var(--brand-primary);
   --_ring-w: 1.5px; /* Figma: 1.5 */
-  --_fg: var(--brand-accent-on-page);
+  --_fg: var(--brand-on-soft);
   padding-right: 12px;
 }
 :host([data-selected='true'][data-size='l']) .chip {
