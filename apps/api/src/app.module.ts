@@ -24,6 +24,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { SiteContentModule } from './modules/site-content/site-content.module';
 import { StoreModule } from './modules/store/store.module';
 import { StoreOrdersModule } from './modules/store/orders/store-orders.module';
 import { resolveCompanySlug } from './modules/tenancy/tenant-resolver';
@@ -73,6 +74,7 @@ import { TenantGuard } from './modules/tenancy/tenant.guard';
     DashboardModule,
     SettingsModule,
     StoreModule,
+    SiteContentModule,
     StoreOrdersModule,
   ],
   providers: [

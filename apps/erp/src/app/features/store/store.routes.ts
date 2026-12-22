@@ -31,6 +31,7 @@ const BUILT: Record<string, Pick<Route, 'loadComponent' | 'children'>> = {
   },
   delivery: { loadComponent: () => import('./delivery/delivery.page').then((m) => m.DeliveryPage) },
   payment: { loadComponent: () => import('./payment/payment.page').then((m) => m.PaymentPage) },
+  content: { loadComponent: () => import('../store-content/store-content.page').then((m) => m.StoreContentPage) },
 };
 
 export const STORE_ROUTES: Route[] = [

@@ -70,6 +70,7 @@ export type OutboxType =
   | 'tax.reminder'
   | 'settings.mail-test'
   | 'settings.backup-run'
+  | 'store.contact-message'
   | 'store.order.created'
   | 'store.order.proof-submitted'
   | 'store.order.payment-confirmed'

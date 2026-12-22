@@ -65,6 +65,8 @@ export const OUTBOX_ROUTES: Record<string, QueueName> = {
   'purchase-order.email': QUEUE.mail,
   // HU-CFG-05: the "send a test e-mail" button of Settings › Integraciones; the worker writes the result into mail_settings
   'settings.mail-test': QUEUE.mail,
+  // HU-WEB-15: a message of the website's contact form, mailed to the company
+  'store.contact-message': QUEUE.mail,
   // HU-CFG-07: the "Respaldar ahora" button of Settings › Datos; the payload carries the id of the `backups` row the API created
   'settings.backup-run': QUEUE.backups,
   // HU-COM: no consumer yet; accounting just logs them until the HU-CON epic generates the entries

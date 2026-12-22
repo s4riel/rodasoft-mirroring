@@ -1,0 +1,21 @@
+<p class="label">{{ label() }}</p>
+@if (file(); as name) {
+  <img class="preview" [src]="url(name)" alt="Vista previa de la imagen" />
+  <button rsButton variant="secondary" type="button" (click)="file.set(null)">Quitar imagen</button>
+} @else {
+  <rs-file-dropzone
+    title="Arrastra una imagen aquí"
+    formatsLabel="Formatos:"
+    formats="JPG, PNG o WebP"
+    limit="Hasta 5 MB"
+    buttonLabel="Elegir imagen"
+    accept="image/jpeg,image/png,image/webp"
+    [disabled]="uploading()"
+    (filesSelected)="pick($event)"
+  >
+    <rs-icon name="image" />
+  </rs-file-dropzone>
+}
+@if (error(); as message) {
+  <rs-note type="danger" title="No se pudo subir la imagen">{{ message }}</rs-note>
+}

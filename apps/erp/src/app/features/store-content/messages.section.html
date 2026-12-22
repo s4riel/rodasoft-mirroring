@@ -1,0 +1,42 @@
+@switch (state()) {
+  @case ('loading') {
+    <section class="state" role="status" aria-busy="true" aria-label="Cargando los mensajes">
+      <rs-skeleton shape="text" width="60%" height="var(--space-4)" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="error"
+        heading="No pudimos cargar los mensajes"
+        [description]="errorMessage()"
+      >
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (items().length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated
+          illustration="empty-catalog"
+          heading="Aún no hay mensajes"
+          description="Aquí llegan los mensajes del formulario de contacto de la web."
+          [showAction]="false"
+        />
+      </section>
+    } @else {
+      <ul class="messages">
+        @for (m of items(); track m.id) {
+          <li class="message">
+            <strong>{{ m.name }}</strong>
+            <span class="muted"
+              >{{ day(m.createdAt) }} · {{ m.email ?? 'sin correo' }} · {{ m.phone ?? 'sin teléfono' }}</span
+            >
+            <p>{{ m.message }}</p>
+          </li>
+        }
+      </ul>
+    }
+  }
+}

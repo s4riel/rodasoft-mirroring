@@ -1,0 +1,22 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 68ch;
+  font-size: var(--body-lg-size);
+  line-height: var(--body-lg-line-height);
+  overflow-wrap: anywhere;
+}
+h2 {
+  margin: var(--space-4) 0 0;
+  font-size: var(--display-h3-size);
+}
+p,
+ul {
+  margin: 0;
+}
+ul {
+  padding-left: var(--space-6);
+}
+li + li {
+  margin-top: var(--space-2);
+}

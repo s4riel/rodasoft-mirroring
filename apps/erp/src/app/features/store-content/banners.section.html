@@ -1,0 +1,197 @@
+<div class="toolbar">
+  <button
+    rsButton
+    variant="primary"
+    type="button"
+    data-testid="banner-new"
+    [disabled]="state() !== 'ready'"
+    (click)="open(null)"
+  >
+    <rs-icon name="plus" [size]="16" /> Nuevo banner
+  </button>
+</div>
+
+@switch (state()) {
+  @case ('loading') {
+    <section class="state" role="status" aria-busy="true" aria-label="Cargando los banners">
+      <rs-skeleton shape="text" width="60%" height="var(--space-4)" />
+    </section>
+  }
+  @case ('error') {
+    <section class="state" role="alert">
+      <rs-empty-state-illustrated
+        illustration="error"
+        heading="No pudimos cargar los banners"
+        [description]="errorMessage()"
+      >
+        <button rsButton variant="secondary" type="button" (click)="reload()">Reintentar</button>
+      </rs-empty-state-illustrated>
+    </section>
+  }
+  @default {
+    @if (rows().length === 0) {
+      <section class="state">
+        <rs-empty-state-illustrated
+          illustration="empty-catalog"
+          heading="Aún no hay banners"
+          description="Crea un aviso para Inicio, Novedades o Nosotros."
+          [showAction]="false"
+        />
+      </section>
+    } @else {
+      <rs-doc-table size="md" tableLabel="Banners" [columns]="columns" [rows]="rows()">
+        <ng-template rsDocCell="actions" let-row>
+          @if (bannerOf(row.id); as banner) {
+            <rs-row-action
+              [label]="'Acciones de ' + banner.title"
+              [items]="menu(banner)"
+              (selected)="onAction(banner, $event)"
+            />
+          }
+        </ng-template>
+      </rs-doc-table>
+    }
+  }
+}
+
+<rs-modal
+  variant="form"
+  size="medium"
+  closeLabel="Cerrar"
+  [heading]="editing() ? 'Editar banner' : 'Nuevo banner'"
+  [(open)]="formOpen"
+>
+  <form id="banner-form" class="stack" novalidate (submit)="$event.preventDefault(); submit()">
+    <rs-field
+      label="Página"
+      forId="banner-placement"
+      [hint]="draft().placement === 'HOME' ? 'El Inicio lo mostrará cuando use datos reales.' : ''"
+    >
+      <rs-select
+        inputId="banner-placement"
+        [options]="placements"
+        [value]="draft().placement"
+        (valueChange)="set('placement', $event)"
+      />
+    </rs-field>
+    <rs-field label="Título" forId="banner-title" required [error]="errors().title">
+      <input
+        rsInput
+        id="banner-title"
+        data-testid="banner-title"
+        [attr.maxlength]="limits.title"
+        [value]="draft().title"
+        [invalid]="!!errors().title"
+        (input)="set('title', $any($event.target).value)"
+      />
+    </rs-field>
+    <rs-field label="Texto" forId="banner-subtitle">
+      <input
+        rsInput
+        id="banner-subtitle"
+        [attr.maxlength]="limits.subtitle"
+        [value]="draft().subtitle"
+        (input)="set('subtitle', $any($event.target).value)"
+      />
+    </rs-field>
+    <rs-content-image-field [(file)]="image" />
+    <div class="pair">
+      <rs-field label="Enlace" forId="banner-link" [error]="errors().linkUrl" hint="Por ejemplo /productos">
+        <input
+          rsInput
+          id="banner-link"
+          data-testid="banner-link"
+          [value]="draft().linkUrl"
+          [invalid]="!!errors().linkUrl"
+          (input)="set('linkUrl', $any($event.target).value)"
+        />
+      </rs-field>
+      <rs-field label="Texto del botón" forId="banner-link-label">
+        <input
+          rsInput
+          id="banner-link-label"
+          [attr.maxlength]="limits.linkLabel"
+          [value]="draft().linkLabel"
+          (input)="set('linkLabel', $any($event.target).value)"
+        />
+      </rs-field>
+    </div>
+    <div class="pair">
+      <rs-field label="Desde" forId="banner-from">
+        <input
+          rsInput
+          id="banner-from"
+          type="date"
+          [value]="draft().from"
+          (input)="set('from', $any($event.target).value)"
+        />
+      </rs-field>
+      <rs-field label="Hasta" forId="banner-to">
+        <input
+          rsInput
+          id="banner-to"
+          type="date"
+          [value]="draft().to"
+          (input)="set('to', $any($event.target).value)"
+        />
+      </rs-field>
+      <rs-field label="Orden" forId="banner-order">
+        <input
+          rsInput
+          id="banner-order"
+          inputmode="numeric"
+          [value]="draft().sortOrder"
+          (input)="set('sortOrder', $any($event.target).value)"
+        />
+      </rs-field>
+    </div>
+    <div class="switch-row">
+      <label for="banner-published">Publicado en la web</label>
+      <rs-switch
+        inputId="banner-published"
+        [checked]="draft().isPublished"
+        (checkedChange)="set('isPublished', $event)"
+      />
+    </div>
+    @if (submitError(); as message) {
+      <rs-note type="danger" title="No se pudo guardar el banner">{{ message }}</rs-note>
+    }
+  </form>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" [disabled]="saving()" (click)="formOpen.set(false)">
+      Cancelar
+    </button>
+    <button
+      rsButton
+      variant="primary"
+      type="submit"
+      form="banner-form"
+      data-testid="banner-save"
+      [loading]="saving()"
+      (click)="$event.preventDefault(); submit()"
+    >
+      Guardar
+    </button>
+  </div>
+</rs-modal>
+
+<rs-modal
+  closeLabel="Cerrar"
+  heading="Eliminar banner"
+  [open]="!!deleting()"
+  (openChange)="$event || deleting.set(null)"
+>
+  <p>Se eliminará «{{ deleting()?.title }}» de la web. No se puede deshacer.</p>
+  <div slot="footer" class="dialog-actions">
+    <button rsButton variant="ghost" type="button" (click)="deleting.set(null)">Cancelar</button>
+    <button
+      rsButton
+      variant="primary"
+      type="button"
+      data-testid="banner-delete-confirm"
+      (click)="confirmDelete()"
+    >
+      Eliminar
+    </button>
+  </div>
+</rs-modal>

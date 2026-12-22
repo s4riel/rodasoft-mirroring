@@ -1,0 +1,57 @@
+<div class="rs-container page">
+  <a rsButton variant="ghost" class="back" routerLink="/novedades">Volver a novedades</a>
+
+  @if (article(); as post) {
+    <article class="article">
+      <header class="intro">
+        <p class="muted">
+          <time [attr.datetime]="post.publishedAt">{{ date(post.publishedAt) }}</time>
+        </p>
+        <h1>{{ post.title }}</h1>
+        <p class="lead">{{ post.summary }}</p>
+      </header>
+
+      @if (videoId()) {
+        <div class="video">
+          @if (playing()) {
+            <iframe
+              [src]="embed()"
+              [title]="'Video: ' + post.title"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin"
+            ></iframe>
+          } @else {
+            @if (post.imageFile) {
+              <img [src]="imageUrl(post.imageFile)" alt="" />
+            }
+            <button type="button" class="play" (click)="playing.set(true)">
+              <rs-icon name="play" [size]="24" />
+              <span>Reproducir video (YouTube)</span>
+            </button>
+          }
+        </div>
+      } @else if (post.imageFile) {
+        <img class="cover" [src]="imageUrl(post.imageFile)" alt="" />
+      }
+
+      <rs-content-blocks [blocks]="blocks()" />
+    </article>
+  } @else if (post.isLoading()) {
+    <div role="status" aria-busy="true" aria-label="Cargando la novedad">
+      <rs-skeleton height="var(--size-card-lg)" />
+    </div>
+  } @else if (missing()) {
+    <rs-glass-panel padding="lg">
+      <rs-store-state heading="No encontramos esta novedad" description="Puede que ya no esté publicada.">
+        <a rsButton variant="primary" routerLink="/novedades">Ver las novedades</a>
+      </rs-store-state>
+    </rs-glass-panel>
+  } @else {
+    <rs-glass-panel padding="lg" role="alert">
+      <rs-store-state scene="broken" heading="No pudimos cargar la novedad" description="Revisa tu internet e inténtalo otra vez.">
+        <button rsButton variant="primary" type="button" (click)="post.reload()">Reintentar</button>
+      </rs-store-state>
+    </rs-glass-panel>
+  }
+</div>

@@ -1,0 +1,113 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.country {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  svg {
+    width: 100%;
+    max-height: var(--size-card-lg);
+  }
+  figcaption {
+    color: var(--text-muted);
+    font-size: var(--body-sm-size);
+    text-align: center;
+  }
+}
+.border {
+  fill: var(--glass-bg);
+  stroke: var(--glass-border);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.city {
+  fill: var(--brand-primary);
+}
+.pulse {
+  fill: var(--brand-primary-soft);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse calc(var(--motion-slow) * 6) var(--ease-out) infinite;
+}
+@keyframes pulse {
+  from {
+    opacity: 1;
+    scale: 0.6;
+  }
+  to {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+.sketch {
+  position: relative;
+  min-height: var(--size-card-lg);
+  border: var(--stroke-default) solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(var(--glass-border) var(--stroke-default), transparent var(--stroke-default)) 0 0 /
+      var(--space-10) var(--space-10),
+    linear-gradient(90deg, var(--glass-border) var(--stroke-default), transparent var(--stroke-default)) 0 0 /
+      var(--space-10) var(--space-10);
+}
+.marker {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: var(--stroke-focus) solid var(--white);
+  border-radius: var(--radius-full);
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: scale var(--motion-fast) var(--ease-out);
+  &:hover {
+    scale: 1.1;
+  }
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  &.selected {
+    scale: 1.2;
+    box-shadow: var(--glow-accent);
+    z-index: 1;
+  }
+}
+.note,
+.pending {
+  position: absolute;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}
+.note {
+  inset: auto var(--space-3) var(--space-2);
+  text-align: right;
+}
+.pending {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--space-4);
+  text-align: center;
+}

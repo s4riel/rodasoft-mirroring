@@ -1,0 +1,26 @@
+.page {
+  gap: var(--space-6);
+}
+.index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  a {
+    padding: var(--space-2) var(--space-4);
+    border: var(--stroke-default) solid var(--glass-border);
+    border-radius: var(--radius-full);
+    color: inherit;
+    text-decoration: none;
+    &:hover {
+      background: var(--glass-bg-strong);
+    }
+    &:focus-visible {
+      outline: var(--stroke-focus) solid var(--focus-ring);
+      outline-offset: var(--focus-offset);
+    }
+  }
+}
+.policy {
+  display: grid;
+  gap: var(--space-4);
+}

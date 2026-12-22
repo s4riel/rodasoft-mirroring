@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+:host([data-reveal]) {
+  transition:
+    opacity var(--motion-slow) var(--ease-out),
+    transform var(--motion-slow) var(--ease-out);
+}
+:host([data-reveal='pending']) {
+  opacity: 0;
+  transform: translateY(var(--space-8));
+}
+// keyboard users must never focus something invisible
+:host([data-reveal='pending']:focus-within) {
+  opacity: 1;
+  transform: none;
+}

@@ -1,0 +1,25 @@
+<div class="rs-container page">
+  <header class="intro">
+    <p class="rs-eyebrow">Condiciones</p>
+    <h1>Políticas</h1>
+    <p class="lead">Compras, envíos y privacidad.</p>
+    <span class="badge">Borrador en revisión</span>
+  </header>
+
+  <nav aria-label="Políticas" class="index">
+    @for (p of policies; track p.id) {
+      <a routerLink="/politicas" [fragment]="p.id">{{ p.title }}</a>
+    }
+  </nav>
+
+  @for (p of policies; track p.id) {
+    <section [id]="p.id" class="section" [attr.aria-labelledby]="p.id + '-title'">
+      <rs-glass-panel padding="lg">
+        <div class="policy">
+          <h2 [id]="p.id + '-title'">{{ p.title }}</h2>
+          <rs-content-blocks [blocks]="p.blocks" />
+        </div>
+      </rs-glass-panel>
+    </section>
+  }
+</div>

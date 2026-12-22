@@ -1,0 +1,29 @@
+<rs-page-header
+  title="Contenido web"
+  description="Banners, novedades y sucursales que ve el público en la web."
+  [breadcrumbs]="breadcrumbs"
+  breadcrumbLabel="Ruta de navegación"
+/>
+
+<rs-tabs label="Contenido web" [(selected)]="tab">
+  <rs-tab value="banners" label="Banners">
+    @if (tab() === 'banners') {
+      <rs-content-banners />
+    }
+  </rs-tab>
+  <rs-tab value="news" label="Novedades">
+    @if (tab() === 'news') {
+      <rs-content-news />
+    }
+  </rs-tab>
+  <rs-tab value="branches" label="Sucursales">
+    @if (tab() === 'branches') {
+      <rs-content-branches />
+    }
+  </rs-tab>
+  <rs-tab value="messages" label="Mensajes">
+    @if (tab() === 'messages') {
+      <rs-content-messages />
+    }
+  </rs-tab>
+</rs-tabs>

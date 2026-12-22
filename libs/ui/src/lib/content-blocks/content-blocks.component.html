@@ -1,0 +1,17 @@
+@for (block of blocks(); track $index) {
+  @switch (block.type) {
+    @case ('heading') {
+      <h2>{{ block.text }}</h2>
+    }
+    @case ('paragraph') {
+      <p>{{ block.text }}</p>
+    }
+    @case ('list') {
+      <ul>
+        @for (item of block.items; track $index) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+    }
+  }
+}

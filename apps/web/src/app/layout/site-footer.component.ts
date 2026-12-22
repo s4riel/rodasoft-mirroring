@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
         <a routerLink="/nosotros">Nosotros</a>
         <a routerLink="/novedades">Novedades</a>
         <a routerLink="/contacto">Sucursales y contacto</a>
+        <a routerLink="/politicas">Políticas</a>
       </nav>
       <p class="muted small">© {{ year }} {{ brand() }}. Todos los derechos reservados.</p>
     </div>

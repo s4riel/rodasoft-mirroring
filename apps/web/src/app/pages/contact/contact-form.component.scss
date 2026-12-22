@@ -1,0 +1,44 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+form,
+.done {
+  display: grid;
+  gap: var(--space-4);
+}
+.done {
+  justify-items: start;
+  h3,
+  p {
+    margin: 0;
+  }
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+// off screen rather than display:none, which some bots skip
+.trap {
+  position: absolute;
+  left: -100vw;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.send {
+  justify-self: start;
+}
+.legal {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+  a {
+    color: inherit;
+  }
+}
