@@ -24,9 +24,9 @@ import {
   type SelectOption,
   SkeletonComponent,
   SwitchComponent,
-  ToastService,
 } from '@rodasoft/ui';
 import { filter, forkJoin, map, take } from 'rxjs';
+import { CartActions } from '../../core/cart-actions.service';
 import { SeoService } from '../../core/seo.service';
 import { StoreApiClient } from '../../data-access/store-api.client';
 import {
@@ -81,7 +81,7 @@ export class CatalogPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
-  private readonly toast = inject(ToastService);
+  private readonly cart = inject(CartActions);
   private readonly viewport = inject(ViewportScroller);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -305,7 +305,6 @@ export class CatalogPage {
     return stockLabel(card.stock);
   }
   protected addToCart(card: StoreProductCard) {
-    // the cart arrives in block S4; until then the click only answers
-    this.toast.info(`El carrito estará disponible pronto. ${card.code} no se agregó.`);
+    this.cart.add(card);
   }
 }

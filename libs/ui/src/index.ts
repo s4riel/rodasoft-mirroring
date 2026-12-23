@@ -32,3 +32,4 @@ export * from './lib/content-blocks/content-blocks.component';
 // Store (S1): catalog
 export * from './lib/stock-badge/stock-badge.component';
 export * from './lib/product-card/product-card.component';
+export * from './lib/product-gallery/product-gallery.component';

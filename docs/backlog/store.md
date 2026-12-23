@@ -27,9 +27,9 @@ The Sheet has short acceptance criteria for HU-WEB and none for HU-TIE ("Se deta
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented (11) | HU-WEB-02, HU-WEB-03, HU-WEB-13…17, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
+| Implemented (12) | HU-WEB-02, HU-WEB-03, HU-WEB-04, HU-WEB-13…17, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
 | Partial (3) | HU-WEB-10, 11, 20 (API only; the checkout screens are pending) |
-| Pending (11) | HU-WEB-01, HU-WEB-04…09, HU-WEB-12, HU-WEB-18, HU-WEB-19, HU-TIE-03 |
+| Pending (10) | HU-WEB-01, HU-WEB-05…09, HU-WEB-12, HU-WEB-18, HU-WEB-19, HU-TIE-03 |
 
 ## Build order
 
@@ -94,7 +94,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-04 · Product page
 
-- **Status:** Pending · **Block:** S3 · **Role:** Visitor · **Priority:** Must · **Screens:** W-04 · **Pending from client:** real photos and datasheets
+- **Status:** Implemented (S3; the cart itself arrives in S4) · **Block:** S3 · **Role:** Visitor · **Priority:** Must · **Screens:** W-04 · **Pending from client:** real photos and datasheets
 
 **Story:** As a visitor, I want to see the datasheet with stock per branch, so that I can decide to buy.
 
@@ -104,6 +104,8 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 • Add to cart or request a quote
 • (proposed) Equivalences with stock, related products, sticky add-to-cart bar on mobile, WhatsApp with the product prefilled
 • (proposed) JSON-LD `Product` + `Offer` with `availability`
+
+**Built (S3, to confirm with the client):** stock per branch shares the visible total among the website's branches, so they never add up past the web stock cap (a branch left at 0 on a capped product reads "Consultar"); approved equivalents only, sellers' notes are never published; "request a quote" is WhatsApp with the product prefilled until the B2B quote (S5b). Plan: `docs/plans/store/S3-product.md`.
 
 ### HU-WEB-05 · Equivalences search
 

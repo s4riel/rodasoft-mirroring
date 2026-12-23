@@ -85,4 +85,18 @@ describe('BranchStockTableComponent', () => {
     const el = await render();
     expect(el.querySelector('#empty tbody')?.textContent).toContain('Sin sucursales');
   });
+
+  it('can drop the warehouse and minimum columns and leave a capped branch without a number (online store)', async () => {
+    const fixture = TestBed.createComponent(BranchStockTableComponent);
+    fixture.componentRef.setInput('rows', [{ ...ROWS[0], available: 0, availability: 'ask' }]);
+    fixture.componentRef.setInput('labels', { ...LABELS, availability: { ...LABELS.availability, ask: 'Consultar' } });
+    fixture.componentRef.setInput('totalLabel', 'Total');
+    fixture.componentRef.setInput('totalAvailable', 3);
+    fixture.componentRef.setInput('showWarehouse', false);
+    fixture.componentRef.setInput('showMin', false);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(Array.from(el.querySelectorAll('thead th')).map((h) => h.textContent?.trim())).toEqual(['Sucursal', 'Disponible', 'Estado']);
+    expect(Array.from(el.querySelectorAll('tbody td')).map((c) => c.textContent?.trim())).toEqual(['Central', '–', 'Consultar']);
+  });
 });

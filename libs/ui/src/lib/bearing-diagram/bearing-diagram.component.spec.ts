@@ -28,4 +28,14 @@ describe('BearingDiagramComponent', () => {
   it('is decorative for assistive technology', async () => {
     expect((await render()).getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('adds the side view with B when a width is given', async () => {
+    const fixture = TestBed.createComponent(BearingDiagramComponent);
+    fixture.componentRef.setInput('outerDiameter', '52');
+    fixture.componentRef.setInput('innerDiameter', '25');
+    fixture.componentRef.setInput('width', '15');
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('B 15');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('rect')).toHaveLength(2);
+  });
 });

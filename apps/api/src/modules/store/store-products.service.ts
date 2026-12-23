@@ -118,6 +118,18 @@ export class StoreProductsService {
     };
   }
 
+  /** Cards of the published products among `ids`, in that order, with the visible stock. */
+  async cards(ids: readonly string[]): Promise<StoreProductCard[]> {
+    if (!ids.length) return [];
+    const [categories, brands] = await Promise.all([this.catalog.categoryIndex(), this.catalog.brandIndex()]);
+    const stock = await this.prisma.$queryRaw<{ id: string; qty: number }[]>(Prisma.sql`
+      SELECT p.id, COALESCE(s.qty, 0) AS qty FROM products p ${VISIBLE_STOCK}
+      WHERE p.company_id = ${this.cls.get('companyId')}::uuid AND p.id = ANY(${[...ids]}::uuid[])
+        AND p.is_published AND p.status = 'ACTIVE' AND p.slug IS NOT NULL`);
+    const qty = new Map(stock.map((r) => [r.id, r.qty]));
+    return this.hydrate(ids.filter((id) => qty.has(id)).map((id) => ({ id, qty: qty.get(id) as number })), categories, brands);
+  }
+
   /** Whether a published product of this company uses the stored photo, so the public file endpoint never serves a draft's image. */
   async isPublishedPhoto(file: string): Promise<boolean> {
     const companyId = this.cls.get('companyId');

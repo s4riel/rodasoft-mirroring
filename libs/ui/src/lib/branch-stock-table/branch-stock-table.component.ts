@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
 
-export type BranchStockAvailability = 'available' | 'low' | 'out';
+/** `ask`: no units are shown but the branch is not stated as empty (the online store's capped products). */
+export type BranchStockAvailability = 'available' | 'low' | 'out' | 'ask';
 
 export interface BranchStockRow {
   id: string;
@@ -20,7 +21,7 @@ export interface BranchStockLabels {
   available: string;
   min: string;
   status: string;
-  availability: Record<BranchStockAvailability, string>;
+  availability: Record<Exclude<BranchStockAvailability, 'ask'>, string> & { ask?: string };
   empty: string;
 }
 
@@ -43,6 +44,9 @@ export class BranchStockTableComponent {
   readonly totalLabel = input.required<string>();
   readonly totalAvailable = input.required<number>();
   readonly totalMin = input<number | null>(null);
+  /** The online store shows neither the warehouse nor the minimum. */
+  readonly showWarehouse = input(true);
+  readonly showMin = input(true);
   /** Accessible name of the table. */
   readonly tableLabel = input('');
 }

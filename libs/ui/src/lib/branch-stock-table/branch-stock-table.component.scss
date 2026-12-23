@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: block;
   min-width: 0;
@@ -75,8 +77,22 @@ thead .num {
     --_c: var(--status-warning);
     --_bg: var(--status-warning-soft);
   }
+  &[data-availability='ask'] {
+    --_c: var(--status-info);
+    --_bg: var(--status-info-soft);
+  }
   &[data-availability='out'] {
     --_c: var(--status-danger);
     --_bg: var(--status-danger-soft);
+  }
+}
+// phones: the columns fit without scrolling sideways
+@include bp.down(sm) {
+  th,
+  td {
+    padding: 0 var(--space-2);
+  }
+  .status {
+    padding-inline: var(--space-2);
   }
 }

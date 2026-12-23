@@ -1,12 +1,13 @@
 import { BadRequestException, Controller, Get, Header, NotFoundException, Param, Query, StreamableFile, UseGuards, ValidationError, ValidationPipe } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { StoreBrand, StoreCategory, StorePing, StoreProductDetail, StoreProductList, StoreSector } from '@rodasoft/domain';
+import type { StoreBrand, StoreCategory, StorePing, StoreProductList, StoreProductPage, StoreSector } from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import type { AppClsStore } from '../../common/cls';
 import { StorageService } from '../../common/storage/storage.service';
 import { Public } from '../auth/decorators';
 import { StoreCatalogService } from './store-catalog.service';
+import { StoreProductDetailService } from './store-product-detail.service';
 import { StoreProductsQueryDto } from './store-products.dto';
 import { StoreProductsService } from './store-products.service';
 import { StoreTenantGuard } from './store-tenant.guard';
@@ -29,6 +30,7 @@ const queryPipe = new ValidationPipe({
 
 const SLUG = /^[a-z0-9-]{1,200}$/;
 const PHOTO_FILE = /^[A-Za-z0-9-]+_v\d+\.(jpg|png|webp)$/;
+const DATASHEET_FILE = /^[A-Za-z0-9-]+_v\d+\.pdf$/;
 const PHOTO_TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
 /** Anonymous read-only endpoints of the online store. The company comes from the host or `X-Company` (see `StoreTenantGuard`). */
@@ -42,6 +44,7 @@ export class StoreCatalogController {
   constructor(
     private readonly catalog: StoreCatalogService,
     private readonly products: StoreProductsService,
+    private readonly productPages: StoreProductDetailService,
     private readonly storage: StorageService,
     private readonly cls: ClsService<AppClsStore>,
   ) {}
@@ -84,9 +87,9 @@ export class StoreCatalogController {
   @Get('products/:slug')
   @Header('Cache-Control', CACHE_CONTROL)
   @Header('Vary', VARY)
-  detail(@Param('slug') slug: string): Promise<StoreProductDetail> {
+  detail(@Param('slug') slug: string): Promise<StoreProductPage> {
     if (!SLUG.test(slug)) throw new NotFoundException({ code: 'PRODUCT_NOT_FOUND', message: 'The product does not exist or is not published' });
-    return this.products.detail(slug);
+    return this.productPages.page(slug);
   }
 
   /** Photo of a published product. Anything else (a draft's image, a datasheet, another company's file) is a 404. */
@@ -101,5 +104,18 @@ export class StoreCatalogController {
     const bytes = await this.storage.read(`${companyId}/photo/${file}`);
     if (!bytes) throw missing();
     return new StreamableFile(bytes, { type });
+  }
+
+  /** Datasheet (PDF) of a published product; anything else is a 404. */
+  @Get('files/datasheet/:file')
+  @Header('Cache-Control', 'public, max-age=3600')
+  @Header('Vary', VARY)
+  async datasheet(@Param('file') file: string): Promise<StreamableFile> {
+    const companyId = this.cls.get('companyId');
+    const missing = () => new NotFoundException({ code: 'FILE_NOT_FOUND', message: 'File not found' });
+    if (!DATASHEET_FILE.test(file) || !companyId || !(await this.productPages.isPublishedDatasheet(file))) throw missing();
+    const bytes = await this.storage.read(`${companyId}/datasheet/${file}`);
+    if (!bytes) throw missing();
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `inline; filename="${file}"` });
   }
 }

@@ -14,6 +14,7 @@ describe('site routes', () => {
       'carrito',
       'novedades/:slug',
       'politicas',
+      'p/:slug',
     ]) {
       expect(paths).toContain(p);
     }
