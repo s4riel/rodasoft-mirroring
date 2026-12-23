@@ -87,6 +87,7 @@ export * from './lib/reports';
 export * from './lib/accounting-summary';
 export * from './lib/dashboard';
 export * from './lib/store';
+export * from './lib/store-product-detail';
 export * from './lib/store-search';
 export * from './lib/site-content';
 export * from './lib/web-orders';

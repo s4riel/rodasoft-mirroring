@@ -118,7 +118,18 @@ export class StoreProductsService {
     };
   }
 
-  /** Cards of published products, in the order given, for other store features (search). `qty` is the `VISIBLE_STOCK` of each. */
+  /** Cards of the published products among `ids`, in that order, with the visible stock. */
+  async cards(ids: readonly string[]): Promise<StoreProductCard[]> {
+    if (!ids.length) return [];
+    const stock = await this.prisma.$queryRaw<{ id: string; qty: number }[]>(Prisma.sql`
+      SELECT p.id, COALESCE(s.qty, 0) AS qty FROM products p ${VISIBLE_STOCK}
+      WHERE p.company_id = ${this.cls.get('companyId')}::uuid AND p.id = ANY(${[...ids]}::uuid[])
+        AND p.is_published AND p.status = 'ACTIVE' AND p.slug IS NOT NULL`);
+    const qty = new Map(stock.map((r) => [r.id, r.qty]));
+    return this.cardsForRows(ids.filter((id) => qty.has(id)).map((id) => ({ id, qty: qty.get(id) as number })));
+  }
+
+  /** Cards of rows already known to be published, in that order. `qty` is the `VISIBLE_STOCK` of each. */
   async cardsForRows(rows: { id: string; qty: number }[]): Promise<StoreProductCard[]> {
     if (!rows.length) return [];
     const [categories, brands] = await Promise.all([this.catalog.categoryIndex(), this.catalog.brandIndex()]);

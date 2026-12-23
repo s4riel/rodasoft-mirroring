@@ -10,8 +10,9 @@ import {
   type StoreProductCard,
   type StoreSearchResponse,
 } from '@rodasoft/domain';
-import { ButtonComponent, GlassPanelComponent, IconComponent, PaginationComponent, ProductCardComponent, SkeletonComponent, StoreStateComponent, ToastService } from '@rodasoft/ui';
+import { ButtonComponent, GlassPanelComponent, IconComponent, PaginationComponent, ProductCardComponent, SkeletonComponent, StoreStateComponent } from '@rodasoft/ui';
 import { filter, take } from 'rxjs';
+import { CartActions } from '../../core/cart-actions.service';
 import { SeoService } from '../../core/seo.service';
 import { WHATSAPP } from '../../core/site-placeholders';
 import { SiteContentApi } from '../../data-access/site-content.api';
@@ -50,7 +51,7 @@ export class SearchPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
-  private readonly toast = inject(ToastService);
+  private readonly cart = inject(CartActions);
   private readonly viewport = inject(ViewportScroller);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -162,7 +163,6 @@ export class SearchPage {
     return `${DIFFERENCE_LABELS[diff.key]}: ${value(diff.other)} (buscado: ${value(diff.source)})`;
   }
   protected addToCart(card: StoreProductCard): void {
-    // the cart arrives in block S4; until then the click only answers
-    this.toast.info(`El carrito estará disponible pronto. ${card.code} no se agregó.`);
+    this.cart.add(card);
   }
 }

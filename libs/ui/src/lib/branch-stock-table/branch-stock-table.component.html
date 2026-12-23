@@ -2,9 +2,13 @@
   <thead>
     <tr>
       <th scope="col">{{ labels().branch }}</th>
-      <th scope="col">{{ labels().warehouse }}</th>
+      @if (showWarehouse()) {
+        <th scope="col">{{ labels().warehouse }}</th>
+      }
       <th scope="col" class="num">{{ labels().available }}</th>
-      <th scope="col" class="num">{{ labels().min }}</th>
+      @if (showMin()) {
+        <th scope="col" class="num">{{ labels().min }}</th>
+      }
       <th scope="col">{{ labels().status }}</th>
     </tr>
   </thead>
@@ -12,9 +16,13 @@
     @for (row of rows(); track row.id) {
       <tr [class.current]="row.current" [attr.aria-current]="row.current ? 'true' : null">
         <td>{{ row.branch }}</td>
-        <td>{{ row.warehouse }}</td>
-        <td class="num">{{ row.available }}</td>
-        <td class="num">{{ row.minStock ?? '–' }}</td>
+        @if (showWarehouse()) {
+          <td>{{ row.warehouse }}</td>
+        }
+        <td class="num">{{ row.availability === 'ask' ? '–' : row.available }}</td>
+        @if (showMin()) {
+          <td class="num">{{ row.minStock ?? '–' }}</td>
+        }
         <td>
           <span class="status" [attr.data-availability]="row.availability">
             <rs-icon [name]="row.availability === 'available' ? 'check' : 'alert'" [size]="16" />
@@ -24,15 +32,17 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="5">{{ labels().empty }}</td>
+        <td [attr.colspan]="3 + (showWarehouse() ? 1 : 0) + (showMin() ? 1 : 0)">{{ labels().empty }}</td>
       </tr>
     }
   </tbody>
   <tfoot>
     <tr>
-      <th scope="row" colspan="2">{{ totalLabel() }}</th>
+      <th scope="row" [attr.colspan]="showWarehouse() ? 2 : 1">{{ totalLabel() }}</th>
       <td class="num">{{ totalAvailable() }}</td>
-      <td class="num">{{ totalMin() ?? '–' }}</td>
+      @if (showMin()) {
+        <td class="num">{{ totalMin() ?? '–' }}</td>
+      }
       <td></td>
     </tr>
   </tfoot>

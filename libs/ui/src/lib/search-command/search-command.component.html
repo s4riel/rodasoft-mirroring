@@ -28,8 +28,8 @@
             [attr.aria-selected]="activeOption() === option"
             (click)="pick(option)"
           >
-            @if (option.photo) {
-              <img class="media" [src]="option.photo" alt="" width="48" height="48" loading="lazy" />
+            @if (option.photo && !failedPhotos().has(option.photo)) {
+              <img class="media" [src]="option.photo" alt="" width="48" height="48" loading="lazy" (rsPhotoError)="photoFailed(option.photo)" />
             } @else if (option.icon) {
               <span class="media"><rs-icon [name]="option.icon" [size]="20" /></span>
             }

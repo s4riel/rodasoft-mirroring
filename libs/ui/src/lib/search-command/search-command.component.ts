@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, model, output, signal, viewChild } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
 import type { IconName } from '../icon/icons';
+import { PhotoErrorDirective } from '../photo-error/photo-error.directive';
 import { SearchBarComponent } from '../search-bar/search-bar.component';
 import { StockBadgeComponent, type StockBadgeLevel } from '../stock-badge/stock-badge.component';
 
@@ -12,7 +13,7 @@ export interface SearchCommandOption {
   /** shown at the end of the row, e.g. the price */
   meta?: string;
   stock?: { level: StockBadgeLevel; label: string };
-  /** photo URL; without one `icon` stands in; leave both out for a text-only row */
+  /** photo URL; without one (or when it fails to load) `icon` stands in; leave both out for a text-only row */
   photo?: string | null;
   icon?: IconName;
 }
@@ -31,7 +32,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'rs-search-command',
-  imports: [SearchBarComponent, IconComponent, StockBadgeComponent],
+  imports: [SearchBarComponent, IconComponent, PhotoErrorDirective, StockBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.open]': 'showPanel()',
@@ -62,6 +63,7 @@ export class SearchCommandComponent {
 
   protected readonly listboxId = `rs-search-command-${nextId++}`;
   protected readonly open = signal(false);
+  protected readonly failedPhotos = signal<ReadonlySet<string>>(new Set());
   private readonly bar = viewChild.required(SearchBarComponent);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** Set while the component itself moves the focus, so it does not reopen the list. */
@@ -82,6 +84,10 @@ export class SearchCommandComponent {
     this.silentFocus = true;
     this.bar().focus();
     this.silentFocus = false;
+  }
+
+  protected photoFailed(src: string): void {
+    this.failedPhotos.update((set) => new Set(set).add(src));
   }
 
   protected optionId(option: SearchCommandOption): string {

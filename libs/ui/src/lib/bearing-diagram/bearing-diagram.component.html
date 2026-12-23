@@ -1,6 +1,18 @@
-<svg viewBox="0 0 160 160" focusable="false">
+<svg [attr.viewBox]="width() ? '0 0 260 160' : '0 0 160 160'" focusable="false">
   <circle cx="80" cy="96" r="60" fill="none" stroke="currentColor" stroke-width="2" />
   <circle cx="80" cy="96" r="24" fill="none" stroke="currentColor" stroke-width="2" />
   <text x="0" y="14" class="label">D {{ outerDiameter() }}</text>
   <text x="80" y="100" text-anchor="middle" class="label">d {{ innerDiameter() }}</text>
+  @if (width()) {
+    <!-- side view: the two ring sections and the balls between them -->
+    <g class="side" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="184" y="36" width="40" height="36" rx="3" />
+      <rect x="184" y="120" width="40" height="36" rx="3" />
+      <circle cx="204" cy="54" r="10" />
+      <circle cx="204" cy="138" r="10" />
+      <path d="M184 72v48M224 72v48" />
+      <path d="M184 22h40M184 17v10M224 17v10" />
+    </g>
+    <text x="204" y="12" text-anchor="middle" class="label">B {{ width() }}</text>
+  }
 </svg>

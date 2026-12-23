@@ -2,7 +2,7 @@
   <div class="media">
     @if (photo(); as src) {
       @if (!photoFailed()) {
-        <img [src]="src" alt="" width="320" height="240" loading="lazy" decoding="async" (error)="photoFailed.set(true)" />
+        <img [src]="src" alt="" width="320" height="240" loading="lazy" decoding="async" (rsPhotoError)="photoFailed.set(true)" />
       }
     }
     @if (!photo() || photoFailed()) {

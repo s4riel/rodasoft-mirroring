@@ -1,0 +1,252 @@
+<div class="rs-container page">
+  @if (product(); as p) {
+    <rs-breadcrumb [items]="breadcrumbs()" label="Ruta de navegación" />
+
+    <article class="top">
+      <div class="media">
+        <rs-product-gallery
+          [images]="images()"
+          [alt]="p.name + ' ' + p.brand.name"
+          placeholderLabel="Foto próximamente"
+          openLabel="Ampliar la foto"
+          thumbLabel="Ver la foto"
+          closeLabel="Cerrar"
+          previousLabel="Foto anterior"
+          nextLabel="Foto siguiente"
+        />
+      </div>
+
+      <div class="info">
+        <header class="title">
+          <div class="maker">
+            <p class="brand">{{ p.brand.name }}</p>
+            @if (p.country; as country) {
+              <span class="country" [attr.title]="'Industria: ' + country.name">
+                @if (flag(); as code) {
+                  <rs-flag [country]="code" [label]="'Industria: ' + country.name" />
+                }
+                <span [attr.aria-hidden]="flag() ? 'true' : null">{{ country.name }}</span>
+              </span>
+            }
+          </div>
+          <h1>{{ p.name }}</h1>
+          <dl class="codes">
+            <div>
+              <dt>Código de fabricante</dt>
+              <dd>{{ p.code }}</dd>
+            </div>
+            <div>
+              <dt>Código Rodalaser</dt>
+              <dd>{{ p.sku }}</dd>
+            </div>
+          </dl>
+        </header>
+
+        <rs-glass-panel class="buy" padding="md">
+          <div class="price-row">
+            <p class="price">{{ price() }}</p>
+            <rs-stock-badge [level]="p.stock.level" [label]="stockText()" />
+          </div>
+          <p class="note">Precio por {{ p.unit === 'UN' ? 'unidad' : p.unit }}, con factura.</p>
+
+          @if (soldOut()) {
+            <p class="soldout">Ahora no hay unidades. Pregúntanos cuándo llega o mira un reemplazo.</p>
+            <div class="actions">
+              <a rsButton variant="brand" size="lg" fill [href]="whatsapp()" target="_blank" rel="noopener">
+                <rs-icon name="whatsapp" [size]="16" />
+                Consultar por WhatsApp
+              </a>
+              @if (p.equivalents.length) {
+                <button rsButton variant="secondary" size="lg" fill type="button" (click)="showAlternatives()">Ver equivalentes</button>
+              }
+            </div>
+          } @else {
+            <div class="quantity">
+              <span class="quantity-label" aria-hidden="true">Cantidad</span>
+              <rs-qty-stepper [(value)]="quantity" [min]="1" [max]="p.stock.quantity" label="Cantidad" decrementLabel="Quitar una unidad" incrementLabel="Agregar una unidad" />
+            </div>
+            <div class="actions">
+              <button rsButton class="add" variant="brand" size="lg" fill type="button" (click)="add(p, quantity())">
+                <rs-icon name="cart" [size]="16" />
+                Agregar al carrito
+              </button>
+              <a rsButton variant="secondary" size="lg" fill [href]="whatsapp()" target="_blank" rel="noopener">
+                <rs-icon name="whatsapp" [size]="16" />
+                Consultar por WhatsApp
+              </a>
+            </div>
+          }
+        </rs-glass-panel>
+
+        @if (datasheetUrl(); as url) {
+          <a rsButton class="datasheet" variant="ghost" [href]="url" target="_blank" rel="noopener" [attr.download]="p.code + '.pdf'">
+            <rs-icon name="import" [size]="16" />
+            Descargar ficha técnica (PDF)
+          </a>
+        }
+      </div>
+    </article>
+
+    <section class="details" aria-label="Medidas, stock y especificaciones">
+      @if (measures().length || stockRows().length) {
+        <div class="column">
+          @if (measures().length) {
+            <rs-glass-panel padding="lg">
+              <h2>Medidas</h2>
+              <div class="measures">
+                @if (diagram(); as d) {
+                  <div class="diagram">
+                    <rs-bearing-diagram [innerDiameter]="d.d" [outerDiameter]="d.D" [width]="d.B" />
+                  </div>
+                }
+                <dl class="rows">
+                  @for (measure of measures(); track measure.symbol) {
+                    <div>
+                      <dt><span class="symbol">{{ measure.symbol }}</span> {{ measure.name }}</dt>
+                      <dd>{{ measure.value }} mm</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            </rs-glass-panel>
+          }
+          @if (stockRows().length) {
+            <section class="block">
+              <h2>Stock por sucursal</h2>
+              <rs-branch-stock-table
+                [rows]="stockRows()"
+                [labels]="stockLabels"
+                totalLabel="Total disponible"
+                [totalAvailable]="p.stock.quantity"
+                [showWarehouse]="false"
+                [showMin]="false"
+                tableLabel="Stock por sucursal"
+              />
+            </section>
+          }
+        </div>
+      }
+      @if (specs().length) {
+        <rs-glass-panel padding="lg">
+          <h2>Especificaciones</h2>
+          <dl class="rows">
+            @for (spec of specs(); track spec.label) {
+              <div>
+                <dt>{{ spec.label }}</dt>
+                <dd>{{ spec.value }}</dd>
+              </div>
+            }
+          </dl>
+        </rs-glass-panel>
+      }
+    </section>
+
+    @if (p.equivalents.length) {
+      <section #alternatives class="block" id="equivalentes">
+        <h2>Equivalentes y reemplazos</h2>
+        <ul class="grid alternatives">
+          @for (item of p.equivalents; track item.product.id) {
+            <li>
+              <p class="kind" [class.substitute]="item.kind === 'substitute'">{{ item.kind === 'substitute' ? 'Sustituto' : 'Equivalente' }}</p>
+              <rs-product-card
+                [name]="item.product.name"
+                [code]="item.product.code"
+                [brand]="item.product.brand.name"
+                [country]="item.product.country?.code ?? null"
+                [countryLabel]="item.product.country ? 'Industria: ' + item.product.country.name : ''"
+                [link]="link(item.product)"
+                [photo]="photo(item.product)"
+                [measures]="cardMeasures(item.product)"
+                [price]="cardPrice(item.product)"
+                [stockLevel]="item.product.stock.level"
+                [stockLabel]="cardStock(item.product)"
+                addLabel="Agregar"
+                [addAriaLabel]="'Agregar ' + item.product.code + ' al carrito'"
+                [addDisabled]="item.product.stock.level === 'out'"
+                (add)="add(item.product, 1)"
+              />
+              @if (item.differences.length) {
+                <dl class="differences" aria-label="Diferencias">
+                  @for (difference of differences(item); track difference.label) {
+                    <div>
+                      <dt>{{ difference.label }}</dt>
+                      <dd>{{ difference.text }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (p.related.length) {
+      <section class="block">
+        <h2>También en {{ p.category.name }}</h2>
+        <ul class="grid">
+          @for (card of p.related; track card.id) {
+            <li>
+              <rs-product-card
+                [name]="card.name"
+                [code]="card.code"
+                [brand]="card.brand.name"
+                [country]="card.country?.code ?? null"
+                [countryLabel]="card.country ? 'Industria: ' + card.country.name : ''"
+                [link]="link(card)"
+                [photo]="photo(card)"
+                [measures]="cardMeasures(card)"
+                [price]="cardPrice(card)"
+                [stockLevel]="card.stock.level"
+                [stockLabel]="cardStock(card)"
+                addLabel="Agregar"
+                [addAriaLabel]="'Agregar ' + card.code + ' al carrito'"
+                [addDisabled]="card.stock.level === 'out'"
+                (add)="add(card, 1)"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (resource.isLoading()) {
+    <div class="loading" role="status" aria-busy="true" aria-label="Cargando el producto">
+      <rs-skeleton height="var(--size-card-lg)" />
+      <rs-skeleton height="var(--size-card-lg)" />
+    </div>
+  } @else if (missing()) {
+    <rs-glass-panel padding="lg">
+      <rs-store-state heading="No encontramos este producto" description="Puede que ya no esté publicado. Búscalo en el catálogo o pregunta a un especialista.">
+        <a rsButton variant="primary" routerLink="/productos">Ver todos los productos</a>
+        <a rsButton variant="secondary" routerLink="/contacto">Hablar con un especialista</a>
+      </rs-store-state>
+    </rs-glass-panel>
+  } @else {
+    <rs-glass-panel padding="lg" role="alert">
+      <rs-store-state scene="broken" heading="No pudimos cargar el producto" description="Revisa tu internet e inténtalo otra vez.">
+        <button rsButton variant="primary" type="button" (click)="resource.reload()">Reintentar</button>
+      </rs-store-state>
+    </rs-glass-panel>
+  }
+</div>
+
+@if (product(); as p) {
+  <!-- phones: a sibling of the page, so it stays above the bottom bar while the page scrolls and parks before the footer -->
+  <div class="buy-bar">
+    <div class="buy-bar-price">
+      <strong>{{ price() }}</strong>
+      <rs-stock-badge [level]="p.stock.level" [label]="cardStock(p)" />
+    </div>
+    @if (soldOut()) {
+      <a rsButton variant="brand" [href]="whatsapp()" target="_blank" rel="noopener">
+        <rs-icon name="whatsapp" [size]="16" />
+        Consultar
+      </a>
+    } @else {
+      <button rsButton variant="brand" type="button" (click)="add(p, quantity())">
+        <rs-icon name="cart" [size]="16" />
+        Agregar al carrito
+      </button>
+    }
+  </div>
+}

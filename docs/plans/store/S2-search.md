@@ -41,7 +41,7 @@ Stories: HU-WEB-18 (site search) and HU-WEB-05 (equivalences search). Master pla
 ## Data
 Migration `20261223100000_store_search`: three trigram GIN indexes on the normalised product name, manufacturer code and SKU. The expressions must stay identical to those in `store-search.sql.ts`, or Postgres stops using them.
 
-Measured with 20,000 extra products on the development machine (shared, so timings are noisy): the text lookup went from about 330 ms to a few ms. Whole suggest requests: `skf 6205` 202 ms, `6205-2rs` 227 ms, `6205` 507 ms, `rodamiento` 626 ms, `25x52x15` 684 ms, and `62` (two characters, no trigram possible) 1.6 s.
+Measured with 20,000 extra products on the development machine (shared, so timings are noisy): the text lookup went from about 330 ms to a few ms. Whole suggest requests: `skf 6205` 202 ms, `6205-2rs` 227 ms, `6205` 507 ms, `rodamiento` 626 ms, `25x52x15` 684 ms, and `62` (two characters, no trigram possible) 1.6 s, so suggestions start at three characters.
 
 ## Out of scope
 Product page (S3), cart (S4), AI assistant (phase 2), vehicle search.

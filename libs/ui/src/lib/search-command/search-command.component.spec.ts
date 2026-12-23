@@ -50,6 +50,17 @@ describe('SearchCommandComponent', () => {
     input = el.querySelector('input') as HTMLInputElement;
   });
 
+  it('draws the icon when a photo does not load', async () => {
+    await type('6205');
+    host.groups.set([{ label: 'Productos', options: [{ id: 'p:a', title: '6205-2RS', photo: '/gone.jpg', icon: 'bearing' }] }]);
+    await fixture.whenStable();
+    const row = () => options()[0];
+    row().querySelector('img')?.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(row().querySelector('img')).toBeNull();
+    expect(row().querySelector('rs-icon')).not.toBeNull();
+  });
+
   it('is a combobox that controls a listbox, closed while there is nothing to show', () => {
     expect(input.getAttribute('role')).toBe('combobox');
     expect(expanded()).toBe('false');

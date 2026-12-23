@@ -3,8 +3,8 @@ import { type StoreDimensions, type StoreProductCard } from './store';
 
 /** Longest `q` the API accepts. */
 export const STORE_SEARCH_MAX_LENGTH = 80;
-/** Shortest text the autocomplete asks the API about. */
-export const STORE_SUGGEST_MIN_LENGTH = 2;
+/** Shortest text the autocomplete asks the API about: a trigram index cannot serve two characters. */
+export const STORE_SUGGEST_MIN_LENGTH = 3;
 export const STORE_SEARCH_PAGE_SIZE = 24;
 const MAX_WORDS = 8;
 

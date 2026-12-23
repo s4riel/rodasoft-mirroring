@@ -35,6 +35,7 @@ export const routes: Route[] = [
     data: { seo: { description: 'Productos de la categoría con precio y stock en Bolivia.' } },
     loadComponent: () => import('./pages/catalog/catalog.page').then((m) => m.CatalogPage),
   },
+  page('p/:slug', 'Producto', 'Ficha del producto con precio y stock en Bolivia.', () => import('./pages/product/product.page').then((m) => m.ProductPage)),
   section('marcas', 'Marcas', 'S3', 'Las marcas de rodamientos que importa y distribuye Rodalaser en Bolivia.'),
   section('sectores', 'Sectores', 'S3', 'Rodamientos para minería, agro, industria y transporte pesado.'),
   page('nosotros', 'Nosotros', 'Quiénes somos: importadores y distribuidores de rodamientos en Bolivia.', () => import('./pages/about/about.page').then((m) => m.AboutPage)),
