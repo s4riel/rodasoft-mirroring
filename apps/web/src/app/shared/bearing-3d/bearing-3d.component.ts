@@ -1,11 +1,12 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, booleanAttribute, ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { BearingHeroComponent } from './bearing-hero.component';
 import type { BearingScene } from './bearing-scene';
 
 /**
  * The hero bearing in WebGL (Three.js): drawn procedurally, or loaded from `/models/bearing.glb` when that file exists. It loads three.js lazily, in the browser only (the Home puts
  * it behind `@defer (on viewport)`). Until the first frame is on screen, and whenever WebGL is missing or `prefers-reduced-motion`
- * is set, the SVG bearing stays visible instead. Pointer parallax and the scroll "explode" drive the scene, which renders on demand and sleeps when nothing moves.
+ * is set, the SVG bearing stays visible instead. Pointer parallax and the "explode" (by scroll, or set by the host with `explode`)
+ * drive the scene, which renders on demand and sleeps when nothing moves. Leaving the page disposes of the WebGL context.
  */
 @Component({
   selector: 'rs-bearing-3d',
@@ -29,8 +30,19 @@ export class Bearing3dComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   protected readonly live = signal(false);
+  /** 0 assembled, 1 apart; null (the Home) takes it from the page scroll. */
+  readonly explode = input<number | null>(null);
+  private readonly scene = signal<BearingScene | null>(null);
+  /** false lights the model with the built-in room instead of downloading `env.hdr`. */
+  readonly environmentMap = input(true, { transform: booleanAttribute });
+  /** Keep the SVG until the final model is ready, so there is one crossfade and no swap afterwards. */
+  readonly settle = input(false, { transform: booleanAttribute });
 
   constructor() {
+    effect(() => {
+      const explode = this.explode();
+      if (explode !== null) this.scene()?.setExplode(explode);
+    });
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       // reduced motion: still draw the 3D bearing, but as one still frame (no spin, parallax or scroll explode)
@@ -53,6 +65,7 @@ export class Bearing3dComponent {
 
       const scene: BearingScene = new BearingScene(this.canvas().nativeElement, { animate: !still });
       teardown.push(() => scene.dispose());
+      this.scene.set(scene);
 
       // the stage's document position is measured on resize only, so scrolling never reads layout
       let stageTop = 0;
@@ -95,19 +108,24 @@ export class Bearing3dComponent {
           const end = stageTop + stageHeight;
           scene.setExplode((scrollY - start) / (end - start));
         };
-        window.addEventListener('scroll', onScroll, { passive: true });
-        teardown.push(() => {
-          window.removeEventListener('pointermove', onPointer);
-          window.removeEventListener('scroll', onScroll);
-        });
-        onScroll();
+        teardown.push(() => window.removeEventListener('pointermove', onPointer));
+        if (this.explode() === null) {
+          window.addEventListener('scroll', onScroll, { passive: true });
+          teardown.push(() => window.removeEventListener('scroll', onScroll));
+          onScroll();
+        }
       }
 
       sync();
+      const environment = this.environmentMap();
+      if (this.settle()) {
+        await scene.loadAssets({ environment });
+        if (isDestroyed()) return;
+      }
       this.live.set(true);
 
       // optional real model (/models/bearing.glb): swapped in when it exists; the procedural bearing stays otherwise
-      void scene.loadAssets();
+      if (!this.settle()) void scene.loadAssets({ environment });
     } catch {
       // no WebGL or a chunk failed to load: the SVG fallback stays
     }

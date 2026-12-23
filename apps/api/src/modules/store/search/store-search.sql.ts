@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import type { ParsedStoreSearch, StoreSearchSize } from '@rodasoft/domain';
+import type { ParsedStoreSearch, RelaxedStoreSearch, StoreSealKind, StoreSearchSize } from '@rodasoft/domain';
 import { MEASURE_TOLERANCE } from '../store-products.service';
 
 /**
@@ -82,4 +82,76 @@ export function searchRank(q: ParsedStoreSearch): Prisma.Sql {
     WHEN ${code} LIKE ${`${q.code}%`} THEN 1
     WHEN ${code} LIKE ${contains(q.code)} THEN 2
     ELSE 3 END`;
+}
+
+// ---- forgiving search (only when the query as typed finds no product)
+
+/** Prefixes of the `seal` field of the catalog per plain word. */
+const SEAL_PREFIXES: Record<StoreSealKind, string[]> = {
+  rubber: ['2rs%', 'ddu%', 'llu%'],
+  metal: ['2z%', 'zz%'],
+  closed: ['2rs%', 'ddu%', 'llu%', '2z%', 'zz%'],
+  open: ['abierto%'],
+};
+
+const MEASURE_COLUMNS = ['inner_diameter', 'outer_diameter', 'width'] as const;
+
+const nearMeasure = (column: (typeof MEASURE_COLUMNS)[number], value: number) =>
+  Prisma.sql`d.${Prisma.raw(column)} BETWEEN ${value - MEASURE_TOLERANCE} AND ${value + MEASURE_TOLERANCE}`;
+
+/** The condition on `products p` of a rewritten query; null when it asks for nothing. */
+export function relaxedCondition(companyId: string, q: RelaxedStoreSearch): Prisma.Sql | null {
+  const all: Prisma.Sql[] = [];
+  const sets: Prisma.Sql[] = [];
+  if (q.words.length) sets.push(wordsIds(companyId, q.words));
+  if (q.size) sets.push(sizeIds(companyId, q.size));
+  if (q.measure !== null) {
+    const measure = q.measure;
+    // one lookup per column, so each can use the (company_id, d, D, B) index
+    sets.push(
+      Prisma.join(
+        MEASURE_COLUMNS.map((column) => Prisma.sql`SELECT d.product_id AS id FROM product_dimensions d WHERE d.company_id = ${companyId}::uuid AND ${nearMeasure(column, measure)}`),
+        ' UNION ',
+      ),
+    );
+  }
+  for (const ids of sets) all.push(Prisma.sql`p.id IN (SELECT id FROM (${ids}) r)`);
+  if (q.seal) all.push(Prisma.sql`lower(p.attributes->>'seal') LIKE ANY(${SEAL_PREFIXES[q.seal]}::text[])`);
+  return all.length ? Prisma.join(all, ' AND ') : null;
+}
+
+/** A single measure is first the inner diameter (the shaft), then the outer one, then the width; a code among the words ranks as usual. */
+export function relaxedRank(q: RelaxedStoreSearch, ranked: ParsedStoreSearch): Prisma.Sql {
+  if (q.measure !== null) {
+    const measure = q.measure;
+    const has = (column: (typeof MEASURE_COLUMNS)[number]) =>
+      Prisma.sql`EXISTS (SELECT 1 FROM product_dimensions d WHERE d.product_id = p.id AND ${nearMeasure(column, measure)})`;
+    return Prisma.sql`CASE WHEN ${has('inner_diameter')} THEN 0 WHEN ${has('outer_diameter')} THEN 1 ELSE 2 END`;
+  }
+  return searchRank(ranked);
+}
+
+/**
+ * The catalog word closest to a mistyped one, among the words of published product names (found through the trigram index), their
+ * brands and categories, and the synonyms. Only published products feed it, so it can never reveal a hidden name.
+ */
+export function closestWordQuery(companyId: string, word: string, synonyms: string[], minimum: number): Prisma.Sql {
+  const isPublic = Prisma.sql`p.company_id = ${companyId}::uuid AND p.is_published AND p.status = 'ACTIVE' AND p.slug IS NOT NULL`;
+  return Prisma.sql`
+    WITH texts AS (
+      (SELECT ${normalized('p.name')} AS text FROM products p
+        WHERE p.id IN (SELECT p.id FROM products p WHERE ${word} <% ${normalized('p.name')}) AND ${isPublic}
+        LIMIT 200)
+      UNION SELECT ${normalized('b.name')} FROM brands b
+        WHERE b.company_id = ${companyId}::uuid AND EXISTS (SELECT 1 FROM products p WHERE p.brand_id = b.id AND ${isPublic})
+      UNION SELECT ${normalized('c.name')} FROM categories c
+        WHERE c.company_id = ${companyId}::uuid AND EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id AND ${isPublic})
+      UNION SELECT unnest(${synonyms}::text[])
+    ), words AS (
+      SELECT DISTINCT regexp_split_to_table(text, '[^a-z]+') AS word FROM texts
+    )
+    SELECT word FROM words
+    WHERE similarity(word, ${word}) >= ${minimum}
+    ORDER BY similarity(word, ${word}) DESC, word ASC
+    LIMIT 1`;
 }

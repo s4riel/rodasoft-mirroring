@@ -43,7 +43,7 @@ describe('catalog query', () => {
   });
 
   it('formats price, measures and stock in Spanish', () => {
-    expect(formatPrice('85')).toMatch(/^Bs 85,00$/);
+    expect(formatPrice('85')).toMatch(/^Bs\u00a085,00$/);
     expect(measuresLabel({ d: 25, D: 52, B: 15 })).toBe('25 × 52 × 15 mm');
     expect(measuresLabel({ d: 25, D: null, B: null })).toBe('25 mm');
     expect(measuresLabel(null)).toBe('');

@@ -8,17 +8,10 @@
   // glass panels and cards of this page sit on the scene glow: they skip their own backdrop blur (24+ cards would be heavy)
   --glass-backdrop: none;
 }
-// the Home's scene language, quiet: a soft red-tinted glow and a cool streak behind the heading; no photo
-:host::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 30rem;
-  background:
-    radial-gradient(ellipse 55% 70% at 18% 0%, color-mix(in srgb, var(--brand-accent-on-dark) 16%, transparent) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 60% at 85% 10%, color-mix(in srgb, var(--white) 7%, transparent) 0%, transparent 70%);
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+// the workshop behind the top of the page
+.backdrop {
+  bottom: auto;
+  height: 34rem;
 }
 .page {
   position: relative; // painted over the glow, which comes first
@@ -130,9 +123,10 @@
 }
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
 }
 .summary {
   display: flex;
@@ -152,6 +146,12 @@
 }
 .sort {
   width: min(100%, 15rem);
+}
+rs-filter-chip {
+  transition: transform var(--motion-fast) var(--motion-spring);
+  &:active {
+    transform: scale(var(--motion-press-scale));
+  }
 }
 .results[aria-busy='true'] .grid {
   opacity: 0.6;

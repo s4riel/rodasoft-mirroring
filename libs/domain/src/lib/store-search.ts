@@ -80,6 +80,121 @@ export function parseStoreSearch(query: string): ParsedStoreSearch {
   };
 }
 
+// ---- forgiving search: only used when the query as typed finds no product
+
+/** Which seals a plain word asks for. */
+export type StoreSealKind = 'rubber' | 'metal' | 'closed' | 'open';
+
+/** The query rewritten so that the catalog can answer it. */
+export interface RelaxedStoreSearch {
+  /** words that must match, synonyms already replaced */
+  words: string[];
+  size: StoreSearchSize | null;
+  seal: StoreSealKind | null;
+  /** one measure in mm, compared with d, D and B */
+  measure: number | null;
+}
+
+/** Regional and everyday names, each mapped to the word the catalog uses. */
+export const STORE_SEARCH_SYNONYMS: Readonly<Record<string, string>> = {
+  // bearing
+  ruleman: 'rodamiento',
+  rulemanes: 'rodamiento',
+  ruliman: 'rodamiento',
+  rulimanes: 'rodamiento',
+  rodaje: 'rodamiento',
+  rodajes: 'rodamiento',
+  balinera: 'rodamiento',
+  balineras: 'rodamiento',
+  rolinera: 'rodamiento',
+  rolineras: 'rodamiento',
+  cojinete: 'rodamiento',
+  cojinetes: 'rodamiento',
+  // the catalog names the product in the singular
+  rodamientos: 'rodamiento',
+  retenes: 'reten',
+  correas: 'correa',
+  grasas: 'grasa',
+  cadenas: 'cadena',
+  poleas: 'polea',
+  // belts and sprockets
+  banda: 'correa',
+  bandas: 'correa',
+  faja: 'correa',
+  fajas: 'correa',
+  sprocket: 'pinon',
+  catalina: 'pinon',
+  pinones: 'pinon',
+};
+
+/** Words that carry nothing to look for. */
+const FILLER_WORDS = new Set(['de', 'del', 'para', 'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'y', 'mi', 'por', 'en', 'busco', 'necesito', 'quiero', 'precio']);
+
+/** Phrases for seals, most specific first; each is matched on whole words and taken out of the text. */
+const SEAL_PHRASES: readonly (readonly [RegExp, StoreSealKind])[] = [
+  [/\b(?:con )?(?:tapas?|sellos?) (?:de )?(?:goma|caucho|jebe)\b|\bcon (?:goma|caucho|jebe)s?\b/, 'rubber'],
+  [/\b(?:con )?(?:tapas?|sellos?) (?:de )?(?:metal|lata|acero|fierro)\b|\b(?:con )?(?:tapas?|sellos?) metalicas?\b/, 'metal'],
+  [/\bblindad[oa]s?\b|\bblindaje\b/, 'metal'],
+  [/\bsin (?:tapas?|sellos?)\b|\babiert[oa]s?\b/, 'open'],
+  [/\bsellad[oa]s?\b|\bcon sellos?\b/, 'rubber'],
+  [/\bcon tapas?\b|\btapad[oa]s?\b/, 'closed'],
+];
+
+/** `25 mm`, `25mm`, `25,4 milimetros`: a number with its unit, on its own. */
+const SINGLE_MEASURE = /(?<![a-z0-9.,x*-])(\d{1,4}(?:[.,]\d{1,3})?) ?(?:mm|milimetros?)(?![a-z0-9])/;
+
+/**
+ * Rewrites a query with synonyms, seal words, one measure and filler words taken into account. Returns null when nothing would change
+ * or nothing is left to look for.
+ */
+export function relaxStoreSearch(query: string): RelaxedStoreSearch | null {
+  const parsed = parseStoreSearch(query);
+  let text = parsed.text;
+  let seal: StoreSealKind | null = null;
+  for (const [pattern, kind] of SEAL_PHRASES) {
+    if (!pattern.test(text)) continue;
+    seal = kind;
+    text = text.replace(pattern, ' ');
+    break;
+  }
+  let measure: number | null = null;
+  if (!parsed.size) {
+    const match = SINGLE_MEASURE.exec(text);
+    if (match) {
+      measure = millimetres(match[1]);
+      text = text.replace(match[0], ' ');
+    }
+  } else {
+    // the size is matched apart, so its numbers are not words
+    text = parsed.restWords.join(' ');
+  }
+  const typed = searchWords(text);
+  const words = typed.filter((w) => !FILLER_WORDS.has(w)).map((w) => (Object.hasOwn(STORE_SEARCH_SYNONYMS, w) ? STORE_SEARCH_SYNONYMS[w] : w));
+  const changed = seal !== null || measure !== null || words.join(' ') !== (parsed.size ? parsed.restWords : parsed.words).join(' ');
+  if (!changed || (!words.length && !seal && measure === null && !parsed.size)) return null;
+  return { words, size: parsed.size, seal, measure };
+}
+
+const SEAL_LABELS: Record<StoreSealKind, string> = {
+  rubber: 'con tapas de goma (2RS / DDU)',
+  metal: 'con tapas metálicas (2Z / ZZ)',
+  closed: 'con tapas (2RS o 2Z)',
+  open: 'sin tapas (abierto)',
+};
+
+const spanishNumber = (value: number) => String(value).replace('.', ',');
+
+/** What "Mostrando resultados para …" says. */
+export function describeStoreSearch(search: RelaxedStoreSearch): string {
+  const size = search.size ? [search.size.d, search.size.D, search.size.B].filter((n) => n !== undefined).map(spanishNumber).join(' × ') + ' mm' : '';
+  return [search.words.join(' '), size, search.seal ? SEAL_LABELS[search.seal] : '', search.measure !== null ? `medida de ${spanishNumber(search.measure)} mm` : '']
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** A word worth correcting: letters only (a code is never guessed) and long enough for trigrams to mean something. */
+export const isCorrectableWord = (word: string): boolean => /^[a-z]{5,}$/.test(word);
+
 /** How an equivalent differs from the searched product, from public data only. */
 export interface StoreEquivalentDifference {
   key: 'brand' | 'd' | 'D' | 'B';
@@ -150,6 +265,8 @@ export interface StoreSearchResponse {
   query: string;
   products: StoreProductCard[];
   total: number;
+  /** set when the query as typed found no product and these results answer a rewritten one */
+  correctedQuery?: string;
   page: number;
   pageSize: number;
   pageCount: number;
@@ -162,6 +279,7 @@ export interface StoreSearchResponse {
 /** `GET /store/search/suggest?q`: the short list of the autocomplete. */
 export interface StoreSuggestResponse {
   query: string;
+  correctedQuery?: string;
   products: StoreProductCard[];
   equivalents: StoreProductCard[];
   categories: StoreSearchTerm[];

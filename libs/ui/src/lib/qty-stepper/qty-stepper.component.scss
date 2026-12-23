@@ -60,3 +60,18 @@
   font-weight: var(--mono-md-weight);
   font-variant-numeric: tabular-nums;
 }
+// press feedback on the sign itself
+.btn {
+  transition: transform var(--motion-fast) var(--motion-spring);
+}
+.btn:active:not(:disabled) {
+  transform: scale(1.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}

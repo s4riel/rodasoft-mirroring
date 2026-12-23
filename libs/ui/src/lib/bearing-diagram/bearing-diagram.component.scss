@@ -14,3 +14,23 @@ svg {
   font-family: var(--font-family-mono);
   font-size: 0.75rem; /* drawing text inside the 160-unit viewBox, no token */
 }
+.dimension {
+  stroke: var(--brand-accent-on-dark, currentColor);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+// each line draws itself from nothing when its measure is highlighted
+.dimension :is(path, circle) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    stroke-dashoffset var(--motion-slow) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+:host([data-highlight='d']) [data-measure='d'] *,
+:host([data-highlight='D']) [data-measure='D'] *,
+:host([data-highlight='B']) [data-measure='B'] * {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}

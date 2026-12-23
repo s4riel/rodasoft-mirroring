@@ -6,6 +6,8 @@ import type { StoreProductCard, StoreProductDetail, StoreStockLevel } from './st
 
 /** A filled technical field of the product, ready to show. */
 export interface StoreSpec {
+  /** field key of the category (`seal`, `dynamicLoad`…), the one the glossary reads; `weight` for the weight */
+  key: string;
   label: string;
   value: string;
 }

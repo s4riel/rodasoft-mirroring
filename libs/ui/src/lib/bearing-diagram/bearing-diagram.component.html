@@ -8,11 +8,41 @@
     <g class="side" fill="none" stroke="currentColor" stroke-width="2">
       <rect x="184" y="36" width="40" height="36" rx="3" />
       <rect x="184" y="120" width="40" height="36" rx="3" />
-      <circle cx="204" cy="54" r="10" />
-      <circle cx="204" cy="138" r="10" />
+      @if (balls()) {
+        <circle cx="204" cy="54" r="10" />
+        <circle cx="204" cy="138" r="10" />
+      }
       <path d="M184 72v48M224 72v48" />
       <path d="M184 22h40M184 17v10M224 17v10" />
     </g>
     <text x="204" y="12" text-anchor="middle" class="label">B {{ width() }}</text>
+  }
+
+  @if (interactive()) {
+  <!-- dimension lines, drawn only for the highlighted measure -->
+  <g class="dimension" fill="none" stroke-width="3">
+    <g data-measure="D">
+      <circle class="edge" cx="80" cy="96" r="60" pathLength="1" />
+      <path pathLength="1" d="M20 96v62M140 96v62M20 156h120M28 152l-8 4 8 4M132 152l8 4-8 4" />
+    </g>
+    <g data-measure="d">
+      <circle class="edge" cx="80" cy="96" r="24" pathLength="1" />
+      <path pathLength="1" d="M56 96v18M104 96v18M56 112h48M62 108l-6 4 6 4M98 108l6 4-6 4" />
+    </g>
+    @if (width()) {
+      <g data-measure="B">
+        <path pathLength="1" d="M184 22h40M184 17v62M224 17v62M192 18l-8 4 8 4M216 18l8 4-8 4" />
+      </g>
+    }
+  </g>
+
+  <!-- wide invisible areas to point at -->
+  <g class="hot" fill="none" stroke="transparent" stroke-width="18">
+    <circle cx="80" cy="96" r="60" (pointerenter)="pointed.emit('D')" (pointerleave)="pointed.emit(null)" (click)="pointed.emit('D')" />
+    <circle cx="80" cy="96" r="24" (pointerenter)="pointed.emit('d')" (pointerleave)="pointed.emit(null)" (click)="pointed.emit('d')" />
+    @if (width()) {
+      <path d="M204 0v160" stroke-width="52" (pointerenter)="pointed.emit('B')" (pointerleave)="pointed.emit(null)" (click)="pointed.emit('B')" />
+    }
+  </g>
   }
 </svg>

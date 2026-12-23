@@ -12,16 +12,17 @@
   place-items: center;
   width: 100%;
   aspect-ratio: 1;
-  max-height: 32rem;
+  max-height: var(--gallery-stage-max, 32rem);
   padding: 0;
   overflow: hidden;
-  border: var(--stroke-default) solid var(--glass-border);
+  // a host that already frames the gallery (the product page's workbench) takes the stage's own frame away
+  border: var(--gallery-stage-border, var(--stroke-default) solid var(--glass-border));
   border-radius: var(--radius-2xl);
-  background:
+  background: var(--gallery-stage-background,
     radial-gradient(ellipse 70% 55% at 50% 0%, color-mix(in srgb, var(--white) 12%, transparent), transparent 70%),
     radial-gradient(ellipse 60% 40% at 50% 105%, color-mix(in srgb, var(--brand-accent-on-dark) 22%, transparent), transparent 70%),
-    var(--glass-bg);
-  box-shadow: var(--elevation-3d-2);
+    var(--glass-bg));
+  box-shadow: var(--gallery-stage-shadow, var(--elevation-3d-2));
 }
 button.stage {
   cursor: zoom-in;
@@ -49,6 +50,12 @@ button.stage:hover .photo {
   width: min(100%, 18rem);
   height: 100%;
   min-height: 0;
+}
+.glyph {
+  width: min(60%, 12rem);
+  height: auto;
+  align-self: center;
+  color: var(--text-muted-on-glass);
 }
 .caption {
   margin: 0;

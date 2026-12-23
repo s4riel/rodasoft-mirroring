@@ -1,21 +1,56 @@
+<rs-workshop-scene class="backdrop" />
 <div class="rs-container page">
   @if (product(); as p) {
     <rs-breadcrumb [items]="breadcrumbs()" label="Ruta de navegación" />
 
+    <!-- the order of a phone: picture, buy box, measures and check, specs; on a wide screen the grid makes two columns of it -->
     <article class="top">
       <div class="media">
-        <rs-product-gallery
-          [images]="images()"
-          [alt]="p.name + ' ' + p.brand.name"
-          placeholderLabel="Foto próximamente"
-          openLabel="Ampliar la foto"
-          thumbLabel="Ver la foto"
-          closeLabel="Cerrar"
-          previousLabel="Foto anterior"
-          nextLabel="Foto siguiente"
-        />
+        @if (has3d()) {
+          <div class="views" role="group" aria-label="Qué ver">
+            <button rsButton [variant]="view() === 'photo' ? 'primary' : 'secondary'" size="sm" type="button" [attr.aria-pressed]="view() === 'photo'" (click)="view.set('photo')">Foto</button>
+            <button rsButton [variant]="view() === '3d' ? 'primary' : 'secondary'" size="sm" type="button" [attr.aria-pressed]="view() === '3d'" (click)="show3d()">Vista 3D</button>
+          </div>
+        }
+        <div class="bench">
+          <rs-workshop-scene variant="bench" />
+          @if (view() === '3d') {
+            <div class="model">
+              @if (load3d()) {
+                @defer (on viewport) {
+                  <rs-bearing-3d [explode]="apart() ? 1 : 0" [environmentMap]="false" settle />
+                } @placeholder {
+                  <rs-bearing-hero />
+                }
+              } @else {
+                <!-- phones, data saver and reduced motion: the model (megabytes) is only fetched when asked for -->
+                <rs-bearing-hero />
+                <button rsButton class="load-3d" variant="secondary" size="sm" type="button" (click)="show3d()">Ver en 3D</button>
+              }
+            </div>
+          } @else {
+            <rs-product-gallery
+              [images]="images()"
+              [glyph]="partGlyph(p.categoryPath)"
+              [alt]="p.name + ' ' + p.brand.name"
+              placeholderLabel="Foto próximamente"
+              openLabel="Ampliar la foto"
+              thumbLabel="Ver la foto"
+              closeLabel="Cerrar"
+              previousLabel="Foto anterior"
+              nextLabel="Foto siguiente"
+            />
+          }
+        </div>
+        @if (view() === '3d') {
+          <div class="model-bar">
+            <p>Modelo ilustrativo de un rodamiento rígido de bolas; no es la foto de esta pieza.</p>
+            @if (load3d()) {
+              <button rsButton variant="secondary" size="sm" type="button" [attr.aria-pressed]="apart()" (click)="apart.set(!apart())">{{ apart() ? 'Armar' : 'Desarmar' }}</button>
+            }
+          </div>
+        }
       </div>
-
       <div class="info">
         <header class="title">
           <div class="maker">
@@ -78,6 +113,20 @@
           }
         </rs-glass-panel>
 
+        @if (summary().length) {
+          <rs-glass-panel class="simple" padding="md">
+            <h2>En simple</h2>
+            <dl>
+              @for (row of summary(); track row.label) {
+                <div>
+                  <dt>{{ row.label }}</dt>
+                  <dd>{{ row.value }}</dd>
+                </div>
+              }
+            </dl>
+          </rs-glass-panel>
+        }
+
         @if (datasheetUrl(); as url) {
           <a rsButton class="datasheet" variant="ghost" [href]="url" target="_blank" rel="noopener" [attr.download]="p.code + '.pdf'">
             <rs-icon name="import" [size]="16" />
@@ -85,61 +134,96 @@
           </a>
         }
       </div>
-    </article>
-
-    <section class="details" aria-label="Medidas, stock y especificaciones">
-      @if (measures().length || stockRows().length) {
-        <div class="column">
-          @if (measures().length) {
-            <rs-glass-panel padding="lg">
+      <div class="fit">
+        @if (measures().length) {
+          <rs-glass-panel class="sizes" padding="lg">
               <h2>Medidas</h2>
               <div class="measures">
                 @if (diagram(); as d) {
                   <div class="diagram">
-                    <rs-bearing-diagram [innerDiameter]="d.d" [outerDiameter]="d.D" [width]="d.B" />
+                    <rs-bearing-diagram
+                      interactive
+                      [innerDiameter]="d.d"
+                      [outerDiameter]="d.D"
+                      [width]="d.B"
+                      [balls]="noun() === 'rodamiento'"
+                      [highlight]="highlighted()"
+                      (pointed)="highlighted.set($event)"
+                    />
                   </div>
                 }
-                <dl class="rows">
+                <ul class="rows measure-rows">
                   @for (measure of measures(); track measure.symbol) {
-                    <div>
-                      <dt><span class="symbol">{{ measure.symbol }}</span> {{ measure.name }}</dt>
-                      <dd>{{ measure.value }} mm</dd>
-                    </div>
+                    <li>
+                      <button
+                        type="button"
+                        [class.on]="highlighted() === measure.symbol"
+                        (pointerenter)="highlighted.set(measure.symbol)"
+                        (pointerleave)="highlighted.set(null)"
+                        (focus)="highlighted.set(measure.symbol)"
+                        (blur)="highlighted.set(null)"
+                        (click)="highlighted.set(measure.symbol)"
+                      >
+                        <span class="name"><span class="symbol">{{ measure.symbol }}</span> {{ measure.name }}</span>
+                        <span>{{ measure.value }} mm</span>
+                      </button>
+                    </li>
                   }
-                </dl>
+                </ul>
               </div>
-            </rs-glass-panel>
-          }
-          @if (stockRows().length) {
-            <section class="block">
-              <h2>Stock por sucursal</h2>
-              <rs-branch-stock-table
-                [rows]="stockRows()"
-                [labels]="stockLabels"
-                totalLabel="Total disponible"
-                [totalAvailable]="p.stock.quantity"
-                [showWarehouse]="false"
-                [showMin]="false"
-                tableLabel="Stock por sucursal"
-              />
-            </section>
-          }
-        </div>
-      }
-      @if (specs().length) {
-        <rs-glass-panel padding="lg">
+          </rs-glass-panel>
+        }
+        @if (p.dimensions && measures().length) {
+          <rs-glass-panel class="check" padding="lg">
+            <rs-measure-check [product]="p.dimensions" [noun]="noun()" [whatsappHref]="whatsapp()" />
+          </rs-glass-panel>
+        }
+      </div>
+      @if (hasSpecs()) {
+        <rs-glass-panel class="specs" padding="lg">
           <h2>Especificaciones</h2>
-          <dl class="rows">
-            @for (spec of specs(); track spec.label) {
-              <div>
-                <dt>{{ spec.label }}</dt>
-                <dd>{{ spec.value }}</dd>
-              </div>
-            }
-          </dl>
+          <rs-spec-list [essential]="specs().essential" [advanced]="specs().advanced" />
         </rs-glass-panel>
       }
-    </section>
+    </article>
+
+    @if (pickup().length) {
+      <rs-reveal>
+        <section class="pickup" aria-labelledby="pickup-title">
+          <rs-workshop-scene variant="shelves" />
+          <div class="pickup-body">
+            <h2 id="pickup-title">Retíralo en nuestra tienda</h2>
+            @if (p.branches.length) {
+              <p class="total">Stock por sucursal. Total disponible: {{ p.stock.quantity }}</p>
+            }
+            <ul>
+              @for (branch of pickup(); track branch.id) {
+                <li>
+                  <h3>{{ branch.name }}</h3>
+                  <p>{{ branch.city }}</p>
+                  @if (branch.stock; as stock) {
+                    <rs-stock-badge [level]="stock.level" [label]="stock.label" />
+                  }
+                  @if (branch.info; as info) {
+                    @if (info.address) {
+                      <p>{{ info.address }}</p>
+                    }
+                    @if (info.openingHours) {
+                      <p class="hours">{{ info.openingHours }}</p>
+                    }
+                    @if (info.latitude !== null && info.longitude !== null) {
+                      <a [href]="mapUrl(info.latitude, info.longitude)" target="_blank" rel="noopener">
+                        <rs-icon name="location" [size]="16" /> Ver en el mapa
+                      </a>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      </rs-reveal>
+    }
 
     @if (p.equivalents.length) {
       <section #alternatives class="block" id="equivalentes">
@@ -156,6 +240,7 @@
                 [countryLabel]="item.product.country ? 'Industria: ' + item.product.country.name : ''"
                 [link]="link(item.product)"
                 [photo]="photo(item.product)"
+                [glyph]="partGlyph([item.product.category])"
                 [measures]="cardMeasures(item.product)"
                 [price]="cardPrice(item.product)"
                 [stockLevel]="item.product.stock.level"
@@ -182,7 +267,7 @@
     }
 
     @if (p.related.length) {
-      <section class="block">
+      <rs-reveal><section class="block">
         <h2>También en {{ p.category.name }}</h2>
         <ul class="grid">
           @for (card of p.related; track card.id) {
@@ -195,6 +280,7 @@
                 [countryLabel]="card.country ? 'Industria: ' + card.country.name : ''"
                 [link]="link(card)"
                 [photo]="photo(card)"
+                [glyph]="partGlyph([card.category])"
                 [measures]="cardMeasures(card)"
                 [price]="cardPrice(card)"
                 [stockLevel]="card.stock.level"
@@ -207,7 +293,7 @@
             </li>
           }
         </ul>
-      </section>
+      </section></rs-reveal>
     }
   } @else if (resource.isLoading()) {
     <div class="loading" role="status" aria-busy="true" aria-label="Cargando el producto">

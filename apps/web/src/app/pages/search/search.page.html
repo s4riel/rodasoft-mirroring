@@ -1,3 +1,4 @@
+<rs-workshop-scene class="backdrop" />
 <div class="rs-container page">
   <header class="head">
     <h1>
@@ -25,15 +26,11 @@
           </rs-store-state>
         </rs-glass-panel>
       } @else if (empty()) {
-        <rs-glass-panel padding="lg">
-          <rs-store-state heading="No encontramos esa pieza" description="Revisa el código o la medida, o escríbenos y un especialista la busca contigo.">
-            <a rsButton variant="primary" [href]="whatsapp()" target="_blank" rel="noopener">
-              <rs-icon name="whatsapp" [size]="20" /> Consultar por WhatsApp
-            </a>
-            <a rsButton variant="secondary" routerLink="/productos">Ver el catálogo</a>
-          </rs-store-state>
-        </rs-glass-panel>
+        <ng-container [ngTemplateOutlet]="noPart" />
       } @else if (data(); as found) {
+        @if (found.correctedQuery; as corrected) {
+          <p class="corrected" role="status">No había resultados exactos. Mostrando resultados para <strong>«{{ corrected }}»</strong>.</p>
+        }
         @if (found.categories.length || found.brands.length) {
           <nav class="terms" aria-label="Categorías y marcas">
             @for (category of found.categories; track category.slug) {
@@ -43,6 +40,10 @@
               <a class="term" routerLink="/productos" [queryParams]="{ marca: brand.slug }">{{ brand.name }} <span>Marca</span></a>
             }
           </nav>
+        }
+
+        @if (onlyTerms()) {
+          <ng-container [ngTemplateOutlet]="noPart" />
         }
 
         @if (found.total) {
@@ -143,6 +144,7 @@
     [countryLabel]="card.country ? 'Industria: ' + card.country.name : ''"
     [link]="['/p', card.slug]"
     [photo]="photo(card)"
+    [glyph]="partGlyph([card.category])"
     [measures]="measures(card)"
     [price]="price(card)"
     [stockLevel]="card.stock.level"
@@ -152,4 +154,18 @@
     [addDisabled]="card.stock.level === 'out'"
     (add)="addToCart(card)"
   />
+</ng-template>
+
+<ng-template #noPart>
+  <rs-glass-panel padding="lg">
+    <rs-store-state heading="No encontramos esa pieza" description="Revisa el código o la medida, o escríbenos y un especialista la busca contigo.">
+      <a rsButton variant="primary" [href]="whatsapp()" target="_blank" rel="noopener">
+        <rs-icon name="whatsapp" [size]="20" /> Consultar por WhatsApp
+      </a>
+      <a rsButton variant="secondary" routerLink="/productos">Ver el catálogo</a>
+    </rs-store-state>
+  </rs-glass-panel>
+  <rs-glass-panel padding="lg">
+    <rs-bearing-guide [whatsappHref]="guideWhatsapp()" />
+  </rs-glass-panel>
 </ng-template>

@@ -1,0 +1,50 @@
+<h2 class="title">¿Es este tu {{ noun() }}?</h2>
+<p class="lead">Escribe lo que mediste, en milímetros. Se aceptan decimales con coma o punto.</p>
+
+<div class="fields">
+  @for (field of fields(); track field.key) {
+    <div class="field" [attr.data-verdict]="field.verdict">
+      <label [for]="uid + '-' + field.key"><span class="symbol">{{ field.key }}</span> {{ field.name }}</label>
+      <span class="box">
+        <input
+          [id]="uid + '-' + field.key"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="10"
+          [value]="field.text"
+          [attr.aria-invalid]="field.invalid || null"
+          [attr.aria-describedby]="uid + '-' + field.key + '-state'"
+          (input)="type(field.key, $any($event.target).value)"
+        />
+        <span class="unit" aria-hidden="true">mm</span>
+      </span>
+      <span class="state" [id]="uid + '-' + field.key + '-state'">
+        @if (field.invalid) {
+          Escribe solo el número
+        } @else if (field.verdict === 'match') {
+          <rs-icon name="check" [size]="16" /> Coincide
+        } @else if (field.verdict === 'close') {
+          <rs-icon name="alert" [size]="16" /> Muy cerca, mide otra vez
+        } @else if (field.verdict === 'differs') {
+          <rs-icon name="close" [size]="16" /> No coincide
+        }
+      </span>
+    </div>
+  }
+</div>
+
+<div class="result" role="status" [attr.data-result]="check().result">
+  @if (check().result === 'match') {
+    <p><strong>Las medidas coinciden.</strong> Las medidas solas no confirman el sello, la carga ni el juego interno: compara también el código de tu pieza.</p>
+  } @else if (check().result === 'mismatch') {
+    <p><strong>No coincide con este producto.</strong> Si mediste bien, busca los de tu medida.</p>
+    <a rsButton variant="primary" routerLink="/productos" [queryParams]="searchQuery()">Ver los de mi medida</a>
+  } @else {
+    <p class="hint">Las medidas solas no confirman el sello, la carga ni el juego interno.</p>
+  }
+</div>
+
+<a class="doubt" [href]="whatsappHref()" target="_blank" rel="noopener">
+  <rs-icon name="whatsapp" [size]="16" /> ¿Dudas? Escríbenos por WhatsApp
+</a>

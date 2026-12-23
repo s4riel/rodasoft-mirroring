@@ -157,7 +157,8 @@
   transition:
     background var(--motion-fast) var(--ease-out),
     color var(--motion-fast) var(--ease-out),
-    border-color var(--motion-fast) var(--ease-out);
+    border-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--motion-spring);
 }
 :host(:hover) .add:not(:disabled),
 :host(:focus-within) .add:not(:disabled) {
@@ -192,5 +193,24 @@
   }
   .add {
     min-height: 2.75rem;
+  }
+}
+
+// the picture leans in under the pointer, and the button answers the press
+.media img,
+.media .placeholder {
+  transition: transform var(--motion-slow) var(--ease-out);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :host(:hover) .media img {
+    transform: scale(1.05);
+  }
+  :host(:hover) .placeholder {
+    transform: scale(1.75) rotate(45deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .add:active:not(:disabled) {
+    transform: scale(var(--motion-press-scale));
   }
 }

@@ -4,7 +4,7 @@ The Home hero draws a 3D bearing with Three.js. Without any file it draws a **pr
 When `apps/web/public/models/bearing.glb` exists, the scene swaps it in; when `apps/web/public/models/env.hdr` exists it is used as the
 lighting. Both are optional, independent, and lazy: a site without them downloads no loader code (only two tiny `HEAD` requests).
 
-Code: `bearing-scene.ts` (`loadAssets`, `showModel`), `bearing-model-parts.ts` (node names, normalise, explode), `bearing-materials.ts`
+Code (`apps/web/src/app/shared/bearing-3d/`, used by the Home and the product page): `bearing-scene.ts` (`loadAssets`, `showModel`), `bearing-model-parts.ts` (node names, normalise, explode), `bearing-materials.ts`
 (brushed steel / polished steel / brass, contact shadow), `bearing-model-loader.ts` (GLTF, Draco, meshopt, KTX2, HDR loaders).
 
 ## Files the client / design must provide

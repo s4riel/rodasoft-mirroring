@@ -14,6 +14,7 @@ import { ProductCardComponent } from './product-card.component';
       countryLabel="Industria: Suecia"
       [link]="['/p', '6205']"
       [photo]="photo()"
+      [glyph]="glyph()"
       measures="25 × 52 × 15 mm"
       price="Bs 85,00"
       stockLevel="low"
@@ -31,6 +32,7 @@ class HostComponent {
   readonly photo = signal<string | null>(null);
   readonly country = signal<string | null>('SE');
   readonly disabled = signal(false);
+  readonly glyph = signal<'bearing' | 'belt'>('bearing');
   added = 0;
 }
 
@@ -41,6 +43,15 @@ describe('ProductCardComponent', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('draws the family of the part while there is no photo', () => {
+    const fixture = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('rs-icon.placeholder')).not.toBeNull();
+    fixture.componentInstance.glyph.set('belt');
+    fixture.detectChanges();
+    expect(el.querySelector('rs-part-glyph.placeholder')?.getAttribute('data-kind')).toBe('belt');
+  });
 
   it('shows brand, code, measures, price, stock and the featured ribbon', () => {
     const text = (setup().nativeElement as HTMLElement).textContent ?? '';

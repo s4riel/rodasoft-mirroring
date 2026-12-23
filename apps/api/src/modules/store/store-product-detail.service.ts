@@ -107,7 +107,7 @@ export class StoreProductDetailService {
     return definitions.flatMap((d) => {
       if (PRIVATE_SPEC_KEYS.has(d.key)) return [];
       const text = attributeValueText(attributes[d.key]);
-      return text === null ? [] : [{ label: d.label, value: d.unit ? `${text} ${d.unit}` : text }];
+      return text === null ? [] : [{ key: d.key, label: d.label, value: d.unit ? `${text} ${d.unit}` : text }];
     });
   }
 

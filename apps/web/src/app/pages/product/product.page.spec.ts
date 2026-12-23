@@ -34,7 +34,7 @@ const product = (changes: Partial<StoreProductPage> = {}): StoreProductPage => (
   unit: 'UN',
   photos: [],
   categoryPath: [{ slug: 'rodamientos', name: 'Rodamientos' }, { slug: 'rigidos', name: 'Rígidos' }],
-  specs: [{ label: 'Protección / sello', value: '2RS' }],
+  specs: [{ key: 'seal', label: 'Protección / sello', value: '2RS' }],
   weight: '0.13',
   branches: [{ branchId: 'b1', name: 'Casa matriz', city: 'Cochabamba', quantity: 4, level: 'low' }],
   datasheet: null,
@@ -81,7 +81,7 @@ describe('ProductPage', () => {
 
   it('shows the product data, the breadcrumb, the placeholder and the alternatives', async () => {
     const { el, text } = await render();
-    for (const expected of ['Rodamiento 6205-2RS', 'RL-000001', 'SKF', 'Suecia', 'Bs 85,00', 'Foto próximamente', 'Casa matriz', 'Sustituto', 'SKF → NSK', '0,13 kg']) {
+    for (const expected of ['Rodamiento 6205-2RS', 'RL-000001', 'SKF', 'Suecia', 'Bs\u00a085,00', 'Foto próximamente', 'Casa matriz', 'Sustituto', 'SKF → NSK', '0,13 kg']) {
       expect(text()).toContain(expected);
     }
     expect(el.querySelector('rs-bearing-diagram')?.textContent).toContain('B 15');
@@ -114,6 +114,43 @@ describe('ProductPage', () => {
     expect(el.querySelector('rs-qty-stepper')).toBeNull();
     expect(button(el, 'Ver equivalentes')).toBeDefined();
     expect(text()).toContain('Consultar por WhatsApp');
+  });
+
+  it('sums the product up in plain words, only with what is known', async () => {
+    const { el } = await render();
+    const summary = el.querySelector('.simple')?.textContent ?? '';
+    for (const expected of ['En simple', '¿Es sellado?', '25 mm por dentro', '52 mm por fuera', '15 mm de ancho']) {
+      expect(summary).toContain(expected);
+    }
+    expect(summary).not.toContain('Temperatura de trabajo');
+  });
+
+  it('offers the 3D view only on deep groove ball bearings', async () => {
+    const { el } = await render();
+    expect(button(el, 'Vista 3D')).toBeUndefined();
+
+    TestBed.resetTestingModule();
+    api.product.mockReturnValue(
+      of(product({ categoryPath: [{ slug: 'rodamientos', name: 'Rodamientos' }, { slug: 'rigidos-de-bolas', name: 'Rígidos de bolas' }], photos: ['6205.jpg'] })),
+    );
+    const ball = await render();
+    expect(button(ball.el, 'Vista 3D')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lists each branch once, with its units and, when the shop has them, its address', async () => {
+    content.branches = () => of([{ id: 'b1', name: 'Casa matriz', city: 'Cochabamba', address: 'Av. Siempre Viva 1', openingHours: null, latitude: null, longitude: null, whatsapp: '59170000000' }]);
+    const { el } = await render();
+    const branches = el.querySelectorAll('.pickup li');
+    expect(branches).toHaveLength(1);
+    expect(branches[0].textContent).toContain('Pocas unidades: 4');
+    expect(branches[0].textContent).toContain('Av. Siempre Viva 1');
+  });
+
+  it('does not load the 3D model by itself without a way to know the device can take it', async () => {
+    api.product.mockReturnValue(of(product({ categoryPath: [{ slug: 'rodamientos', name: 'Rodamientos' }, { slug: 'rigidos-de-bolas', name: 'Rígidos de bolas' }] })));
+    const { el } = await render();
+    expect(el.querySelector('rs-bearing-3d')).toBeNull();
+    expect(button(el, 'Ver en 3D')).toBeDefined();
   });
 
   it('offers the datasheet only when there is one', async () => {
@@ -150,7 +187,7 @@ describe('product SEO', () => {
   it('prefers the product SEO fields and falls back to its data', () => {
     expect(productSeo(product(), null)).toMatchObject({
       title: 'Rodamiento 6205-2RS · SKF · Rodalaser',
-      description: 'Rodamiento 6205-2RS (6205-2RS) de SKF. Medidas 25 × 52 × 15 mm. Bs 85,00, con stock en Cochabamba.',
+      description: 'Rodamiento 6205-2RS (6205-2RS) de SKF. Medidas 25 × 52 × 15 mm. Bs\u00a085,00, con stock en Cochabamba.',
     });
     expect(productSeo(product({ seoTitle: 'Título', seoDescription: 'Texto' }), 'https://x/a.jpg')).toMatchObject({ title: 'Título', description: 'Texto', image: 'https://x/a.jpg' });
   });

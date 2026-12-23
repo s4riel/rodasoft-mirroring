@@ -109,7 +109,7 @@ export function canonicalPath(category: string | null, page: number): string {
 
 /** "Bs 85,00" from the API's decimal string. */
 export function formatPrice(price: string): string {
-  return `Bs ${Number(price).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `Bs\u00a0${Number(price).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 const mm = (n: number) => n.toLocaleString('es-BO', { maximumFractionDigits: 3 });

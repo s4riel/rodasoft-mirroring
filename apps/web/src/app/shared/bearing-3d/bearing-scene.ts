@@ -180,9 +180,9 @@ export class BearingScene {
    * Looks for the optional real assets and swaps them in. Resolves `true` when a real model is now showing. Never throws: a
    * missing or broken file leaves the procedural bearing in place. The loader code is only downloaded when a file exists.
    */
-  async loadAssets(): Promise<boolean> {
+  async loadAssets(options: { environment: boolean } = { environment: true }): Promise<boolean> {
     try {
-      const [hasModel, hasEnv] = await Promise.all([assetExists(MODEL_URL), assetExists(ENV_URL)]);
+      const [hasModel, hasEnv] = await Promise.all([assetExists(MODEL_URL), options.environment ? assetExists(ENV_URL) : false]);
       if ((!hasModel && !hasEnv) || this.disposed) return false;
       const loaders = await import('./bearing-model-loader');
       if (hasEnv) {
@@ -258,6 +258,14 @@ export class BearingScene {
   /** Scroll "explode" progress, 0 (assembled) to 1 (apart). */
   setExplode(progress: number): void {
     this.explodeTarget = Math.min(1, Math.max(0, progress));
+    // a still scene (reduced motion) jumps to the pose instead of easing into it
+    if (this.staticFrame) {
+      this.explode = this.explodeTarget;
+      this.applyPose(this.sway);
+      if (!this.modelRoot) this.updateBalls();
+      this.renderFrame();
+      return;
+    }
     this.wake();
   }
 

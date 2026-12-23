@@ -5,6 +5,15 @@ body {
   background: var(--bg-page);
 }
 
+// Workshop photos of the store (`rs-workshop-scene`). Today all of them are crops of the Home's picture; to use a real photo of the
+// shop, put it in `public/images/` and change its line here (shots and sizes: docs/plans/store/S3b-clarity.md).
+:root {
+  --scene-photo-shelves: image-set(url('/images/home/workshop-bg.avif') type('image/avif'), url('/images/home/workshop-bg.webp') type('image/webp'));
+  --scene-photo-shelves-position: 20% 30%;
+  --scene-photo-bench: image-set(url('/images/home/workshop-bg.avif') type('image/avif'), url('/images/home/workshop-bg.webp') type('image/webp'));
+  --scene-photo-bench-position: 80% 70%;
+}
+
 .rs-container {
   margin-inline: auto;
 }

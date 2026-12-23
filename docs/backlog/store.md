@@ -67,6 +67,8 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 • (proposed) Sector proposal cards, best sellers with "Agregar", brands strip, "Busca por medida" (d/D/B) and a trust strip (branches, shipping, SIAT invoice)
 • (proposed) The 3D scene loads only in the browser; SSR and `prefers-reduced-motion` show the static bearing; LCP < 2.5 s
 
+**Partly built (S1, S3b):** the Home hero shows a real featured product from the API during SSR (or a clean state), no internal texts, and the guide "Encuentra tu rodamiento". The story stays pending (S6).
+
 ### HU-WEB-02 · Catalog with filters
 
 - **Status:** Implemented (S1) · **Block:** S1 · **Role:** Visitor · **Priority:** Must · **Screens:** W-02
@@ -106,6 +108,8 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 • (proposed) JSON-LD `Product` + `Offer` with `availability`
 
 **Built (S3, to confirm with the client):** stock per branch shares the visible total among the website's branches, so they never add up past the web stock cap (a branch left at 0 on a capped product reads "Consultar"); approved equivalents only, sellers' notes are never published; "request a quote" is WhatsApp with the product prefilled until the B2B quote (S5b). Plan: `docs/plans/store/S3-product.md`.
+
+**Built (S3b, clarity; to confirm with the client):** "En simple" summary and explained specs with "Ver datos técnicos"; "¿Es este tu rodamiento?" measure check (±0.3 mm); measures highlighted on the drawing; illustrative 3D view on rigid ball bearings; workbench scene; one "Retíralo en nuestra tienda" list with the units of each branch and its address, hours and map when they exist. The 3D model loads by itself only on a wide screen with motion and without data saver; otherwise on "Ver en 3D", lit by the built-in room. Texts to review and photo list: `docs/plans/store/S3b-clarity.md`.
 
 ### HU-WEB-05 · Equivalences search
 
@@ -264,6 +268,8 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 • Results by type
 • (proposed) Understands code, manufacturer code, brand and size (`6205`, `25x52x15`, `25 52 15`); autocomplete with price and stock; keyboard navigation
+
+**Built (S3b):** when the exact search finds no product it also understands synonyms ("ruleman", "rodaje", "balinera"), seal words, one measure ("25 mm") and typos ("rodamineto"), saying "Mostrando resultados para …". The guide "Encuentra tu rodamiento" appears on the Home, the catalog and the empty search. No search by vehicle or machine.
 
 ### HU-WEB-19 · 404 page
 
