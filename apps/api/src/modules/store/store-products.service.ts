@@ -18,13 +18,13 @@ import { StoreCatalogService } from './store-catalog.service';
 import { fileNameOfKey, money } from './store-slugs';
 
 /** A measure matches within this many mm (the typed value is rounded by people, the catalog keeps 3 decimals). */
-const MEASURE_TOLERANCE = 0.05;
+export const MEASURE_TOLERANCE = 0.05;
 
 /**
  * Visible stock of a product: the available units (on hand - reserved) of the warehouses enabled for the store, under the product's
  * manual cap. One lateral subquery shared by the list, its filters and the detail, so the number is the same everywhere.
  */
-const VISIBLE_STOCK = Prisma.sql`
+export const VISIBLE_STOCK = Prisma.sql`
   LEFT JOIN LATERAL (
     SELECT LEAST(COALESCE(SUM(GREATEST(sl.quantity - sl.reserved, 0)), 0), COALESCE(p.store_stock_cap, 2147483647))::int AS qty
     FROM stock_levels sl
@@ -116,6 +116,13 @@ export class StoreProductsService {
       photos: this.photoList(product.photos).map(fileNameOfKey),
       categoryPath,
     };
+  }
+
+  /** Cards of published products, in the order given, for other store features (search). `qty` is the `VISIBLE_STOCK` of each. */
+  async cardsForRows(rows: { id: string; qty: number }[]): Promise<StoreProductCard[]> {
+    if (!rows.length) return [];
+    const [categories, brands] = await Promise.all([this.catalog.categoryIndex(), this.catalog.brandIndex()]);
+    return this.hydrate(rows, categories, brands);
   }
 
   /** Whether a published product of this company uses the stored photo, so the public file endpoint never serves a draft's image. */

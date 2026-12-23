@@ -21,6 +21,7 @@ export * from './lib/glass-panel/glass-panel.component';
 export * from './lib/store-state/store-state.component';
 export * from './lib/tilt/tilt.directive';
 export * from './lib/search-bar/search-bar.component';
+export * from './lib/search-command/search-command.component';
 export * from './lib/proposal-card/proposal-card.component';
 export * from './lib/feature-item/feature-item.component';
 export * from './lib/brand-tile/brand-tile.component';

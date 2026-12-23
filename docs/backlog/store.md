@@ -27,9 +27,9 @@ The Sheet has short acceptance criteria for HU-WEB and none for HU-TIE ("Se deta
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented (11) | HU-WEB-02, HU-WEB-03, HU-WEB-13…17, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
+| Implemented (13) | HU-WEB-02, HU-WEB-03, HU-WEB-05, HU-WEB-18, HU-WEB-13…17, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
 | Partial (3) | HU-WEB-10, 11, 20 (API only; the checkout screens are pending) |
-| Pending (11) | HU-WEB-01, HU-WEB-04…09, HU-WEB-12, HU-WEB-18, HU-WEB-19, HU-TIE-03 |
+| Pending (9) | HU-WEB-01, HU-WEB-04, HU-WEB-06…09, HU-WEB-12, HU-WEB-19, HU-TIE-03 |
 
 ## Build order
 
@@ -107,7 +107,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-05 · Equivalences search
 
-- **Status:** Pending · **Block:** S2 · **Role:** Visitor · **Priority:** Must · **Screens:** W-05
+- **Status:** Implemented (S2) · **Block:** S2 · **Role:** Visitor · **Priority:** Must · **Screens:** W-05
 
 **Story:** As a visitor, I want to search equivalences between brands, so that I find a replacement.
 
@@ -254,7 +254,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-18 · Site search
 
-- **Status:** Pending · **Block:** S2 · **Role:** Visitor · **Priority:** Must · **Screens:** W-20
+- **Status:** Implemented (S2) · **Block:** S2 · **Role:** Visitor · **Priority:** Must · **Screens:** W-20
 
 **Story:** As a visitor, I want to search the whole site, so that I find products or content.
 

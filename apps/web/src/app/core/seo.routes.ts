@@ -5,6 +5,7 @@ import { SeoService } from './seo.service';
 
 export interface RouteSeo {
   description: string;
+  noindex?: boolean;
 }
 
 export const DEFAULT_DESCRIPTION =
@@ -29,6 +30,7 @@ export function provideRouteSeo() {
         title: titles.buildTitle(snapshot) ?? 'Rodalaser',
         description: data?.description ?? DEFAULT_DESCRIPTION,
         path: e.urlAfterRedirects.split(/[?#]/)[0] || '/',
+        noindex: data?.noindex,
       });
     });
   });

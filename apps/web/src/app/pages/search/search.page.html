@@ -1,0 +1,155 @@
+<div class="rs-container page">
+  <header class="head">
+    <h1>
+      @if (q()) {
+        Resultados para «{{ q() }}»
+      } @else {
+        Buscar
+      }
+    </h1>
+    <rs-site-search class="box" [query]="q()" />
+  </header>
+
+  @if (q()) {
+    <div class="results" #results aria-live="polite" [attr.aria-busy]="search.isLoading()">
+      @if (loading()) {
+        <div class="grid" role="status" aria-label="Buscando">
+          @for (i of skeletons; track i) {
+            <rs-skeleton shape="rect" height="15rem" />
+          }
+        </div>
+      } @else if (failed()) {
+        <rs-glass-panel padding="lg" role="alert">
+          <rs-store-state scene="broken" heading="No pudimos completar la búsqueda" description="Se cortó la conexión con el catálogo. Revisa tu internet e inténtalo otra vez.">
+            <button rsButton variant="primary" type="button" (click)="retry()">Reintentar</button>
+          </rs-store-state>
+        </rs-glass-panel>
+      } @else if (empty()) {
+        <rs-glass-panel padding="lg">
+          <rs-store-state heading="No encontramos esa pieza" description="Revisa el código o la medida, o escríbenos y un especialista la busca contigo.">
+            <a rsButton variant="primary" [href]="whatsapp()" target="_blank" rel="noopener">
+              <rs-icon name="whatsapp" [size]="20" /> Consultar por WhatsApp
+            </a>
+            <a rsButton variant="secondary" routerLink="/productos">Ver el catálogo</a>
+          </rs-store-state>
+        </rs-glass-panel>
+      } @else if (data(); as found) {
+        @if (found.categories.length || found.brands.length) {
+          <nav class="terms" aria-label="Categorías y marcas">
+            @for (category of found.categories; track category.slug) {
+              <a class="term" [routerLink]="['/productos', category.slug]">{{ category.name }} <span>Categoría</span></a>
+            }
+            @for (brand of found.brands; track brand.slug) {
+              <a class="term" routerLink="/productos" [queryParams]="{ marca: brand.slug }">{{ brand.name }} <span>Marca</span></a>
+            }
+          </nav>
+        }
+
+        @if (found.total) {
+          <section class="block" aria-labelledby="products-title">
+            <div class="block-head">
+              <h2 id="products-title">Productos</h2>
+              <p class="total">{{ totalLabel() }}</p>
+              @if (equivalents().length) {
+                <button rsButton class="jump" variant="ghost" size="sm" type="button" (click)="showEquivalents()">Ver equivalentes</button>
+              }
+            </div>
+            <ul class="grid">
+              @for (card of found.products; track card.id) {
+                <li><ng-container *ngTemplateOutlet="productCard; context: { $implicit: card }" /></li>
+              }
+            </ul>
+            @if (found.pageCount > 1) {
+              <rs-pagination
+                class="pager"
+                label="Paginación de resultados"
+                previousLabel="Anterior"
+                nextLabel="Siguiente"
+                [showLabels]="true"
+                [page]="page()"
+                [pageCount]="found.pageCount"
+                (pageChange)="goToPage($event)"
+              />
+            }
+          </section>
+        }
+
+        @if (equivalents().length) {
+          <div class="equivalences" #equivalences>
+            @for (group of equivalents(); track $index) {
+              <section class="block" [attr.aria-labelledby]="'equivalents-' + $index">
+                <div class="block-head">
+                  <h2 [id]="'equivalents-' + $index">Equivalentes de {{ group.code }}</h2>
+                </div>
+                <ul class="grid">
+                  @for (item of group.items; track item.product.id) {
+                    <li class="equivalent">
+                      <ng-container *ngTemplateOutlet="productCard; context: { $implicit: item.product }" />
+                      <div class="compare">
+                        <p class="kind" [class.substitute]="item.substitute">{{ item.substitute ? 'Sustituto' : 'Equivalente' }}</p>
+                        @if (item.differences; as differences) {
+                          <ul class="differences">
+                            @for (diff of differences; track diff.key) {
+                              <li>{{ difference(diff) }}</li>
+                            } @empty {
+                              <li>Misma marca y medidas</li>
+                            }
+                          </ul>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
+        }
+
+        @if (found.news.length) {
+          <section class="block" aria-labelledby="news-title">
+            <div class="block-head"><h2 id="news-title">Novedades</h2></div>
+            <ul class="links">
+              @for (post of found.news; track post.slug) {
+                <li>
+                  <a [routerLink]="['/novedades', post.slug]">{{ post.title }}</a>
+                  <p>{{ post.summary }}</p>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (pages().length) {
+          <section class="block" aria-labelledby="pages-title">
+            <div class="block-head"><h2 id="pages-title">Páginas</h2></div>
+            <ul class="links">
+              @for (site of pages(); track site.link) {
+                <li><a [routerLink]="site.link">{{ site.title }}</a></li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    </div>
+  }
+</div>
+
+<ng-template #productCard let-card>
+  <rs-product-card
+    [name]="card.name"
+    [code]="card.code"
+    [brand]="card.brand.name"
+    [country]="card.country?.code ?? null"
+    [countryLabel]="card.country ? 'Industria: ' + card.country.name : ''"
+    [link]="['/p', card.slug]"
+    [photo]="photo(card)"
+    [measures]="measures(card)"
+    [price]="price(card)"
+    [stockLevel]="card.stock.level"
+    [stockLabel]="stock(card)"
+    addLabel="Agregar"
+    [addAriaLabel]="'Agregar ' + card.code + ' al carrito'"
+    [addDisabled]="card.stock.level === 'out'"
+    (add)="addToCart(card)"
+  />
+</ng-template>

@@ -1,0 +1,13 @@
+<rs-search-command
+  listLabel="Sugerencias de búsqueda"
+  submitLabel="Buscar"
+  [placeholder]="placeholder()"
+  [maxLength]="maxLength"
+  [groups]="groups()"
+  [message]="message()"
+  [announcement]="announcement()"
+  [value]="value()"
+  (valueChange)="onTyped($event)"
+  (submitted)="search($event)"
+  (picked)="open($event)"
+/>
