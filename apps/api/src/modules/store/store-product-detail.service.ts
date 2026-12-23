@@ -5,11 +5,13 @@ import {
   compareEquivalents,
   EQUIVALENCE_COMPARED_KEYS,
   shareBranchStock,
+  storeMeasuresConflict,
   storeStockLevel,
   type EquivalenceComparable,
   type StoreAlternative,
   type StoreAlternativeDifference,
   type StoreBranchStock,
+  type StoreDimensions,
   type StoreProductCard,
   type StoreProductPage,
   type StoreSpec,
@@ -164,7 +166,7 @@ export class StoreProductDetailService {
       const measures = measureDifferences(own, other);
       const isSubstitute = substitute.get(row.id) === true;
       // a measure that contradicts means it is not a technical equivalent, whatever the link says
-      if (!isSubstitute && measures.some((m) => m.source !== null && m.other !== null)) continue;
+      if (!isSubstitute && storeMeasuresConflict(storeDimensions(own), storeDimensions(other))) continue;
       offered.set(row.id, {
         kind: isSubstitute ? 'substitute' : 'equivalent',
         differences: [
@@ -210,6 +212,14 @@ function comparable(row: {
       : null,
   };
 }
+
+const millimetres = (value: string | null | undefined): number | null => (value ? Number(value) : null);
+
+const storeDimensions = ({ dimensions }: EquivalenceComparable): StoreDimensions => ({
+  d: millimetres(dimensions?.innerDiameter),
+  D: millimetres(dimensions?.outerDiameter),
+  B: millimetres(dimensions?.width),
+});
 
 const measureText = (value: string | null | undefined): string | null => (value ? `${Number(value).toLocaleString('es-BO', { maximumFractionDigits: 3 })} mm` : null);
 

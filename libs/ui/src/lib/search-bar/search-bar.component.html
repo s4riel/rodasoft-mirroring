@@ -5,6 +5,7 @@
   <div class="field">
     <rs-icon class="lead" name="search" [size]="20" />
     <input
+      #field
       class="input"
       type="search"
       name="q"
@@ -14,6 +15,13 @@
       [placeholder]="placeholder()"
       [attr.aria-label]="label() || submitLabel()"
       [value]="value()"
+      [attr.maxlength]="maxLength()"
+      [attr.role]="listboxId() ? 'combobox' : null"
+      [attr.aria-autocomplete]="listboxId() ? 'list' : null"
+      [attr.aria-controls]="listboxId()"
+      [attr.aria-expanded]="listboxId() ? expanded() : null"
+      [attr.aria-activedescendant]="activeId()"
+      [attr.spellcheck]="listboxId() ? 'false' : null"
       (input)="onInput($event)"
     />
     <button class="submit" type="submit" [attr.aria-label]="submitLabel()">

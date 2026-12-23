@@ -87,63 +87,64 @@
       </div>
     </article>
 
-    @if (measures().length || specs().length) {
-      <section class="details" aria-label="Ficha técnica">
-        @if (measures().length) {
-          <rs-glass-panel padding="lg">
-            <h2>Medidas</h2>
-            <div class="measures">
-              @if (diagram(); as d) {
-                <div class="diagram">
-                  <rs-bearing-diagram [innerDiameter]="d.d" [outerDiameter]="d.D" [width]="d.B" />
-                </div>
-              }
-              <dl class="rows">
-                @for (measure of measures(); track measure.symbol) {
-                  <div>
-                    <dt><span class="symbol">{{ measure.symbol }}</span> {{ measure.name }}</dt>
-                    <dd>{{ measure.value }} mm</dd>
+    <section class="details" aria-label="Medidas, stock y especificaciones">
+      @if (measures().length || stockRows().length) {
+        <div class="column">
+          @if (measures().length) {
+            <rs-glass-panel padding="lg">
+              <h2>Medidas</h2>
+              <div class="measures">
+                @if (diagram(); as d) {
+                  <div class="diagram">
+                    <rs-bearing-diagram [innerDiameter]="d.d" [outerDiameter]="d.D" [width]="d.B" />
                   </div>
                 }
-              </dl>
-            </div>
-          </rs-glass-panel>
-        }
-        @if (specs().length) {
-          <rs-glass-panel padding="lg">
-            <h2>Especificaciones</h2>
-            <dl class="rows">
-              @for (spec of specs(); track spec.label) {
-                <div>
-                  <dt>{{ spec.label }}</dt>
-                  <dd>{{ spec.value }}</dd>
-                </div>
-              }
-            </dl>
-          </rs-glass-panel>
-        }
-      </section>
-    }
-
-    @if (stockRows().length) {
-      <section class="block">
-        <h2>Stock por sucursal</h2>
-        <rs-branch-stock-table
-          [rows]="stockRows()"
-          [labels]="stockLabels"
-          totalLabel="Total disponible"
-          [totalAvailable]="p.stock.quantity"
-          [showWarehouse]="false"
-          [showMin]="false"
-          tableLabel="Stock por sucursal"
-        />
-      </section>
-    }
+                <dl class="rows">
+                  @for (measure of measures(); track measure.symbol) {
+                    <div>
+                      <dt><span class="symbol">{{ measure.symbol }}</span> {{ measure.name }}</dt>
+                      <dd>{{ measure.value }} mm</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            </rs-glass-panel>
+          }
+          @if (stockRows().length) {
+            <section class="block">
+              <h2>Stock por sucursal</h2>
+              <rs-branch-stock-table
+                [rows]="stockRows()"
+                [labels]="stockLabels"
+                totalLabel="Total disponible"
+                [totalAvailable]="p.stock.quantity"
+                [showWarehouse]="false"
+                [showMin]="false"
+                tableLabel="Stock por sucursal"
+              />
+            </section>
+          }
+        </div>
+      }
+      @if (specs().length) {
+        <rs-glass-panel padding="lg">
+          <h2>Especificaciones</h2>
+          <dl class="rows">
+            @for (spec of specs(); track spec.label) {
+              <div>
+                <dt>{{ spec.label }}</dt>
+                <dd>{{ spec.value }}</dd>
+              </div>
+            }
+          </dl>
+        </rs-glass-panel>
+      }
+    </section>
 
     @if (p.equivalents.length) {
       <section #alternatives class="block" id="equivalentes">
         <h2>Equivalentes y reemplazos</h2>
-        <ul class="grid">
+        <ul class="grid alternatives">
           @for (item of p.equivalents; track item.product.id) {
             <li>
               <p class="kind" [class.substitute]="item.kind === 'substitute'">{{ item.kind === 'substitute' ? 'Sustituto' : 'Equivalente' }}</p>

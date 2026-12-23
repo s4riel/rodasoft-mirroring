@@ -1,6 +1,6 @@
 @if (current(); as src) {
   <button type="button" class="stage" [attr.aria-label]="openLabel() || null" (click)="open.set(true)">
-    <img class="photo" [src]="src" [alt]="alt()" width="800" height="800" fetchpriority="high" decoding="async" (error)="fail(src)" />
+    <img class="photo" [src]="src" [alt]="alt()" width="800" height="800" fetchpriority="high" decoding="async" (rsPhotoError)="fail(src)" />
   </button>
 } @else {
   <div class="stage placeholder">
@@ -41,7 +41,7 @@
     @for (src of usable(); track src) {
       <li>
         <button type="button" class="thumb" [class.active]="$index === index()" [attr.aria-pressed]="$index === index()" [attr.aria-label]="thumbLabel() + ' ' + ($index + 1)" (click)="index.set($index)">
-          <img [src]="src" alt="" loading="lazy" decoding="async" (error)="fail(src)" />
+          <img [src]="src" alt="" loading="lazy" decoding="async" (rsPhotoError)="fail(src)" />
         </button>
       </li>
     }

@@ -20,6 +20,8 @@
   background: color-mix(in srgb, var(--white) 6%, transparent);
   color: var(--text-muted-on-glass);
   img {
+    position: absolute; // out of the flow: its own proportions must not stretch the box
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;

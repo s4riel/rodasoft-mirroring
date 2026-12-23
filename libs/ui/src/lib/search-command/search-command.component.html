@@ -1,0 +1,61 @@
+<rs-search-bar
+  [label]="label()"
+  [placeholder]="placeholder()"
+  [submitLabel]="submitLabel()"
+  [maxLength]="maxLength()"
+  [listboxId]="listboxId"
+  [expanded]="expanded()"
+  [activeId]="activeId()"
+  [(value)]="value"
+  (submitted)="submit($event)"
+/>
+
+<!-- a press inside the panel must not take the focus from the field -->
+<!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+<div class="panel" [hidden]="!showPanel()" (mousedown)="$event.preventDefault()">
+  <div class="list" role="listbox" [id]="listboxId" [attr.aria-label]="listLabel()">
+    @for (group of groups(); track group.label; let g = $index) {
+      <div role="group" [attr.aria-labelledby]="listboxId + '-group-' + g">
+        <div class="group-label" role="presentation" [id]="listboxId + '-group-' + g">{{ group.label }}</div>
+        @for (option of group.options; track option.id) {
+          <!-- the keyboard works on the field (aria-activedescendant), so the option itself is not focusable -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <div
+            class="option"
+            role="option"
+            [id]="optionId(option)"
+            [class.active]="activeOption() === option"
+            [attr.aria-selected]="activeOption() === option"
+            (click)="pick(option)"
+          >
+            @if (option.photo && !failedPhotos().has(option.photo)) {
+              <img class="media" [src]="option.photo" alt="" width="48" height="48" loading="lazy" (rsPhotoError)="photoFailed(option.photo)" />
+            } @else if (option.icon) {
+              <span class="media"><rs-icon [name]="option.icon" [size]="20" /></span>
+            }
+            <span class="text">
+              <span class="title">{{ option.title }}</span>
+              @if (option.subtitle) {
+                <span class="subtitle">{{ option.subtitle }}</span>
+              }
+            </span>
+            @if (option.meta || option.stock) {
+              <span class="end">
+                @if (option.meta) {
+                  <span class="meta">{{ option.meta }}</span>
+                }
+                @if (option.stock; as stock) {
+                  <rs-stock-badge [level]="stock.level" [label]="stock.label" />
+                }
+              </span>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+  @if (message()) {
+    <p class="message" aria-hidden="true">{{ message() }}</p>
+  }
+</div>
+<p class="announcer" role="status">{{ open() ? message() || announcement() : '' }}</p>

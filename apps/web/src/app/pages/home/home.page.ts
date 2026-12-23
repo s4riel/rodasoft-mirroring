@@ -1,12 +1,13 @@
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { ButtonComponent, FeatureItemComponent, GlassPanelComponent, IconComponent, LogoMarqueeComponent, type MarqueeBrand, ProposalCardComponent, SearchBarComponent } from '@rodasoft/ui';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ButtonComponent, FeatureItemComponent, GlassPanelComponent, IconComponent, LogoMarqueeComponent, type MarqueeBrand, ProposalCardComponent } from '@rodasoft/ui';
 import { catchError, forkJoin, of } from 'rxjs';
 import { BrandService } from '../../core/brand.service';
 import { SeoService, SITE_URL } from '../../core/seo.service';
 import { ShellSceneService } from '../../core/shell-scene.service';
 import { StoreApiClient } from '../../data-access/store-api.client';
+import { SiteSearchComponent } from '../../layout/site-search.component';
 import { Bearing3dComponent } from './bearing-3d.component';
 import { BearingHeroComponent } from './bearing-hero.component';
 import { InfoPanelComponent, SpecPanelComponent } from './hero-panels.component';
@@ -26,7 +27,7 @@ import { BRAND_LOGOS, HOME_HEADLINE, HOME_SECTOR_CARDS, HOME_WHATSAPP, HOME_WHY_
     RouterLink,
     FeatureItemComponent,
     LogoMarqueeComponent,
-    SearchBarComponent,
+    SiteSearchComponent,
     ProposalCardComponent,
     BearingHeroComponent,
     Bearing3dComponent,
@@ -38,9 +39,6 @@ import { BRAND_LOGOS, HOME_HEADLINE, HOME_SECTOR_CARDS, HOME_WHATSAPP, HOME_WHY_
   styleUrl: './home.page.scss',
 })
 export class HomePage {
-  private readonly router = inject(Router);
-
-  protected readonly query = signal('');
   protected readonly headline = HOME_HEADLINE;
   protected readonly why = HOME_WHY_ITEMS;
   private readonly api = inject(StoreApiClient);
@@ -94,9 +92,5 @@ export class HomePage {
       seo.clearJsonLd('organization');
       scene.active.set(false);
     });
-  }
-
-  protected search(q: string): void {
-    void this.router.navigate(['/buscar'], { queryParams: { q } });
   }
 }

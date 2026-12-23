@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { ImageViewerComponent } from '../image-viewer/image-viewer.component';
+import { PhotoErrorDirective } from '../photo-error/photo-error.directive';
 
 const BALLS = 8;
 /** Ball centres of the placeholder bearing, clockwise from the top (viewBox 240 × 240, pitch radius 68). */
@@ -14,7 +15,7 @@ const PLACEHOLDER_BALLS = Array.from({ length: BALLS }, (_, i) => {
  */
 @Component({
   selector: 'rs-product-gallery',
-  imports: [ImageViewerComponent],
+  imports: [ImageViewerComponent, PhotoErrorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-gallery.component.html',
   styleUrl: './product-gallery.component.scss',

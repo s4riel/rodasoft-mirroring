@@ -43,7 +43,12 @@ export const routes: Route[] = [
   page('novedades/:slug', 'Novedades', 'Noticias y artículos de Rodalaser.', () => import('./pages/news/news-article.page').then((m) => m.NewsArticlePage)),
   page('politicas', 'Políticas', 'Políticas de compras, envíos y privacidad de Rodalaser.', () => import('./pages/policies/policies.page').then((m) => m.PoliciesPage)),
   section('sectores/:slug', 'Sector', 'S3: repuestos del sector', 'Repuestos y rodamientos por sector: minería, automotriz, industria y agro.'),
-  section('buscar', 'Búsqueda', 'S2: búsqueda inteligente por código, medida o vehículo', 'Busca rodamientos y repuestos por código, medida o vehículo.'),
+  {
+    path: 'buscar',
+    title: 'Buscar · Rodalaser',
+    data: { seo: { description: 'Busca rodamientos y repuestos por código, medida o marca, con precio y stock.', noindex: true } },
+    loadComponent: () => import('./pages/search/search.page').then((m) => m.SearchPage),
+  },
   section('ofertas', 'Ofertas', 'S3', 'Ofertas y promociones en rodamientos y repuestos.'),
   page('contacto', 'Contacto y sucursales', 'Contacta a Rodalaser por WhatsApp o formulario y visita nuestras sucursales en Cochabamba.', () => import('./pages/contact/contact.page').then((m) => m.ContactPage)),
   section('carrito', 'Carrito', 'S3: carrito y checkout con QR, tarjeta y transferencia', 'Tu carrito de compras en Rodalaser.'),

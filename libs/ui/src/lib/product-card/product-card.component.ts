@@ -4,6 +4,7 @@ import { ButtonComponent } from '../button/button.component';
 import { FLAG_COUNTRIES, FlagComponent, type FlagCountry } from '../flag/flag.component';
 import { GlassPanelComponent } from '../glass-panel/glass-panel.component';
 import { IconComponent } from '../icon/icon.component';
+import { PhotoErrorDirective } from '../photo-error/photo-error.directive';
 import { StockBadgeComponent, type StockBadgeLevel } from '../stock-badge/stock-badge.component';
 
 /**
@@ -14,7 +15,7 @@ import { StockBadgeComponent, type StockBadgeLevel } from '../stock-badge/stock-
  */
 @Component({
   selector: 'rs-product-card',
-  imports: [GlassPanelComponent, RouterLink, ButtonComponent, FlagComponent, IconComponent, StockBadgeComponent],
+  imports: [GlassPanelComponent, RouterLink, ButtonComponent, FlagComponent, IconComponent, PhotoErrorDirective, StockBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-card.component.html',
   styleUrl: './product-card.component.scss',

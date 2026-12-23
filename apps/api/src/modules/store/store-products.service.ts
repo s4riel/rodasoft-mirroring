@@ -18,13 +18,13 @@ import { StoreCatalogService } from './store-catalog.service';
 import { fileNameOfKey, money } from './store-slugs';
 
 /** A measure matches within this many mm (the typed value is rounded by people, the catalog keeps 3 decimals). */
-const MEASURE_TOLERANCE = 0.05;
+export const MEASURE_TOLERANCE = 0.05;
 
 /**
  * Visible stock of a product: the available units (on hand - reserved) of the warehouses enabled for the store, under the product's
  * manual cap. One lateral subquery shared by the list, its filters and the detail, so the number is the same everywhere.
  */
-const VISIBLE_STOCK = Prisma.sql`
+export const VISIBLE_STOCK = Prisma.sql`
   LEFT JOIN LATERAL (
     SELECT LEAST(COALESCE(SUM(GREATEST(sl.quantity - sl.reserved, 0)), 0), COALESCE(p.store_stock_cap, 2147483647))::int AS qty
     FROM stock_levels sl
@@ -121,13 +121,19 @@ export class StoreProductsService {
   /** Cards of the published products among `ids`, in that order, with the visible stock. */
   async cards(ids: readonly string[]): Promise<StoreProductCard[]> {
     if (!ids.length) return [];
-    const [categories, brands] = await Promise.all([this.catalog.categoryIndex(), this.catalog.brandIndex()]);
     const stock = await this.prisma.$queryRaw<{ id: string; qty: number }[]>(Prisma.sql`
       SELECT p.id, COALESCE(s.qty, 0) AS qty FROM products p ${VISIBLE_STOCK}
       WHERE p.company_id = ${this.cls.get('companyId')}::uuid AND p.id = ANY(${[...ids]}::uuid[])
         AND p.is_published AND p.status = 'ACTIVE' AND p.slug IS NOT NULL`);
     const qty = new Map(stock.map((r) => [r.id, r.qty]));
-    return this.hydrate(ids.filter((id) => qty.has(id)).map((id) => ({ id, qty: qty.get(id) as number })), categories, brands);
+    return this.cardsForRows(ids.filter((id) => qty.has(id)).map((id) => ({ id, qty: qty.get(id) as number })));
+  }
+
+  /** Cards of rows already known to be published, in that order. `qty` is the `VISIBLE_STOCK` of each. */
+  async cardsForRows(rows: { id: string; qty: number }[]): Promise<StoreProductCard[]> {
+    if (!rows.length) return [];
+    const [categories, brands] = await Promise.all([this.catalog.categoryIndex(), this.catalog.brandIndex()]);
+    return this.hydrate(rows, categories, brands);
   }
 
   /** Whether a published product of this company uses the stored photo, so the public file endpoint never serves a draft's image. */

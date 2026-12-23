@@ -1,7 +1,17 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable, InjectionToken, REQUEST } from '@angular/core';
-import type { StoreBrand, StoreCategory, StorePing, StoreProductList, StoreProductPage, StoreProductQuery, StoreSector } from '@rodasoft/domain';
+import type {
+  StoreBrand,
+  StoreCategory,
+  StorePing,
+  StoreProductList,
+  StoreProductPage,
+  StoreProductQuery,
+  StoreSearchResponse,
+  StoreSector,
+  StoreSuggestResponse,
+} from '@rodasoft/domain';
 
 /** Base URL of the API (with `/api/v1`). Browser: its own origin, proxied to the API; server: the API's own address (see `app.config.server.ts`). */
 export const STORE_API_URL = new InjectionToken<string>('STORE_API_URL', {
@@ -66,6 +76,14 @@ export class StoreApiClient {
   /** Public URL of a product datasheet (PDF); same origin, like the photos. */
   datasheetUrl(file: string): string {
     return `/api/v1/store/files/datasheet/${encodeURIComponent(file)}`;
+  }
+
+  search(q: string, page = 1) {
+    return this.get<StoreSearchResponse>('search', { q, page: page > 1 ? page : undefined });
+  }
+
+  suggest(q: string) {
+    return this.get<StoreSuggestResponse>('search/suggest', { q });
   }
 
   /** Public URL of a product photo file (served by the API and proxied like the rest of `/api/v1`). */
