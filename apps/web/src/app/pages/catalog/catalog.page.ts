@@ -2,8 +2,9 @@ import { ViewportScroller } from '@angular/common';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, Scroll } from '@angular/router';
-import { clampStorePageSize, STORE_SORTS, type StoreCategory, type StoreProductCard, type StoreProductList } from '@rodasoft/domain';
+import { clampStorePageSize, storePartGlyph, STORE_SORTS, type StoreCategory, type StoreProductCard, type StoreProductList } from '@rodasoft/domain';
 import {
+  BearingGuideComponent,
   BreadcrumbComponent,
   type BreadcrumbItem,
   ButtonComponent,
@@ -24,10 +25,12 @@ import {
   type SelectOption,
   SkeletonComponent,
   SwitchComponent,
+  WorkshopSceneComponent,
 } from '@rodasoft/ui';
 import { filter, forkJoin, map, take } from 'rxjs';
 import { CartActions } from '../../core/cart-actions.service';
 import { SeoService } from '../../core/seo.service';
+import { injectUnknownPartWhatsapp } from '../../core/store-whatsapp';
 import { StoreApiClient } from '../../data-access/store-api.client';
 import {
   activeFilterCount,
@@ -55,6 +58,8 @@ const DEFAULT_DESCRIPTION = 'Rodamientos y repuestos con precio y stock en Boliv
   selector: 'rs-catalog-page',
   imports: [
     RouterLink,
+    BearingGuideComponent,
+    WorkshopSceneComponent,
     BreadcrumbComponent,
     ButtonComponent,
     StoreStateComponent,
@@ -77,6 +82,7 @@ const DEFAULT_DESCRIPTION = 'Rodamientos y repuestos con precio y stock en Boliv
   styleUrl: './catalog.page.scss',
 })
 export class CatalogPage {
+  protected readonly partGlyph = storePartGlyph;
   private readonly api = inject(StoreApiClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -84,6 +90,7 @@ export class CatalogPage {
   private readonly cart = inject(CartActions);
   private readonly viewport = inject(ViewportScroller);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly whatsapp = injectUnknownPartWhatsapp();
 
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
@@ -189,7 +196,7 @@ export class CatalogPage {
     if (f.D !== null) chips.push({ key: 'D', label: `D ${f.D} mm` });
     if (f.B !== null) chips.push({ key: 'B', label: `B ${f.B} mm` });
     if (f.inStock) chips.push({ key: 'stock', label: 'Solo con stock' });
-    if (f.priceMin !== null || f.priceMax !== null) chips.push({ key: 'price', label: `Bs ${f.priceMin ?? 0} – ${f.priceMax ?? '…'}` });
+    if (f.priceMin !== null || f.priceMax !== null) chips.push({ key: 'price', label: `Bs\u00a0${f.priceMin ?? 0} – ${f.priceMax ?? '…'}` });
     return chips;
   });
 

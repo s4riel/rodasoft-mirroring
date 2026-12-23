@@ -1,13 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, type ElementRef, inject, input, linkedSignal, makeStateKey, RESPONSE_INIT, TransferState, untracked, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, type ElementRef, inject, input, linkedSignal, makeStateKey, RESPONSE_INIT, signal, TransferState, untracked, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { type StoreAlternative, type StoreBranchStockLevel, type StoreProductCard, type StoreProductPage, whatsappUrl } from '@rodasoft/domain';
+import {
+  groupStoreSpecs,
+  isDeepGrooveBallBearing,
+  sealAnswer,
+  storePartGlyph,
+  storePurpose,
+  type StoreAlternative,
+  type StoreBranchStockLevel,
+  type StoreProductCard,
+  type StoreProductPage,
+  temperatureAnswer,
+  whatsappUrl,
+} from '@rodasoft/domain';
 import {
   BearingDiagramComponent,
-  BranchStockTableComponent,
-  type BranchStockAvailability,
-  type BranchStockLabels,
-  type BranchStockRow,
+  type BearingMeasure,
   BreadcrumbComponent,
   type BreadcrumbItem,
   ButtonComponent,
@@ -16,12 +25,16 @@ import {
   type FlagCountry,
   GlassPanelComponent,
   IconComponent,
+  MeasureCheckComponent,
   ProductCardComponent,
   ProductGalleryComponent,
   QtyStepperComponent,
+  RevealComponent,
   SkeletonComponent,
+  SpecListComponent,
   StockBadgeComponent,
   StoreStateComponent,
+  WorkshopSceneComponent,
 } from '@rodasoft/ui';
 import { catchError, of, throwError } from 'rxjs';
 import { CartActions } from '../../core/cart-actions.service';
@@ -29,10 +42,18 @@ import { SeoService, SITE_URL } from '../../core/seo.service';
 import { WHATSAPP } from '../../core/site-placeholders';
 import { SiteContentApi } from '../../data-access/site-content.api';
 import { StoreApiClient } from '../../data-access/store-api.client';
+import { Bearing3dComponent } from '../../shared/bearing-3d/bearing-3d.component';
+import { BearingHeroComponent } from '../../shared/bearing-3d/bearing-hero.component';
 import { formatPrice, measuresLabel, stockLabel } from '../catalog/catalog-query';
 import { breadcrumbJsonLd, productJsonLd, productPath, productSeo, productTrail } from './product-seo';
 
-const AVAILABILITY: Record<StoreBranchStockLevel, BranchStockAvailability> = { in_stock: 'available', low: 'low', out: 'out', ask: 'ask' };
+/** Units of one branch, in words; "ask" is a branch whose share of the web stock is not published. */
+function branchStock(level: StoreBranchStockLevel, quantity: number): { level: 'in_stock' | 'low' | 'out'; label: string } {
+  if (level === 'out') return { level, label: 'Sin stock' };
+  if (level === 'ask') return { level: 'low', label: 'Consultar' };
+  const units = quantity === 1 ? '1 unidad' : `${quantity} unidades`;
+  return { level, label: level === 'low' ? `Pocas unidades: ${quantity}` : units };
+}
 
 const millimetres = (value: number | null | undefined): string | null =>
   value === null || value === undefined ? null : value.toLocaleString('es-BO', { maximumFractionDigits: 3 });
@@ -41,8 +62,13 @@ const millimetres = (value: number | null | undefined): string | null =>
 @Component({
   selector: 'rs-product-page',
   imports: [
+    Bearing3dComponent,
+    BearingHeroComponent,
+    MeasureCheckComponent,
+    RevealComponent,
+    SpecListComponent,
+    WorkshopSceneComponent,
     BearingDiagramComponent,
-    BranchStockTableComponent,
     BreadcrumbComponent,
     ButtonComponent,
     FlagComponent,
@@ -61,6 +87,7 @@ const millimetres = (value: number | null | undefined): string | null =>
   styleUrl: './product.page.scss',
 })
 export class ProductPage {
+  protected readonly partGlyph = storePartGlyph;
   private readonly api = inject(StoreApiClient);
   private readonly content = inject(SiteContentApi);
   private readonly cart = inject(CartActions);
@@ -100,9 +127,9 @@ export class ProductPage {
   protected readonly measures = computed(() => {
     const dims = this.product()?.dimensions;
     const list = [
-      { symbol: 'd', name: 'Diámetro interior', value: millimetres(dims?.d) },
-      { symbol: 'D', name: 'Diámetro exterior', value: millimetres(dims?.D) },
-      { symbol: 'B', name: 'Ancho', value: millimetres(dims?.B) },
+      { symbol: 'd' as BearingMeasure, name: 'Diámetro interior', value: millimetres(dims?.d) },
+      { symbol: 'D' as BearingMeasure, name: 'Diámetro exterior', value: millimetres(dims?.D) },
+      { symbol: 'B' as BearingMeasure, name: 'Ancho', value: millimetres(dims?.B) },
     ];
     return list.filter((m): m is (typeof list)[number] & { value: string } => m.value !== null);
   });
@@ -114,36 +141,72 @@ export class ProductPage {
   });
   protected readonly specs = computed(() => {
     const product = this.product();
-    if (!product) return [];
-    const weight = product.weight === null ? [] : [{ label: 'Peso', value: `${Number(product.weight).toLocaleString('es-BO', { maximumFractionDigits: 3 })} kg` }];
-    return [...product.specs, ...weight];
+    if (!product) return { essential: [], advanced: [] };
+    const weight = product.weight === null ? [] : [{ key: 'weight', label: 'Peso', value: `${Number(product.weight).toLocaleString('es-BO', { maximumFractionDigits: 3 })} kg` }];
+    return groupStoreSpecs([...product.specs, ...weight]);
   });
+  protected readonly hasSpecs = computed(() => this.specs().essential.length + this.specs().advanced.length > 0);
+
+  // ---- "En simple", the measure check and the drawing
+
+  /** What the part is called, from its top category. */
+  protected readonly noun = computed(() => {
+    const root = this.product()?.categoryPath[0]?.slug;
+    return root === 'rodamientos' ? 'rodamiento' : root === 'retenes-y-sellos' ? 'retén' : 'repuesto';
+  });
+  protected readonly summary = computed(() => {
+    const product = this.product();
+    if (!product) return [];
+    const sides: Record<string, string> = { d: 'por dentro', D: 'por fuera', B: 'de ancho' };
+    return [
+      { label: '¿Para qué sirve?', value: storePurpose(product.categoryPath) },
+      { label: '¿Es sellado?', value: sealAnswer(product.specs) },
+      { label: 'Temperatura de trabajo', value: temperatureAnswer(product.specs) },
+      { label: 'Medidas', value: this.measures().map((m) => `${m.value} mm ${sides[m.symbol]}`).join(' · ') || null },
+    ].filter((row): row is { label: string; value: string } => row.value !== null);
+  });
+  /** The measure the drawing shows: the row hovered, focused or tapped, or the line pointed at on the drawing. */
+  protected readonly highlighted = linkedSignal<string, BearingMeasure | null>({ source: this.slug, computation: () => null });
+
+  // ---- 3D view
+
+  protected readonly has3d = computed(() => {
+    const product = this.product();
+    return !!product && isDeepGrooveBallBearing(product.categoryPath, product.specs);
+  });
+  /** Real photos come first; without any, the illustrative model is shown where there is one. */
+  protected readonly view = linkedSignal<{ slug: string; initial: 'photo' | '3d' }, 'photo' | '3d'>({
+    source: () => ({ slug: this.slug(), initial: this.has3d() && !this.product()?.photos.length ? '3d' : 'photo' }),
+    computation: (source) => source.initial,
+  });
+  protected readonly apart = linkedSignal({ source: this.slug, computation: () => false });
+
+  /** The model weighs megabytes: it loads by itself only on a wide screen with motion and without data saver. */
+  private readonly autoLoad3d = signal(false);
+  private readonly asked3d = linkedSignal({ source: this.slug, computation: () => false });
+  protected readonly load3d = computed(() => this.autoLoad3d() || this.asked3d());
+
+  protected show3d(): void {
+    this.view.set('3d');
+    this.asked3d.set(true);
+  }
+
+  // ---- pickup: one list of branches, with the stock of this part and the data of the shop
+
+  protected readonly pickup = computed(() => {
+    const shops = this.branchList.hasValue() ? this.branchList.value() : [];
+    const stock = this.product()?.branches ?? [];
+    const withStock = stock.map((b) => ({ id: b.branchId, name: b.name, city: b.city, stock: branchStock(b.level, b.quantity), info: shops.find((s) => s.id === b.branchId) ?? null }));
+    const others = shops.filter((s) => !stock.some((b) => b.branchId === s.id)).map((s) => ({ id: s.id, name: s.name, city: s.city, stock: null, info: s }));
+    return [...withStock, ...others];
+  });
+  protected mapUrl(latitude: number, longitude: number): string {
+    return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+  }
   protected readonly datasheetUrl = computed(() => {
     const file = this.product()?.datasheet;
     return file ? this.api.datasheetUrl(file) : null;
   });
-
-  protected readonly stockLabels: BranchStockLabels = {
-    branch: 'Sucursal',
-    warehouse: '',
-    available: 'Unidades',
-    min: '',
-    status: 'Estado',
-    availability: { available: 'En stock', low: 'Pocas unidades', out: 'Sin stock', ask: 'Consultar' },
-    empty: 'Sin sucursales',
-  };
-  protected readonly stockRows = computed<BranchStockRow[]>(
-    () =>
-      this.product()?.branches.map((b) => ({
-        id: b.branchId,
-        branch: b.name,
-        warehouse: '',
-        available: b.quantity,
-        minStock: null,
-        availability: AVAILABILITY[b.level],
-        current: false,
-      })) ?? [],
-  );
 
   /** A branch number saved in the ERP, else the placeholder of the site (same rule as the contact page). */
   protected readonly whatsapp = computed(() => {
@@ -158,6 +221,12 @@ export class ProductPage {
   private readonly alternatives = viewChild<ElementRef<HTMLElement>>('alternatives');
 
   constructor() {
+    afterNextRender(() => {
+      if (typeof matchMedia !== 'function') return;
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      const light = matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches || !!connection?.saveData;
+      this.autoLoad3d.set(!light);
+    });
     const seo = inject(SeoService);
     effect(() => {
       const product = this.product();

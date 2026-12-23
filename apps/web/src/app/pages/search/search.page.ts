@@ -9,8 +9,19 @@ import {
   type StoreEquivalentDifference,
   type StoreProductCard,
   type StoreSearchResponse,
+  storePartGlyph,
 } from '@rodasoft/domain';
-import { ButtonComponent, GlassPanelComponent, IconComponent, PaginationComponent, ProductCardComponent, SkeletonComponent, StoreStateComponent } from '@rodasoft/ui';
+import {
+  BearingGuideComponent,
+  ButtonComponent,
+  GlassPanelComponent,
+  IconComponent,
+  PaginationComponent,
+  ProductCardComponent,
+  SkeletonComponent,
+  StoreStateComponent,
+  WorkshopSceneComponent,
+} from '@rodasoft/ui';
 import { filter, take } from 'rxjs';
 import { CartActions } from '../../core/cart-actions.service';
 import { SeoService } from '../../core/seo.service';
@@ -18,6 +29,7 @@ import { WHATSAPP } from '../../core/site-placeholders';
 import { SiteContentApi } from '../../data-access/site-content.api';
 import { StoreApiClient } from '../../data-access/store-api.client';
 import { SiteSearchComponent } from '../../layout/site-search.component';
+import { injectUnknownPartWhatsapp } from '../../core/store-whatsapp';
 import { formatPrice, measuresLabel, stockLabel } from '../catalog/catalog-query';
 import { matchingPages } from './search-pages';
 
@@ -32,6 +44,8 @@ const DIFFERENCE_LABELS: Record<StoreEquivalentDifference['key'], string> = { br
   imports: [
     NgTemplateOutlet,
     RouterLink,
+    BearingGuideComponent,
+    WorkshopSceneComponent,
     ButtonComponent,
     GlassPanelComponent,
     IconComponent,
@@ -46,6 +60,7 @@ const DIFFERENCE_LABELS: Record<StoreEquivalentDifference['key'], string> = { br
   styleUrl: './search.page.scss',
 })
 export class SearchPage {
+  protected readonly partGlyph = storePartGlyph;
   private readonly api = inject(StoreApiClient);
   private readonly content = inject(SiteContentApi);
   private readonly route = inject(ActivatedRoute);
@@ -54,6 +69,7 @@ export class SearchPage {
   private readonly cart = inject(CartActions);
   private readonly viewport = inject(ViewportScroller);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly guideWhatsapp = injectUnknownPartWhatsapp();
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly q = computed(() => (this.params().get('q') ?? '').trim().slice(0, STORE_SEARCH_MAX_LENGTH));
@@ -84,6 +100,11 @@ export class SearchPage {
     const d = this.data();
     return !!d && !d.total && !d.equivalents.length && !d.categories.length && !d.brands.length && !d.news.length && !this.pages().length;
   });
+  /** A word that only names a category or a brand ("rodamiento de rueda"): no part to show, so the same help is offered. */
+  protected readonly onlyTerms = computed(() => {
+    const d = this.data();
+    return !!d && !this.empty() && !d.total && !d.equivalents.length && !d.news.length && !this.pages().length;
+  });
   protected readonly totalLabel = computed(() => {
     const d = this.data();
     if (!d?.total) return '';
@@ -91,7 +112,7 @@ export class SearchPage {
   });
 
   /** Number of a branch of the ERP when there is one; only asked for when the empty state needs it. */
-  private readonly branches = rxResource({ params: () => (this.empty() ? true : undefined), stream: () => this.content.branches() });
+  private readonly branches = rxResource({ params: () => (this.empty() || this.onlyTerms() ? true : undefined), stream: () => this.content.branches() });
   protected readonly whatsapp = computed(() => {
     const phone = (this.branches.hasValue() ? this.branches.value().find((b) => b.whatsapp)?.whatsapp : null) ?? WHATSAPP.phone;
     return whatsappUrl(phone, `Hola Rodalaser, busco «${this.q()}». ¿Me ayudan?`);

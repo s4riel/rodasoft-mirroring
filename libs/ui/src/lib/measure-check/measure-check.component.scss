@@ -1,0 +1,134 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+.title {
+  margin: 0;
+  font-size: var(--text-h3);
+  letter-spacing: var(--tracking-tight);
+}
+.lead,
+.hint {
+  color: var(--text-muted-on-glass);
+  font-size: var(--body-sm-size);
+}
+.lead {
+  margin: calc(-1 * var(--space-2)) 0 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.field {
+  --_tone: var(--glass-border);
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--body-sm-size);
+}
+.field[data-verdict='match'] {
+  --_tone: var(--status-success);
+}
+.field[data-verdict='close'] {
+  --_tone: var(--status-warning);
+}
+.field[data-verdict='differs'] {
+  --_tone: var(--status-danger);
+}
+.symbol {
+  color: var(--brand-accent-on-dark);
+  font-family: var(--font-family-mono);
+  font-weight: 700;
+}
+.box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-touch);
+  padding-inline: var(--space-2);
+  border: var(--stroke-default) solid var(--_tone);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg-strong);
+  transition: border-color var(--motion-base) var(--ease-out);
+  &:focus-within {
+    outline: var(--stroke-focus) solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: 1rem; // 16 px: phones do not zoom into the field
+}
+.unit {
+  color: var(--text-muted-on-glass);
+}
+// no room is held for a verdict that is not there yet
+.state:empty {
+  display: none;
+}
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--_tone);
+  line-height: 1.25;
+  > * {
+    flex: none;
+  }
+}
+.field:not([data-verdict]) .state {
+  color: var(--text-muted-on-glass);
+}
+.field[data-verdict] .state {
+  animation: pop var(--motion-base) var(--motion-spring);
+}
+.result {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-default) solid var(--glass-border);
+  border-radius: var(--radius-md);
+  p {
+    margin: 0;
+  }
+  &[data-result='match'] {
+    border-color: var(--status-success);
+    animation: pop var(--motion-base) var(--motion-spring);
+  }
+  &[data-result='mismatch'] {
+    border-color: var(--status-danger);
+    animation: pop var(--motion-base) var(--motion-spring);
+  }
+}
+.doubt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  min-height: var(--size-touch);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field[data-verdict] .state,
+  .result {
+    animation: none;
+  }
+}

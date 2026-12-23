@@ -4,6 +4,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, NavigationEnd, provideRouter, Router, Scroll } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { SeoService } from '../../core/seo.service';
+import { SiteContentApi } from '../../data-access/site-content.api';
 import { StoreApiClient } from '../../data-access/store-api.client';
 import { CatalogPage } from './catalog.page';
 
@@ -25,6 +26,7 @@ describe('CatalogPage', () => {
         provideRouter([]),
         { provide: StoreApiClient, useValue: api },
         { provide: SeoService, useValue: seo },
+        { provide: SiteContentApi, useValue: { branches: () => of([]) } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap(slug ? { categoria: slug } : {})), queryParamMap: query } },
       ],
     });

@@ -6,7 +6,11 @@
       }
     }
     @if (!photo() || photoFailed()) {
-      <rs-icon class="placeholder" name="bearing" [size]="24" />
+      @if (glyph() === 'bearing') {
+        <rs-icon class="placeholder" name="bearing" [size]="24" />
+      } @else {
+        <rs-part-glyph class="placeholder" [kind]="glyph()" />
+      }
     }
     @if (featured() && featuredLabel()) {
       <span class="ribbon">{{ featuredLabel() }}</span>

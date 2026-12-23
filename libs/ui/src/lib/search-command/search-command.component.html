@@ -30,6 +30,8 @@
           >
             @if (option.photo && !failedPhotos().has(option.photo)) {
               <img class="media" [src]="option.photo" alt="" width="48" height="48" loading="lazy" (rsPhotoError)="photoFailed(option.photo)" />
+            } @else if (option.glyph && option.glyph !== 'bearing') {
+              <span class="media"><rs-part-glyph [kind]="option.glyph" /></span>
             } @else if (option.icon) {
               <span class="media"><rs-icon [name]="option.icon" [size]="20" /></span>
             }

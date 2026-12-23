@@ -5,16 +5,16 @@
   // as in the catalog: many cards on the glow skip their own backdrop blur
   --glass-backdrop: none;
 }
-:host::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 30rem;
-  background:
-    radial-gradient(ellipse 55% 70% at 18% 0%, color-mix(in srgb, var(--brand-accent-on-dark) 16%, transparent) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 60% at 85% 10%, color-mix(in srgb, var(--white) 7%, transparent) 0%, transparent 70%);
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+.backdrop {
+  bottom: auto;
+  height: 34rem;
+}
+.corrected {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-default) solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
 }
 .page {
   position: relative;

@@ -1,3 +1,4 @@
+<rs-workshop-scene class="backdrop" />
 <div class="rs-container page">
   <rs-breadcrumb [items]="breadcrumbs()" label="Ruta de navegación" />
 
@@ -129,6 +130,7 @@
               </button>
             }
           </div>
+          <rs-bearing-guide compact [whatsappHref]="whatsapp()" />
           <div class="sort">
             <rs-select ariaLabel="Ordenar por" [options]="sortOptions" [value]="filters().sort" (valueChange)="setSort($event)" />
           </div>
@@ -172,6 +174,7 @@
                   [countryLabel]="card.country ? 'Industria: ' + card.country.name : ''"
                   [link]="link(card)"
                   [photo]="photo(card)"
+                  [glyph]="partGlyph([card.category])"
                   [measures]="measures(card)"
                   [price]="price(card)"
                   [stockLevel]="card.stock.level"

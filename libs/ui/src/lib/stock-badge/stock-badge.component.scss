@@ -25,3 +25,18 @@
   border-radius: var(--radius-full);
   background: var(--_tone);
 }
+// two soft pulses when it appears, then still
+.dot {
+  animation: pulse 1.2s var(--ease-in-out) 2;
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.6);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}

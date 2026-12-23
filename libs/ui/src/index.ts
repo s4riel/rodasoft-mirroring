@@ -35,3 +35,9 @@ export * from './lib/stock-badge/stock-badge.component';
 export * from './lib/product-card/product-card.component';
 export * from './lib/product-gallery/product-gallery.component';
 export * from './lib/photo-error/photo-error.directive';
+// Store (S3b): clarity — datasheet, measure check, guide, workshop scene
+export * from './lib/spec-list/spec-list.component';
+export * from './lib/measure-check/measure-check.component';
+export * from './lib/bearing-guide/bearing-guide.component';
+export * from './lib/part-glyph/part-glyph.component';
+export * from './lib/workshop-scene/workshop-scene.component';

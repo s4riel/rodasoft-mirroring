@@ -1,21 +1,23 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { StorePartGlyph } from '@rodasoft/domain';
 import { ButtonComponent } from '../button/button.component';
 import { FLAG_COUNTRIES, FlagComponent, type FlagCountry } from '../flag/flag.component';
 import { GlassPanelComponent } from '../glass-panel/glass-panel.component';
 import { IconComponent } from '../icon/icon.component';
+import { PartGlyphComponent } from '../part-glyph/part-glyph.component';
 import { PhotoErrorDirective } from '../photo-error/photo-error.directive';
 import { StockBadgeComponent, type StockBadgeLevel } from '../stock-badge/stock-badge.component';
 
 /**
- * Product card of the online store catalog: photo (or a bearing glyph while there is none), brand, name, code, measures, price, a
+ * Product card of the online store catalog: photo (or a drawing of its family while there is none), brand, name, code, measures, price, a
  * stock badge and an "Agregar" button. The name is the card's link (stretched `::after`, one accessible name); the button sits above it, so the
  * card has two interactive elements and no nesting. All visible texts come from the screen (Spanish copy lives in the app), the price already
  * formatted. `add` only reports the click: the cart arrives in a later block.
  */
 @Component({
   selector: 'rs-product-card',
-  imports: [GlassPanelComponent, RouterLink, ButtonComponent, FlagComponent, IconComponent, PhotoErrorDirective, StockBadgeComponent],
+  imports: [PartGlyphComponent, GlassPanelComponent, RouterLink, ButtonComponent, FlagComponent, IconComponent, PhotoErrorDirective, StockBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-card.component.html',
   styleUrl: './product-card.component.scss',
@@ -30,7 +32,9 @@ export class ProductCardComponent {
   readonly countryLabel = input('');
   /** Router link of the product page. */
   readonly link = input.required<string | readonly string[]>();
-  /** Photo URL; without one (or when it fails to load) a bearing glyph stands in. */
+  /** Family of the product, for the placeholder. */
+  readonly glyph = input<StorePartGlyph>('bearing');
+  /** Photo URL; without one (or when it fails to load) the drawing of `glyph` stands in. */
   readonly photo = input<string | null>(null);
   /** Measures line, e.g. "25 × 52 × 15 mm". */
   readonly measures = input('');

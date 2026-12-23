@@ -75,6 +75,13 @@ describe('SearchPage', () => {
     expect(el.querySelector('a[href="/productos"]')).not.toBeNull();
   });
 
+  it('offers the same help when only a category matches', async () => {
+    api.search.mockReturnValue(of({ ...EMPTY, categories: [{ slug: 'rodamientos', name: 'Rodamientos', productCount: 3 }] }));
+    const el = await render({ q: 'rodamiento de rueda' });
+    expect(el.textContent).toContain('No encontramos esa pieza');
+    expect(el.querySelector('rs-bearing-guide')).not.toBeNull();
+  });
+
   it('shows the error state and retries', async () => {
     api.search.mockReturnValueOnce(throwError(() => ({ status: 500 })));
     const el = await render({ q: '6205' });

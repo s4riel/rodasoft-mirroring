@@ -6,6 +6,7 @@ import { StoreApiClient } from '../data-access/store-api.client';
 import { SiteSearchComponent, SUGGEST_DEBOUNCE_MS } from './site-search.component';
 
 const CARD = {
+  category: { slug: 'rigidos-de-bolas', name: 'Rígidos de bolas' },
   id: 'p1',
   slug: 'rodamiento-6205',
   code: '6205-2RS',
@@ -81,7 +82,7 @@ describe('SiteSearchComponent', () => {
     await type('6205');
     await settle(SUGGEST_DEBOUNCE_MS);
     const option = el.querySelector('[role="option"]') as HTMLElement;
-    for (const part of ['6205-2RS', 'SKF', 'Bs 85,00', 'En stock']) expect(option.textContent).toContain(part);
+    for (const part of ['6205-2RS', 'SKF', 'Bs\u00a085,00', 'En stock']) expect(option.textContent).toContain(part);
     expect(option.querySelector('img')?.getAttribute('src')).toBe('/photo/a_v1.jpg');
   });
 

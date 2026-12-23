@@ -89,5 +89,8 @@ export * from './lib/dashboard';
 export * from './lib/store';
 export * from './lib/store-product-detail';
 export * from './lib/store-search';
+export * from './lib/store-glossary';
+export * from './lib/store-part-glyph';
+export * from './lib/store-measures';
 export * from './lib/site-content';
 export * from './lib/web-orders';

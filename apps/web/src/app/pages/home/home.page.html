@@ -11,7 +11,7 @@
         <rs-site-search placeholder="Describe lo que necesitas: código, medida o marca…" />
       </div>
 
-      <rs-spec-panel class="panel-left" />
+      <rs-spec-panel class="panel-left" [featured]="featured()" />
 
       <div class="stage">
         <div class="pedestal" aria-hidden="true"><i></i><i></i></div>
@@ -24,7 +24,7 @@
         </div>
       </div>
 
-      <rs-info-panel class="panel-right" />
+      <rs-info-panel class="panel-right" [featured]="featured()" />
 
       <div class="cards">
         @for (c of cards(); track c.slug) {
@@ -75,9 +75,13 @@
 </section>
 
 <section class="dark">
-  <div class="rs-container center">
-    <p class="rs-eyebrow">Encuentra tu rodamiento</p>
-    <h2>Busca por código, marca o medida.<br />Y por su equivalente.</h2>
-    <p class="lead">El mismo rodamiento en otras marcas, con sus diferencias claras. Lo trae el catálogo de S3.</p>
+  <rs-workshop-scene />
+  <div class="rs-container">
+    <rs-reveal>
+      <rs-glass-panel padding="lg">
+        <rs-bearing-guide [whatsappHref]="guideWhatsapp()" />
+      </rs-glass-panel>
+    </rs-reveal>
+    <p class="lead">Si tienes el código de otra marca, búscalo: te mostramos su equivalente con las diferencias claras.</p>
   </div>
 </section>

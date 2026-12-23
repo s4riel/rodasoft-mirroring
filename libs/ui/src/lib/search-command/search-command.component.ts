@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, model, output, signal, viewChild } from '@angular/core';
+import type { StorePartGlyph } from '@rodasoft/domain';
 import { IconComponent } from '../icon/icon.component';
 import type { IconName } from '../icon/icons';
+import { PartGlyphComponent } from '../part-glyph/part-glyph.component';
 import { PhotoErrorDirective } from '../photo-error/photo-error.directive';
 import { SearchBarComponent } from '../search-bar/search-bar.component';
 import { StockBadgeComponent, type StockBadgeLevel } from '../stock-badge/stock-badge.component';
@@ -16,6 +18,8 @@ export interface SearchCommandOption {
   /** photo URL; without one (or when it fails to load) `icon` stands in; leave both out for a text-only row */
   photo?: string | null;
   icon?: IconName;
+  /** family of a product without photo; other than a bearing, its drawing replaces `icon` */
+  glyph?: StorePartGlyph;
 }
 
 export interface SearchCommandGroup {
@@ -32,7 +36,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'rs-search-command',
-  imports: [SearchBarComponent, IconComponent, PhotoErrorDirective, StockBadgeComponent],
+  imports: [PartGlyphComponent, SearchBarComponent, IconComponent, PhotoErrorDirective, StockBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.open]': 'showPanel()',

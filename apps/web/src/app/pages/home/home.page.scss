@@ -276,29 +276,25 @@
 }
 
 // ── Sections below the hero ───────────────────────────────────────────────────
-.center {
-  text-align: center;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-4);
-}
-h2 {
-  font-size: var(--display-xl-size);
-  line-height: var(--display-xl-line-height);
-}
-.lead {
-  font-size: var(--body-lg-size);
-  color: var(--text-muted);
-  max-width: 46ch;
-}
 .dark {
   background: var(--bg-section-dark);
   color: var(--text-on-dark);
-  padding: var(--space-16) 0;
-  .lead,
-  .rs-eyebrow {
-    color: var(--gray-muted-dark);
+  padding: var(--space-10) 0 var(--space-16);
+  --glass-backdrop: none;
+  position: relative;
+  // the shelves fade in from the dark above and out again below
+  rs-workshop-scene {
+    mask-image: linear-gradient(to bottom, transparent, var(--black) 20%, var(--black) 70%, transparent);
   }
+  .rs-container {
+    position: relative;
+  }
+}
+.lead {
+  margin-top: var(--space-5);
+  text-align: center;
+  font-size: var(--body-lg-size);
+  color: var(--gray-muted-dark);
 }
 
 // ── "Por qué Rodalaser" band and brands strip (same scene background as the hero: no seam) ──

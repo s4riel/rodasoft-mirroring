@@ -152,7 +152,7 @@ describe('StoreProductDetailService', () => {
     ]);
     for (const item of page.equivalents) expect(Object.keys(item).sort()).toEqual(['differences', 'kind', 'product']);
     for (const branch of page.branches) expect(Object.keys(branch).sort()).toEqual(['branchId', 'city', 'level', 'name', 'quantity']);
-    expect(page.specs).toEqual([{ label: 'Protección / sello', value: '2RS' }]);
+    expect(page.specs).toEqual([{ key: 'seal', label: 'Protección / sello', value: '2RS' }]);
     expect(page.weight).toBe('0.13');
     expect(JSON.stringify(page)).not.toMatch(/SECRETO|8482|NOTA INTERNA|cost|6\.0000|supplier|tariff/i);
   });

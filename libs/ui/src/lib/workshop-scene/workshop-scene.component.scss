@@ -1,0 +1,43 @@
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+.photo,
+.shade {
+  position: absolute;
+  inset: 0;
+}
+.photo {
+  background-image: var(--scene-photo-shelves, none);
+  background-size: cover;
+  background-position: var(--scene-photo-shelves-position, center);
+}
+// dark enough for AA text on top, light enough to read as shelving; it fades into the page at the bottom
+.shade {
+  background:
+    radial-gradient(ellipse 55% 60% at 15% 0%, color-mix(in srgb, var(--brand-accent-on-dark) 18%, transparent), transparent 70%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--bg-page) 72%, transparent), color-mix(in srgb, var(--bg-page) 82%, transparent) 55%, var(--bg-page));
+}
+
+// the shelves dissolve into whatever is behind them: no edge where the picture ends
+:host([data-variant='shelves']) {
+  mask-image: linear-gradient(to bottom, var(--black) 55%, transparent);
+}
+
+// a workbench: the photo behind, a lamp over the part and a steel top it rests on
+:host([data-variant='bench']) {
+  border-radius: inherit;
+  .photo {
+    background-image: var(--scene-photo-bench, none);
+    background-position: var(--scene-photo-bench-position, center);
+  }
+  .shade {
+    background:
+      linear-gradient(to bottom, transparent 74%, color-mix(in srgb, var(--white) 22%, transparent) 74%, color-mix(in srgb, var(--white) 6%, var(--bg-page)) 75.5%, var(--bg-page)),
+      radial-gradient(ellipse 60% 55% at 50% 42%, color-mix(in srgb, var(--white) 14%, transparent), transparent 70%),
+      radial-gradient(ellipse 90% 80% at 50% 45%, color-mix(in srgb, var(--black) 35%, transparent) 40%, color-mix(in srgb, var(--black) 82%, transparent));
+  }
+}

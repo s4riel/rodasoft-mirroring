@@ -3,7 +3,12 @@ import { Prisma } from '@prisma/client';
 import {
   clampStorePage,
   compactSearchCode,
+  describeStoreSearch,
+  isCorrectableWord,
   normalizeSearchText,
+  relaxStoreSearch,
+  STORE_SEARCH_SYNONYMS,
+  type RelaxedStoreSearch,
   parseStoreSearch,
   STORE_SEARCH_PAGE_SIZE,
   storeEquivalentDifferences,
@@ -24,7 +29,7 @@ import type { AppClsStore } from '../../../common/cls';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StoreCatalogService } from '../store-catalog.service';
 import { StoreProductsService, VISIBLE_STOCK } from '../store-products.service';
-import { compacted, searchCondition, searchRank } from './store-search.sql';
+import { closestWordQuery, compacted, relaxedCondition, relaxedRank, searchCondition, searchRank } from './store-search.sql';
 
 const SUGGEST_PRODUCTS = 6;
 const SUGGEST_OTHERS = 3;
@@ -33,10 +38,24 @@ const MAX_EQUIVALENTS = 12;
 /** A shorter code would take half the catalog as "the searched product". */
 const MIN_PREFIX_LENGTH = 3;
 const NEWS_SCANNED = 200;
+/** Trigram thresholds of the typo correction: "rodamineto" is 0.47 similar to "rodamiento". */
+const TYPO_SIMILARITY = 0.4;
+const MAX_CORRECTED_WORDS = 3;
 
 interface Row {
   id: string;
   qty: number;
+}
+
+interface Found {
+  rows: Row[];
+  total: number;
+}
+
+/** A search result plus, when the query had to be rewritten, what it was rewritten to. */
+interface Answer extends Found {
+  parsed: ParsedStoreSearch;
+  correctedQuery?: string;
 }
 
 interface SourceRow extends Row {
@@ -62,16 +81,13 @@ export class StoreSearchService {
     const parsed = parseStoreSearch(query);
     const page = clampStorePage(requestedPage);
     const first = page === 1;
-    const [found, equivalents, terms, news] = await Promise.all([
-      this.find(parsed, page, STORE_SEARCH_PAGE_SIZE),
-      first ? this.equivalents(query) : [],
-      first ? this.terms(parsed) : { categories: [], brands: [] },
-      first ? this.news(parsed) : [],
-    ]);
+    const [found, equivalents] = await Promise.all([this.answer(query, parsed, page, STORE_SEARCH_PAGE_SIZE), first ? this.equivalents(query) : []]);
+    const [terms, news] = await Promise.all([first ? this.terms(found.parsed) : { categories: [], brands: [] }, first ? this.news(found.parsed) : []]);
     return {
       query,
       products: await this.products.cardsForRows(found.rows),
       total: found.total,
+      ...(found.correctedQuery ? { correctedQuery: found.correctedQuery } : {}),
       page,
       pageSize: STORE_SEARCH_PAGE_SIZE,
       pageCount: Math.max(1, Math.ceil(found.total / STORE_SEARCH_PAGE_SIZE)),
@@ -85,7 +101,8 @@ export class StoreSearchService {
   async suggest(query: string): Promise<StoreSuggestResponse> {
     if (query.trim().length < STORE_SUGGEST_MIN_LENGTH) return { query, products: [], equivalents: [], categories: [], brands: [] };
     const parsed = parseStoreSearch(query);
-    const [found, groups, terms] = await Promise.all([this.find(parsed, 1, SUGGEST_PRODUCTS), this.equivalents(query), this.terms(parsed)]);
+    const [found, groups] = await Promise.all([this.answer(query, parsed, 1, SUGGEST_PRODUCTS), this.equivalents(query)]);
+    const terms = await this.terms(found.parsed);
     const products = await this.products.cardsForRows(found.rows);
     const listed = new Set(products.map((p) => p.id));
     const equivalents: StoreProductCard[] = [];
@@ -95,11 +112,56 @@ export class StoreSearchService {
       listed.add(product.id);
       equivalents.push(product);
     }
-    return { query, products, equivalents, categories: terms.categories, brands: terms.brands };
+    return { query, ...(found.correctedQuery ? { correctedQuery: found.correctedQuery } : {}), products, equivalents, categories: terms.categories, brands: terms.brands };
   }
 
-  private async find(q: ParsedStoreSearch, page: number, pageSize: number): Promise<{ rows: Row[]; total: number }> {
-    const match = searchCondition(this.companyId(), q);
+  /**
+   * The query as typed; only when no product answers it, the rewritten one (synonyms, seal words, one measure, filler words) and then
+   * the typos. Queries that find products keep their results and order.
+   */
+  private async answer(query: string, parsed: ParsedStoreSearch, page: number, pageSize: number): Promise<Answer> {
+    const exact = await this.find(searchCondition(this.companyId(), parsed), searchRank(parsed), page, pageSize);
+    if (exact.total) return { ...exact, parsed };
+
+    const relaxed = relaxStoreSearch(query);
+    if (relaxed) {
+      const found = await this.findRelaxed(relaxed, page, pageSize);
+      if (found) return found;
+    }
+    const corrected = await this.correct(relaxed?.words ?? parsed.words, parsed.text);
+    if (corrected) {
+      const again = relaxStoreSearch(corrected) ?? { words: parseStoreSearch(corrected).words, size: null, seal: null, measure: null };
+      const found = await this.findRelaxed(again, page, pageSize);
+      if (found) return found;
+    }
+    return { ...exact, parsed };
+  }
+
+  private async findRelaxed(search: RelaxedStoreSearch, page: number, pageSize: number): Promise<Answer | null> {
+    const condition = relaxedCondition(this.companyId(), search);
+    if (!condition) return null;
+    const codes = search.words.filter((w) => /\d/.test(w)).join('');
+    const parsed: ParsedStoreSearch = { text: search.words.join(' '), code: codes, words: search.words, size: search.size, restWords: search.words };
+    const found = await this.find(condition, relaxedRank(search, parsed), page, pageSize);
+    return found.total ? { ...found, parsed, correctedQuery: describeStoreSearch(search) } : null;
+  }
+
+  /** The text with its mistyped words replaced by catalog words; null when there is nothing to correct. */
+  private async correct(words: string[], text: string): Promise<string | null> {
+    let corrected = text;
+    for (const word of words.filter(isCorrectableWord).slice(0, MAX_CORRECTED_WORDS)) {
+      // the `<%` operator reads its threshold from the session: set it for this transaction only
+      const [, rows] = await this.prisma.$transaction([
+        this.prisma.$queryRaw`SELECT set_config('pg_trgm.word_similarity_threshold', ${String(TYPO_SIMILARITY)}, true)`,
+        this.prisma.$queryRaw<{ word: string }[]>(closestWordQuery(this.companyId(), word, Object.keys(STORE_SEARCH_SYNONYMS), TYPO_SIMILARITY)),
+      ]);
+      const best = rows[0]?.word;
+      if (best && best !== word) corrected = corrected.replace(new RegExp(`(?<![a-z0-9])${word}(?![a-z0-9])`), best);
+    }
+    return corrected === text ? null : corrected;
+  }
+
+  private async find(match: Prisma.Sql | null, rank: Prisma.Sql, page: number, pageSize: number): Promise<Found> {
     if (!match) return { rows: [], total: 0 };
     const from = Prisma.sql`FROM products p`;
     const where = Prisma.sql`p.company_id = ${this.companyId()}::uuid AND p.is_published AND p.status = 'ACTIVE' AND p.slug IS NOT NULL AND ${match}`;
@@ -108,7 +170,7 @@ export class StoreSearchService {
       ${from}
       ${VISIBLE_STOCK}
       WHERE ${where}
-      ORDER BY ${searchRank(q)}, (COALESCE(s.qty, 0) > 0) DESC, p.featured DESC, p.name ASC, p.id ASC
+      ORDER BY ${rank}, (COALESCE(s.qty, 0) > 0) DESC, p.featured DESC, p.name ASC, p.id ASC
       LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`);
     if (rows[0] || page === 1) return { rows, total: rows[0]?.total ?? 0 };
     // a page past the end returns no rows, so the window count is not there

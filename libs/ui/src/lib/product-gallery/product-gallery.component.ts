@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
+import type { StorePartGlyph } from '@rodasoft/domain';
 import { ImageViewerComponent } from '../image-viewer/image-viewer.component';
+import { PartGlyphComponent } from '../part-glyph/part-glyph.component';
 import { PhotoErrorDirective } from '../photo-error/photo-error.directive';
 
 const BALLS = 8;
@@ -11,11 +13,11 @@ const PLACEHOLDER_BALLS = Array.from({ length: BALLS }, (_, i) => {
 
 /**
  * Photo gallery of a store product page: the photo on a lit stage, thumbnails when there are several, and `rs-image-viewer` on click.
- * Without a photo (or when it fails to load) a steel bearing with `placeholderLabel` stands in. Texts come from the screen.
+ * Without a photo (or when it fails to load) a drawing of its family (`glyph`; a steel bearing by default) with `placeholderLabel` stands in. Texts come from the screen.
  */
 @Component({
   selector: 'rs-product-gallery',
-  imports: [ImageViewerComponent, PhotoErrorDirective],
+  imports: [PartGlyphComponent, ImageViewerComponent, PhotoErrorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-gallery.component.html',
   styleUrl: './product-gallery.component.scss',
@@ -25,6 +27,8 @@ export class ProductGalleryComponent {
   readonly images = input<readonly string[]>([]);
   /** Alternative text of the main photo. */
   readonly alt = input.required<string>();
+  /** Family of the product, for the placeholder. */
+  readonly glyph = input<StorePartGlyph>('bearing');
   /** Visible caption of the placeholder. */
   readonly placeholderLabel = input('');
   /** Accessible name of the button that opens the viewer. */

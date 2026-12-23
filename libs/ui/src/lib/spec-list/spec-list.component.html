@@ -1,0 +1,32 @@
+@if (essential().length) {
+  <dl class="rows">
+    @for (item of essential(); track item.label) {
+      <div class="row">
+        <dt>{{ item.label }}</dt>
+        <dd class="value">{{ item.value }}</dd>
+        @if (item.help) {
+          <dd class="help">{{ item.help }}</dd>
+        }
+      </div>
+    }
+  </dl>
+}
+@if (advanced().length) {
+  <details class="more">
+    <summary>
+      <span>{{ advancedLabel() }}</span>
+      <rs-icon class="chevron" name="chevron-down" [size]="20" />
+    </summary>
+    <dl class="rows">
+      @for (item of advanced(); track item.label) {
+        <div class="row">
+          <dt>{{ item.label }}</dt>
+          <dd class="value">{{ item.value }}</dd>
+          @if (item.help) {
+            <dd class="help">{{ item.help }}</dd>
+          }
+        </div>
+      }
+    </dl>
+  </details>
+}

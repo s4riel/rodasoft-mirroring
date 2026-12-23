@@ -265,3 +265,62 @@ describe('store search', () => {
     expect(await errors(StoreSearchQueryDto, { q: '6205', page: '2' })).toEqual([]);
   });
 });
+
+describe('forgiving store search', () => {
+  it.each(['ruleman 6205', 'rulimán 6205', 'rodaje 6205', 'balinera 6205', 'rodamineto 6205'])('finds bearings for "%s" and says so', async (q) => {
+    const result = await search.search(q);
+    expect(result.products.map((p) => p.code)).toEqual(expect.arrayContaining(['6205-2RS', '6205DDU', '6205VV']));
+    expect(result.correctedQuery).toBe('rodamiento 6205');
+  });
+
+  it('corrects a single mistyped word', async () => {
+    const result = await search.search('rodamineto');
+    expect(result.total).toBeGreaterThan(0);
+    expect(result.correctedQuery).toBe('rodamiento');
+  });
+
+  it('takes one measure as the inner diameter first', async () => {
+    const result = await search.search('25 mm');
+    expect(result.correctedQuery).toBe('medida de 25 mm');
+    expect(result.products.map((p) => p.code)).toContain('6205-2RS');
+    expect(result.products.map((p) => p.code)).not.toContain('6206-2RS');
+    // the outer diameter and the width count too, after the inner one
+    expect((await search.search('62 mm')).products.map((p) => p.code).sort()).toEqual(['6206-2RS', '6305-2RS']);
+  });
+
+  it('maps seal words to the seal field', async () => {
+    await base.product.updateMany({ where: { companyId: companies.a, manufacturerCode: '6205-2RS' }, data: { attributes: { seal: '2RS (goma, contacto)' } } });
+    await base.product.updateMany({ where: { companyId: companies.a, manufacturerCode: '6205VV' }, data: { attributes: { seal: '2Z (metálico)' } } });
+    const found = async (q: string) => (await search.search(q)).products.map((p) => p.code).sort();
+    expect(await found('rodamiento sellado')).toEqual(['6205-2RS']);
+    expect(await found('rodamiento blindado')).toEqual(['6205VV']);
+    expect(await found('rodamiento con tapa')).toEqual(['6205-2RS', '6205VV']);
+    expect(await found('rodamiento abierto')).toEqual([]);
+  });
+
+  it('guesses nothing for words without data', async () => {
+    for (const q of ['alternador', 'bomba de agua', 'rodamiento de rueda']) {
+      const result = await search.search(q);
+      expect(result.total).toBe(0);
+      expect(result.correctedQuery).toBeUndefined();
+    }
+  });
+
+  it('keeps the queries that already find products as they were', async () => {
+    for (const q of ['6205', '6205-2RS', 'rodamiento', '25x52x15']) expect((await search.search(q)).correctedQuery).toBeUndefined();
+  });
+
+  it('never corrects towards a hidden or inactive name', async () => {
+    for (const q of ['secrte', 'secret', 'drafft', 'secret-darft']) {
+      const result = await search.search(q);
+      expect(result.total).toBe(0);
+      expect(result.correctedQuery).toBeUndefined();
+    }
+  });
+
+  it('corrects in the autocomplete too', async () => {
+    const result = await search.suggest('ruleman');
+    expect(result.correctedQuery).toBe('rodamiento');
+    expect(result.products.length).toBeGreaterThan(0);
+  });
+});

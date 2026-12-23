@@ -1,0 +1,119 @@
+@if (compact()) {
+  <button rsButton class="trigger" variant="secondary" size="sm" type="button" aria-haspopup="dialog" (click)="open()">
+    <rs-icon name="ruler" [size]="16" />
+    {{ triggerLabel() }}
+  </button>
+  <!-- A click on the backdrop closes it; with the keyboard the native dialog already closes with Escape -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <dialog #dialog class="dialog" [attr.aria-labelledby]="uid + '-title'" (click)="backdrop($event)">
+    <div class="dialog-body">
+      <button rsButton class="close" variant="ghost" size="sm" type="button" (click)="close()">
+        <rs-icon name="close" [size]="16" />
+        Cerrar
+      </button>
+      <ng-container [ngTemplateOutlet]="guide" />
+    </div>
+  </dialog>
+} @else {
+  <ng-container [ngTemplateOutlet]="guide" />
+}
+
+<ng-template #guide>
+  <h2 class="heading" [id]="uid + '-title'">{{ heading() }}</h2>
+  <div class="paths">
+    <fieldset class="choices">
+      <legend class="rs-visually-hidden">¿Qué tienes a mano?</legend>
+      <label class="choice">
+        <input class="way-code" type="radio" [name]="uid" checked />
+        <rs-icon name="barcode" [size]="24" />
+        <span>Tengo el código</span>
+      </label>
+      <label class="choice">
+        <input class="way-part" type="radio" [name]="uid" />
+        <rs-icon name="ruler" [size]="24" />
+        <span>Tengo la pieza</span>
+      </label>
+      <label class="choice">
+        <input class="way-help" type="radio" [name]="uid" />
+        <rs-icon name="whatsapp" [size]="24" />
+        <span>No sé cuál es</span>
+      </label>
+    </fieldset>
+
+    <div class="panel panel-code">
+      <svg class="drawing" viewBox="0 0 200 160" role="img" aria-label="El código está grabado en la cara del rodamiento">
+        <circle class="metal" cx="80" cy="84" r="70" />
+        <circle class="groove" cx="80" cy="84" r="48" />
+        <circle class="hole" cx="80" cy="84" r="26" />
+        <path [attr.id]="uid + '-arc'" fill="none" d="M24 84a56 56 0 0 1 112 0" />
+        <text class="engraving"><textPath [attr.href]="'#' + uid + '-arc'" startOffset="50%" text-anchor="middle">6205-2RS</textPath></text>
+        <path class="pointer" d="M168 34L122 42M132 34l-10 8 12 6" />
+        <text class="caption" x="170" y="28" text-anchor="middle">código</text>
+      </svg>
+      <div class="body">
+        <p>Búscalo grabado en el borde del anillo o impreso en la tapa. Suele tener números y letras, como <b>6205-2RS</b>.</p>
+        <form class="row" action="/buscar" method="get" (submit)="searchCode($event, code.value)">
+          <label class="rs-visually-hidden" [for]="uid + '-q'">Código del rodamiento</label>
+          <input #code [id]="uid + '-q'" class="text" name="q" type="search" autocomplete="off" maxlength="80" placeholder="Ej.: 6205-2RS" />
+          <button rsButton variant="brand" type="submit">Buscar</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel panel-part">
+      <div class="drawing">
+        <rs-bearing-diagram
+          [innerDiameter]="values().d || '?'"
+          [outerDiameter]="values().D || '?'"
+          [width]="values().B || '?'"
+          interactive
+          [highlight]="focused()"
+          (pointed)="focused.set($event)"
+        />
+      </div>
+      <form class="body" action="/productos" method="get" (submit)="searchSize($event)">
+        <p>Mide con un calibrador o una regla, en milímetros. Toca cada casilla para ver dónde se mide.</p>
+        <div class="measures">
+          @for (measure of measures; track measure.key) {
+            <label>
+              <span><b>{{ measure.key }}</b> {{ measure.name }}</span>
+              <input
+                class="text"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                maxlength="10"
+                [name]="measure.key"
+                [attr.aria-label]="measure.name + ' en milímetros'"
+                (input)="type(measure.key, $any($event.target).value)"
+                (focus)="focused.set(measure.key)"
+                (pointerenter)="focused.set(measure.key)"
+              />
+              <small>{{ measure.hint }}</small>
+            </label>
+          }
+        </div>
+        @if (invalid()) {
+          <p class="error" role="alert">Escribe al menos una medida, solo con números.</p>
+        }
+        <button rsButton variant="brand" type="submit">Buscar por medida</button>
+      </form>
+    </div>
+
+    <div class="panel panel-help">
+      <svg class="drawing" viewBox="0 0 200 160" aria-hidden="true">
+        <rect class="metal" x="30" y="34" width="140" height="100" rx="14" />
+        <path class="metal" d="M72 34l10-16h36l10 16z" />
+        <circle class="groove" cx="100" cy="84" r="32" />
+        <circle class="hole" cx="100" cy="84" r="16" />
+      </svg>
+      <div class="body">
+        <p>Mándanos una foto de la pieza y dinos de qué máquina salió. Se abre WhatsApp con el mensaje listo: <b>adjunta tú la foto</b> antes de enviarlo.</p>
+        <a rsButton variant="brand" [href]="whatsappHref()" target="_blank" rel="noopener">
+          <rs-icon name="whatsapp" [size]="16" />
+          Preguntar por WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</ng-template>

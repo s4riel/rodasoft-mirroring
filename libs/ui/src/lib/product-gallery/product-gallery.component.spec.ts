@@ -20,6 +20,15 @@ describe('ProductGalleryComponent', () => {
     expect(el.textContent).toContain('Foto próximamente');
   });
 
+  it('draws the family of the part, a bearing by default', async () => {
+    const { fixture, el } = await render([]);
+    expect(el.querySelector('.ring')).not.toBeNull();
+    fixture.componentRef.setInput('glyph', 'seal');
+    await fixture.whenStable();
+    expect(el.querySelector('.ring')).toBeNull();
+    expect(el.querySelector('rs-part-glyph')?.getAttribute('data-kind')).toBe('seal');
+  });
+
   it('shows the main photo, switches with the thumbnails and opens the viewer', async () => {
     const { fixture, el } = await render(['/a.jpg', '/b.jpg']);
     const main = () => el.querySelector<HTMLImageElement>('.photo');

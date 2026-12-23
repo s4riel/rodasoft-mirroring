@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { STORE_SEARCH_MAX_LENGTH, STORE_SUGGEST_MIN_LENGTH, type StoreProductCard, type StoreSuggestResponse } from '@rodasoft/domain';
+import { STORE_SEARCH_MAX_LENGTH, STORE_SUGGEST_MIN_LENGTH, storePartGlyph, type StoreProductCard, type StoreSuggestResponse } from '@rodasoft/domain';
 import { SearchCommandComponent, type SearchCommandGroup, type SearchCommandOption } from '@rodasoft/ui';
 import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
 import { StoreApiClient } from '../data-access/store-api.client';
@@ -65,7 +65,9 @@ export class SiteSearchComponent {
     const now = this.suggestions();
     if (now.state === 'loading') return this.groups().length ? '' : 'Buscando…';
     if (now.state === 'failed') return 'No pudimos buscar. Presiona Enter para intentarlo otra vez.';
-    return now.state === 'ready' && !this.groups().length ? 'Sin coincidencias. Presiona Enter para ver más opciones.' : '';
+    if (now.state !== 'ready') return '';
+    if (!this.groups().length) return 'Sin coincidencias. Presiona Enter para ver más opciones.';
+    return now.data.correctedQuery ? `Mostrando resultados para «${now.data.correctedQuery}».` : '';
   });
   protected readonly announcement = computed(() => {
     const n = this.groups().reduce((sum, group) => sum + group.options.length, 0);
@@ -111,6 +113,7 @@ export class SiteSearchComponent {
       stock: { level: card.stock.level, label: stockLabel(card.stock) },
       photo: card.photo ? this.api.photoUrl(card.photo) : null,
       icon: 'bearing',
+      glyph: storePartGlyph([card.category]),
     };
   }
 }

@@ -1,36 +1,10 @@
 /**
- * SAMPLE DATA for the Home hero (visual composition only).
- * TODO(S6): replace the hero panels (featured product, stock, specs) and the contact data with data from the store API. The sector product counts, the brands strip and the family count
- * already come from the API (S1); what stays here for them is only design copy and logo files.
- * Nothing else here is real: figures, prices and the phone number are placeholders to be confirmed with the client.
+ * Design copy and logo files of the Home. The featured bearing, the sector counts, the brands strip and the family count come from
+ * the store API. The phone number and the delivery window are placeholders to be confirmed with the client.
  */
 
 export const HOME_HEADLINE = {
   title: 'Somos expertos en rodamientos',
-} as const;
-
-/** Left panel: "Ficha técnica" of the featured bearing. */
-export const HOME_SPEC_PANEL = {
-  title: 'Ficha técnica',
-  product: '6205-2RS',
-  dimensions: [
-    { symbol: 'd', label: 'Diámetro interior', value: '25 mm' },
-    { symbol: 'D', label: 'Diámetro exterior', value: '52 mm' },
-    { symbol: 'B', label: 'Ancho', value: '15 mm' },
-  ],
-  stock: { level: 'ok' as 'ok' | 'low', text: '24 u. en stock', places: 'Cochabamba' },
-} as const;
-
-/** Right panel: "Información" with the featured product, two real spec rows and the add-to-cart action. */
-export const HOME_INFO_PANEL = {
-  title: 'Información',
-  text: 'Rodamiento rígido de bolas con doble sello de caucho: lubricado de por vida, para motores, bombas y transmisiones.',
-  specs: [
-    { label: 'Velocidad límite', value: '18.000 rpm' },
-    { label: 'Carga dinámica C', value: '14,8 kN' },
-  ],
-  product: { brand: 'SKF', name: '6205-2RS', price: 'Bs 85', link: '/productos', stock: 'En stock' },
-  cartLabel: 'Agregar al carrito',
 } as const;
 
 export interface SampleSectorCard {
@@ -60,7 +34,7 @@ export const HOME_SECTOR_CARDS: SampleSectorCard[] = [
     sectorSlugs: ['automotriz'],
     photo: 'automotriz',
     title: 'Automotriz',
-    subtitle: 'Línea liviana y pesada, por vehículo.',
+    subtitle: 'Línea liviana y pesada.',
     photoPosition: '72% center',
   },
   {

@@ -4,32 +4,36 @@
   </button>
 } @else {
   <div class="stage placeholder">
-    <svg class="art" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="rs-gallery-steel" x1="0" y1="0" x2="1" y2="1">
-          <stop class="steel-light" offset="0" />
-          <stop class="steel-mid" offset="0.4" />
-          <stop class="steel-light" offset="0.62" />
-          <stop class="steel-dark" offset="1" />
-        </linearGradient>
-        <radialGradient id="rs-gallery-ball" cx="0.35" cy="0.3" r="0.75">
-          <stop class="ball-light" offset="0" />
-          <stop class="ball-mid" offset="0.45" />
-          <stop class="ball-dark" offset="1" />
-        </radialGradient>
-      </defs>
-      <ellipse class="shadow" cx="120" cy="222" rx="78" ry="9" />
-      <circle class="ring" cx="120" cy="120" r="91" stroke-width="22" />
-      <circle class="edge" cx="120" cy="120" r="101.5" />
-      <circle class="edge" cx="120" cy="120" r="80.5" />
-      <circle class="cage" cx="120" cy="120" r="68" />
-      @for (ball of balls; track $index) {
-        <circle class="ball" [attr.cx]="ball.x" [attr.cy]="ball.y" r="14" />
-      }
-      <circle class="ring" cx="120" cy="120" r="43" stroke-width="20" />
-      <circle class="edge" cx="120" cy="120" r="52.5" />
-      <circle class="edge" cx="120" cy="120" r="33.5" />
-    </svg>
+    @if (glyph() === 'bearing') {
+      <svg class="art" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="rs-gallery-steel" x1="0" y1="0" x2="1" y2="1">
+            <stop class="steel-light" offset="0" />
+            <stop class="steel-mid" offset="0.4" />
+            <stop class="steel-light" offset="0.62" />
+            <stop class="steel-dark" offset="1" />
+          </linearGradient>
+          <radialGradient id="rs-gallery-ball" cx="0.35" cy="0.3" r="0.75">
+            <stop class="ball-light" offset="0" />
+            <stop class="ball-mid" offset="0.45" />
+            <stop class="ball-dark" offset="1" />
+          </radialGradient>
+        </defs>
+        <ellipse class="shadow" cx="120" cy="222" rx="78" ry="9" />
+        <circle class="ring" cx="120" cy="120" r="91" stroke-width="22" />
+        <circle class="edge" cx="120" cy="120" r="101.5" />
+        <circle class="edge" cx="120" cy="120" r="80.5" />
+        <circle class="cage" cx="120" cy="120" r="68" />
+        @for (ball of balls; track $index) {
+          <circle class="ball" [attr.cx]="ball.x" [attr.cy]="ball.y" r="14" />
+        }
+        <circle class="ring" cx="120" cy="120" r="43" stroke-width="20" />
+        <circle class="edge" cx="120" cy="120" r="52.5" />
+        <circle class="edge" cx="120" cy="120" r="33.5" />
+      </svg>
+    } @else {
+      <rs-part-glyph class="art glyph" [kind]="glyph()" />
+    }
     @if (placeholderLabel()) {
       <p class="caption">{{ placeholderLabel() }}</p>
     }
