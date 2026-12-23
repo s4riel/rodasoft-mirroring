@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { StorageService } from '../../common/storage/storage.service';
+import { StoreSearchController } from './search/store-search.controller';
+import { StoreSearchService } from './search/store-search.service';
 import { StoreCatalogController } from './store-catalog.controller';
 import { StoreCatalogService } from './store-catalog.service';
 import { StoreProductsService } from './store-products.service';
@@ -8,7 +10,7 @@ import { WebCatalogController } from './web-catalog.controller';
 import { WebCatalogService } from './web-catalog.service';
 
 @Module({
-  controllers: [StoreCatalogController, WebCatalogController],
-  providers: [StoreCatalogService, StoreProductsService, StoreTenantGuard, StorageService, WebCatalogService],
+  controllers: [StoreCatalogController, StoreSearchController, WebCatalogController],
+  providers: [StoreCatalogService, StoreProductsService, StoreSearchService, StoreTenantGuard, StorageService, WebCatalogService],
 })
 export class StoreModule {}

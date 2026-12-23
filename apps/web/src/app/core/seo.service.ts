@@ -12,6 +12,8 @@ export interface SeoData {
   path: string;
   image?: string;
   type?: 'website' | 'product' | 'article';
+  /** keeps the page out of search engines (search results) */
+  noindex?: boolean;
 }
 
 /** Serializes JSON-LD for a `<script>`: `<` is escaped so a value can never close the tag. */
@@ -32,6 +34,8 @@ export class SeoService {
     this.title.setTitle(data.title);
     this.meta.updateTag({ name: 'description', content: data.description });
     this.canonical(url);
+    if (data.noindex) this.meta.updateTag({ name: 'robots', content: 'noindex' });
+    else this.meta.removeTag("name='robots'");
     const og: Record<string, string> = {
       'og:title': data.title,
       'og:description': data.description,

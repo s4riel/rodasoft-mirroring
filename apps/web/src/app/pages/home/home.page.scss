@@ -164,6 +164,10 @@
 }
 
 // ── Search ────────────────────────────────────────────────────────────────────
+// the suggestions open over the bearing, the panels and the cards (as specific as the rule that stacks the frame's children)
+.frame-inner > .search {
+  z-index: 3;
+}
 .search {
   grid-area: search;
   display: grid;

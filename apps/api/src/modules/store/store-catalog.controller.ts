@@ -11,11 +11,11 @@ import { StoreProductsQueryDto } from './store-products.dto';
 import { StoreProductsService } from './store-products.service';
 import { StoreTenantGuard } from './store-tenant.guard';
 
-const CACHE_CONTROL = 'public, max-age=60';
+export const CACHE_CONTROL = 'public, max-age=60';
 /** the company comes from these request headers, so a shared cache must keep one copy per value */
-const VARY = 'Host, X-Forwarded-Host, X-Company';
+export const VARY = 'Host, X-Forwarded-Host, X-Company';
 
-const queryPipe = new ValidationPipe({
+export const queryPipe = new ValidationPipe({
   transform: true,
   whitelist: true,
   forbidNonWhitelisted: true,
