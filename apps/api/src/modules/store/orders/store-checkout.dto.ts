@@ -49,6 +49,11 @@ export class CheckoutQuoteDto {
   @ValidateNested({ each: true })
   @Type(() => CartLineDto)
   items!: CartLineDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  pickupBranchId?: string;
 }
 
 export class FulfillmentDto {

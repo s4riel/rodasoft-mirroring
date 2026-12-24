@@ -45,6 +45,15 @@ export class StoreApi {
     return this.http.post<WebOrderDetail>(`${BASE}/orders/${id}/reject-payment`, { reason });
   }
 
+  /** Drafts in the transfers module, one per branch that holds goods of the order. */
+  createOrderTransfers(id: string): Observable<WebOrderDetail> {
+    return this.http.post<WebOrderDetail>(`${BASE}/orders/${id}/transfers`, {});
+  }
+
+  findOrderStock(id: string): Observable<WebOrderDetail> {
+    return this.http.post<WebOrderDetail>(`${BASE}/orders/${id}/find-stock`, {});
+  }
+
   zones(): Observable<ShippingZoneRow[]> {
     return this.http.get<ShippingZoneRow[]>(`${BASE}/shipping-zones`);
   }

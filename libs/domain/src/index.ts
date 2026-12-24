@@ -94,3 +94,4 @@ export * from './lib/store-part-glyph';
 export * from './lib/store-measures';
 export * from './lib/site-content';
 export * from './lib/web-orders';
+export * from './lib/order-allocation';

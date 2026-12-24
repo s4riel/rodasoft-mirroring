@@ -35,6 +35,7 @@ const order = (over: Partial<SalesOrderDetail> = {}): SalesOrderDetail =>
     invoicedTotal: '0.00',
     dispatchable: true,
     partialDispatchAllowed: true,
+    gatheringPending: false,
     roundingMode: 'NONE',
     ...over,
   }) as SalesOrderDetail;

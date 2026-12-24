@@ -30,6 +30,8 @@ export const webOrderErrors = {
     new ConflictException({ code: 'PAYMENT_STATE', message: 'The payment is not waiting for this action', details: { paymentStatus: from } }),
   paymentDataMissing: (fields: string[]) =>
     new BadRequestException({ code: 'PAYMENT_DATA_MISSING', message: 'Fill in the data of the method before enabling it', details: { fields } }),
+  nothingToTransfer: () => new ConflictException({ code: 'NOTHING_TO_TRANSFER', message: 'There is nothing left to transfer for this order' }),
+  noStockFound: () => new ConflictException({ code: 'NO_STOCK_FOUND', message: 'No free stock was found for the missing units' }),
   zoneNotFound: () => new NotFoundException({ code: 'SHIPPING_ZONE_NOT_FOUND', message: 'Shipping zone not found' }),
   zoneDuplicated: () => new ConflictException({ code: 'SHIPPING_ZONE_DUPLICATED', message: 'A zone with this name already exists' }),
   branchNotFound: () => new NotFoundException({ code: 'BRANCH_NOT_FOUND', message: 'Branch not found' }),

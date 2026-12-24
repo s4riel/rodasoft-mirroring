@@ -1,7 +1,8 @@
 import { Decimal, MONEY_SCALE } from './money';
+import type { LineGathering } from './order-allocation';
 import { lineTotal } from './pos-cart';
 import { roundSaleTotal, type RoundingMode } from './sales-pricing';
-import type { SalesOrderStatus, WebPaymentStatus } from './state-machine';
+import type { SalesOrderStatus, TransferStatus, WebPaymentStatus } from './state-machine';
 
 /**
  * Online store orders (block S5a; HU-TIE-01, HU-TIE-05, HU-WEB-10, 11, 20): the contracts of the public `/store/*` checkout
@@ -82,6 +83,8 @@ export function webOrderTotals(
 
 export interface StoreCheckoutQuoteInput {
   items: CartLine[];
+  /** branch the buyer would pick the order up at: it decides `gatheredFromBranches` */
+  pickupBranchId?: string;
 }
 
 export type StoreUnavailableReason = 'NOT_FOR_SALE' | 'INSUFFICIENT_STOCK';
@@ -96,6 +99,8 @@ export interface StoreQuoteLine {
   lineTotal: string | null;
   available: boolean;
   reason: StoreUnavailableReason | null;
+  /** units the store can sell of a line that asks for more; null otherwise */
+  availableQuantity: number | null;
 }
 
 export interface StorePickupOption {
@@ -127,6 +132,8 @@ export interface StoreCheckoutQuote {
   /** empty when the company has not set up how to be paid: the store cannot take orders */
   paymentMethods: WebPaymentMethod[];
   expiryHours: number;
+  /** the goods would be gathered from several branches before the delivery */
+  gatheredFromBranches: boolean;
 }
 
 export interface CreateStoreOrderInput {
@@ -159,6 +166,8 @@ export interface StoreOrderView {
   paymentStatus: WebPaymentStatus;
   /** what happened to the goods */
   orderStatus: SalesOrderStatus;
+  /** the goods are gathered from several branches */
+  gatheredFromBranches: boolean;
   items: { name: string; code: string; quantity: number; unitPrice: string; lineTotal: string }[];
   subtotal: string;
   roundingAmount: string;
@@ -232,6 +241,8 @@ export interface WebOrderDetail extends WebOrderListItem {
   pickupBranchName: string | null;
   /** the stock is in another branch than the pickup one: it has to be moved there first */
   needsTransfer: boolean;
+  /** null when everything was reserved in the order's warehouse from the start */
+  gathering: WebOrderGathering | null;
   contact: { name: string; phone: string; email: string | null };
   billing: { documentType: number; documentNumber: string; complement: string | null; name: string };
   notes: string | null;
@@ -240,6 +251,23 @@ export interface WebOrderDetail extends WebOrderListItem {
   reviewedAt: string | null;
   reviewedByName: string | null;
   paymentReference: string | null;
+}
+
+/** The goods of an order that come from other warehouses (`POST .../transfers` creates the drafts for the pending ones). */
+export interface WebOrderGathering {
+  /** every unit is in the order's warehouse or already dispatched */
+  complete: boolean;
+  lines: ({ productId: string; code: string; name: string } & LineGathering)[];
+  /** what other warehouses hold for the order and has no transfer yet or only a draft */
+  sources: {
+    warehouseId: string;
+    warehouseName: string;
+    branchName: string;
+    /** false when the user may not create transfers from that branch */
+    canTransfer: boolean;
+    lines: { productId: string; code: string; name: string; quantity: number; drafted: number }[];
+  }[];
+  transfers: { id: string; number: string; status: TransferStatus; originName: string; pieces: number; received: number }[];
 }
 
 export interface ShippingZoneRow {

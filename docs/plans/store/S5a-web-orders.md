@@ -45,7 +45,7 @@ Public, `@Public()`, tenant by host or `X-Company`, throttled per IP. Money is a
 
 | Method and path | Limit/min | Notes |
 |---|---|---|
-| `POST /store/checkout/quote` | 60 | `{ items: [{ productId, quantity }] }` → priced lines, totals, pickup points, zones, methods |
+| `POST /store/checkout/quote` | 60 | `{ items: [{ productId, quantity }], pickupBranchId? }` → priced lines, totals, pickup points, zones, methods |
 | `POST /store/orders` | 10 | header `Idempotency-Key` (16–100 chars) → `201 { token, order }` |
 | `GET /store/orders/:code` | 60 | header `X-Order-Token` |
 | `POST /store/orders/:code/payment-proof` | 10 | header `X-Order-Token`, multipart `file` (JPG, PNG, WEBP, PDF; ≤ 5 MB) |
@@ -94,6 +94,6 @@ Unit: machine, totals, rules. ERP component specs for the new pages.
 ## Risks and limitations
 
 - **Shipping is not on the SIAT invoice.** The invoice is made of product lines; charging shipping needs a homologated service line (accountant and client decision). The ERP shows the amount apart.
-- One warehouse per order: stock split between warehouses can show as available and still not be reservable.
+- Stock split between warehouses is accepted and gathered with transfers since block S4 (`S4-cart.md`); the quote and the order views carry `gatheredFromBranches`.
 - The bank money is not booked automatically (HU-TIE-03).
 - `authenticated` delivery on Cloudinary cannot be verified without an account.

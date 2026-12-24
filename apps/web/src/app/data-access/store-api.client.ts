@@ -2,8 +2,10 @@ import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable, InjectionToken, REQUEST } from '@angular/core';
 import type {
+  CartLine,
   StoreBrand,
   StoreCategory,
+  StoreCheckoutQuote,
   StorePing,
   StoreProductList,
   StoreProductPage,
@@ -38,6 +40,11 @@ export class StoreApiClient {
       params,
       headers: this.hostHeaders(),
     });
+  }
+
+  /** Prices and stock of a cart, always from the server (HU-WEB-09). */
+  quote(items: CartLine[]) {
+    return this.http.post<StoreCheckoutQuote>(`${this.base}/store/checkout/quote`, { items }, { headers: this.hostHeaders() });
   }
 
   /**

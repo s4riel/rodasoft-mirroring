@@ -12,7 +12,6 @@ import {
   orderTimeline,
   pendingQuantity,
   quoteMachine,
-  releasableQuantity,
   SALES_DOCUMENT_PAGE_SIZE_DEFAULT,
   salesOrderMachine,
   type ConvertQuoteInput,
@@ -28,6 +27,7 @@ import { OutboxService } from '../../../common/outbox/outbox.service';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import { MembershipService } from '../../access/membership.service';
+import { OrderAllocationService } from '../../inventory/order-allocation.service';
 import { StockReservationService } from '../../inventory/stock-reservation.service';
 import { nextDocumentNumber } from '../document-sequence';
 import { LINE_SPEC_PRODUCT_SELECT, lineSpecsOf } from '../sales-line-spec';
@@ -65,6 +65,7 @@ export class SalesOrdersService {
     private readonly outbox: OutboxService,
     private readonly membership: MembershipService,
     private readonly reservations: StockReservationService,
+    private readonly allocations: OrderAllocationService,
     private readonly settings: SettingsService,
   ) {}
 
@@ -179,14 +180,7 @@ export class SalesOrdersService {
         throw err;
       }
 
-      await this.reservations.release(
-        tx,
-        order.warehouseId,
-        order.items.map((item) => ({ productId: item.productId, quantity: releasableQuantity(item) })),
-      );
-      for (const item of order.items) {
-        await tx.salesOrderItem.update({ where: { id: item.id }, data: { reservedQuantity: item.dispatchedQuantity } });
-      }
+      await this.allocations.releaseOrder(tx, order);
       await tx.salesOrder.update({ where: { id: orderId }, data: { status: next, cancelledAt: new Date() } });
       await this.cancelWebPayment(tx, orderId);
 
@@ -289,6 +283,8 @@ export class SalesOrdersService {
         branch: { select: { name: true } },
         warehouse: { select: { name: true } },
         webOrder: { select: { id: true, paymentStatus: true } },
+        allocations: { select: { quantity: true } },
+        transfers: { where: { status: { in: ['IN_TRANSIT', 'PARTIALLY_RECEIVED'] } }, select: { items: { select: { claimedQuantity: true, receivedQuantity: true } } } },
         items: { orderBy: { sortOrder: 'asc' }, include: { product: { select: { sku: true, manufacturerCode: true, name: true, ...LINE_SPEC_PRODUCT_SELECT } } } },
         dispatches: {
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -309,10 +305,15 @@ export class SalesOrdersService {
     const { invoicedTotal, invoicedByItem } = invoicedFigures(order.dispatches);
     const dispatchedAt = order.dispatches[0]?.createdAt.toISOString() ?? null;
     const completedAt = order.status === 'DISPATCHED' ? (order.dispatches.at(-1)?.createdAt.toISOString() ?? null) : null;
+    // only an online order gathers goods: something is held in another warehouse, on the way, or still to be found
+    const gathered = order.allocations.length > 0 || order.transfers.length > 0;
+    const gatheringPending =
+      gathered && salesOrderMachine.can(order.status, 'dispatchPartial') && order.items.some((item) => item.reservedQuantity < item.quantity);
     return {
       id: order.id,
       number: order.number,
       status: order.status,
+      gatheringPending,
       customer: order.customer,
       quote: order.quote,
       company: company.tradeName,
@@ -358,6 +359,7 @@ export class SalesOrdersService {
       dispatchable:
         (!order.webOrder || order.webOrder.paymentStatus === 'CONFIRMED') &&
         salesOrderMachine.can(order.status, 'dispatchPartial') &&
+        (!gatheringPending || partialDispatchAllowed) &&
         order.items.some((item) => dispatchableQuantity(item) > 0),
       partialDispatchAllowed,
       roundingMode,

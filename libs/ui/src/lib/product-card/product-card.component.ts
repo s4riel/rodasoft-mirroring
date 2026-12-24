@@ -50,7 +50,8 @@ export class ProductCardComponent {
   readonly addAriaLabel = input<string | null>(null);
   /** The product cannot be added (no stock). */
   readonly addDisabled = input(false, { transform: booleanAttribute });
-  readonly add = output<void>();
+  /** Carries the pressed button: Safari does not focus it, and the screen may animate from it. */
+  readonly add = output<HTMLElement>();
 
   protected readonly photoFailed = signal(false);
   protected readonly flag = computed<FlagCountry | null>(() => FLAG_COUNTRIES.find((c) => c === this.country()) ?? null);

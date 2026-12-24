@@ -14,6 +14,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { MembershipService } from '../../access/membership.service';
 import type { ListWebOrdersQueryDto } from './web-orders-admin.dto';
+import { WebOrderGatheringService } from './web-order-gathering.service';
 import { webOrderErrors } from './web-order.errors';
 
 const PROOF_TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf' };
@@ -56,6 +57,7 @@ export class WebOrdersAdminService {
     private readonly cls: ClsService<AppClsStore>,
     private readonly membership: MembershipService,
     private readonly storage: StorageService,
+    private readonly gathering: WebOrderGatheringService,
   ) {}
 
   async list(query: ListWebOrdersQueryDto): Promise<WebOrderListResponse> {
@@ -137,6 +139,7 @@ export class WebOrdersAdminService {
       deliveryReference: row.deliveryReference,
       pickupBranchName: row.pickupBranch?.name ?? null,
       needsTransfer: row.pickupBranchId !== null && row.pickupBranchId !== order.branchId,
+      gathering: await this.gathering.view(order.id),
       contact: { name: row.contactName, phone: row.contactPhone, email: row.contactEmail },
       billing: {
         documentType: row.billingDocumentType,

@@ -1,0 +1,139 @@
+@use 'breakpoints' as bp;
+
+// on a phone the total goes under the name, so the larger picture leaves the name its room
+:host {
+  --_media: calc(var(--space-16) + var(--space-4));
+  display: grid;
+  grid-template-columns: var(--_media) minmax(0, 1fr);
+  grid-template-areas:
+    'media info'
+    'media total'
+    'controls controls'
+    'notices notices';
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+  align-items: start;
+  padding-block: var(--space-4);
+  border-bottom: var(--stroke-default) solid var(--border-default);
+}
+@include bp.up(md) {
+  :host {
+    --_media: calc(2 * var(--space-16));
+    grid-template-columns: var(--_media) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'media info total'
+      'media controls controls'
+      'notices notices notices';
+  }
+}
+.media {
+  grid-area: media;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  color: var(--text-muted);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  // the drawings come in 24 px: scaled they fill the picture
+  rs-icon,
+  rs-part-glyph {
+    transform: scale(2);
+  }
+}
+.info {
+  grid-area: info;
+  min-width: 0;
+  p {
+    margin: 0;
+  }
+}
+.name {
+  font-size: var(--body-md-size);
+  font-weight: 600;
+  line-height: 1.3;
+  a {
+    color: inherit;
+    text-decoration: none;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+.code {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.unit,
+.quantity {
+  color: var(--text-muted);
+  font-size: var(--body-sm-size);
+}
+.total {
+  grid-area: total;
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.remove {
+  display: grid;
+  place-items: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  &:hover {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+  &:active {
+    background: var(--action-primary-soft);
+  }
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+}
+.notices {
+  grid-area: notices;
+  display: grid;
+  gap: var(--space-2);
+  &:empty {
+    display: none;
+  }
+}
+// the mini cart keeps its small line, in the drawer's width
+:host(.compact) {
+  --_media: var(--size-control-lg);
+  grid-template-columns: var(--_media) minmax(0, 1fr) auto;
+  grid-template-areas: 'media info total';
+  border-bottom: 0;
+  .media rs-icon,
+  .media rs-part-glyph {
+    transform: none;
+  }
+}
+:host(.unavailable) .media,
+:host(.unavailable) .total {
+  opacity: 0.55;
+}
+.busy {
+  opacity: 0.55;
+}

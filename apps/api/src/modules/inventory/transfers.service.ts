@@ -44,7 +44,9 @@ import { SettingsService } from '../../common/settings/settings.service';
 import { MembershipService } from '../access/membership.service';
 import { dayStart, nextDayStart } from './business-days';
 import { type ListUploadFile, readListFile } from './list-file';
+import { OrderAllocationService } from './order-allocation.service';
 import { StockMovementService } from './stock-movement.service';
+import { StockReservationService } from './stock-reservation.service';
 import type { CancelTransferDto, ListTransfersQueryDto, ProductSearchQueryDto, ResolveLinesDto, SaveTransferDto, SendTransferDto } from './transfers.dto';
 
 export type TransferUploadFile = ListUploadFile;
@@ -91,6 +93,8 @@ export class TransfersService {
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
     private readonly membership: MembershipService,
+    private readonly allocations: OrderAllocationService,
+    private readonly reservations: StockReservationService,
   ) {}
 
   // ── Reads ──────────────────────────────────────────────────────────────────
@@ -383,38 +387,58 @@ export class TransfersService {
 
   async create(dto: SaveTransferDto): Promise<TransferDetail> {
     const granted = await this.assertCanWrite();
-    const companyId = this.companyId();
-    const userId = this.cls.get('userId') ?? null;
     const allowed = await this.operableBranches();
-
     return this.writeTransaction(async (tx) => {
-      const { origin } = await this.checkDraft(tx, dto, allowed);
-      const number = await this.nextNumber(tx, companyId);
-      const { validation } = await this.validate(tx, dto.originWarehouseId, dto.lines);
-      const transfer = await tx.transfer.create({
-        select: { id: true },
-        data: {
-          companyId,
-          number,
-          originWarehouseId: origin.id,
-          destinationWarehouseId: dto.destinationWarehouseId,
-          note: dto.note ?? null,
-          totalPieces: validation.summary.pieces,
-          totalValue: validation.summary.value,
-          createdById: userId,
-        },
-      });
-      await tx.transferItem.createMany({
-        data: dto.lines.map((l) => ({ companyId, transferId: transfer.id, productId: l.productId, quantity: l.quantity })),
-      });
-      await this.recordAudit(tx, {
-        action: 'inventory.transfer.create',
-        entity: 'Transfer',
-        entityId: transfer.id,
-        after: { number, origin: origin.id, destination: dto.destinationWarehouseId, lines: dto.lines.length },
-      });
-      return this.detail(tx, transfer.id, granted);
+      const id = await this.createDraft(tx, dto, allowed, null);
+      return this.detail(tx, id, granted);
     });
+  }
+
+  /**
+   * Drafts that bring the goods of a web order to its warehouse, with the same checks and permission as a transfer made by
+   * hand. `build` runs in the transaction, after it locked the order, and says which drafts are still needed.
+   */
+  async createForOrder(salesOrderId: string, build: (tx: TenantTransaction) => Promise<SaveTransferDto[]>): Promise<string[]> {
+    await this.assertCanWrite();
+    const companyId = this.companyId();
+    const allowed = await this.operableBranches();
+    return this.writeTransaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM sales_orders WHERE id = ${salesOrderId}::uuid AND company_id = ${companyId}::uuid FOR UPDATE`;
+      const ids: string[] = [];
+      for (const dto of await build(tx)) ids.push(await this.createDraft(tx, dto, allowed, salesOrderId));
+      return ids;
+    });
+  }
+
+  private async createDraft(tx: TenantTransaction, dto: SaveTransferDto, allowed: string[] | null, salesOrderId: string | null): Promise<string> {
+    const companyId = this.companyId();
+    const { origin } = await this.checkDraft(tx, dto, allowed);
+    const number = await this.nextNumber(tx, companyId);
+    const { validation } = await this.validate(tx, dto.originWarehouseId, dto.lines);
+    const transfer = await tx.transfer.create({
+      select: { id: true },
+      data: {
+        companyId,
+        number,
+        salesOrderId,
+        originWarehouseId: origin.id,
+        destinationWarehouseId: dto.destinationWarehouseId,
+        note: dto.note ?? null,
+        totalPieces: validation.summary.pieces,
+        totalValue: validation.summary.value,
+        createdById: this.cls.get('userId') ?? null,
+      },
+    });
+    await tx.transferItem.createMany({
+      data: dto.lines.map((l) => ({ companyId, transferId: transfer.id, productId: l.productId, quantity: l.quantity })),
+    });
+    await this.recordAudit(tx, {
+      action: 'inventory.transfer.create',
+      entity: 'Transfer',
+      entityId: transfer.id,
+      after: { number, origin: origin.id, destination: dto.destinationWarehouseId, lines: dto.lines.length, ...(salesOrderId ? { salesOrderId } : {}) },
+    });
+    return transfer.id;
   }
 
   /** Replaces the header and the lines of a draft. The client sends the `updatedAt` it read, so a stale editor cannot overwrite. */
@@ -437,6 +461,16 @@ export class TransfersService {
       }
 
       const { origin } = await this.checkDraft(tx, dto, allowed);
+      const linked = await tx.transfer.findFirstOrThrow({
+        where: { id },
+        select: { salesOrderId: true, originWarehouseId: true, destinationWarehouseId: true },
+      });
+      if (linked.salesOrderId && (linked.originWarehouseId !== dto.originWarehouseId || linked.destinationWarehouseId !== dto.destinationWarehouseId)) {
+        throw new UnprocessableEntityException({
+          code: 'TRANSFER_LINKED_TO_ORDER',
+          message: 'A transfer of a web order keeps its origin and destination',
+        });
+      }
       const { validation } = await this.validate(tx, dto.originWarehouseId, dto.lines);
       await tx.transferItem.deleteMany({ where: { transferId: id } });
       await tx.transferItem.createMany({
@@ -477,6 +511,8 @@ export class TransfersService {
     return this.writeTransaction(async (tx) => {
       const current = await this.findVisible(tx, id, allowed);
       this.assertOperable(allowed, current.originWarehouse.branchId);
+      // the order before the transfer, the order every writer of both takes
+      const orderId = await this.allocations.lockOrderOfTransfer(tx, id);
       const locked = await this.lock(tx, id, companyId);
       if (dto.expectedUpdatedAt) this.assertFresh(locked.updatedAt, dto.expectedUpdatedAt);
       if (!transferMachine.can(locked.status, 'send')) throw invalidTransition(locked.status, 'send');
@@ -493,6 +529,14 @@ export class TransfersService {
       }
 
       const totals = { pieces: validation.summary.pieces, value: validation.summary.value };
+      if (orderId) {
+        await this.reservations.lockProducts(
+          tx,
+          transfer.items.map((item) => item.productId),
+        );
+        // the order's own reservation at the origin ends here, so the pieces can leave
+        await this.allocations.claimForTransfer(tx, orderId, transfer.originWarehouseId, transfer.items);
+      }
       await this.takeStockOut(tx, id, transfer, products);
       await this.freezeItemCosts(tx, transfer.items, products);
       await this.markSent(tx, { id, transfer, from: locked.status, totals, userId, companyId });
@@ -513,11 +557,13 @@ export class TransfersService {
     return this.writeTransaction(async (tx) => {
       const current = await this.findVisible(tx, id, allowed);
       this.assertOperable(allowed, current.originWarehouse.branchId);
+      const orderId = await this.allocations.lockOrderOfTransfer(tx, id);
       const locked = await this.lock(tx, id, companyId);
       if (dto.expectedUpdatedAt) this.assertFresh(locked.updatedAt, dto.expectedUpdatedAt);
       if (!transferMachine.can(locked.status, 'cancel')) throw invalidTransition(locked.status, 'cancel');
       const to = transferMachine.next(locked.status, 'cancel');
       const returned = locked.status === 'IN_TRANSIT' ? await this.returnStockToOrigin(tx, id) : null;
+      if (returned && orderId) await this.allocations.restoreClaims(tx, orderId, returned.originWarehouseId, returned.lines);
       await tx.transfer.update({ where: { id }, data: { status: to } });
       await this.recordAudit(tx, {
         action: 'inventory.transfer.cancel',
@@ -580,15 +626,19 @@ export class TransfersService {
   }
 
   /** The pieces of a cancelled transfer go back to the origin, one `TRANSFER_IN` per line, products in id order (the locking order). */
-  private async returnStockToOrigin(tx: TenantTransaction, id: string): Promise<{ number: string; originWarehouseId: string; pieces: number }> {
+  private async returnStockToOrigin(tx: TenantTransaction, id: string) {
     const transfer = await tx.transfer.findFirstOrThrow({
       where: { id },
       select: {
         number: true,
         originWarehouseId: true,
-        items: { select: { productId: true, quantity: true, unitCost: true }, orderBy: { productId: 'asc' } },
+        items: { select: { productId: true, quantity: true, unitCost: true, claimedQuantity: true }, orderBy: { productId: 'asc' } },
       },
     });
+    await this.reservations.lockProducts(
+      tx,
+      transfer.items.map((item) => item.productId),
+    );
     for (const item of transfer.items) {
       await this.stock.apply(tx, {
         productId: item.productId,
@@ -602,7 +652,12 @@ export class TransfersService {
         unitCost: item.unitCost ? item.unitCost.toFixed(4) : null,
       });
     }
-    return { number: transfer.number, originWarehouseId: transfer.originWarehouseId, pieces: transfer.items.reduce((sum, i) => sum + i.quantity, 0) };
+    return {
+      number: transfer.number,
+      originWarehouseId: transfer.originWarehouseId,
+      pieces: transfer.items.reduce((sum, i) => sum + i.quantity, 0),
+      lines: transfer.items,
+    };
   }
 
   /** Every line leaves the origin as a `TRANSFER_OUT` movement. */

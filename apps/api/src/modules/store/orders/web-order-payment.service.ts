@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, WebOrder } from '@prisma/client';
-import { releasableQuantity, salesOrderMachine, webPaymentMachine, type WebPaymentEvent } from '@rodasoft/domain';
+import { salesOrderMachine, webPaymentMachine, type WebPaymentEvent } from '@rodasoft/domain';
 import { ClsService } from 'nestjs-cls';
 import { AuditService } from '../../../common/audit/audit.service';
 import type { AppClsStore } from '../../../common/cls';
 import { OutboxService } from '../../../common/outbox/outbox.service';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { MembershipService } from '../../access/membership.service';
-import { StockReservationService } from '../../inventory/stock-reservation.service';
+import { OrderAllocationService } from '../../inventory/order-allocation.service';
 import { StoreCheckoutService } from './store-checkout.service';
 import { webOrderErrors } from './web-order.errors';
 
@@ -24,7 +24,7 @@ export class WebOrderPaymentService {
     private readonly cls: ClsService<AppClsStore>,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
-    private readonly reservations: StockReservationService,
+    private readonly allocations: OrderAllocationService,
     private readonly membership: MembershipService,
     private readonly checkout: StoreCheckoutService,
   ) {}
@@ -43,7 +43,7 @@ export class WebOrderPaymentService {
   /** `IN_REVIEW → REJECTED`: the stock goes back; the buyer has the expiry window to upload another receipt. */
   async reject(id: string, reason: string): Promise<void> {
     await this.decide(id, 'reject', async (tx, web) => {
-      await this.releaseStock(tx, web);
+      await this.allocations.releaseOrder(tx, web.order);
       const { expiryHours } = await this.checkout.paymentSetup(tx);
       await tx.webOrder.update({
         where: { id },
@@ -88,7 +88,7 @@ export class WebOrderPaymentService {
     return this.prisma.tenant.$transaction(async (tx) => {
       const web = await this.lock(tx, id);
       if (!web || !web.expiresAt || web.expiresAt > now || !webPaymentMachine.can(web.paymentStatus, 'expire')) return false;
-      await this.releaseStock(tx, web);
+      await this.allocations.releaseOrder(tx, web.order);
       const orderStatus = salesOrderMachine.next(web.order.status, 'cancel');
       await tx.salesOrder.update({ where: { id: web.orderId }, data: { status: orderStatus, cancelledAt: now } });
       await tx.webOrder.update({ where: { id }, data: { paymentStatus: 'EXPIRED', expiresAt: null } });
@@ -115,17 +115,6 @@ export class WebOrderPaymentService {
     if (!found) return null;
     await tx.$queryRaw`SELECT id FROM sales_orders WHERE id = ${found.orderId}::uuid AND company_id = ${this.cls.get('companyId')}::uuid FOR UPDATE`;
     return tx.webOrder.findFirst({ where: { id }, include: { order: { include: { items: true } } } });
-  }
-
-  private async releaseStock(tx: TenantTransaction, web: LockedWebOrder): Promise<void> {
-    await this.reservations.release(
-      tx,
-      web.order.warehouseId,
-      web.order.items.map((item) => ({ productId: item.productId, quantity: releasableQuantity(item) })),
-    );
-    for (const item of web.order.items) {
-      await tx.salesOrderItem.update({ where: { id: item.id }, data: { reservedQuantity: item.dispatchedQuantity } });
-    }
   }
 
   private async record(

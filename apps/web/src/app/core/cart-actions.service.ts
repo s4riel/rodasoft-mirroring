@@ -1,15 +1,20 @@
+import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
-import type { StoreProductCard } from '@rodasoft/domain';
-import { ToastService } from '@rodasoft/ui';
+import type { CartProduct } from '../cart/cart-storage';
+import { CartStore } from '../cart/cart.store';
+import { flyToCart } from '../cart/fly-to-cart';
 
-/** The one place the store's "Agregar al carrito" buttons go through. The cart arrives in block S4 and connects here. */
+/** The one place the store's "Agregar al carrito" buttons go through (HU-WEB-09). */
 @Injectable({ providedIn: 'root' })
 export class CartActions {
-  private readonly toast = inject(ToastService);
+  private readonly cart = inject(CartStore);
+  private readonly document = inject(DOCUMENT);
 
-  /** Until S4 the click only answers, and says that nothing was added. */
-  add(product: Pick<StoreProductCard, 'id' | 'code'>, quantity = 1): void {
-    const what = quantity > 1 ? `${quantity} × ${product.code} no se agregaron` : `${product.code} no se agregó`;
-    this.toast.info(`El carrito estará disponible pronto. ${what}.`);
+  /** Adds, shows the item travelling from the pressed button to the cart and then the mini cart. */
+  add(product: CartProduct, quantity = 1, pressed?: Element | null): void {
+    this.cart.add(product, quantity);
+    const wait = flyToCart(this.document, pressed);
+    if (wait) setTimeout(() => this.cart.openMini(), wait);
+    else this.cart.openMini();
   }
 }

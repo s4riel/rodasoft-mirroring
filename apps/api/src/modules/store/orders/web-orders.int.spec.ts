@@ -10,12 +10,16 @@ import { AuditService } from '../../../common/audit/audit.service';
 import { OutboxService } from '../../../common/outbox/outbox.service';
 import type { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
+import { OrderAllocationService } from '../../inventory/order-allocation.service';
+import { StockMovementService } from '../../inventory/stock-movement.service';
 import { StockReservationService } from '../../inventory/stock-reservation.service';
+import { TransfersService } from '../../inventory/transfers.service';
 import { codeOf, createPosFixture, detailsOf } from '../../sales/pos/pos.int-fixture';
 import { CreateStoreOrderDto } from './store-checkout.dto';
 import { StoreCheckoutService } from './store-checkout.service';
 import { StoreOrderService } from './store-order.service';
 import { StoreSettingsService } from './store-settings.service';
+import { WebOrderGatheringService } from './web-order-gathering.service';
 import { WebOrderPaymentService } from './web-order-payment.service';
 import { WebOrdersAdminService } from './web-orders-admin.service';
 
@@ -54,11 +58,14 @@ function services() {
   const settings = fx.settingsService();
   const reservations = new StockReservationService(cls, settings);
   const checkout = new StoreCheckoutService(prisma(), cls, settings, storage);
+  const allocations = new OrderAllocationService(cls, audit, reservations);
+  const transfers = new TransfersService(prisma(), cls, new StockMovementService(cls, settings), settings, audit, outbox, membership, allocations, reservations);
+  const gathering = new WebOrderGatheringService(prisma(), cls, membership, allocations, transfers);
   return {
     checkout,
-    orders: new StoreOrderService(prisma(), cls, audit, outbox, settings, reservations, checkout, storage),
-    payments: new WebOrderPaymentService(prisma(), cls, audit, outbox, reservations, membership, checkout),
-    inbox: new WebOrdersAdminService(prisma(), cls, membership, storage),
+    orders: new StoreOrderService(prisma(), cls, audit, outbox, settings, reservations, allocations, checkout, storage),
+    payments: new WebOrderPaymentService(prisma(), cls, audit, outbox, allocations, membership, checkout),
+    inbox: new WebOrdersAdminService(prisma(), cls, membership, storage, gathering),
     settings: new StoreSettingsService(prisma(), cls, audit, storage),
   };
 }

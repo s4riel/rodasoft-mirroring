@@ -54,6 +54,7 @@ import { SalesOrderDispatchService } from '../orders/sales-order-dispatch.servic
 import { SalesOrdersService } from '../orders/sales-orders.service';
 import { QuoteLifecycleService } from '../quotes/quote-lifecycle.service';
 import { QuotesService } from '../quotes/quotes.service';
+import { OrderAllocationService } from '../../inventory/order-allocation.service';
 import { StockReservationService } from '../../inventory/stock-reservation.service';
 import { SiatGatewayFactory } from '../../../common/siat/siat-gateway.factory';
 import { CreditNoteQueriesService } from '../../invoicing/credit-note-queries.service';
@@ -143,7 +144,7 @@ export function createPosFixture(prefix: string) {
     const reservations = new StockReservationService(cls, settings);
     const returnQueries = new SaleReturnsQueryService(prisma, cls, settings, scopedMembership);
     const quotes = new QuotesService(prisma, cls, settings, audit, membership, customers);
-    const orders = new SalesOrdersService(prisma, cls, audit, outbox, scopedMembership, reservations, settings);
+    const orders = new SalesOrdersService(prisma, cls, audit, outbox, scopedMembership, reservations, new OrderAllocationService(cls, audit, reservations), settings);
     const cashSummary = new CashShiftSummaryService(prisma, cls, settings, membership, storage);
     const gateways = new SiatGatewayFactory(prisma, settings, cls);
     const invoiceIssuing = new InvoiceIssuingService(prisma, cls, audit, outbox, settings, gateways);

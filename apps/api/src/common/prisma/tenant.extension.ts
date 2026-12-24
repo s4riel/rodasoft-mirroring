@@ -115,6 +115,7 @@ export const TENANT_MODELS = new Set<Prisma.ModelName>([
   'StoreBranchProfile',
   'StoreContactMessage',
   'WebOrder',
+  'SalesOrderAllocation',
   'ShippingZone',
   'StorePickupPoint',
   'StorePaymentSettings',

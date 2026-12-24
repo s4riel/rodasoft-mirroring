@@ -4,6 +4,7 @@ import {
   canUploadProof,
   checkUpload,
   Decimal,
+  type Allocation,
   lineTotal,
   mergeCartLines,
   validateInvoiceDocument,
@@ -22,13 +23,14 @@ import { OutboxService } from '../../../common/outbox/outbox.service';
 import { PrismaService, type TenantTransaction } from '../../../common/prisma/prisma.service';
 import { SettingsService } from '../../../common/settings/settings.service';
 import { StorageService } from '../../../common/storage/storage.service';
+import { OrderAllocationService } from '../../inventory/order-allocation.service';
 import { StockReservationService } from '../../inventory/stock-reservation.service';
 import { nextDocumentNumber } from '../../sales/document-sequence';
 import { canBeSoldOnline, exceedsWebStock, ONLINE_SALE_SELECT } from './online-sale.rules';
 import { StoreCheckoutService } from './store-checkout.service';
 import { PUBLIC_ORDER_INCLUDE, publicOrderView } from './web-order-views';
 import { webOrderErrors } from './web-order.errors';
-import { storeAvailability, warehousesThatFit } from './web-stock';
+import { allocateFrom, storeAvailability, type StoreAvailability } from './web-stock';
 
 /** Receipts one order may receive: enough to fix mistakes, not to fill the storage. */
 const MAX_PROOFS = 10;
@@ -65,7 +67,8 @@ interface Destination {
 
 /**
  * Web orders of anonymous buyers (HU-WEB-10, 11, 20). An order is a `SalesOrder` with origin `WEB` plus its `WebOrder` row: the
- * server prices it, reserves its stock in one store warehouse and links the customer, all in one transaction.
+ * server prices it, reserves its stock (in one store warehouse, or gathered from several) and links the customer, all in one
+ * transaction.
  */
 @Injectable()
 export class StoreOrderService {
@@ -78,6 +81,7 @@ export class StoreOrderService {
     private readonly outbox: OutboxService,
     private readonly settings: SettingsService,
     private readonly reservations: StockReservationService,
+    private readonly allocations: OrderAllocationService,
     private readonly checkout: StoreCheckoutService,
     private readonly storage: StorageService,
   ) {}
@@ -109,15 +113,23 @@ export class StoreOrderService {
       await this.requireSellable(tx, items);
       const customerId = await this.customerFor(tx, input, document, companyId);
 
-      const stock = await storeAvailability(tx, items.map((i) => i.productId));
-      const [warehouse] = warehousesThatFit(stock, items, destination.pickupBranchId);
-      if (!warehouse) {
-        const short = items.filter((i) => warehousesThatFit(stock, [i], null).length === 0);
-        throw webOrderErrors.insufficientStock((short.length ? short : items).map((i) => i.productId));
+      // a first look picks the branch whose series numbers the order; the number is taken before the stock, as everywhere
+      const productIds = items.map((i) => i.productId);
+      const seen = await storeAvailability(tx, productIds);
+      const planned = this.requireAllocation(allocateFrom(seen, items, { preferredBranchId: destination.pickupBranchId }));
+      const branchId = branchOf(seen, planned.gatheringWarehouseId);
+      const number = await nextDocumentNumber(tx, companyId, 'order', branchId);
+
+      // from here stock does not move under us: allocate again with what is really there
+      await this.reservations.lockProducts(tx, productIds);
+      const stock = await storeAvailability(tx, productIds);
+      let allocation = this.requireAllocation(allocateFrom(stock, items, { preferredBranchId: destination.pickupBranchId }));
+      if (branchOf(stock, allocation.gatheringWarehouseId) !== branchId) {
+        allocation = this.requireAllocation(allocateFrom(stock, items, { gatheringWarehouseId: planned.gatheringWarehouseId }));
       }
-      const number = await nextDocumentNumber(tx, companyId, 'order', warehouse.branchId);
-      // locks every product and its level: from here prices and stock do not move under us
-      await this.reservations.reserve(tx, warehouse.id, items);
+      const warehouse = { id: allocation.gatheringWarehouseId, branchId };
+      await this.reservations.reserveAcross(tx, allocation.picks);
+      const here = reservedIn(allocation, warehouse.id);
 
       // the price comes from the database, never from the request
       const products = await this.requireSellable(tx, items);
@@ -150,12 +162,18 @@ export class StoreOrderService {
               unitPrice: line.unitPrice,
               lineTotal: lineTotal(line.unitPrice, line.quantity).toString(),
               sortOrder: line.sortOrder,
-              reservedQuantity: line.quantity,
+              reservedQuantity: here.get(line.productId) ?? 0,
             })),
           },
         },
-        select: { id: true },
+        select: { id: true, items: { select: { id: true, productId: true } } },
       });
+      await this.allocations.record(
+        tx,
+        order.id,
+        order.items,
+        allocation.picks.filter((p) => p.warehouseId !== warehouse.id),
+      );
       const accessToken = randomBytes(32).toString('base64url');
       const webOrder = await tx.webOrder.create({
         data: {
@@ -184,7 +202,7 @@ export class StoreOrderService {
           action: 'store.order.create',
           entity: 'SalesOrder',
           entityId: order.id,
-          after: { number, warehouseId: warehouse.id, total: totals.total.toString(), shippingCost: destination.shippingCost, lines: lines.length },
+          after: { number, warehouseId: warehouse.id, picks: allocation.picks, total: totals.total.toString(), shippingCost: destination.shippingCost, lines: lines.length },
         },
         asTx(tx),
       );
@@ -233,13 +251,8 @@ export class StoreOrderService {
       const webOrder = await tx.webOrder.findFirstOrThrow({ where: { id: webOrderId }, include: { order: { include: { items: true } } } });
       const from = webOrder.paymentStatus;
       if (!webPaymentMachine.can(from, 'submit')) throw webOrderErrors.proofNotAccepted(from);
-      if (from === 'REJECTED') {
-        const lines = webOrder.order.items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
-        await this.reservations.reserve(tx, webOrder.order.warehouseId, lines);
-        for (const item of webOrder.order.items) {
-          await tx.salesOrderItem.update({ where: { id: item.id }, data: { reservedQuantity: item.quantity } });
-        }
-      }
+      // the release at the rejection gave everything back: allocate again, gathering where the order already is
+      if (from === 'REJECTED') await this.reserveAgain(tx, webOrder.order);
       const next = webPaymentMachine.next(from, 'submit');
       await tx.webOrder.update({
         where: { id: webOrderId },
@@ -255,6 +268,30 @@ export class StoreOrderService {
         { tx, idempotencyKey: `web-order-proof:${webOrderId}:${webOrder.proofCount + 1}` },
       );
     }, TX_OPTIONS);
+  }
+
+  private async reserveAgain(tx: TenantTransaction, order: { id: string; warehouseId: string; items: { id: string; productId: string; quantity: number }[] }) {
+    const lines = order.items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
+    const productIds = lines.map((l) => l.productId);
+    await this.reservations.lockProducts(tx, productIds);
+    const stock = await storeAvailability(tx, productIds);
+    const allocation = this.requireAllocation(allocateFrom(stock, lines, { gatheringWarehouseId: order.warehouseId }));
+    await this.reservations.reserveAcross(tx, allocation.picks);
+    const here = reservedIn(allocation, order.warehouseId);
+    for (const item of order.items) {
+      await tx.salesOrderItem.update({ where: { id: item.id }, data: { reservedQuantity: here.get(item.productId) ?? 0 } });
+    }
+    await this.allocations.record(
+      tx,
+      order.id,
+      order.items,
+      allocation.picks.filter((p) => p.warehouseId !== order.warehouseId),
+    );
+  }
+
+  private requireAllocation(allocation: Allocation): Extract<Allocation, { ok: true }> {
+    if (!allocation.ok) throw webOrderErrors.insufficientStock(allocation.shortProductIds);
+    return allocation;
   }
 
   /** An unknown code and a wrong token give the same 404. */
@@ -361,3 +398,10 @@ export class StoreOrderService {
     return id;
   }
 }
+
+const branchOf = (stock: StoreAvailability, warehouseId: string): string =>
+  stock.warehouses.find((w) => w.id === warehouseId)?.branchId as string;
+
+/** Units of each product the allocation takes from one warehouse. */
+const reservedIn = (allocation: Extract<Allocation, { ok: true }>, warehouseId: string) =>
+  new Map(allocation.picks.filter((p) => p.warehouseId === warehouseId).map((p) => [p.productId, p.quantity]));

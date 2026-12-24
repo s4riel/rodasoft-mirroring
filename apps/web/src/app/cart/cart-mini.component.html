@@ -1,0 +1,29 @@
+<rs-mini-cart
+  [open]="cart.miniOpen()"
+  (openChange)="cart.setMini($event)"
+  heading="Agregado al carrito"
+  subtotalLabel="Subtotal del carrito"
+  [subtotal]="subtotal()"
+  [busy]="cart.stale()"
+  viewLabel="Ver carrito"
+  viewLink="/carrito"
+  continueLabel="Seguir comprando"
+>
+  @if (line(); as added) {
+    <rs-cart-line
+      compact
+      [name]="added.name"
+      [code]="added.code"
+      [photo]="photo(added.photo)"
+      [glyph]="added.glyph"
+      [quantity]="added.quantity"
+      [quantityText]="'En tu carrito: ' + added.quantity"
+      [unitPrice]="added.unitPrice ? money(added.unitPrice) + ' c/u' : ''"
+      [total]="money(added.lineTotal)"
+      [busy]="cart.stale()"
+    />
+    @if (added.availableQuantity !== null) {
+      <p role="status">Hay {{ added.availableQuantity }} disponibles. Ajusta la cantidad en el carrito.</p>
+    }
+  }
+</rs-mini-cart>

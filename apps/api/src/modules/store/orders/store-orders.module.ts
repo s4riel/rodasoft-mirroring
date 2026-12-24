@@ -3,6 +3,7 @@ import { StorageService } from '../../../common/storage/storage.service';
 import { DashboardModule } from '../../dashboard/dashboard.module';
 import { InventoryModule } from '../../inventory/inventory.module';
 import { StoreTenantGuard } from '../store-tenant.guard';
+import { WebOrderGatheringService } from './web-order-gathering.service';
 import { StoreSettingsController, WebOrdersAdminController } from './store-admin.controller';
 import { StoreCheckoutService } from './store-checkout.service';
 import { StoreOrderService } from './store-order.service';
@@ -25,6 +26,7 @@ import { WebOrdersAdminService } from './web-orders-admin.service';
     WebOrderPaymentService,
     WebOrderExpiryScheduler,
     WebOrdersAdminService,
+    WebOrderGatheringService,
     StoreSettingsService,
     StoreOrdersDashboardProvider,
   ],

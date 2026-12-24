@@ -41,3 +41,6 @@ export * from './lib/measure-check/measure-check.component';
 export * from './lib/bearing-guide/bearing-guide.component';
 export * from './lib/part-glyph/part-glyph.component';
 export * from './lib/workshop-scene/workshop-scene.component';
+// Store (S4): cart
+export * from './lib/cart-line/cart-line.component';
+export * from './lib/mini-cart/mini-cart.component';

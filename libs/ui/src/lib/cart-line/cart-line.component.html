@@ -1,0 +1,41 @@
+<div class="media">
+  @if (photo() && !photoFailed()) {
+    <img [src]="photo()" alt="" width="80" height="80" decoding="async" (rsPhotoError)="photoFailed.set(true)" />
+  } @else if (glyph() === 'bearing') {
+    <rs-icon name="bearing" [size]="24" />
+  } @else {
+    <rs-part-glyph [kind]="glyph()" />
+  }
+</div>
+<div class="info">
+  <p class="name">
+    @if (link(); as to) {
+      <a [routerLink]="to">{{ name() }}</a>
+    } @else {
+      {{ name() }}
+    }
+  </p>
+  <p class="code">{{ code() }}</p>
+  @if (unitPrice()) {
+    <p class="unit" [class.busy]="busy()">{{ unitPrice() }}</p>
+  }
+  @if (compact() && quantityText()) {
+    <p class="quantity">{{ quantityText() }}</p>
+  }
+</div>
+<p class="total" [class.busy]="busy()">{{ total() || '—' }}</p>
+@if (!compact()) {
+  <div class="controls">
+    <rs-qty-stepper
+      [value]="shown()"
+      (valueChange)="change($event)"
+      [label]="quantityLabel()"
+      [decrementLabel]="decrementLabel()"
+      [incrementLabel]="incrementLabel()"
+    />
+    <button type="button" class="remove" [attr.aria-label]="removeLabel()" [attr.title]="removeLabel()" (click)="remove.emit()">
+      <rs-icon name="trash" [size]="20" />
+    </button>
+  </div>
+}
+<div class="notices"><ng-content /></div>

@@ -152,7 +152,7 @@
     addLabel="Agregar"
     [addAriaLabel]="'Agregar ' + card.code + ' al carrito'"
     [addDisabled]="card.stock.level === 'out'"
-    (add)="addToCart(card)"
+    (add)="addToCart(card, $event)"
   />
 </ng-template>
 
