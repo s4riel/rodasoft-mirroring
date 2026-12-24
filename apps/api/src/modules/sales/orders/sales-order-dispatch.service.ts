@@ -12,6 +12,7 @@ import {
   validateDispatch,
   type CreateDispatchInput,
   type DispatchAmounts,
+  type DispatchIssue,
   type DispatchLineInput,
   type DispatchableItem,
   type SalesOrderDetail,
@@ -148,7 +149,10 @@ export class SalesOrderDispatchService {
       const items = dispatchableItemsOf(order);
       const allowPartial = await this.settings.get('sales.allowPartialDispatch', tx);
       const issues = validateDispatch(items, input.items, allowPartial);
-      if (issues.length > 0) throw dispatchIssueError(issues);
+      if (issues.length > 0) {
+        if (await this.waitsForGoods(tx, order, issues)) throw dispatchErrors.notGathered();
+        throw dispatchIssueError(issues);
+      }
 
       const request = normalizeDispatchRequest(input.items);
       const orderEvent = nextOrderEvent(items, request);
@@ -232,6 +236,16 @@ export class SalesOrderDispatchService {
       where: { id: orderId },
       include: { items: { orderBy: { sortOrder: 'asc' } }, customer: true, webOrder: true },
     });
+  }
+
+  /** A line asks for more than the order's warehouse holds because the rest is still in other branches. */
+  private async waitsForGoods(tx: TenantTransaction, order: LoadedOrder, issues: readonly DispatchIssue[]): Promise<boolean> {
+    const short = issues.some((issue) => issue.code === 'DISPATCH_EXCEEDS_RESERVED' || issue.code === 'PARTIAL_DISPATCH_NOT_ALLOWED');
+    if (!short || !order.items.some((item) => item.reservedQuantity < item.quantity)) return false;
+    const gathered = await tx.salesOrder.count({
+      where: { id: order.id, OR: [{ allocations: { some: {} } }, { transfers: { some: {} } }] },
+    });
+    return gathered > 0;
   }
 
   private nextStatus(status: SalesOrderStatus, orderEvent: OrderEvent): SalesOrderStatus {

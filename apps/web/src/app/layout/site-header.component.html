@@ -13,7 +13,12 @@
   </a>
   <div class="tools">
     <a routerLink="/buscar" routerLinkActive="active" aria-label="Buscar"><rs-icon name="search" /></a>
-    <a routerLink="/carrito" aria-label="Carrito"><rs-icon name="cart" /></a>
+    <a class="cart" routerLink="/carrito" [attr.aria-label]="cartLabel()" data-cart-target>
+      <rs-icon name="cart" />
+      @for (value of badge(); track value) {
+        <span class="badge" aria-hidden="true">{{ value }}</span>
+      }
+    </a>
   </div>
 </div>
 
@@ -31,6 +36,11 @@
   <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><rs-icon name="home" [size]="20" /><span>Inicio</span></a>
   <a routerLink="/productos" routerLinkActive="active"><rs-icon name="inventory" [size]="20" /><span>Productos</span></a>
   <a routerLink="/buscar" routerLinkActive="active"><rs-icon name="search" [size]="20" /><span>Buscar</span></a>
-  <a routerLink="/carrito" routerLinkActive="active"><rs-icon name="cart" [size]="20" /><span>Carrito</span></a>
+  <a class="cart" routerLink="/carrito" routerLinkActive="active" [attr.aria-label]="cartLabel()" data-cart-target>
+    <rs-icon name="cart" [size]="20" /><span>Carrito</span>
+    @for (value of badge(); track value) {
+      <span class="badge" aria-hidden="true">{{ value }}</span>
+    }
+  </a>
   <a routerLink="/contacto" routerLinkActive="active"><rs-icon name="whatsapp" [size]="20" /><span>Contacto</span></a>
 </nav>

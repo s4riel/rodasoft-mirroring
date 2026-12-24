@@ -4,6 +4,8 @@ import type { DispatchIssue } from '@rodasoft/domain';
 /** Errors of dispatching an order (HU-VEN-20). The ERP translates each `code` into Spanish. */
 export const dispatchErrors = {
   webPaymentPending: () => new ConflictException({ code: 'WEB_ORDER_PAYMENT_PENDING', message: 'The payment of this online order was not confirmed' }),
+  notGathered: () =>
+    new ConflictException({ code: 'ORDER_NOT_GATHERED', message: 'Units of this order are still being gathered from other branches' }),
   idempotencyKeyRequired: () =>
     new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED', message: 'The Idempotency-Key header is required' }),
   idempotencyKeyReused: () =>

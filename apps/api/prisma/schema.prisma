@@ -125,6 +125,7 @@ model Company {
   quoteItems                 QuoteItem[]
   salesOrders                SalesOrder[]
   salesOrderItems            SalesOrderItem[]
+  salesOrderAllocations      SalesOrderAllocation[]
   dispatches                 Dispatch[]
   dispatchItems              DispatchItem[]
   saleReturns                SaleReturn[]
@@ -211,7 +212,7 @@ model Branch {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company           Company            @relation(fields: [companyId], references: [id])
+  company           Company             @relation(fields: [companyId], references: [id])
   warehouses        Warehouse[]
   pointsOfSale      SiatPointOfSale[]
   invoices          Invoice[]
@@ -251,17 +252,18 @@ model Warehouse {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company          Company           @relation(fields: [companyId], references: [id])
-  branch           Branch            @relation(fields: [branchId], references: [id])
+  company          Company                @relation(fields: [companyId], references: [id])
+  branch           Branch                 @relation(fields: [branchId], references: [id])
   stockLevels      StockLevel[]
   stockThresholds  StockThreshold[]
   stockMovements   StockMovement[]
-  transfersOut     Transfer[]        @relation("TransferOrigin")
-  transfersIn      Transfer[]        @relation("TransferDestination")
+  transfersOut     Transfer[]             @relation("TransferOrigin")
+  transfersIn      Transfer[]             @relation("TransferDestination")
   stockAdjustments StockAdjustment[]
   cashRegisters    CashRegister[]
   sales            Sale[]
   salesOrders      SalesOrder[]
+  orderAllocations SalesOrderAllocation[]
   purchaseOrders   PurchaseOrder[]
   goodsReceipts    GoodsReceipt[]
 
@@ -328,10 +330,10 @@ model Membership {
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company     Company            @relation(fields: [companyId], references: [id])
-  user        User               @relation(fields: [userId], references: [id])
-  role        Role?              @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  branches    MembershipBranch[]
+  company  Company            @relation(fields: [companyId], references: [id])
+  user     User               @relation(fields: [userId], references: [id])
+  role     Role?              @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  branches MembershipBranch[]
 
   @@unique([companyId, userId])
   @@index([userId])
@@ -855,6 +857,8 @@ model Transfer {
   originWarehouseId      String         @map("origin_warehouse_id") @db.Uuid
   destinationWarehouseId String         @map("destination_warehouse_id") @db.Uuid
   note                   String?        @db.VarChar(500)
+  /// the web order this transfer gathers goods for
+  salesOrderId           String?        @map("sales_order_id") @db.Uuid
   totalPieces            Int            @default(0) @map("total_pieces")
   /// at average cost, frozen on send
   totalValue             Decimal        @default(0) @map("total_value") @db.Decimal(14, 2)
@@ -879,8 +883,10 @@ model Transfer {
   items                TransferItem[]
   receipts             TransferReceipt[]
   adjustment           StockAdjustment?
+  salesOrder           SalesOrder?       @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, number])
+  @@index([companyId, salesOrderId])
   @@index([companyId, status, createdAt])
   @@index([companyId, originWarehouseId])
   @@index([companyId, destinationWarehouseId])
@@ -898,6 +904,8 @@ model TransferItem {
   receivedQuantity Int      @default(0) @map("received_quantity")
   /// pieces that arrived beyond `quantity`, entered when the receipt is closed; not in stock until the adjustment is approved
   surplusQuantity  Int      @default(0) @map("surplus_quantity")
+  /// units on this line that were reserved for the transfer's web order when it was sent
+  claimedQuantity  Int      @default(0) @map("claimed_quantity")
   /// average cost of the product, frozen on send
   unitCost         Decimal? @map("unit_cost") @db.Decimal(14, 4)
 
@@ -1719,14 +1727,16 @@ model SalesOrder {
   createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  company    Company          @relation(fields: [companyId], references: [id])
-  customer   Customer         @relation(fields: [customerId], references: [id])
-  quote      Quote?           @relation(fields: [quoteId], references: [id])
-  branch     Branch           @relation(fields: [branchId], references: [id])
-  warehouse  Warehouse        @relation(fields: [warehouseId], references: [id])
-  items      SalesOrderItem[]
-  dispatches Dispatch[]
-  webOrder   WebOrder?
+  company     Company                @relation(fields: [companyId], references: [id])
+  customer    Customer               @relation(fields: [customerId], references: [id])
+  quote       Quote?                 @relation(fields: [quoteId], references: [id])
+  branch      Branch                 @relation(fields: [branchId], references: [id])
+  warehouse   Warehouse              @relation(fields: [warehouseId], references: [id])
+  items       SalesOrderItem[]
+  dispatches  Dispatch[]
+  webOrder    WebOrder?
+  allocations SalesOrderAllocation[]
+  transfers   Transfer[]
 
   @@unique([companyId, number])
   @@index([companyId, status, createdAt(sort: Desc)])
@@ -1747,14 +1757,36 @@ model SalesOrderItem {
   reservedQuantity   Int     @default(0) @map("reserved_quantity")
   dispatchedQuantity Int     @default(0) @map("dispatched_quantity")
 
-  company       Company        @relation(fields: [companyId], references: [id])
-  order         SalesOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product       Product        @relation(fields: [productId], references: [id])
+  company       Company                @relation(fields: [companyId], references: [id])
+  order         SalesOrder             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product       Product                @relation(fields: [productId], references: [id])
   dispatchItems DispatchItem[]
+  allocations   SalesOrderAllocation[]
 
   @@index([companyId, orderId])
   @@index([companyId, productId])
   @@map("sales_order_items")
+}
+
+/// Units of a web order line reserved in a warehouse other than the order's, waiting to be moved there. `quantity` is part of
+/// that warehouse's `stock_levels.reserved`. An order with no rows holds everything in its own warehouse.
+model SalesOrderAllocation {
+  id          String @id @default(uuid(7)) @db.Uuid
+  companyId   String @map("company_id") @db.Uuid
+  orderId     String @map("order_id") @db.Uuid
+  orderItemId String @map("order_item_id") @db.Uuid
+  warehouseId String @map("warehouse_id") @db.Uuid
+  quantity    Int
+
+  company   Company        @relation(fields: [companyId], references: [id])
+  order     SalesOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem SalesOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  warehouse Warehouse      @relation(fields: [warehouseId], references: [id])
+
+  @@unique([orderItemId, warehouseId])
+  @@index([companyId, orderId])
+  @@index([companyId, warehouseId])
+  @@map("sales_order_allocations")
 }
 
 model Dispatch {

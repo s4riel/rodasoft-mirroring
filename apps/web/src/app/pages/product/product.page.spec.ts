@@ -96,7 +96,7 @@ describe('ProductPage', () => {
     input.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     button(el, 'Agregar al carrito')?.click();
-    expect(cart.add).toHaveBeenCalledWith(expect.objectContaining({ code: '6205-2RS' }), 4);
+    expect(cart.add).toHaveBeenCalledWith(expect.objectContaining({ code: '6205-2RS' }), 4, expect.any(HTMLButtonElement));
   });
 
   it('writes to the branch number with the product prefilled', async () => {

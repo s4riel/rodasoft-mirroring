@@ -44,7 +44,7 @@
       <p class="price">{{ price() }}</p>
       <rs-stock-badge [level]="stockLevel()" [label]="stockLabel()" />
     </div>
-    <button rsButton variant="secondary" class="add" type="button" size="sm" fill [disabled]="addDisabled()" [attr.aria-label]="addAriaLabel()" (click)="add.emit()">
+    <button rsButton variant="secondary" class="add" type="button" size="sm" fill [disabled]="addDisabled()" [attr.aria-label]="addAriaLabel()" (click)="add.emit($any($event.currentTarget))">
       <rs-icon name="cart" [size]="16" />
       {{ addLabel() }}
     </button>

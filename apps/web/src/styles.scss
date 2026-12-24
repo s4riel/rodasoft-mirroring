@@ -27,3 +27,14 @@ body {
 .rs-container {
   width: min(100% - 2 * var(--space-4), var(--container-web));
 }
+
+// the dot that travels to the cart icon (see app/cart/fly-to-cart.ts)
+.rs-cart-flight {
+  position: fixed;
+  z-index: 1100;
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--brand-primary);
+  pointer-events: none;
+}

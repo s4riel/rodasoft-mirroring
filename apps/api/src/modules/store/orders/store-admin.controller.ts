@@ -5,6 +5,7 @@ import { UPLOAD_LIMITS, type PickupPointRow, type ShippingZoneRow, type StorePay
 import { RequirePermissions } from '../../access/require-permissions.decorator';
 import { UploadLimitInterceptor } from '../../inventory/uploads.controller';
 import { StoreSettingsService } from './store-settings.service';
+import { WebOrderGatheringService } from './web-order-gathering.service';
 import { WebOrderPaymentService } from './web-order-payment.service';
 import { webOrderErrors } from './web-order.errors';
 import { ConfirmPaymentDto, ListWebOrdersQueryDto, PaymentSettingsDto, PickupPointDto, RejectPaymentDto, ShippingZoneDto } from './web-orders-admin.dto';
@@ -23,6 +24,7 @@ export class WebOrdersAdminController {
   constructor(
     private readonly orders: WebOrdersAdminService,
     private readonly payments: WebOrderPaymentService,
+    private readonly gathering: WebOrderGatheringService,
   ) {}
 
   @Get()
@@ -53,6 +55,21 @@ export class WebOrdersAdminController {
   @HttpCode(200)
   async reject(@Param('id', orderId) id: string, @Body() body: RejectPaymentDto): Promise<WebOrderDetail> {
     await this.payments.reject(id, body.reason);
+    return this.orders.detail(id);
+  }
+
+  /** Drafts in the transfers module, one per branch that holds goods of the order; they also need `inventory.transfers.create`. */
+  @Post(':id/transfers')
+  @HttpCode(200)
+  async createTransfers(@Param('id', orderId) id: string): Promise<WebOrderDetail> {
+    await this.gathering.createTransfers(id);
+    return this.orders.detail(id);
+  }
+
+  @Post(':id/find-stock')
+  @HttpCode(200)
+  async findStock(@Param('id', orderId) id: string): Promise<WebOrderDetail> {
+    await this.gathering.findMissing(id);
     return this.orders.detail(id);
   }
 }

@@ -36,7 +36,7 @@ Same rule: parameterize in the per-company settings table with the default below
 | 10 | Legal deadline to cancel in SIAT | VEN-14 | Setting `sales.cancellationWindowDays`, no limit until answered |
 | 11 | Who approves cancellations | VEN-15, FAC-10 | Permission `sales.cancellations.approve` |
 | 12 | Default quote validity | VEN-18 | 7 days (`sales.quoteValidityDays`) |
-| 13 | Sell with stock from another branch (reserve + transfer) | VEN-19, 32 | No: reservation only against the order's branch |
+| 13 | Sell with stock from another branch (reserve + transfer) | VEN-19, 32 | No: reservation only against the order's branch. **Exception, web orders only (23 Dec 2026, user):** a pickup order is gathered at the pickup branch and, when no single branch holds a whole order, the store accepts it, reserves in each warehouse and the company gathers the goods with transfers before dispatching (see `docs/plans/store/S4-cart.md`). Counter orders keep the old rule |
 | 14 | Partial dispatch and invoicing | VEN-20 | Allowed (`sales.allowPartialDispatch`) |
 | 15 | Return deadline, approval limit, refund methods | VEN-21 | No deadline (`sales.returnWindowDays`); no approval limit (`sales.returnApprovalLimit`, permission `sales.returns.approve` decides above it); refund in cash, store credit or transfer (as in Figma) |
 | 16 | Cash expense limit without approval | VEN-22 | No limit configured = never asks |

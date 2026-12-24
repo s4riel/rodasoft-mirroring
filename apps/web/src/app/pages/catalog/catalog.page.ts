@@ -311,7 +311,7 @@ export class CatalogPage {
   protected stock(card: StoreProductCard) {
     return stockLabel(card.stock);
   }
-  protected addToCart(card: StoreProductCard) {
-    this.cart.add(card);
+  protected addToCart(card: StoreProductCard, pressed?: Element) {
+    this.cart.add(card, 1, pressed);
   }
 }

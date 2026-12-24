@@ -12,7 +12,9 @@ import { OutboxService } from '../../common/outbox/outbox.service';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import { tenantExtension } from '../../common/prisma/tenant.extension';
 import { SettingsService } from '../../common/settings/settings.service';
+import { OrderAllocationService } from './order-allocation.service';
 import { StockMovementService } from './stock-movement.service';
+import { StockReservationService } from './stock-reservation.service';
 import { StockQueriesService } from './stock-queries.service';
 import { TransfersService } from './transfers.service';
 
@@ -41,7 +43,9 @@ const membership = {
 
 const settings = new SettingsService(prisma);
 const stockService = new StockMovementService(cls, settings);
-const service = new TransfersService(prisma, cls, stockService, settings, new AuditService(prisma, cls), new OutboxService(prisma, cls), membership);
+const reservations = new StockReservationService(cls, settings);
+const allocations = new OrderAllocationService(cls, new AuditService(prisma, cls), reservations);
+const service = new TransfersService(prisma, cls, stockService, settings, new AuditService(prisma, cls), new OutboxService(prisma, cls), membership, allocations, reservations);
 const queries = new StockQueriesService(prisma, cls);
 
 /** The immutability trigger blocks DELETE on stock_movements; test cleanup bypasses it inside its own transaction. */

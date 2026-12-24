@@ -261,6 +261,8 @@ export interface SalesOrderLineDetail {
 
 export interface SalesOrderDetail {
   id: string;
+  /** Units of an online order are still in other branches: they cannot be dispatched until they arrive. */
+  gatheringPending: boolean;
   /** Set for an order of the online store: its payment has to be confirmed before it can be dispatched. */
   web?: { id: string; paymentStatus: WebPaymentStatus } | null;
   number: string;

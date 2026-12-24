@@ -1,0 +1,125 @@
+@use 'breakpoints' as bp;
+
+:host {
+  // no stacking context here (isolation, z-index): it would trap the dialog of the guide under the site header
+  position: relative;
+  display: block;
+  padding-block: var(--space-6) var(--space-16);
+  // as in the catalog: panels on the glow skip their own backdrop blur
+  --glass-backdrop: none;
+}
+// the workshop behind the top of the page
+.backdrop {
+  bottom: auto;
+  height: 34rem;
+}
+.page {
+  position: relative; // painted over the glow, which comes first
+}
+h1 {
+  margin: 0 0 var(--space-4);
+}
+.layout {
+  display: grid;
+  gap: var(--space-6);
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 1fr) var(--size-drawer);
+    align-items: start;
+  }
+}
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li:last-child rs-cart-line {
+    border-bottom: 0;
+  }
+  li:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+    border-radius: var(--radius-md);
+  }
+}
+.summary {
+  h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-h3);
+  }
+  dl {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    div {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .total {
+    font-size: var(--text-h3);
+    font-weight: 700;
+  }
+}
+.finish {
+  margin-top: var(--space-3);
+}
+.busy {
+  opacity: 0.55;
+}
+.hint {
+  color: var(--text-muted-on-glass);
+  font-size: var(--body-sm-size);
+}
+.more {
+  display: block;
+  margin-top: var(--space-3);
+  color: inherit;
+  text-align: center;
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--body-sm-size);
+  p {
+    margin: 0;
+  }
+}
+.gathering {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.warning {
+  border-color: var(--brand-accent-on-dark);
+}
+.undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leaving {
+    animation: rs-line-out var(--motion-base) var(--ease-out) forwards;
+  }
+  @keyframes rs-line-out {
+    to {
+      opacity: 0;
+      transform: translateX(var(--space-8));
+    }
+  }
+}

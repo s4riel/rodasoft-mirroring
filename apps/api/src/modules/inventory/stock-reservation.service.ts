@@ -5,6 +5,11 @@ import type { AppClsStore } from '../../common/cls';
 import type { TenantTransaction } from '../../common/prisma/prisma.service';
 import { SettingsService } from '../../common/settings/settings.service';
 
+/** Units of a product held (or to hold) in one warehouse. */
+export interface WarehouseLine extends ReservationLine {
+  warehouseId: string;
+}
+
 /** Adds the quantities of repeated products and sorts by product id, the order every lock below is taken in. */
 function mergeSorted(lines: readonly ReservationLine[]): ReservationLine[] {
   const merged = new Map<string, number>();
@@ -36,35 +41,40 @@ export class StockReservationService {
    * With `inventory.allowNegativeStock` the availability is not checked, as at the POS.
    */
   async reserve(tx: TenantTransaction, warehouseId: string, lines: readonly ReservationLine[]): Promise<void> {
+    await this.reserveAcross(
+      tx,
+      lines.map((line) => ({ ...line, warehouseId })),
+    );
+  }
+
+  /**
+   * `reserve` over several warehouses at once, all or nothing. Every caller that touches more than one warehouse comes through
+   * here, so the locks are always taken by product id first and warehouse id second.
+   */
+  async reserveAcross(tx: TenantTransaction, lines: readonly WarehouseLine[]): Promise<void> {
     const companyId = this.companyId();
-    const sorted = mergeSorted(lines);
-    if (sorted.some((line) => !Number.isInteger(line.quantity) || line.quantity < 1)) {
+    if (lines.some((line) => !Number.isInteger(line.quantity) || line.quantity < 1)) {
       throw new BadRequestException({ code: 'INVALID_QUANTITY', message: 'A reservation needs whole quantities of at least 1' });
     }
+    const byWarehouse = groupByWarehouse(lines);
     // like a stock movement, a reservation waits for a deactivation of the warehouse and refuses an inactive one
-    const [warehouse] = await tx.$queryRaw<{ status: string }[]>`
-      SELECT status::text AS status FROM warehouses WHERE id = ${warehouseId}::uuid AND company_id = ${companyId}::uuid FOR SHARE`;
-    if (!warehouse || warehouse.status !== 'ACTIVE') {
-      throw new ConflictException({ code: 'SALES_WAREHOUSE_INACTIVE', message: 'The warehouse is inactive' });
+    for (const warehouseId of byWarehouse.keys()) {
+      if (!(await this.lockActiveWarehouse(tx, warehouseId, companyId))) {
+        throw new ConflictException({ code: 'SALES_WAREHOUSE_INACTIVE', message: 'The warehouse is inactive' });
+      }
     }
     const allowNegative = await this.settings.get('inventory.allowNegativeStock', tx);
 
-    const levels = new Map<string, { quantity: number; reserved: number }>();
-    for (const { productId } of sorted) {
-      await this.lockProduct(tx, productId, companyId);
-      // a product that never had stock has no level yet; the row is created empty so it can be locked and reserved
-      await tx.$executeRaw`
-        INSERT INTO stock_levels (id, company_id, product_id, warehouse_id, quantity, reserved, updated_at)
-        VALUES (gen_random_uuid(), ${companyId}::uuid, ${productId}::uuid, ${warehouseId}::uuid, 0, 0, now())
-        ON CONFLICT (product_id, warehouse_id) DO NOTHING`;
-      const [level] = await tx.$queryRaw<{ quantity: number; reserved: number }[]>`
-        SELECT quantity, reserved FROM stock_levels
-        WHERE product_id = ${productId}::uuid AND warehouse_id = ${warehouseId}::uuid AND company_id = ${companyId}::uuid
-        FOR UPDATE`;
-      levels.set(productId, level);
+    await this.lockProducts(
+      tx,
+      lines.map((line) => line.productId),
+    );
+    const short: ReturnType<typeof reservationShortfalls> = [];
+    for (const [warehouseId, wanted] of byWarehouse) {
+      const levels = new Map<string, { quantity: number; reserved: number }>();
+      for (const { productId } of wanted) levels.set(productId, await this.lockLevel(tx, warehouseId, productId, companyId));
+      short.push(...reservationShortfalls(wanted, levels, allowNegative));
     }
-
-    const short = reservationShortfalls(sorted, levels, allowNegative);
     if (short.length > 0) {
       throw new ConflictException({
         code: 'INSUFFICIENT_STOCK',
@@ -73,11 +83,44 @@ export class StockReservationService {
       });
     }
 
-    for (const { productId, quantity } of sorted) {
-      await tx.$executeRaw`
-        UPDATE stock_levels SET reserved = reserved + ${quantity}, updated_at = now()
-        WHERE product_id = ${productId}::uuid AND warehouse_id = ${warehouseId}::uuid AND company_id = ${companyId}::uuid`;
+    for (const [warehouseId, wanted] of byWarehouse) {
+      for (const { productId, quantity } of wanted) {
+        await tx.$executeRaw`
+          UPDATE stock_levels SET reserved = reserved + ${quantity}, updated_at = now()
+          WHERE product_id = ${productId}::uuid AND warehouse_id = ${warehouseId}::uuid AND company_id = ${companyId}::uuid`;
+      }
     }
+  }
+
+  /**
+   * Reserves what there is of each line, up to the quantity asked, and says how much that was. For units an order lost on the
+   * way: taking none is a valid answer, and an inactive warehouse gives none.
+   */
+  async reserveUpTo(tx: TenantTransaction, warehouseId: string, lines: readonly ReservationLine[]): Promise<Map<string, number>> {
+    const companyId = this.companyId();
+    const taken = new Map<string, number>();
+    if (!(await this.lockActiveWarehouse(tx, warehouseId, companyId))) return taken;
+    const wanted = mergeSorted(lines).filter((line) => line.quantity > 0);
+    await this.lockProducts(
+      tx,
+      wanted.map((line) => line.productId),
+    );
+    for (const { productId, quantity } of wanted) {
+      const level = await this.lockLevel(tx, warehouseId, productId, companyId);
+      const units = Math.min(quantity, Math.max(0, level.quantity - level.reserved));
+      if (units === 0) continue;
+      await tx.$executeRaw`
+        UPDATE stock_levels SET reserved = reserved + ${units}, updated_at = now()
+        WHERE product_id = ${productId}::uuid AND warehouse_id = ${warehouseId}::uuid AND company_id = ${companyId}::uuid`;
+      taken.set(productId, units);
+    }
+    return taken;
+  }
+
+  /** Locks the product rows in id order: the first lock of every writer of stock, so nothing moves until the commit. */
+  async lockProducts(tx: TenantTransaction, productIds: readonly string[]): Promise<void> {
+    const companyId = this.companyId();
+    for (const productId of [...new Set(productIds)].sort()) await this.lockProduct(tx, productId, companyId);
   }
 
   /** Gives reserved units back. It never takes `reserved` below zero, so releasing twice cannot free another order's units. */
@@ -118,6 +161,25 @@ export class StockReservationService {
     }
   }
 
+  private async lockActiveWarehouse(tx: TenantTransaction, warehouseId: string, companyId: string): Promise<boolean> {
+    const [warehouse] = await tx.$queryRaw<{ status: string }[]>`
+      SELECT status::text AS status FROM warehouses WHERE id = ${warehouseId}::uuid AND company_id = ${companyId}::uuid FOR SHARE`;
+    return warehouse?.status === 'ACTIVE';
+  }
+
+  /** A product that never had stock has no level yet; the row is created empty so it can be locked and reserved. */
+  private async lockLevel(tx: TenantTransaction, warehouseId: string, productId: string, companyId: string) {
+    await tx.$executeRaw`
+      INSERT INTO stock_levels (id, company_id, product_id, warehouse_id, quantity, reserved, updated_at)
+      VALUES (gen_random_uuid(), ${companyId}::uuid, ${productId}::uuid, ${warehouseId}::uuid, 0, 0, now())
+      ON CONFLICT (product_id, warehouse_id) DO NOTHING`;
+    const [level] = await tx.$queryRaw<{ quantity: number; reserved: number }[]>`
+      SELECT quantity, reserved FROM stock_levels
+      WHERE product_id = ${productId}::uuid AND warehouse_id = ${warehouseId}::uuid AND company_id = ${companyId}::uuid
+      FOR UPDATE`;
+    return level;
+  }
+
   private async lockProduct(tx: TenantTransaction, productId: string, companyId: string): Promise<void> {
     await tx.$queryRaw`SELECT id FROM products WHERE id = ${productId}::uuid AND company_id = ${companyId}::uuid FOR UPDATE`;
   }
@@ -127,4 +189,10 @@ export class StockReservationService {
     if (!id) throw new Error('StockReservationService needs a company in the request context');
     return id;
   }
+}
+
+/** The lines of each warehouse, warehouses in id order, repeated products added up. */
+function groupByWarehouse(lines: readonly WarehouseLine[]): Map<string, ReservationLine[]> {
+  const ids = [...new Set(lines.map((line) => line.warehouseId))].sort();
+  return new Map(ids.map((id) => [id, mergeSorted(lines.filter((line) => line.warehouseId === id))]));
 }

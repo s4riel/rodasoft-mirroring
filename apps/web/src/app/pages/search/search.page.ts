@@ -183,7 +183,7 @@ export class SearchPage {
     const value = (raw: string | null) => (raw === null ? 'sin dato' : diff.key === 'brand' ? raw : `${Number(raw).toLocaleString('es-BO', { maximumFractionDigits: 3 })} mm`);
     return `${DIFFERENCE_LABELS[diff.key]}: ${value(diff.other)} (buscado: ${value(diff.source)})`;
   }
-  protected addToCart(card: StoreProductCard): void {
-    this.cart.add(card);
+  protected addToCart(card: StoreProductCard, pressed?: Element): void {
+    this.cart.add(card, 1, pressed);
   }
 }

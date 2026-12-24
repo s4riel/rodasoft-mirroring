@@ -51,6 +51,11 @@ export const routes: Route[] = [
   },
   section('ofertas', 'Ofertas', 'Ofertas y promociones en rodamientos y repuestos.'),
   page('contacto', 'Contacto y sucursales', 'Contacta a Rodalaser por WhatsApp o formulario y visita nuestras sucursales en Cochabamba.', () => import('./pages/contact/contact.page').then((m) => m.ContactPage)),
-  section('carrito', 'Carrito', 'Tu carrito de compras en Rodalaser.'),
+  {
+    path: 'carrito',
+    title: 'Carrito · Rodalaser',
+    data: { seo: { description: 'Tu carrito de compras en Rodalaser.', noindex: true } },
+    loadComponent: () => import('./pages/cart/cart.page').then((m) => m.CartPage),
+  },
   { path: '**', redirectTo: '' },
 ];

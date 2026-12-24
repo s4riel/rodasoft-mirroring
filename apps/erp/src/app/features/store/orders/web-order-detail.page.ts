@@ -20,6 +20,7 @@ import {
 } from '@rodasoft/ui';
 import { problemOf } from '../../../core/api-error';
 import { StoreApi } from '../store-api.service';
+import { TRANSFER_STATUS_PILLS } from '../../inventory/transfers/transfers.mapper';
 import { formatBs, formatDateTime, FULFILLMENT_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_PILLS, storeMessage } from '../store-format';
 
 const COLUMNS: DocTableColumn[] = [
@@ -31,6 +32,15 @@ const COLUMNS: DocTableColumn[] = [
 ];
 
 const DOCUMENT_TYPES: Record<number, string> = { 1: 'CI', 2: 'CEX', 3: 'Pasaporte', 4: 'Otro', 5: 'NIT' };
+
+const GATHERING_COLUMNS: DocTableColumn[] = [
+  { key: 'code', label: 'Código', type: 'text', width: '10rem' },
+  { key: 'name', label: 'Producto', type: 'text' },
+  { key: 'ready', label: 'Listo aquí', type: 'number', width: '7rem' },
+  { key: 'inTransit', label: 'En camino', type: 'number', width: '7rem' },
+  { key: 'elsewhere', label: 'En otra sucursal', type: 'number', width: '9rem' },
+  { key: 'missing', label: 'Falta', type: 'number', width: '6rem' },
+];
 
 interface Proof {
   url: string;
@@ -67,6 +77,8 @@ export class WebOrderDetailPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly columns = COLUMNS;
+  protected readonly gatheringColumns = GATHERING_COLUMNS;
+  protected readonly transferPills = TRANSFER_STATUS_PILLS;
   protected readonly reasonMax = WEB_REJECTION_REASON_MAX;
   protected readonly formatBs = formatBs;
   protected readonly formatDateTime = formatDateTime;
@@ -106,6 +118,29 @@ export class WebOrderDetailPage {
       cells: { code: line.code, name: line.name, quantity: line.quantity, price: formatBs(line.unitPrice), total: formatBs(line.lineTotal) },
     })),
   );
+
+  protected readonly gathering = computed(() => this.order()?.gathering ?? null);
+  protected readonly gatheringRows = computed(() =>
+    (this.gathering()?.lines ?? []).map((line) => ({
+      id: line.productId,
+      label: line.code,
+      cells: {
+        code: line.code,
+        name: line.name,
+        ready: `${line.ready} de ${line.quantity}`,
+        inTransit: line.inTransit,
+        elsewhere: line.elsewhere,
+        missing: line.missing,
+      },
+    })),
+  );
+  /** Units no draft covers yet, in a branch the user may send from. */
+  protected readonly canCreateTransfers = computed(
+    () =>
+      this.order()?.paymentStatus === 'CONFIRMED' &&
+      (this.gathering()?.sources.some((s) => s.canTransfer && s.lines.some((l) => l.quantity > l.drafted)) ?? false),
+  );
+  protected readonly hasMissing = computed(() => this.gathering()?.lines.some((line) => line.missing > 0) ?? false);
 
   constructor() {
     this.destroyRef.onDestroy(() => this.releaseProof());
@@ -181,6 +216,24 @@ export class WebOrderDetailPage {
     this.saving.set(true);
     this.api.rejectPayment(order.id, reason).subscribe({
       next: (updated) => this.decided(updated, `Pago del pedido ${updated.number} rechazado. El stock volvió a estar disponible.`),
+      error: (err: unknown) => this.failed(err),
+    });
+  }
+
+  protected createTransfers() {
+    this.gather((id) => this.api.createOrderTransfers(id), 'Transferencias creadas como borrador. Cada sucursal de origen las envía.');
+  }
+
+  protected findStock() {
+    this.gather((id) => this.api.findOrderStock(id), 'Encontramos stock para las unidades que faltaban.');
+  }
+
+  private gather(call: (id: string) => ReturnType<StoreApi['order']>, message: string) {
+    const order = this.order();
+    if (!order || this.saving()) return;
+    this.saving.set(true);
+    call(order.id).subscribe({
+      next: (updated) => this.decided(updated, message),
       error: (err: unknown) => this.failed(err),
     });
   }

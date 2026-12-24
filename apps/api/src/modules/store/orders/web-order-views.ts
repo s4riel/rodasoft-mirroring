@@ -6,6 +6,9 @@ export const PUBLIC_ORDER_INCLUDE = {
   order: {
     include: {
       items: { orderBy: { sortOrder: 'asc' }, include: { product: { select: { name: true, manufacturerCode: true } } } },
+      // only whether another branch takes part: no warehouse reaches the public
+      allocations: { select: { warehouse: { select: { branchId: true } } } },
+      transfers: { where: { status: { not: 'CANCELLED' } }, select: { originWarehouse: { select: { branchId: true } } } },
     },
   },
   pickupBranch: { select: { name: true, address: true, city: true, storePickupPoint: { select: { openingHours: true, instructions: true } } } },
@@ -30,6 +33,9 @@ export function publicOrderView(row: PublicOrderRow, instructions: (method: 'QR'
     createdAt: order.createdAt.toISOString(),
     paymentStatus: row.paymentStatus,
     orderStatus: order.status,
+    gatheredFromBranches: [...order.allocations.map((a) => a.warehouse.branchId), ...order.transfers.map((t) => t.originWarehouse.branchId)].some(
+      (branchId) => branchId !== order.branchId,
+    ),
     items: order.items.map((item) => ({
       name: item.product.name,
       code: item.product.manufacturerCode,

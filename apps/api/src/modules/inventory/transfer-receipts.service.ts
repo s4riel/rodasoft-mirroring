@@ -22,7 +22,9 @@ import { PrismaService, type TenantTransaction } from '../../common/prisma/prism
 import { MembershipService } from '../access/membership.service';
 import { AdjustmentDocumentsService } from './adjustment-documents.service';
 import { lockAdjustmentNumbering } from './adjustment-number';
+import { OrderAllocationService } from './order-allocation.service';
 import { StockMovementService } from './stock-movement.service';
+import { StockReservationService } from './stock-reservation.service';
 import type { CloseTransferDto, ReceiveTransferDto } from './transfers.dto';
 import { TransfersService } from './transfers.service';
 
@@ -36,6 +38,7 @@ interface ItemToReceive {
   quantity: number;
   receivedQuantity: number;
   unitCost: string | null;
+  claimedQuantity: number;
 }
 
 interface LockedTransfer {
@@ -63,6 +66,8 @@ export class TransferReceiptsService {
     private readonly membership: MembershipService,
     private readonly adjustments: AdjustmentDocumentsService,
     private readonly transfers: TransfersService,
+    private readonly allocations: OrderAllocationService,
+    private readonly reservations: StockReservationService,
   ) {}
 
   /** One receiving session: the pieces counted now, per product. */
@@ -72,11 +77,15 @@ export class TransferReceiptsService {
 
     await this.writeTransaction(async (tx) => {
       await this.findReceivable(tx, id, allowed);
+      const orderId = await this.allocations.lockOrderOfTransfer(tx, id);
       const transfer = await this.lock(tx, id, companyId, dto.expectedUpdatedAt);
       if (!transferMachine.can(transfer.status, 'receivePartial')) throw invalidTransition(transfer.status, 'receivePartial');
 
       const items = await this.loadItems(tx, id);
+      if (orderId) await this.lockProducts(tx, items);
+      const before = items.map((item) => ({ ...item }));
       const session = await this.recordSession(tx, { transfer, items, counts: dto.lines, note: dto.note ?? null, userId, companyId });
+      if (orderId) await this.giveToOrder(tx, orderId, transfer, before, items);
       const event = nextReceiptEvent(session.lines);
       const to = transferMachine.next(transfer.status, event);
       const complete = event === 'receiveAll';
@@ -111,12 +120,15 @@ export class TransferReceiptsService {
 
     await this.writeTransaction(async (tx) => {
       await this.findReceivable(tx, id, allowed);
+      const orderId = await this.allocations.lockOrderOfTransfer(tx, id);
       const transfer = await this.lock(tx, id, companyId, dto.expectedUpdatedAt);
       if (!transferMachine.can(transfer.status, 'close')) throw invalidTransition(transfer.status, 'close');
       // the numbering lock before any stock lock, the order the quick adjustment uses, so the two cannot deadlock
       await lockAdjustmentNumbering(tx, companyId);
 
       let items = await this.loadItems(tx, id);
+      if (orderId) await this.lockProducts(tx, items);
+      const before = items.map((item) => ({ ...item }));
       // a final count is checked even when every entry is 0: an unknown or repeated product is a mistake, not a no-op
       const known = new Set(items.map((i) => i.productId));
       const counted = new Set<string>();
@@ -152,6 +164,11 @@ export class TransferReceiptsService {
 
       const to = transferMachine.next(transfer.status, 'close');
       await tx.transfer.update({ where: { id }, data: { status: to, receivedById: userId, receivedAt: new Date() } });
+      if (orderId) {
+        await this.giveToOrder(tx, orderId, transfer, before, items);
+        // closed: what did not arrive is no longer on the way, so the order looks for it again
+        await this.allocations.findMissing(tx, orderId);
+      }
       await this.recordAudit(tx, {
         action: 'inventory.transfer.close',
         entity: 'Transfer',
@@ -209,11 +226,39 @@ export class TransferReceiptsService {
     return { receiptId: receipt.id, pieces: session.reduce((sum, l) => sum + l.quantity, 0), lines: toReceiptLines(items) };
   }
 
+  private lockProducts(tx: TenantTransaction, items: readonly ItemToReceive[]): Promise<void> {
+    return this.reservations.lockProducts(
+      tx,
+      items.map((item) => item.productId),
+    );
+  }
+
+  /** The pieces counted now that belong to the order the transfer gathers for. */
+  private giveToOrder(
+    tx: TenantTransaction,
+    orderId: string,
+    transfer: LockedTransfer,
+    before: readonly ItemToReceive[],
+    after: readonly ItemToReceive[],
+  ): Promise<void> {
+    return this.allocations.receiveClaims(
+      tx,
+      orderId,
+      transfer.destinationWarehouseId,
+      after.map((item) => ({
+        productId: item.productId,
+        claimedQuantity: item.claimedQuantity,
+        before: before.find((b) => b.productId === item.productId)?.receivedQuantity ?? 0,
+        after: item.receivedQuantity,
+      })),
+    );
+  }
+
   private async loadItems(tx: TenantTransaction, transferId: string): Promise<ItemToReceive[]> {
     const rows = await tx.transferItem.findMany({
       where: { transferId },
       orderBy: { productId: 'asc' },
-      select: { id: true, productId: true, quantity: true, receivedQuantity: true, unitCost: true },
+      select: { id: true, productId: true, quantity: true, receivedQuantity: true, unitCost: true, claimedQuantity: true },
     });
     return rows.map((r) => ({ ...r, unitCost: r.unitCost ? r.unitCost.toFixed(4) : null }));
   }

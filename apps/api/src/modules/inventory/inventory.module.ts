@@ -5,6 +5,7 @@ import { EquivalencesService } from './equivalences.service';
 import { KardexController } from './kardex.controller';
 import { KardexLedgerService } from './kardex-ledger.service';
 import { KardexService } from './kardex.service';
+import { OrderAllocationService } from './order-allocation.service';
 import { ProductCommandsService } from './product-commands.service';
 import { ProductImportController } from './product-import.controller';
 import { ProductImportService } from './product-import.service';
@@ -42,6 +43,7 @@ import { InventoryDashboardProvider } from './inventory-dashboard.provider';
     KardexLedgerService,
     StockMovementService,
     StockReservationService,
+    OrderAllocationService,
     StockAdjustmentService,
     StockAdjustmentsService,
     WarehousesService,
@@ -52,6 +54,6 @@ import { InventoryDashboardProvider } from './inventory-dashboard.provider';
   ],
   // the POS offers the equivalents of an out-of-stock product (HU-VEN-03) and shows the product sheet (HU-VEN-04)
   // purchasing writes stock through the movements service and opens the pending adjustment of a receipt shortfall (HU-COM-03, 14)
-  exports: [EquivalencesService, ProductsService, StockMovementService, StockReservationService, AdjustmentDocumentsService],
+  exports: [EquivalencesService, ProductsService, StockMovementService, StockReservationService, OrderAllocationService, AdjustmentDocumentsService, TransfersService],
 })
 export class InventoryModule {}

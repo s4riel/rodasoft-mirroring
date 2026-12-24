@@ -30,6 +30,7 @@ const detail = (over: Partial<WebOrderDetail> = {}): WebOrderDetail => ({
   deliveryReference: null,
   pickupBranchName: null,
   needsTransfer: false,
+  gathering: null,
   contact: { name: 'Juana Flores', phone: '70712345', email: null },
   billing: { documentType: 1, documentNumber: '4000001', complement: null, name: 'Juana Flores' },
   notes: null,
@@ -60,6 +61,48 @@ describe('WebOrderDetailPage (HU-TIE-01)', () => {
     expect(text(element)).toContain('Av. Ayacucho 100');
     expect(text(element.querySelector('[data-testid="web-order-total"]'))).toContain('252,50');
     expect(text(element)).toContain('el envío');
+  });
+
+  it('shows what comes from each branch and creates the transfers once the payment is confirmed', async () => {
+    const gathering: WebOrderDetail['gathering'] = {
+      complete: false,
+      lines: [{ productId: 'p1', code: 'ABC-1', name: 'Rodamiento', quantity: 2, ready: 1, inTransit: 0, elsewhere: 1, missing: 0 }],
+      sources: [
+        {
+          warehouseId: 'w2',
+          warehouseName: 'Depósito',
+          branchName: 'Sucursal Norte',
+          canTransfer: true,
+          lines: [{ productId: 'p1', code: 'ABC-1', name: 'Rodamiento', quantity: 1, drafted: 0 }],
+        },
+      ],
+      transfers: [],
+    };
+    const { harness, element } = await open(detail({ paymentStatus: 'CONFIRMED', gathering }));
+
+    expect(text(element)).toContain('Juntar la mercadería en Casa matriz · Central');
+    expect(text(element)).toContain('Primero hay que juntar la mercadería en Casa matriz · Central');
+    expect(text(element)).toContain('Desde Sucursal Norte · Depósito');
+    expect(text(element)).toContain('1 de 2');
+    click('web-order-create-transfers');
+    const request = http().expectOne(`${URL}/transfers`);
+    expect(request.request.method).toBe('POST');
+    request.flush(
+      detail({
+        paymentStatus: 'CONFIRMED',
+        gathering: { ...gathering, sources: [], transfers: [{ id: 't1', number: 'TR-000001', status: 'DRAFT', originName: 'Sucursal Norte · Depósito', pieces: 1, received: 0 }] },
+      }),
+    );
+    harness.detectChanges();
+    expect(element.querySelector('a[href="/inventory/transfers/t1"]')?.textContent).toContain('TR-000001');
+    expect(element.querySelector('[data-testid="web-order-create-transfers"]')).toBeNull();
+  });
+
+  it('asks to dispatch once the goods are gathered', async () => {
+    const { element } = await open(detail({ paymentStatus: 'CONFIRMED', gathering: { complete: true, lines: [], sources: [], transfers: [] } }));
+
+    expect(text(element)).toContain('Despacha y factura el pedido desde Ventas.');
+    expect(text(element)).not.toContain('Primero hay que juntar');
   });
 
   it('confirms the payment with the bank operation number', async () => {

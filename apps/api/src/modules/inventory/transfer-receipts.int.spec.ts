@@ -13,7 +13,9 @@ import { tenantExtension } from '../../common/prisma/tenant.extension';
 import { SettingsService } from '../../common/settings/settings.service';
 import { AdjustmentDocumentsService } from './adjustment-documents.service';
 import { nextAdjustmentNumber } from './adjustment-number';
+import { OrderAllocationService } from './order-allocation.service';
 import { StockMovementService } from './stock-movement.service';
+import { StockReservationService } from './stock-reservation.service';
 import { TransferReceiptsService } from './transfer-receipts.service';
 import { TransfersService } from './transfers.service';
 
@@ -44,8 +46,10 @@ const settings = new SettingsService(prisma);
 const stockService = new StockMovementService(cls, settings);
 const audit = new AuditService(prisma, cls);
 const outbox = new OutboxService(prisma, cls);
-const transfers = new TransfersService(prisma, cls, stockService, settings, audit, outbox, membership);
-const receipts = new TransferReceiptsService(prisma, cls, stockService, audit, outbox, membership, new AdjustmentDocumentsService(audit, outbox), transfers);
+const reservations = new StockReservationService(cls, settings);
+const allocations = new OrderAllocationService(cls, audit, reservations);
+const transfers = new TransfersService(prisma, cls, stockService, settings, audit, outbox, membership, allocations, reservations);
+const receipts = new TransferReceiptsService(prisma, cls, stockService, audit, outbox, membership, new AdjustmentDocumentsService(audit, outbox), transfers, allocations, reservations);
 
 /** The immutability trigger blocks DELETE on stock_movements; test cleanup bypasses it inside its own transaction. */
 async function purgeMovements(companyIds: string[]) {

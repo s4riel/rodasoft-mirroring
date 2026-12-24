@@ -22,14 +22,15 @@ The Sheet has short acceptance criteria for HU-WEB and none for HU-TIE ("Se deta
 | S-4 | Prices and stock | Public, no login needed |
 | S-5 | Web orders model | Reuse `SalesOrder` with a new `WEB` value in `SaleOrigin`; guest checkout creates or links a `Customer` by document or phone; no store accounts in v1 |
 | S-6 | Framework | Angular SSR (already in `apps/web`); Three.js + GSAP ScrollTrigger for the 3D bearing, browser-only with `@defer` |
+| S-7 | Orders larger than one branch's stock (23 Dec 2026) | A web order picked up at a branch is gathered **at that branch**, whoever holds the stock. A web order that no single branch holds is **accepted**: stock is reserved in several warehouses and the company gathers it with transfers before dispatching. The buyer is told delivery may take a little longer, without promising days. There is no unit limit per web order; only the payment deadline |
 
-## Status summary (22 Dec 2026)
+## Status summary (23 Dec 2026)
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented (14) | HU-WEB-02…05, HU-WEB-13…18, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
+| Implemented (15) | HU-WEB-02…05, HU-WEB-09, HU-WEB-13…18, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
 | Partial (3) | HU-WEB-10, 11, 20 (API only; the checkout screens are pending) |
-| Pending (8) | HU-WEB-01, HU-WEB-06…09, HU-WEB-12, HU-WEB-19, HU-TIE-03 |
+| Pending (7) | HU-WEB-01, HU-WEB-06…08, HU-WEB-12, HU-WEB-19, HU-TIE-03 |
 
 ## Build order
 
@@ -158,7 +159,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-09 · Cart
 
-- **Status:** Pending · **Block:** S4 · **Role:** Customer · **Priority:** Must · **Screens:** W-10, W-10 Aviso, W-10b
+- **Status:** Implemented (S4; until the S5 checkout exists, the order is finished by WhatsApp) · **Block:** S4 · **Role:** Customer · **Priority:** Must · **Screens:** W-10, W-10 Aviso, W-10b
 
 **Story:** As a customer, I want to add products to the cart and review it, so that I can buy several products.
 
@@ -168,6 +169,8 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 • Editable cart
 • Empty cart
 • (proposed) The cart survives a reload; prices and stock are revalidated against the API before checkout
+• A cart that needs several branches says so before paying (decision S-7)
+• Quantities are never changed without the buyer asking
 
 ### HU-WEB-10 · Checkout and payment
 
@@ -295,7 +298,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-TIE-01 · Web orders
 
-- **Status:** Implemented (S5a) · **Block:** S5 · **Role:** Sales · **Priority:** Must · **Wave:** 3
+- **Status:** Implemented (S5a; orders gathered from several branches in S4) · **Block:** S5 · **Role:** Sales · **Priority:** Must · **Wave:** 3
 
 **Story:** As Sales, I want to confirm, prepare, invoice and dispatch store orders, so that online purchases are fulfilled.
 
@@ -306,6 +309,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 • Stock is reserved when the order is created and released if it is cancelled or expires
 • Invoicing and dispatch use the existing order flow; every state change goes through the state machine and is audited
 • Sales is notified of each new order (outbox)
+• An order gathered from several branches shows what must come from each one and creates the transfers; it cannot be dispatched until the goods are in its warehouse (decision S-7)
 
 ### HU-TIE-02 · Web catalog
 

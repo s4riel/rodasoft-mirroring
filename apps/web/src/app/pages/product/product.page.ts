@@ -269,8 +269,8 @@ export class ProductPage {
     );
   }
 
-  protected add(product: Pick<StoreProductCard, 'id' | 'code' | 'stock'>, quantity: number): void {
-    if (product.stock.level !== 'out') this.cart.add(product, Math.min(quantity, product.stock.quantity));
+  protected add(product: Pick<StoreProductCard, 'id' | 'code' | 'name' | 'slug' | 'photo' | 'category' | 'price' | 'stock'>, quantity: number, pressed?: Element): void {
+    if (product.stock.level !== 'out') this.cart.add(product, Math.min(quantity, product.stock.quantity), pressed);
   }
 
   /** A scroll, not a fragment link: a navigation would replace the page's title and description with the route's. */

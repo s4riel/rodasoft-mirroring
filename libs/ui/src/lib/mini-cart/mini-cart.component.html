@@ -1,0 +1,11 @@
+<rs-drawer [(open)]="open" [heading]="heading()" [closeLabel]="closeLabel()">
+  <ng-content />
+  <p class="subtotal">
+    <span>{{ subtotalLabel() }}</span>
+    <strong [class.busy]="busy()">{{ subtotal() || '—' }}</strong>
+  </p>
+  <div class="actions">
+    <a rsButton variant="brand" fill [routerLink]="viewLink()" (click)="open.set(false)">{{ viewLabel() }}</a>
+    <button rsButton variant="secondary" fill type="button" (click)="open.set(false)">{{ continueLabel() }}</button>
+  </div>
+</rs-drawer>

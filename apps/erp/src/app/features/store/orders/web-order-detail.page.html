@@ -30,7 +30,12 @@
       @switch (o.paymentStatus) {
         @case ('CONFIRMED') {
           <rs-note type="success" title="Pago confirmado">
-            Despacha y factura el pedido desde Ventas. <a class="link" data-testid="web-order-sales-link" [routerLink]="['/sales/orders', o.salesOrderId]">Abrir el pedido de venta</a>
+            @if (gathering()?.complete === false) {
+              Primero hay que juntar la mercadería en {{ o.branchName }} · {{ o.warehouseName }}; después despacha y factura el pedido desde Ventas.
+            } @else {
+              Despacha y factura el pedido desde Ventas.
+            }
+            <a class="link" data-testid="web-order-sales-link" [routerLink]="['/sales/orders', o.salesOrderId]">Abrir el pedido de venta</a>
           </rs-note>
         }
         @case ('REJECTED') {
@@ -50,6 +55,51 @@
         <rs-note type="warning" title="Hace falta un traspaso">
           El stock está reservado en {{ o.warehouseName }}, pero el cliente retira en {{ o.pickupBranchName }}.
         </rs-note>
+      }
+
+      @if (gathering(); as g) {
+        <section class="card" aria-label="Juntar la mercadería" data-testid="web-order-gathering">
+          <div class="head">
+            <h2 class="card-title">Juntar la mercadería en {{ o.branchName }} · {{ o.warehouseName }}</h2>
+            <rs-status-pill [status]="g.complete ? 'success' : 'warning'">{{ g.complete ? 'Todo reunido' : 'Falta reunir' }}</rs-status-pill>
+          </div>
+          @if (!g.complete && o.paymentStatus !== 'CONFIRMED') {
+            <rs-note type="info">Las transferencias se crean después de confirmar el pago.</rs-note>
+          }
+          <rs-doc-table size="md" tableLabel="Estado de cada producto" [columns]="gatheringColumns" [rows]="gatheringRows()" />
+          @for (source of g.sources; track source.warehouseId) {
+            <div class="source">
+              <h3 class="card-title">Desde {{ source.branchName }} · {{ source.warehouseName }}</h3>
+              <ul>
+                @for (line of source.lines; track line.productId) {
+                  <li>{{ line.quantity }} × {{ line.code }} · {{ line.name }}@if (line.drafted) { ({{ line.drafted }} en borrador) }</li>
+                }
+              </ul>
+              @if (!source.canTransfer) {
+                <p class="subtitle">No tienes permiso para crear transferencias desde esta sucursal. Pide a alguien de ahí que las cree.</p>
+              }
+            </div>
+          }
+          @if (g.transfers.length) {
+            <ul class="transfers" aria-label="Transferencias del pedido">
+              @for (t of g.transfers; track t.id) {
+                <li>
+                  <a class="link" [routerLink]="['/inventory/transfers', t.id]">{{ t.number }}</a>
+                  <span>{{ t.originName }} · {{ t.received }} de {{ t.pieces }} piezas recibidas</span>
+                  <rs-status-pill [status]="transferPills[t.status].status">{{ transferPills[t.status].label }}</rs-status-pill>
+                </li>
+              }
+            </ul>
+          }
+          <div class="decision">
+            @if (o.paymentStatus === 'CONFIRMED' && hasMissing()) {
+              <button rsButton variant="secondary" type="button" data-testid="web-order-find-stock" [loading]="saving()" (click)="findStock()">Buscar stock</button>
+            }
+            @if (canCreateTransfers()) {
+              <button rsButton variant="primary" type="button" data-testid="web-order-create-transfers" [loading]="saving()" (click)="createTransfers()">Crear transferencias</button>
+            }
+          </div>
+        </section>
       }
 
       <div class="layout">

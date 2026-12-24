@@ -101,7 +101,7 @@
               <rs-qty-stepper [(value)]="quantity" [min]="1" [max]="p.stock.quantity" label="Cantidad" decrementLabel="Quitar una unidad" incrementLabel="Agregar una unidad" />
             </div>
             <div class="actions">
-              <button rsButton class="add" variant="brand" size="lg" fill type="button" (click)="add(p, quantity())">
+              <button rsButton class="add" variant="brand" size="lg" fill type="button" (click)="add(p, quantity(), $any($event.currentTarget))">
                 <rs-icon name="cart" [size]="16" />
                 Agregar al carrito
               </button>
@@ -248,7 +248,7 @@
                 addLabel="Agregar"
                 [addAriaLabel]="'Agregar ' + item.product.code + ' al carrito'"
                 [addDisabled]="item.product.stock.level === 'out'"
-                (add)="add(item.product, 1)"
+                (add)="add(item.product, 1, $event)"
               />
               @if (item.differences.length) {
                 <dl class="differences" aria-label="Diferencias">
@@ -288,7 +288,7 @@
                 addLabel="Agregar"
                 [addAriaLabel]="'Agregar ' + card.code + ' al carrito'"
                 [addDisabled]="card.stock.level === 'out'"
-                (add)="add(card, 1)"
+                (add)="add(card, 1, $event)"
               />
             </li>
           }
@@ -329,7 +329,7 @@
         Consultar
       </a>
     } @else {
-      <button rsButton variant="brand" type="button" (click)="add(p, quantity())">
+      <button rsButton variant="brand" type="button" (click)="add(p, quantity(), $any($event.currentTarget))">
         <rs-icon name="cart" [size]="16" />
         Agregar al carrito
       </button>

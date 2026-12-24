@@ -37,7 +37,7 @@ export class StoreOrdersController {
   @HttpCode(200)
   @Throttle(perMinute(60))
   quote(@Body() body: CheckoutQuoteDto): Promise<StoreCheckoutQuote> {
-    return this.checkout.quote(body.items);
+    return this.checkout.quote(body.items, body.pickupBranchId);
   }
 
   @Post('orders')

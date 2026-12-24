@@ -1,0 +1,122 @@
+<rs-workshop-scene class="backdrop" />
+<div class="rs-container page">
+  <h1>Tu carrito</h1>
+  <p class="rs-visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+  @if (cart.removed(); as removed) {
+    <div class="undo">
+      <span>Quitaste {{ removed.item.code }}.</span>
+      <button rsButton variant="secondary" size="sm" type="button" (click)="undo()">Deshacer</button>
+    </div>
+  }
+
+  @if (!cart.ready()) {
+    <p role="status">Cargando tu carrito…</p>
+  } @else if (!cart.lines().length) {
+    <rs-glass-panel>
+      <rs-store-state scene="missing" heading="Tu carrito está vacío" description="Todavía falta una pieza. Búscala en el catálogo o deja que te ayudemos a encontrarla.">
+        <a rsButton variant="brand" routerLink="/productos">Ver el catálogo</a>
+        <rs-bearing-guide compact [whatsappHref]="guideWhatsapp()" />
+      </rs-store-state>
+    </rs-glass-panel>
+  } @else {
+    <div class="layout">
+      <rs-glass-panel class="list">
+      <ul class="lines" aria-label="Productos en tu carrito" [attr.aria-busy]="cart.stale()">
+        @for (line of cart.lines(); track line.productId) {
+          <li animate.leave="leaving" tabindex="-1" [attr.data-line]="line.productId">
+            <rs-cart-line
+              [name]="line.name"
+              [code]="line.code"
+              [link]="line.notForSale ? null : ['/p', line.slug]"
+              [photo]="photo(line.photo)"
+              [glyph]="line.glyph"
+              [quantity]="line.quantity"
+              [unitPrice]="line.unitPrice ? money(line.unitPrice) + ' c/u' : ''"
+              [total]="money(line.lineTotal)"
+              [quantityLabel]="'Cantidad de ' + line.code"
+              [decrementLabel]="'Quitar una unidad de ' + line.code"
+              [incrementLabel]="'Agregar una unidad de ' + line.code"
+              [removeLabel]="'Quitar ' + line.code + ' del carrito'"
+              [unavailable]="line.notForSale"
+              [busy]="cart.stale()"
+              (quantityChange)="setQuantity(line, $event)"
+              (remove)="remove(line)"
+            >
+              @if (line.notForSale) {
+                <p class="notice warning">Este producto ya no está a la venta. Quítalo para continuar.</p>
+              } @else if (line.availableQuantity === 0) {
+                <p class="notice warning">
+                  Ya no quedan unidades.
+                  <button rsButton variant="secondary" size="sm" type="button" (click)="remove(line)">Quitar del carrito</button>
+                </p>
+              } @else if (line.availableQuantity !== null) {
+                <p class="notice warning">
+                  Pediste {{ line.quantity }} y hay {{ line.availableQuantity }} disponibles.
+                  <button rsButton variant="secondary" size="sm" type="button" (click)="lower(line, line.availableQuantity)">Cambiar a {{ line.availableQuantity }}</button>
+                </p>
+              }
+              @if (line.previousPrice && line.unitPrice) {
+                <p class="notice">El precio cambió: antes {{ money(line.previousPrice) }}, ahora {{ money(line.unitPrice) }}.</p>
+              }
+            </rs-cart-line>
+          </li>
+        }
+      </ul>
+      </rs-glass-panel>
+
+      <rs-glass-panel class="summary">
+        <h2 tabindex="-1">Resumen</h2>
+        @if (cart.status() === 'error') {
+          <div class="notice warning" role="alert">
+            <p>No pudimos consultar precios y stock. Tu carrito sigue guardado.</p>
+            <button rsButton variant="secondary" size="sm" type="button" (click)="retry()">Reintentar</button>
+          </div>
+        }
+        @if (totals(); as amounts) {
+          <dl [class.busy]="cart.stale()">
+            <div>
+              <dt>{{ leftOut() ? 'Subtotal de lo disponible' : 'Subtotal' }}</dt>
+              <dd>{{ amounts.subtotal }}</dd>
+            </div>
+            @if (amounts.rounding) {
+              <div>
+                <dt>Redondeo</dt>
+                <dd>{{ amounts.rounding }}</dd>
+              </div>
+            }
+            <div class="total">
+              <dt>{{ leftOut() ? 'Total de lo disponible' : 'Total' }}</dt>
+              <dd>{{ amounts.total }}</dd>
+            </div>
+          </dl>
+          @if (leftOut()) {
+            <p class="hint left-out">No incluye: {{ leftOut() }}.</p>
+          }
+          <p class="hint">El envío, si lo eliges, se suma aparte.</p>
+        } @else if (cart.status() === 'loading') {
+          <p role="status">Consultando precios y stock…</p>
+        }
+        @if (cart.quote()?.gatheredFromBranches) {
+          <p class="notice gathering">
+            <rs-icon name="truck" [size]="20" />
+            <span>Juntamos tu pedido entre nuestras sucursales. La entrega puede tardar un poco más; te confirmamos la fecha.</span>
+          </p>
+        }
+        @if (cart.hasProblems()) {
+          <p class="hint">Revisa los avisos de tus productos para terminar el pedido.</p>
+        }
+        @if (cart.canFinish()) {
+          <a rsButton class="finish" variant="brand" size="lg" fill [href]="checkout()" target="_blank" rel="noopener">
+            <rs-icon name="whatsapp" [size]="20" /> Terminar pedido por WhatsApp
+          </a>
+        } @else {
+          <button rsButton class="finish" variant="brand" size="lg" fill type="button" disabled>
+            <rs-icon name="whatsapp" [size]="20" /> Terminar pedido por WhatsApp
+          </button>
+        }
+        <a class="more" routerLink="/productos">Seguir comprando</a>
+      </rs-glass-panel>
+    </div>
+  }
+</div>

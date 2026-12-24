@@ -33,6 +33,11 @@
   }
   @default {
     @if (detail(); as d) {
+      @if (d.gatheringPending) {
+        <rs-note type="warning" title="Falta juntar mercadería" data-testid="order-gathering">
+          Parte del pedido está en otras sucursales. Recibe sus transferencias antes de despachar lo que falta.
+        </rs-note>
+      }
       @if (d.web) {
         <rs-note [type]="d.web.paymentStatus === 'CONFIRMED' ? 'success' : 'warning'" title="Pedido de la tienda en línea">
           {{ d.web.paymentStatus === 'CONFIRMED' ? 'El pago está confirmado.' : 'No se puede despachar hasta confirmar el pago.' }}

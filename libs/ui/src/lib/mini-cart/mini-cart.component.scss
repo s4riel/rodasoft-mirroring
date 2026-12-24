@@ -1,0 +1,22 @@
+:host {
+  display: contents;
+}
+.subtotal {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-default) solid var(--border-default);
+  font-size: var(--body-lg-size);
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+}
+.busy {
+  opacity: 0.55;
+}
+.actions {
+  display: grid;
+  gap: var(--space-3);
+}
