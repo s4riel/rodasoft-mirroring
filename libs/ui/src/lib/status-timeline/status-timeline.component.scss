@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   position: relative; /* contains `.sr-only`: an absolute box would otherwise escape the scroll box and widen the page */
   display: block;
@@ -78,4 +80,17 @@ ol {
 }
 .pending .label {
   color: var(--text-muted);
+}
+@include bp.down(md) {
+  :host(.stack) ol {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  :host(.stack) .line {
+    flex: none;
+    width: var(--stroke-default);
+    min-width: 0;
+    height: var(--space-4);
+    margin: 0 0 0 calc(var(--space-3) / 2); /* under the middle of the 12 px dot */
+  }
 }

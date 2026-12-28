@@ -44,3 +44,6 @@ export * from './lib/workshop-scene/workshop-scene.component';
 // Store (S4): cart
 export * from './lib/cart-line/cart-line.component';
 export * from './lib/mini-cart/mini-cart.component';
+// Store (S5): checkout
+export * from './lib/order-summary/order-summary.component';
+export * from './lib/copy-field/copy-field.component';

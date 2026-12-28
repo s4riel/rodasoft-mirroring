@@ -34,4 +34,14 @@ describe('StatusTimelineComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('li.step')?.getAttribute('aria-current')).toBe('step');
   });
+
+  it('marks itself stacked only when asked', async () => {
+    const fixture = TestBed.createComponent(StatusTimelineComponent);
+    fixture.componentRef.setInput('steps', []);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.classList.contains('stack')).toBe(false);
+    fixture.componentRef.setInput('stack', true);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.classList.contains('stack')).toBe(true);
+  });
 });

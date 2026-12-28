@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: block;
   min-width: 0; /* shrink inside grid/flex page layouts instead of widening them */
@@ -91,4 +93,22 @@ ol {
 }
 .connector.done {
   background: var(--text-primary);
+}
+@include bp.down(md) {
+  /* the label stays for screen readers */
+  :host(.collapse) .item:not(.current) .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* contains the hidden labels so they cannot widen the page */
+  :host(.collapse) .item {
+    position: relative;
+  }
+  :host(.collapse) .hit {
+    min-width: var(--size-touch);
+    min-height: var(--size-touch);
+  }
 }

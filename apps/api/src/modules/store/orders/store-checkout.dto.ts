@@ -3,6 +3,7 @@ import {
   WEB_NOTES_MAX,
   WEB_ORDER_MAX_LINES,
   WEB_ORDER_MAX_QUANTITY,
+  WEB_PHONE_PATTERN,
   type WebFulfillmentType,
   type WebPaymentMethod,
 } from '@rodasoft/domain';
@@ -27,7 +28,6 @@ import {
 } from 'class-validator';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
-const PHONE = /^\+?[0-9][0-9 -]{6,19}$/;
 
 export class CartLineDto {
   @ApiProperty()
@@ -96,7 +96,7 @@ export class ContactDto {
 
   @ApiProperty()
   @Transform(trimmed)
-  @Matches(PHONE)
+  @Matches(WEB_PHONE_PATTERN)
   phone!: string;
 
   @ApiPropertyOptional()

@@ -23,6 +23,8 @@ interface CartState {
   /** product of the last "add", shown by the mini cart */
   lastAddedId: string | null;
   miniOpen: boolean;
+  /** branch chosen at the checkout, sent with the quote; null anywhere else */
+  pickupBranchId: string | null;
 }
 
 export interface CartLineView extends CartItem {
@@ -56,7 +58,7 @@ export function cartLines(items: readonly CartItem[], quote: StoreCheckoutQuote 
   });
 }
 
-const initialState: CartState = { ready: false, items: [], quote: null, status: 'idle', previousPrices: {}, removed: null, lastAddedId: null, miniOpen: false };
+const initialState: CartState = { ready: false, items: [], quote: null, status: 'idle', previousPrices: {}, removed: null, lastAddedId: null, miniOpen: false, pickupBranchId: null };
 
 /**
  * The store's cart (HU-WEB-09). The browser keeps products and quantities; prices, names and stock come from the quote, asked
@@ -120,9 +122,10 @@ export const CartStore = signalStore(
         switchMap(() => {
           const items = store.items().map(({ productId, quantity }) => ({ productId, quantity }));
           if (!items.length) return of(null);
-          return api.quote(items).pipe(
-            map((quote) => ({ quote })),
-            catchError(() => of({ quote: null })),
+          const branch = store.pickupBranchId();
+          return (branch ? api.quote(items, branch) : api.quote(items)).pipe(
+            map((quote) => ({ quote, error: null as unknown })),
+            catchError((error: unknown) => of({ quote: null, error })),
           );
         }),
         takeUntilDestroyed(destroyRef),
@@ -130,7 +133,11 @@ export const CartStore = signalStore(
       .subscribe((answer) => {
         if (!answer) return;
         if (answer.quote) accept(answer.quote);
-        else patchState(store, { status: 'error' });
+        else if (store.pickupBranchId() && (answer.error as { error?: { code?: string } } | null)?.error?.code === 'PICKUP_POINT_UNAVAILABLE') {
+          // the branch stopped taking pickups: ask again without it, and the checkout drops it from its options
+          patchState(store, { pickupBranchId: null });
+          refresh();
+        } else patchState(store, { status: 'error' });
       });
 
     const save = (items: CartItem[], extra: Partial<CartState> = {}) => {
@@ -179,6 +186,21 @@ export const CartStore = signalStore(
         const items = [...store.items()];
         items.splice(removed.index, 0, removed.item);
         save(items, { removed: null });
+      },
+      setPickupBranch(pickupBranchId: string | null): void {
+        if (pickupBranchId === store.pickupBranchId()) return;
+        patchState(store, { pickupBranchId });
+        refresh();
+      },
+      /** An order was created: what it took leaves the cart; anything added meanwhile stays. */
+      removeOrdered(ordered: readonly { productId: string; quantity: number }[]): void {
+        hydrate();
+        const taken = new Map(ordered.map((line) => [line.productId, line.quantity]));
+        const items = store.items().flatMap((item) => {
+          const left = item.quantity - (taken.get(item.productId) ?? 0);
+          return left > 0 ? [{ ...item, quantity: left }] : [];
+        });
+        save(items, { removed: null, previousPrices: {}, lastAddedId: null, miniOpen: false });
       },
       openMini(): void {
         patchState(store, { miniOpen: true });

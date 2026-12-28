@@ -106,8 +106,17 @@
         @if (cart.hasProblems()) {
           <p class="hint">Revisa los avisos de tus productos para terminar el pedido.</p>
         }
-        @if (cart.canFinish()) {
-          <a rsButton class="finish" variant="brand" size="lg" fill [href]="checkout()" target="_blank" rel="noopener">
+        @if (canPayOnline()) {
+          @if (cart.canFinish()) {
+            <a rsButton class="finish" variant="brand" size="lg" fill [routerLink]="checkoutRoute">Continuar con la compra</a>
+            <a rsButton class="finish-alt" variant="glass" fill [href]="whatsappOrder()" target="_blank" rel="noopener noreferrer">
+              <rs-icon name="whatsapp" [size]="20" /> O pedir por WhatsApp
+            </a>
+          } @else {
+            <button rsButton class="finish" variant="brand" size="lg" fill type="button" disabled>Continuar con la compra</button>
+          }
+        } @else if (cart.canFinish()) {
+          <a rsButton class="finish" variant="brand" size="lg" fill [href]="whatsappOrder()" target="_blank" rel="noopener noreferrer">
             <rs-icon name="whatsapp" [size]="20" /> Terminar pedido por WhatsApp
           </a>
         } @else {

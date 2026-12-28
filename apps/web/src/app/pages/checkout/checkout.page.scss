@@ -1,0 +1,76 @@
+@use 'breakpoints' as bp;
+@use '../order-flow';
+
+.layout {
+  display: grid;
+  gap: var(--space-4);
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 1fr) var(--size-drawer);
+    align-items: start;
+    gap: var(--space-6);
+  }
+}
+// on a phone the folded summary comes first: the total is always at hand
+.aside {
+  order: -1;
+  @include bp.up(lg) {
+    order: 0;
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+  }
+}
+.main,
+.aside {
+  min-width: 0;
+}
+rs-stepper {
+  display: block;
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+}
+.fields {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    .wide {
+      grid-column: 1 / -1;
+    }
+  }
+}
+.choices {
+  margin-bottom: var(--space-4);
+  &.has-error rs-radio-card {
+    border-color: var(--status-danger);
+  }
+}
+rs-radio-card-group {
+  display: grid;
+  gap: var(--space-3);
+  &.pair {
+    @include bp.up(md) {
+      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+      grid-auto-flow: column;
+    }
+  }
+}
+rs-field + .notice {
+  margin-top: var(--space-4);
+}
+.extra {
+  display: block;
+  font-size: var(--body-sm-size);
+}
+.error {
+  margin-top: var(--space-2);
+  color: var(--status-danger);
+  font-size: var(--body-sm-size);
+}
+.actions .next,
+.actions .confirm {
+  @include bp.up(md) {
+    margin-left: auto;
+  }
+}

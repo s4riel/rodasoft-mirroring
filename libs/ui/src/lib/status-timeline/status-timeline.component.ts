@@ -20,10 +20,13 @@ export interface StatusTimelineStep {
   selector: 'rs-status-timeline',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './status-timeline.component.html',
+  host: { '[class.stack]': 'stack()' },
   styleUrl: './status-timeline.component.scss',
 })
 export class StatusTimelineComponent {
   readonly steps = input.required<readonly StatusTimelineStep[]>();
   /** Accessible name of the list. */
   readonly label = input('');
+  /** On phones the steps go one under another instead of scrolling sideways. */
+  readonly stack = input(false);
 }

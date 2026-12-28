@@ -43,8 +43,10 @@ export class StoreApiClient {
   }
 
   /** Prices and stock of a cart, always from the server (HU-WEB-09). */
-  quote(items: CartLine[]) {
-    return this.http.post<StoreCheckoutQuote>(`${this.base}/store/checkout/quote`, { items }, { headers: this.hostHeaders() });
+  quote(items: CartLine[], pickupBranchId?: string) {
+    // the pickup branch decides whether the goods have to be gathered from others
+    const body = pickupBranchId ? { items, pickupBranchId } : { items };
+    return this.http.post<StoreCheckoutQuote>(`${this.base}/store/checkout/quote`, body, { headers: this.hostHeaders() });
   }
 
   /**

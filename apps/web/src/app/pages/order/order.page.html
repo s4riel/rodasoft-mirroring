@@ -1,0 +1,209 @@
+<rs-workshop-scene class="backdrop" />
+<div class="rs-container page">
+  @switch (store.status()) {
+    @case ('loading') {
+      <h1>Tu pedido</h1>
+      <p role="status">Buscando tu pedido…</p>
+    }
+    @case ('denied') {
+      <h1>Tu pedido</h1>
+      <rs-glass-panel>
+        <rs-store-state
+          scene="missing"
+          heading="No pudimos abrir este pedido"
+          description="Abre el enlace completo que copiaste, en el mismo equipo donde compraste si puedes. Si no, escríbenos con tu número de pedido."
+        >
+          <a rsButton variant="brand" [href]="whatsapp()" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+          <a rsButton variant="glass" routerLink="/productos">Ver el catálogo</a>
+        </rs-store-state>
+      </rs-glass-panel>
+    }
+    @case ('error') {
+      <h1>Tu pedido</h1>
+      <rs-glass-panel>
+        <rs-store-state scene="broken" heading="No pudimos cargar tu pedido" description="Tu pedido no se pierde. Revisa tu conexión e intenta de nuevo.">
+          <button rsButton variant="brand" type="button" (click)="reload()">Reintentar</button>
+          <a rsButton variant="glass" [href]="whatsapp()" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+        </rs-store-state>
+      </rs-glass-panel>
+    }
+    @case ('ready') {
+      @let order = store.order()!;
+      @let head = headline()!;
+      <h1 #title tabindex="-1">Pedido {{ order.code }}</h1>
+      <ng-template #actions>
+        <div class="actions">
+          <button rsButton variant="glass" type="button" class="refresh" [loading]="store.refreshing()" (click)="refresh()">Actualizar estado</button>
+          <button rsButton variant="glass" type="button" class="link" (click)="copyLink()">
+            <rs-icon name="copy" [size]="16" /> Copiar enlace del pedido
+          </button>
+          <a rsButton variant="glass" [href]="whatsapp()" target="_blank" rel="noopener noreferrer"
+            ><rs-icon name="whatsapp" [size]="16" /> Escribir por WhatsApp</a
+          >
+          @if (order.paymentStatus === 'EXPIRED' || order.paymentStatus === 'CANCELLED') {
+            <a rsButton variant="brand" routerLink="/productos">Comprar de nuevo</a>
+          }
+        </div>
+      </ng-template>
+      <div class="layout">
+        <div class="main">
+          <rs-glass-panel class="state" [attr.data-tone]="head.tone">
+            <div role="status">
+              <h2>{{ head.title }}</h2>
+              <p>{{ head.message }}</p>
+              @if (order.rejectionReason) {
+                <p class="notice warning reason"><strong>Motivo:</strong> {{ order.rejectionReason }}</p>
+              }
+            </div>
+            <rs-status-timeline label="Avance del pedido" [steps]="timeline()" [stack]="true" />
+            @if (gathering()) {
+              <p class="notice gathering">
+                <rs-icon name="truck" [size]="20" />
+                <span>Juntamos tu pedido entre nuestras sucursales, así que puede tardar un poco más.</span>
+              </p>
+            }
+            @if (store.refreshFailed()) {
+              <p class="notice warning" role="alert">No pudimos actualizar el estado. Intenta de nuevo en un momento.</p>
+            }
+            @if (!mustPay()) {
+              <ng-container [ngTemplateOutlet]="actions" />
+            }
+          </rs-glass-panel>
+
+          @if (order.payment; as payment) {
+            <rs-glass-panel class="pay">
+              <h2>{{ order.paymentStatus === 'IN_REVIEW' ? 'Datos del pago' : 'Cómo pagar' }}</h2>
+              <rs-copy-field class="amount" label="Monto a pagar" [value]="amount()!.shown" [copyValue]="amount()!.plain" copyLabel="Copiar" copiedLabel="Copiado" failedLabel="No se pudo copiar: mantén presionado el texto." />
+              @if (deadline(); as due) {
+                <p class="notice" [class.warning]="!due.left">
+                  @if (due.left) {
+                    Paga antes del <strong>{{ due.at }}</strong> (hora de Bolivia). Te quedan <strong>{{ due.left }}</strong>.
+                  } @else {
+                    El plazo venció el {{ due.at }}. Antes de pagar, actualiza el estado.
+                  }
+                </p>
+              }
+
+              @if (payment.method === 'QR') {
+                @if (qrUrl()) {
+                  <div class="qr">
+                    <img [src]="qrUrl()" alt="Código QR para pagar tu pedido" />
+                    <a rsButton variant="secondary" [href]="qrUrl()" [download]="qrName()"><rs-icon name="export" [size]="16" /> Guardar imagen del QR</a>
+                    <p class="hint">¿Estás en el mismo celular? Guarda la imagen y ábrela desde la opción QR de tu banco.</p>
+                  </div>
+                } @else if (qrFailed() || !payment.hasQr) {
+                  <p class="notice warning" role="alert">No pudimos mostrar el QR. Actualiza la página o escríbenos por WhatsApp.</p>
+                } @else {
+                  <p role="status">Cargando el QR…</p>
+                }
+              }
+              @if (payment.method === 'TRANSFER') {
+                <div class="bank">
+                  @if (payment.bankName) {
+                    <rs-copy-field label="Banco" [value]="payment.bankName" copyLabel="Copiar" copiedLabel="Copiado" failedLabel="No se pudo copiar: mantén presionado el texto." />
+                  }
+                  @if (payment.accountNumber) {
+                    <rs-copy-field label="Número de cuenta" [value]="payment.accountNumber" copyLabel="Copiar" copiedLabel="Copiado" failedLabel="No se pudo copiar: mantén presionado el texto." />
+                  }
+                  @if (payment.accountType) {
+                    <rs-copy-field label="Tipo de cuenta" [value]="payment.accountType" copyLabel="Copiar" copiedLabel="Copiado" failedLabel="No se pudo copiar: mantén presionado el texto." />
+                  }
+                  @if (payment.accountHolder) {
+                    <rs-copy-field label="Titular" [value]="payment.accountHolder" copyLabel="Copiar" copiedLabel="Copiado" failedLabel="No se pudo copiar: mantén presionado el texto." />
+                  }
+                  @if (payment.holderDocument) {
+                    <rs-copy-field label="NIT o CI del titular" [value]="payment.holderDocument" copyLabel="Copiar" copiedLabel="Copiado" failedLabel="No se pudo copiar: mantén presionado el texto." />
+                  }
+                  <rs-copy-field label="Glosa (número de pedido)" [value]="order.code" copyLabel="Copiar" copiedLabel="Copiado" failedLabel="No se pudo copiar: mantén presionado el texto." />
+                </div>
+              }
+              @if (payment.instructions) {
+                <p class="instructions">{{ payment.instructions }}</p>
+              }
+            </rs-glass-panel>
+          }
+
+          @if (order.canUploadProof) {
+            <rs-glass-panel class="proof">
+              <h2>{{ order.paymentStatus === 'IN_REVIEW' ? 'Cambiar comprobante' : 'Sube tu comprobante' }}</h2>
+              @if (order.paymentStatus === 'IN_REVIEW') {
+                <p class="hint">Ya tenemos uno en revisión. Súbelo otra vez solo si te equivocaste de archivo.</p>
+              }
+              <p class="rs-visually-hidden" aria-live="polite">{{ store.uploaded() ? 'Comprobante recibido.' : '' }}</p>
+              @if (store.uploaded()) {
+                <p class="notice success">Recibimos tu comprobante.</p>
+              }
+              @if (store.uploadError()) {
+                <p class="notice warning upload-error" role="alert">{{ store.uploadError() }}</p>
+              }
+              @if (store.upload(); as sending) {
+                <rs-file-item
+                  [name]="sending.fileName"
+                  [detail]="size(sending.size)"
+                  status="uploading"
+                  [progress]="sending.percent"
+                  removeLabel="Cancelar subida"
+                  (removed)="store.cancelUpload()"
+                >
+                  <rs-icon name="document" [size]="20" />
+                </rs-file-item>
+              } @else {
+                <rs-file-dropzone
+                  title="Foto o PDF de tu comprobante"
+                  formatsLabel="Formatos:"
+                  formats="JPG, PNG, WEBP o PDF"
+                  limit="Máximo 5 MB"
+                  buttonLabel="Elegir archivo"
+                  [accept]="accept"
+                  [invalid]="!!store.uploadError()"
+                  (filesSelected)="upload($event)"
+                >
+                  <rs-icon name="image" [size]="24" />
+                </rs-file-dropzone>
+              }
+            </rs-glass-panel>
+          }
+        </div>
+
+        <rs-glass-panel class="aside">
+          <rs-order-summary
+            heading="Detalle del pedido"
+            toggleLabel="Ver el detalle"
+            totalLabel="Total"
+            [total]="amount()!.shown"
+            [lines]="lines()"
+            [rows]="rows()"
+          >
+            @if (order.fulfillment.type === 'DELIVERY' && order.shippingCost === null) {
+              <p class="hint">El envío se coordina aparte: no está en este total.</p>
+            }
+          </rs-order-summary>
+          <h3>Entrega</h3>
+          @if (pickup(order); as point) {
+            <p>Recojo en {{ point.name }}</p>
+            <p class="hint">{{ point.address ? point.address + ', ' : '' }}{{ point.city }}</p>
+            @if (point.openingHours) {
+              <p class="hint">Horario: {{ point.openingHours }}</p>
+            }
+            @if (point.instructions) {
+              <p class="hint">{{ point.instructions }}</p>
+            }
+          }
+          @if (delivery(order); as to) {
+            <p>Envío · {{ to.zoneName }}</p>
+            <p class="hint">{{ to.address }}</p>
+            @if (to.reference) {
+              <p class="hint">{{ to.reference }}</p>
+            }
+          }
+          <h3>Contacto</h3>
+          <p>{{ order.contact.name }}</p>
+          <p class="hint">{{ order.contact.phone }}{{ order.contact.email ? ' · ' + order.contact.email : '' }}</p>
+          @if (mustPay()) {
+            <ng-container [ngTemplateOutlet]="actions" />
+          }
+        </rs-glass-panel>
+      </div>
+    }
+  }
+</div>

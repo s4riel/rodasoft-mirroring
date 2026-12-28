@@ -1,0 +1,298 @@
+<rs-workshop-scene class="backdrop" />
+<div class="rs-container page">
+  <h1>Finalizar compra</h1>
+
+  @if (store.phase() === 'placed') {
+    @if (store.stranded(); as placed) {
+      <rs-glass-panel>
+        <div class="placed" role="alert">
+          <h2>Tu pedido {{ placed.code }} quedó creado</h2>
+          <p>No pudimos abrir su página. No compres de nuevo: ábrela desde aquí.</p>
+        </div>
+        <div class="actions">
+          <a rsButton variant="brand" size="lg" [href]="placed.href">Ver mi pedido</a>
+        </div>
+      </rs-glass-panel>
+    } @else {
+      <p role="status">Abriendo tu pedido…</p>
+    }
+  } @else if (store.phase() === 'unknown') {
+    <rs-glass-panel>
+      <div class="problem" role="alert" tabindex="-1">
+        <h2>{{ store.problem()?.title }}</h2>
+        <p>{{ store.problem()?.message }}</p>
+      </div>
+      <div class="actions">
+        <button rsButton variant="brand" size="lg" type="button" (click)="checkPending()">Comprobar mi pedido</button>
+        <a rsButton variant="glass" size="lg" [href]="whatsapp()" target="_blank" rel="noopener noreferrer"
+          ><rs-icon name="whatsapp" [size]="20" /> Escribir por WhatsApp</a
+        >
+      </div>
+    </rs-glass-panel>
+  } @else if (!cart.ready() || (store.phase() === 'sending' && !cart.lines().length)) {
+    <p role="status">Cargando…</p>
+  } @else if (!cart.lines().length) {
+    <rs-glass-panel>
+      <rs-store-state scene="missing" heading="Tu carrito está vacío" description="Agrega los repuestos que necesitas y vuelve para terminar tu compra.">
+        <a rsButton variant="brand" routerLink="/productos">Ver el catálogo</a>
+      </rs-store-state>
+    </rs-glass-panel>
+  } @else if (!store.quote()) {
+    @if (cart.status() === 'error') {
+      <rs-glass-panel>
+        <rs-store-state scene="broken" heading="No pudimos consultar precios y stock" description="Tu carrito sigue guardado. Revisa tu conexión e intenta de nuevo.">
+          <button rsButton variant="brand" type="button" (click)="cart.retry()">Reintentar</button>
+        </rs-store-state>
+      </rs-glass-panel>
+    } @else {
+      <p role="status">Consultando precios y stock…</p>
+    }
+  } @else if (!store.quote()!.paymentMethods.length) {
+    <rs-glass-panel>
+      <rs-store-state scene="assembly" heading="Todavía no recibimos pagos en línea" description="Envíanos tu carrito por WhatsApp y terminamos tu pedido contigo.">
+        <a rsButton variant="brand" [href]="whatsapp()" target="_blank" rel="noopener noreferrer">Pedir por WhatsApp</a>
+        <a rsButton variant="glass" routerLink="/carrito">Volver al carrito</a>
+      </rs-store-state>
+    </rs-glass-panel>
+  } @else if (!store.quote()!.pickupPoints.length && !store.quote()!.shippingZones.length) {
+    <rs-glass-panel>
+      <rs-store-state scene="assembly" heading="Todavía no coordinamos entregas en línea" description="Envíanos tu carrito por WhatsApp y acordamos cómo entregarte el pedido.">
+        <a rsButton variant="brand" [href]="whatsapp()" target="_blank" rel="noopener noreferrer">Pedir por WhatsApp</a>
+        <a rsButton variant="glass" routerLink="/carrito">Volver al carrito</a>
+      </rs-store-state>
+    </rs-glass-panel>
+  } @else {
+    @let quote = store.quote()!;
+    @let draft = store.draft();
+    @let errors = store.errors();
+    @let selection = store.selection();
+    <div class="layout">
+      <rs-glass-panel class="main">
+        <rs-stepper label="Pasos de la compra" [steps]="steps" [current]="store.step()" [interactive]="true" [collapse]="true" (stepSelected)="show($any($event))" />
+
+        @if (store.problem(); as problem) {
+          <div class="problem notice warning" role="alert" tabindex="-1">
+            <strong>{{ problem.title }}</strong>
+            <p>{{ problem.message }}</p>
+            @if (problem.cartLink) {
+              <a rsButton variant="secondary" routerLink="/carrito">Ir al carrito</a>
+            }
+            @if (problem.whatsapp) {
+              <a rsButton variant="secondary" [href]="whatsapp()" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+            }
+          </div>
+        }
+        @if (cart.hasProblems()) {
+          <div class="notice warning" role="alert">
+            <p>Algunos productos de tu carrito cambiaron. Revísalos antes de confirmar.</p>
+            <a rsButton variant="secondary" routerLink="/carrito">Ir al carrito</a>
+          </div>
+        }
+        @if (cart.status() === 'error') {
+          <div class="notice warning" role="alert">
+            <p>No pudimos actualizar precios y stock.</p>
+            <button rsButton variant="secondary" type="button" (click)="cart.retry()">Reintentar</button>
+          </div>
+        }
+
+        <form novalidate (submit)="submit($event)">
+          <fieldset class="bare" [disabled]="store.phase() === 'sending'">
+            @switch (store.step()) {
+              @case (1) {
+                <h2 class="step-title" tabindex="-1">Tus datos</h2>
+                <div class="fields">
+                  <rs-field class="wide" label="Nombre y apellido" forId="co-name" [error]="errors.name" required>
+                    <input rsInput id="co-name" autocomplete="name" maxlength="120" required [value]="draft.name" (input)="patch({ name: value($event) })" />
+                  </rs-field>
+                  <rs-field label="Celular o teléfono" forId="co-phone" [error]="errors.phone" hint="Para coordinar tu pedido." required>
+                    <input rsInput id="co-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="21" required [value]="draft.phone" (input)="patch({ phone: value($event) })" />
+                  </rs-field>
+                  <rs-field label="Correo (opcional)" forId="co-email" [error]="errors.email">
+                    <input rsInput id="co-email" type="email" inputmode="email" autocomplete="email" maxlength="120" [value]="draft.email" (input)="patch({ email: value($event) })" />
+                  </rs-field>
+                </div>
+
+                <h3>Datos para tu factura</h3>
+                <div class="fields">
+                  <rs-field label="Tipo de documento" forId="co-doc-type">
+                    <rs-select inputId="co-doc-type" [options]="documentTypes" [value]="draft.documentType" (valueChange)="patch({ documentType: $any($event) })" />
+                  </rs-field>
+                  <rs-field label="Número de documento" forId="co-doc-number" [error]="errors.documentNumber" required>
+                    <input
+                      rsInput
+                      id="co-doc-number"
+                      autocomplete="off"
+                      maxlength="20"
+                      required
+                      [attr.inputmode]="draft.documentType === ci || draft.documentType === nit ? 'numeric' : 'text'"
+                      [value]="draft.documentNumber"
+                      (input)="patch({ documentNumber: value($event) })"
+                    />
+                  </rs-field>
+                  @if (draft.documentType === ci) {
+                    <rs-field label="Complemento (opcional)" forId="co-complement" [error]="errors.complement" hint="Solo si tu carnet lo tiene, por ejemplo 1A.">
+                      <input rsInput id="co-complement" autocomplete="off" maxlength="2" [value]="draft.complement" (input)="patch({ complement: value($event) })" />
+                    </rs-field>
+                  }
+                  <rs-field class="wide" label="Nombre o razón social de la factura" forId="co-business" [error]="errors.businessName" required>
+                    <input rsInput id="co-business" autocomplete="organization" maxlength="150" required [value]="draft.businessName" (input)="patch({ businessName: value($event) })" />
+                  </rs-field>
+                </div>
+                <p class="hint">Usamos estos datos solo para tu pedido y tu factura. <a routerLink="/politicas" fragment="privacidad">Política de privacidad</a></p>
+              }
+
+              @case (2) {
+                <h2 class="step-title" tabindex="-1">Entrega</h2>
+                <div class="choices" [class.has-error]="errors.fulfillment">
+                  <rs-radio-card-group
+                    class="pair"
+                    aria-label="Cómo recibir el pedido"
+                    [disabled]="store.phase() === 'sending'"
+                    [attr.aria-describedby]="errors.fulfillment ? 'co-fulfillment-error' : null"
+                    [value]="selection.fulfillment"
+                    (valueChange)="patch({ fulfillment: $any($event) })"
+                  >
+                    @if (quote.pickupPoints.length) {
+                      <rs-radio-card value="PICKUP" label="Recojo en sucursal" description="Sin costo de envío." />
+                    }
+                    @if (quote.shippingZones.length) {
+                      <rs-radio-card value="DELIVERY" label="Envío a mi dirección" description="El costo depende de tu zona." />
+                    }
+                  </rs-radio-card-group>
+                  @if (errors.fulfillment) {
+                    <p class="error" id="co-fulfillment-error" role="alert">{{ errors.fulfillment }}</p>
+                  }
+                </div>
+
+                @if (selection.fulfillment === 'PICKUP') {
+                  <div class="choices" [class.has-error]="errors.branchId">
+                    <h3 id="co-branch-title">¿En qué sucursal?</h3>
+                    <rs-radio-card-group aria-labelledby="co-branch-title" [disabled]="store.phase() === 'sending'" [attr.aria-describedby]="errors.branchId ? 'co-branch-error' : null" [value]="selection.branchId" (valueChange)="patch({ branchId: $any($event) })">
+                      @for (point of quote.pickupPoints; track point.branchId) {
+                        <rs-radio-card [value]="point.branchId" [label]="point.name" [description]="(point.address ? point.address + ', ' : '') + point.city">
+                          @if (point.openingHours) {
+                            <span class="extra">Horario: {{ point.openingHours }}</span>
+                          }
+                          @if (point.instructions) {
+                            <span class="extra">{{ point.instructions }}</span>
+                          }
+                        </rs-radio-card>
+                      }
+                    </rs-radio-card-group>
+                    @if (errors.branchId) {
+                      <p class="error" id="co-branch-error" role="alert">{{ errors.branchId }}</p>
+                    }
+                  </div>
+                } @else if (selection.fulfillment === 'DELIVERY') {
+                  <div class="choices" [class.has-error]="errors.zoneId">
+                    <h3 id="co-zone-title">¿A qué zona?</h3>
+                    <rs-radio-card-group aria-labelledby="co-zone-title" [disabled]="store.phase() === 'sending'" [attr.aria-describedby]="errors.zoneId ? 'co-zone-error' : null" [value]="selection.zoneId" (valueChange)="patch({ zoneId: $any($event) })">
+                      @for (zone of quote.shippingZones; track zone.zoneId) {
+                        <rs-radio-card [value]="zone.zoneId" [label]="zone.name + ' · ' + price(zone.cost)" [description]="zone.city">
+                          @if (zone.description) {
+                            <span class="extra">{{ zone.description }}</span>
+                          }
+                          @if (zone.cost === null) {
+                            <span class="extra">El costo del envío no está en el total: lo acordamos contigo.</span>
+                          }
+                        </rs-radio-card>
+                      }
+                    </rs-radio-card-group>
+                    @if (errors.zoneId) {
+                      <p class="error" id="co-zone-error" role="alert">{{ errors.zoneId }}</p>
+                    }
+                  </div>
+                  <div class="fields">
+                    <rs-field class="wide" label="Dirección de entrega" forId="co-address" [error]="errors.address" required>
+                      <input rsInput id="co-address" autocomplete="street-address" maxlength="200" required [value]="draft.address" (input)="patch({ address: value($event) })" />
+                    </rs-field>
+                    <rs-field class="wide" label="Referencia (opcional)" forId="co-reference" hint="Por ejemplo: portón azul, frente a la plaza.">
+                      <input rsInput id="co-reference" autocomplete="off" maxlength="200" [value]="draft.reference" (input)="patch({ reference: value($event) })" />
+                    </rs-field>
+                  </div>
+                }
+              }
+
+              @case (3) {
+                <h2 class="step-title" tabindex="-1">Pago</h2>
+                @if (destination(); as where) {
+                  <p class="notice destination">{{ where }}</p>
+                }
+                @if (totalBefore() && !store.problem()) {
+                  <p class="notice warning total-changed" role="alert">
+                    El precio de tus productos cambió. Ahora el total a pagar es <strong>{{ total() }}</strong>. Revisa el resumen antes de confirmar.
+                  </p>
+                }
+                <div class="choices" [class.has-error]="errors.paymentMethod">
+                  <rs-radio-card-group aria-label="Forma de pago" [disabled]="store.phase() === 'sending'" [attr.aria-describedby]="errors.paymentMethod ? 'co-method-error' : null" [value]="selection.paymentMethod" (valueChange)="patch({ paymentMethod: $any($event) })">
+                    @for (method of quote.paymentMethods; track method) {
+                      <rs-radio-card [value]="method" [label]="methods[method].label" [description]="methods[method].description" />
+                    }
+                  </rs-radio-card-group>
+                  @if (errors.paymentMethod) {
+                    <p class="error" id="co-method-error" role="alert">{{ errors.paymentMethod }}</p>
+                  }
+                </div>
+                <rs-field label="Notas para el pedido (opcional)" forId="co-notes">
+                  <textarea rsTextarea id="co-notes" rows="3" [attr.maxlength]="notesMax" [value]="draft.notes" (input)="patch({ notes: value($event) })"></textarea>
+                </rs-field>
+                <p class="notice">
+                  Tienes <strong>{{ quote.expiryHours }} horas</strong> para pagar y subir tu comprobante. Pasado ese plazo el pedido se anula. En la
+                  siguiente pantalla verás los datos para pagar.
+                </p>
+              }
+            }
+
+            @if (store.step() > 1 && quote.gatheredFromBranches) {
+              <p class="notice gathering">
+                <rs-icon name="truck" [size]="20" />
+                <span>Juntamos tu pedido entre nuestras sucursales, así que puede tardar un poco más. Escríbenos por WhatsApp para saber la fecha.</span>
+              </p>
+            }
+
+            <div class="actions">
+              @if (store.step() > 1) {
+                <button rsButton variant="glass" size="lg" type="button" (click)="show($any(store.step() - 1))">Atrás</button>
+              } @else {
+                <a rsButton variant="glass" size="lg" routerLink="/carrito">Volver al carrito</a>
+              }
+              @if (store.step() < 3) {
+                <button rsButton variant="brand" size="lg" type="submit" class="next">Continuar</button>
+              } @else {
+                <button
+                  rsButton
+                  variant="brand"
+                  size="lg"
+                  type="submit"
+                  class="confirm"
+                  [loading]="store.phase() === 'sending'"
+                  [disabled]="!store.canConfirm()"
+                >
+                  {{ store.phase() === 'sending' ? 'Creando tu pedido…' : store.canConfirm() ? 'Confirmar pedido por ' + total() : 'Confirmar pedido' }}
+                </button>
+              }
+            </div>
+          </fieldset>
+        </form>
+      </rs-glass-panel>
+
+      <rs-glass-panel class="aside">
+        <rs-order-summary
+          heading="Tu pedido"
+          toggleLabel="Ver tu pedido"
+          [lines]="summaryLines()"
+          [rows]="summaryRows()"
+          [totalLabel]="'Total a pagar'"
+          [total]="total()"
+        >
+          <a class="hint" routerLink="/carrito">Cambiar productos</a>
+        </rs-order-summary>
+        @if (store.shipping()?.cost === null && store.shipping()) {
+          <p class="hint">El envío se coordina aparte: no está en este total.</p>
+        } @else if (!selection.fulfillment) {
+          <p class="hint">El envío, si lo eliges, se suma aparte.</p>
+        }
+      </rs-glass-panel>
+    </div>
+  }
+</div>

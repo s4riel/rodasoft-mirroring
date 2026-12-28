@@ -20,6 +20,7 @@ export interface StepperStep {
   imports: [IconComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stepper.component.html',
+  host: { '[class.collapse]': 'collapse()' },
   styleUrl: './stepper.component.scss',
 })
 export class StepperComponent {
@@ -32,6 +33,8 @@ export class StepperComponent {
   readonly completed = input<readonly number[] | null>(null);
   /** Each step becomes a button that emits `stepSelected`. */
   readonly interactive = input(false);
+  /** On phones only the current step keeps its label on screen, so every step fits without scrolling. */
+  readonly collapse = input(false);
   /** 1-based step the user picked. */
   readonly stepSelected = output<number>();
 

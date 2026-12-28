@@ -1,0 +1,32 @@
+<button type="button" class="toggle" [attr.aria-expanded]="open()" [attr.aria-controls]="bodyId" (click)="open.set(!open())">
+  <span>{{ toggleLabel() }}</span>
+  <span class="amount">{{ total() }}</span>
+  <rs-icon [name]="open() ? 'chevron-up' : 'chevron-down'" [size]="16" />
+</button>
+<div class="body" [id]="bodyId" [class.open]="open()">
+  <h2>{{ heading() }}</h2>
+  <ul>
+    @for (line of lines(); track $index) {
+      <li>
+        <span class="what">
+          <span>{{ line.name }}</span>
+          <span class="detail">{{ line.detail }}</span>
+        </span>
+        <span class="amount">{{ line.total }}</span>
+      </li>
+    }
+  </ul>
+  <dl>
+    @for (row of rows(); track row.label) {
+      <div>
+        <dt>{{ row.label }}</dt>
+        <dd>{{ row.value }}</dd>
+      </div>
+    }
+    <div class="total">
+      <dt>{{ totalLabel() }}</dt>
+      <dd>{{ total() }}</dd>
+    </div>
+  </dl>
+  <ng-content />
+</div>

@@ -57,5 +57,17 @@ export const routes: Route[] = [
     data: { seo: { description: 'Tu carrito de compras en Rodalaser.', noindex: true } },
     loadComponent: () => import('./pages/cart/cart.page').then((m) => m.CartPage),
   },
+  {
+    path: 'checkout',
+    title: 'Finalizar compra · Rodalaser',
+    data: { seo: { description: 'Completa tus datos y paga tu pedido en Rodalaser.', noindex: true } },
+    loadComponent: () => import('./pages/checkout/checkout.page').then((m) => m.CheckoutPage),
+  },
+  {
+    path: 'pedido/:code',
+    title: 'Tu pedido · Rodalaser',
+    data: { seo: { description: 'Estado de tu pedido en Rodalaser.', noindex: true } },
+    loadComponent: () => import('./pages/order/order.page').then((m) => m.OrderPage),
+  },
   { path: '**', redirectTo: '' },
 ];
