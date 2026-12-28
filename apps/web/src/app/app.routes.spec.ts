@@ -12,6 +12,8 @@ describe('site routes', () => {
       'novedades',
       'contacto',
       'carrito',
+      'checkout',
+      'pedido/:code',
       'novedades/:slug',
       'politicas',
       'p/:slug',

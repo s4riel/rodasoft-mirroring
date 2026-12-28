@@ -2,7 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { RouterLink } from '@angular/router';
 import { Decimal } from '@rodasoft/domain';
 import { BearingGuideComponent, ButtonComponent, CartLineComponent, GlassPanelComponent, IconComponent, StoreStateComponent, WorkshopSceneComponent } from '@rodasoft/ui';
-import { injectCheckoutLink } from '../../cart/checkout-link';
+import { CHECKOUT_ROUTE, injectWhatsappOrderLink } from '../../cart/checkout-link';
 import { CartStore, type CartLineView } from '../../cart/cart.store';
 import { injectUnknownPartWhatsapp } from '../../core/store-whatsapp';
 import { StoreApiClient } from '../../data-access/store-api.client';
@@ -20,7 +20,10 @@ export class CartPage {
   private readonly api = inject(StoreApiClient);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  protected readonly checkout = injectCheckoutLink();
+  protected readonly checkoutRoute = CHECKOUT_ROUTE;
+  protected readonly whatsappOrder = injectWhatsappOrderLink();
+  /** false once the server says the company takes no payments: WhatsApp is then the way to finish */
+  protected readonly canPayOnline = computed(() => this.cart.quote()?.paymentMethods.length !== 0);
   protected readonly guideWhatsapp = injectUnknownPartWhatsapp();
   /** what changed, for screen readers */
   protected readonly announcement = signal('');

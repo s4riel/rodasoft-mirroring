@@ -1,0 +1,73 @@
+@use 'breakpoints' as bp;
+@use '../order-flow';
+
+.layout {
+  display: grid;
+  gap: var(--space-4);
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 1fr) var(--size-drawer);
+    align-items: start;
+    gap: var(--space-6);
+  }
+}
+.main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.aside {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  h3 {
+    margin-bottom: var(--space-1);
+  }
+  .hint {
+    margin-top: var(--space-1);
+  }
+}
+.state {
+  h2 {
+    margin-bottom: var(--space-1);
+  }
+  rs-status-timeline {
+    margin-block: var(--space-4);
+  }
+  &[data-tone='success'] h2 {
+    color: var(--status-success);
+  }
+  &[data-tone='problem'] h2 {
+    color: var(--status-warning);
+  }
+}
+.reason {
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.amount {
+  --copy-field-value-size: var(--display-h3-size);
+  margin-bottom: var(--space-3);
+}
+.qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  img {
+    // large enough to scan from another screen; a scanner needs the white margin of the image
+    width: min(100%, 20rem);
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+}
+.instructions {
+  margin-top: var(--space-3);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.success {
+  border-color: var(--status-success);
+}
+rs-file-item {
+  display: block;
+}

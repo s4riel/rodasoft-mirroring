@@ -24,6 +24,8 @@ export const WEB_NOTES_MAX = 500;
 /** `Idempotency-Key` length the order endpoint accepts (a UUID is 36). */
 export const IDEMPOTENCY_KEY_MIN = 16;
 export const IDEMPOTENCY_KEY_MAX = 100;
+/** A buyer's phone as the order endpoint accepts it: digits, spaces and dashes, with an optional `+`. */
+export const WEB_PHONE_PATTERN = /^\+?[0-9][0-9 -]{6,19}$/;
 /** Header that carries the token of an order; a header so it never lands in an access log. */
 export const ORDER_TOKEN_HEADER = 'x-order-token';
 

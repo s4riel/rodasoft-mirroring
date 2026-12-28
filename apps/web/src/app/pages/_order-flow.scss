@@ -1,0 +1,89 @@
+// What the checkout and the order page share: the frame over the workshop scene, notices and action rows.
+@use 'breakpoints' as bp;
+
+:host {
+  // no stacking context here (isolation, z-index): it would trap overlays under the site header
+  position: relative;
+  display: block;
+  padding-block: var(--space-6) var(--space-16);
+  // as in the cart: panels on the glow skip their own backdrop blur
+  --glass-backdrop: none;
+}
+.backdrop {
+  bottom: auto;
+  height: 34rem; // height of the decorative scene, as in the cart
+}
+.page {
+  position: relative; // painted over the glow, which comes first
+}
+h1 {
+  margin: 0 0 var(--space-4);
+}
+h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--display-h3-size);
+  line-height: var(--display-h3-line-height);
+}
+h3 {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: var(--body-lg-size);
+}
+/* focus moves to these: keep them clear of the fixed header */
+.problem,
+.step-title,
+[aria-invalid='true'] {
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+h1:focus-visible,
+h2:focus-visible,
+.problem:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.bare {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hint {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--text-muted-on-glass);
+  font-size: var(--body-sm-size);
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border: var(--stroke-default) solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--body-sm-size);
+  p {
+    flex-basis: 100%;
+  }
+}
+p.notice {
+  display: block;
+}
+p.gathering {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.warning {
+  border-color: var(--status-warning);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  @include bp.up(md) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

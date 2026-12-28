@@ -1,0 +1,12 @@
+<span class="text">
+  <span class="label">{{ label() }}</span>
+  <span #shown class="value">{{ value() }}</span>
+  @if (failed() && failedLabel()) {
+    <span class="label" aria-hidden="true">{{ failedLabel() }}</span>
+  }
+</span>
+<button type="button" class="copy" [class.done]="copied()" [attr.aria-label]="(copied() ? copiedLabel() : copyLabel()) + ' ' + label()" (click)="copy()">
+  <rs-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />
+  <span>{{ copied() ? copiedLabel() : copyLabel() }}</span>
+</button>
+<span class="sr-only" aria-live="polite">{{ copied() ? copiedLabel() + ': ' + label() : failed() ? failedLabel() : '' }}</span>

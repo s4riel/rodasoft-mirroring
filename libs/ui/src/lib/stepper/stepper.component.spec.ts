@@ -57,6 +57,16 @@ describe('StepperComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('button').length).toBe(0);
   });
 
+  it('marks itself collapsible only when asked', async () => {
+    const fixture = TestBed.createComponent(StepperComponent);
+    fixture.componentRef.setInput('steps', STEPS);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.classList.contains('collapse')).toBe(false);
+    fixture.componentRef.setInput('collapse', true);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.classList.contains('collapse')).toBe(true);
+  });
+
   it('emits the 1-based step the user picks when it is interactive', async () => {
     const fixture = TestBed.createComponent(StepperComponent);
     fixture.componentRef.setInput('steps', STEPS);

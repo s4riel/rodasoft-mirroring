@@ -24,12 +24,11 @@ The Sheet has short acceptance criteria for HU-WEB and none for HU-TIE ("Se deta
 | S-6 | Framework | Angular SSR (already in `apps/web`); Three.js + GSAP ScrollTrigger for the 3D bearing, browser-only with `@defer` |
 | S-7 | Orders larger than one branch's stock (23 Dec 2026) | A web order picked up at a branch is gathered **at that branch**, whoever holds the stock. A web order that no single branch holds is **accepted**: stock is reserved in several warehouses and the company gathers it with transfers before dispatching. The buyer is told delivery may take a little longer, without promising days. There is no unit limit per web order; only the payment deadline |
 
-## Status summary (23 Dec 2026)
+## Status summary (24 Dec 2026)
 
 | Status | Stories |
 | ------ | ------- |
-| Implemented (15) | HU-WEB-02…05, HU-WEB-09, HU-WEB-13…18, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
-| Partial (3) | HU-WEB-10, 11, 20 (API only; the checkout screens are pending) |
+| Implemented (18) | HU-WEB-02…05, HU-WEB-09, HU-WEB-10, 11, HU-WEB-13…18, HU-WEB-20, HU-TIE-01, HU-TIE-02, HU-TIE-04, HU-TIE-05 (the texts and branch data of S8a are drafts until the client supplies them) |
 | Pending (7) | HU-WEB-01, HU-WEB-06…08, HU-WEB-12, HU-WEB-19, HU-TIE-03 |
 
 ## Build order
@@ -174,7 +173,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-10 · Checkout and payment
 
-- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-11, W-11d · **Pending from client:** payment gateway
+- **Status:** Implemented (S5: QR and transfer; card waits for the gateway) · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-11, W-11d · **Pending from client:** payment gateway, bank account and QR, shipping zones and costs, pickup branch data, WhatsApp number, how shipping is invoiced
 
 **Story:** As a customer, I want to pay with QR, card or transfer, so that I complete the purchase online.
 
@@ -187,7 +186,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-11 · Order confirmation
 
-- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-12
+- **Status:** Implemented (S5, `/pedido/:code`; no e-mail or automatic notice is sent) · **Block:** S5 · **Role:** Customer · **Priority:** Must · **Screens:** W-12
 
 **Story:** As a customer, I want to see the order confirmation, so that I know when and where I receive it.
 
@@ -287,7 +286,7 @@ Global order: S0 → S1 → (S2, S3 in parallel) → S4 → S5 → S6 → (S5b, 
 
 ### HU-WEB-20 · Rejected payment
 
-- **Status:** Partial (API only, S5a) · **Block:** S5 · **Role:** Customer · **Priority:** Must
+- **Status:** Implemented (S5) · **Block:** S5 · **Role:** Customer · **Priority:** Must
 
 **Story:** As a customer, I want to know that my payment was rejected and retry it, so that I do not lose the purchase.
 
